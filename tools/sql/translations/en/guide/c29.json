@@ -90,7 +90,8 @@
  },
  "c29-1/16/0:html": {
   "src": "d34df9b815ca",
-  "en": "<p>To understand where a period's WAL comes from, <code>pg_get_wal_stats(inicio, fim)</code> groups the records by <em>resource manager</em> (Heap, Btree, Transaction…), with the count, record bytes and FPI bytes. In production, the <code>pg_stat_wal</code> view accumulates <code>wal_records</code>, <code>wal_fpi</code> and <code>wal_bytes</code> for the whole server since the last reset: a high <code>wal_fpi / wal_records</code> ratio is a sign of checkpoints that are too frequent.</p>"
+  "en": "<p>To understand where a period's WAL comes from, <code>pg_get_wal_stats(start_lsn, end_lsn)</code> groups the records by <em>resource manager</em> (Heap, Btree, Transaction…), with the count, record bytes and FPI bytes. In production, the <code>pg_stat_wal</code> view accumulates <code>wal_records</code>, <code>wal_fpi</code> and <code>wal_bytes</code> for the whole server since the last reset: a high <code>wal_fpi / wal_records</code> ratio is a sign of checkpoints that are too frequent.</p>",
+  "allow": "code"
  },
  "c29-1/17:num": {
   "src": "f5b9babc8778",
@@ -194,7 +195,8 @@
  },
  "c29-2/4:text": {
   "src": "9b716fcfc0d5",
-  "en": "# on the replica's server, with an empty data directory\npg_basebackup -h primario.interno -U replicador -D /var/lib/postgresql/18/main \\\n  --wal-method=stream --checkpoint=fast --progress \\\n  --slot=standby_sp --create-slot \\\n  --write-recovery-conf          # creates standby.signal and primary_conninfo in postgresql.auto.conf\nsystemctl start postgresql"
+  "en": "# on the replica's server, with an empty data directory\npg_basebackup -h primary.internal -U replicator -D /var/lib/postgresql/18/main \\\n  --wal-method=stream --checkpoint=fast --progress \\\n  --slot=standby_sp --create-slot \\\n  --write-recovery-conf          # creates standby.signal and primary_conninfo in postgresql.auto.conf\nsystemctl start postgresql",
+  "allow": "code"
  },
  "c29-2/5:lang": {
   "src": "0c32dd561477",
@@ -263,7 +265,8 @@
  },
  "c29-2/14:text": {
   "src": "e53007f6d5fb",
-  "en": "-- on the PRIMARY: state of each connected replica\nSELECT application_name, client_addr, state, sync_state,\n       pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), sent_lsn))   AS nao_enviado,\n       pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn)) AS nao_reaplicado,\n       write_lag, flush_lag, replay_lag\nFROM pg_stat_replication;\n\n-- on the PRIMARY: WAL retained per slot\nSELECT slot_name, slot_type, active, wal_status,\n       pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)) AS retido,\n       inactive_since\nFROM pg_replication_slots\nORDER BY pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn) DESC;\n\n-- on the REPLICA: how far I've received and replayed\nSELECT pg_is_in_recovery(),\n       pg_last_wal_receive_lsn(), pg_last_wal_replay_lsn(),\n       now() - pg_last_xact_replay_timestamp() AS tempo_desde_ultima_transacao;"
+  "en": "-- on the PRIMARY: state of each connected replica\nSELECT application_name, client_addr, state, sync_state,\n       pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), sent_lsn))   AS not_sent,\n       pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn)) AS not_replayed,\n       write_lag, flush_lag, replay_lag\nFROM pg_stat_replication;\n\n-- on the PRIMARY: WAL retained per slot\nSELECT slot_name, slot_type, active, wal_status,\n       pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)) AS retained,\n       inactive_since\nFROM pg_replication_slots\nORDER BY pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn) DESC;\n\n-- on the REPLICA: how far I've received and replayed\nSELECT pg_is_in_recovery(),\n       pg_last_wal_receive_lsn(), pg_last_wal_replay_lsn(),\n       now() - pg_last_xact_replay_timestamp() AS time_since_last_transaction;",
+  "allow": "code"
  },
  "c29-2/15:html": {
   "src": "faf331ade6ee",
@@ -520,7 +523,8 @@
  },
  "c29-4/5:text": {
   "src": "8617b4cf46bc",
-  "en": "// after the write, on the primary: the LSN that contains the commit\nconst { rows: [w] } = await primary.query(\"SELECT pg_current_wal_lsn()::text AS lsn\");\nreq.session.minLsn = w.lsn;\n\n// before reading, on a replica: has it replayed up to the token?\nasync function poolParaLeitura(minLsn?: string) {\n  if (!minLsn) return replica;\n  for (let i = 0; i < 5; i++) {\n    const { rows: [r] } = await replica.query(\n      \"SELECT pg_last_wal_replay_lsn() >= $1::pg_lsn AS em_dia\", [minLsn]);\n    if (r.em_dia) return replica;\n    await new Promise((ok) => setTimeout(ok, 20));\n  }\n  return primary;   // the replica is behind: don't risk it\n}"
+  "en": "// after the write, on the primary: the LSN that contains the commit\nconst { rows: [w] } = await primary.query(\"SELECT pg_current_wal_lsn()::text AS lsn\");\nreq.session.minLsn = w.lsn;\n\n// before reading, on a replica: has it replayed up to the token?\nasync function poolForReading(minLsn?: string) {\n  if (!minLsn) return replica;\n  for (let i = 0; i < 5; i++) {\n    const { rows: [r] } = await replica.query(\n      \"SELECT pg_last_wal_replay_lsn() >= $1::pg_lsn AS caught_up\", [minLsn]);\n    if (r.caught_up) return replica;\n    await new Promise((ok) => setTimeout(ok, 20));\n  }\n  return primary;   // the replica is behind: don't risk it\n}",
+  "allow": "code"
  },
  "c29-4/6:html": {
   "src": "945a002bea85",
@@ -806,7 +810,8 @@
  },
  "c29-6/2:text": {
   "src": "6414598e6da5",
-  "en": "# custom format (-Fc): compressed, selectively restorable\npg_dump -h db -U backup -d loja -Fc -f loja.dump\n# directory format (-Fd) with 8 processes: the fastest for large databases\npg_dump -h db -U backup -d loja -Fd -j 8 -f loja.dir\n# schema only, or a single table\npg_dump -d loja --schema-only -f esquema.sql\npg_dump -d loja -t public.pedidos -Fc -f pedidos.dump\n# roles and tablespaces belong to the cluster, not the database: pg_dumpall\npg_dumpall --globals-only -f globais.sql\n\n# restore: indexes and constraints after the data, in parallel\npg_restore -d loja_nova -j 8 --no-owner loja.dir\npg_restore -l loja.dump > toc.txt      # edit the list and restore only part of it:\npg_restore -L toc.txt -d loja_nova loja.dump"
+  "en": "# custom format (-Fc): compressed, selectively restorable\npg_dump -h db -U backup -d loja -Fc -f loja.dump\n# directory format (-Fd) with 8 processes: the fastest for large databases\npg_dump -h db -U backup -d loja -Fd -j 8 -f loja.dir\n# schema only, or a single table\npg_dump -d loja --schema-only -f schema.sql\npg_dump -d loja -t public.pedidos -Fc -f pedidos.dump\n# roles and tablespaces belong to the cluster, not the database: pg_dumpall\npg_dumpall --globals-only -f globals.sql\n\n# restore: indexes and constraints after the data, in parallel\npg_restore -d loja_new -j 8 --no-owner loja.dir\npg_restore -l loja.dump > toc.txt      # edit the list and restore only part of it:\npg_restore -L toc.txt -d loja_new loja.dump",
+  "allow": "code"
  },
  "c29-6/3:html": {
   "src": "90d6081ddff8",
@@ -1226,7 +1231,8 @@
  },
  "c29-8/10:text": {
   "src": "7636808d5505",
-  "en": "listen primario\n    bind *:5000\n    option httpchk GET /primary\n    http-check expect status 200\n    default-server inter 3s fall 3 rise 2 on-marked-down shutdown-sessions\n    server pg1 10.0.0.11:5432 check port 8008\n    server pg2 10.0.0.12:5432 check port 8008\n    server pg3 10.0.0.13:5432 check port 8008"
+  "en": "listen primary\n    bind *:5000\n    option httpchk GET /primary\n    http-check expect status 200\n    default-server inter 3s fall 3 rise 2 on-marked-down shutdown-sessions\n    server pg1 10.0.0.11:5432 check port 8008\n    server pg2 10.0.0.12:5432 check port 8008\n    server pg3 10.0.0.13:5432 check port 8008",
+  "allow": "code"
  },
  "c29-8/11:html": {
   "src": "e15d86e53e89",
@@ -1362,7 +1368,8 @@
  },
  "c29-9/9:task": {
   "src": "af9ac43601c7",
-  "en": "<p>For each sequence in the <code>c29</code> schema, generate a row with the statement that adjusts it on the new server: <code>SELECT setval('c29.nome_da_seq', last_value, true);</code>, using the current <code>last_value</code>. One column, <code>comando</code>, ordered by the sequence name. Ignore sequences not used yet (null <code>last_value</code>). The starter code creates one of them: keep that line and write your query after it.</p>"
+  "en": "<p>For each sequence in the <code>c29</code> schema, generate a row with the statement that adjusts it on the new server: <code>SELECT setval('c29.sequence_name', last_value, true);</code>, using the current <code>last_value</code>. One column, <code>comando</code>, ordered by the sequence name. Ignore sequences not used yet (null <code>last_value</code>). The starter code creates one of them: keep that line and write your query after it.</p>",
+  "allow": "code"
  },
  "c29-9/9:starter": {
   "src": "15688f15f21a",
@@ -1419,5 +1426,10 @@
  "c29-10/2:html": {
   "src": "ae8a476b1046",
   "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/wal-intro.html\">Documentation: Reliability and the Write-Ahead Log</a> and <a href=\"https://www.postgresql.org/docs/current/pgwalinspect.html\">pg_walinspect</a>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/warm-standby.html\">Documentation: Log-Shipping Standby Servers</a> (streaming, slots, synchronous replication) and <a href=\"https://www.postgresql.org/docs/current/logical-replication.html\">Logical Replication</a>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/continuous-archiving.html\">Documentation: Continuous Archiving and Point-in-Time Recovery</a>.</li>\n  <li><a href=\"https://patroni.readthedocs.io/\">Patroni documentation</a> and the <a href=\"https://pgbackrest.org/user-guide.html\">pgBackRest user guide</a>.</li>\n  <li>Martin Kleppmann, <em>Designing Data-Intensive Applications</em>, chapter 5 (replication, lag and read guarantees).</li>\n</ul>"
+ },
+ "c29-5/21:hints/0": {
+  "src": "df3b6cf15b54",
+  "en": "<code>ALTER TABLE … REPLICA IDENTITY USING INDEX index_name</code>.",
+  "allow": "code"
  }
 }

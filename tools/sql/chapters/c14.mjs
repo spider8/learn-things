@@ -85,4 +85,9 @@ export const edits = [
     find: `Crie um índice que faça esta consulta usar <code>Index Scan</code> (ou <code>Index Scan Backward</code>) sem nenhum <code>Sort</code> e sem passar pelos eventos de outros usuários:`,
     replace: `Crie um índice que entregue as linhas desta consulta já na ordem, sem nenhum <code>Sort</code> e sem passar pelos eventos de outros usuários. No plano, a leitura aparece como <code>Index Scan</code>, <code>Index Scan Backward</code> ou <code>Index Only Scan</code>:`,
   },
+  // c14-4: date_trunc com três argumentos existe desde o 12, e é IMMUTABLE desde o 16
+  {
+    find: `a versão de <code>date_trunc</code> com três argumentos (PostgreSQL 12+) ou <code>AT TIME ZONE</code>:`,
+    replace: `a versão de <code>date_trunc</code> com três argumentos (existe desde o PostgreSQL 12, mas só é imutável desde o 16) ou <code>AT TIME ZONE</code>, em qualquer versão:`,
+  },
 ];

@@ -29,6 +29,9 @@ struct LastPiecesTests {
         let stuck = PoolLoad(size: 100, arrivals: 1000, inside: true)
         #expect(stuck.capacity == 500 && stuck.busy == 100 && stuck.working == 3 && stuck.backlog == 500)
         #expect(PoolLoad(size: 10, arrivals: 1000, inside: false).busy == 5)
+        // A frase diz a conta sem arredondar, e o desenho tem quadrados inteiros.
+        let few = [100, 500, 1_000, 5_000].map { PoolLoad(size: 33, arrivals: $0, inside: false) }
+        #expect(few.map(\.needed) == [0.5, 2.5, 5, 25] && few.map(\.busy) == [1, 3, 5, 25])
     }
 
     @Test func aCommitIsOnePointer() {

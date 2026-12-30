@@ -135,6 +135,7 @@ struct SchemaView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.textScale) private var scale
     @Environment(\.pane) private var pane
+    @State private var position = ScrollPosition(edge: .top)
 
     var body: some View {
         let lang = app.language
@@ -185,6 +186,9 @@ struct SchemaView: View {
         .task(id: browser.selection) {
             if let selection = browser.selection { await browser.loadDetail(selection, app.db) }
         }
+        .scrollPosition($position)
+        // Uma tabela clicada embaixo no diagrama abria com o começo do detalhe acima da borda.
+        .onChange(of: browser.tab) { position.scrollTo(edge: .top) }
         .motionSafeAnimation(.smooth, value: browser.tab)
     }
 }

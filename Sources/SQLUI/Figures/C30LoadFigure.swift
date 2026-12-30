@@ -64,9 +64,12 @@ struct PoolLoadFigure: View {
     }
 
     private func note(_ load: PoolLoad) -> String {
-        let need = lang.number(Int(load.needed.rounded(.up))), n = lang.number(load.arrivals)
-        let sum = load.inside ? lang.t("\(n) per second × 0.2 s = \(need) connections busy at once.", "\(n) por segundo × 0,2 s = \(need) conexões ocupadas ao mesmo tempo.")
-            : lang.t("\(n) per second × 0.005 s = \(need) connections busy at once.", "\(n) por segundo × 0,005 s = \(need) conexões ocupadas ao mesmo tempo.")
+        let need = load.needed, whole = need == need.rounded(), said = whole ? lang.number(Int(need)) : lang.fraction(need), drawn = load.busy
+        let account = lang.number(load.arrivals) + (load.inside ? lang.t(" per second × 0.2 s = ", " por segundo × 0,2 s = ") : lang.t(" per second × 0.005 s = ", " por segundo × 0,005 s = ")) + said
+        // A conta é uma média, e o desenho só tem quadrados inteiros.
+        let sum = account + (need < 1 ? lang.t(": on average, less than one busy connection (the drawing shows \(drawn)).", ": em média, menos de uma conexão ocupada (o desenho mostra \(drawn)).")
+            : whole ? lang.t(" connections busy at once, on average.", " conexões ocupadas ao mesmo tempo, em média.")
+            : lang.t(" connections busy at once, on average (the drawing shows \(drawn)).", " conexões ocupadas ao mesmo tempo, em média (o desenho mostra \(drawn))."))
         if load.backlog == 0 {
             return sum + (load.inside ? lang.t(" They fit, but almost all of them are just waiting.", " Cabem, mas quase todas só esperam.") : lang.t(" The pool has room to spare.", " Sobra pool."))
         }

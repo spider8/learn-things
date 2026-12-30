@@ -43,6 +43,7 @@ struct ConcurrencyView: View {
             .padding(.bottom, 24)
             .frame(maxWidth: Theme.labMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
+            .id(Self.pageID)
         }
         .onScrollPhaseChange { _, phase in
             if phase == .tracking || phase == .interacting { follows = false }
@@ -53,6 +54,11 @@ struct ConcurrencyView: View {
         .onChange(of: lab.cursor) {
             if !lab.playing { follows = true }
             show(lab, pageScroll)
+        }
+        // Outro roteiro, outro nível ou o mesmo do começo: a leitura começa pelo título.
+        .onChange(of: lab.restarts) {
+            follows = true
+            pageScroll.open(Self.pageID)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
@@ -74,6 +80,8 @@ struct ConcurrencyView: View {
         .onChange(of: app.db.generation) { lab.reset(restore: false) }
         .motionSafeAnimation(.smooth, value: lab.mode)
     }
+
+    private static let pageID = "concorrencia"
 
     /// No modo livre os editores ficam em cima, e é lá que o aluno está.
     private func show(_ lab: ConcurrencyLab, _ pageScroll: PageScroll) {

@@ -687,7 +687,8 @@
  },
  "c33-2/17:html": {
   "src": "17a26737ce3c",
-  "en": "<p>One row per column of every relation (indexes and views included). <code>attnum</code> numbers user columns from 1; the system columns that every table with a file has get a negative <code>attnum</code>, which is why you can write <code>SELECT ctid, xmin FROM qualquer_tabela</code>.</p>"
+  "en": "<p>One row per column of every relation (indexes and views included). <code>attnum</code> numbers user columns from 1; the system columns that every table with a file has get a negative <code>attnum</code>, which is why you can write <code>SELECT ctid, xmin FROM any_table</code>.</p>",
+  "allow": "code"
  },
  "c33-2/18:title": {
   "src": "ab723a9cd5e7",
@@ -1283,7 +1284,8 @@
  },
  "c33-3/9/0:html": {
   "src": "a90058d3f0fa",
-  "en": "<p>Both forms create a sequence, but they record it differently. <code>serial</code> is syntactic sugar: it becomes a <code>nextval('t_id_seq'::regclass)</code> default in <code>pg_attrdef</code> and an <em>auto</em> dependency from the sequence to the column. <code>IDENTITY</code> has no default: the column is marked with <code>attidentity</code> (<code>a</code> for <code>ALWAYS</code>, <code>d</code> for <code>BY DEFAULT</code>) and the sequence is attached through an <em>internal</em> dependency, which prevents handling it as an independent object. The difference shows up when copying structure: with <code>serial</code>, <code>CREATE TABLE nova (LIKE velha INCLUDING DEFAULTS)</code> copies the default, which keeps pointing to the <em>old</em> table's sequence; with <code>IDENTITY</code> (<code>INCLUDING IDENTITY</code>), the copy gets a sequence of its own.</p>"
+  "en": "<p>Both forms create a sequence, but they record it differently. <code>serial</code> is syntactic sugar: it becomes a <code>nextval('t_id_seq'::regclass)</code> default in <code>pg_attrdef</code> and an <em>auto</em> dependency from the sequence to the column. <code>IDENTITY</code> has no default: the column is marked with <code>attidentity</code> (<code>a</code> for <code>ALWAYS</code>, <code>d</code> for <code>BY DEFAULT</code>) and the sequence is attached through an <em>internal</em> dependency, which prevents handling it as an independent object. The difference shows up when copying structure: with <code>serial</code>, <code>CREATE TABLE new_table (LIKE old_table INCLUDING DEFAULTS)</code> copies the default, which keeps pointing to the <em>old</em> table's sequence; with <code>IDENTITY</code> (<code>INCLUDING IDENTITY</code>), the copy gets a sequence of its own.</p>",
+  "allow": "code"
  },
  "c33-3/10:title": {
   "src": "15b5548b8445",
@@ -1347,11 +1349,13 @@
  },
  "c33-3/18:question": {
   "src": "74325fdb1dfd",
-  "en": "<code>CREATE TABLE troca (de_id int REFERENCES loja_cliente (id), para_id int REFERENCES loja_cliente (id))</code>. How many new rows appear in <code>pg_trigger</code>, and which table do they belong to?"
+  "en": "<code>CREATE TABLE swap (from_id int REFERENCES loja_cliente (id), to_id int REFERENCES loja_cliente (id))</code>. How many new rows appear in <code>pg_trigger</code>, and which table do they belong to?",
+  "allow": "code"
  },
  "c33-3/18:why": {
   "src": "5e74b632b792",
-  "en": "<p>Triggers belong to each key, not to each pair of tables. One key writes two on the child, to check <code>INSERT</code> and <code>UPDATE</code>, and two on the parent, to react to <code>DELETE</code> and <code>UPDATE</code>. Two keys write twice as many, and deleting a customer now fires two searches in <code>troca</code>, one per column. Check it by counting <code>pg_trigger</code> by <code>tgrelid</code>.</p>"
+  "en": "<p>Triggers belong to each key, not to each pair of tables. One key writes two on the child, to check <code>INSERT</code> and <code>UPDATE</code>, and two on the parent, to react to <code>DELETE</code> and <code>UPDATE</code>. Two keys write twice as many, and deleting a customer now fires two searches in <code>swap</code>, one per column. Check it by counting <code>pg_trigger</code> by <code>tgrelid</code>.</p>",
+  "allow": "code"
  },
  "c33-3/18:options/B": {
   "src": "ed6c3aa10adf",
@@ -1359,15 +1363,18 @@
  },
  "c33-3/18:options/A": {
   "src": "3d32a8304254",
-  "en": "Eight: four for <code>troca</code> and four for <code>loja_cliente</code>."
+  "en": "Eight: four for <code>swap</code> and four for <code>loja_cliente</code>.",
+  "allow": "code"
  },
  "c33-3/18:options/C": {
   "src": "0ef120529824",
-  "en": "Eight, all for <code>troca</code>, the table being created."
+  "en": "Eight, all for <code>swap</code>, the table being created.",
+  "allow": "code"
  },
  "c33-3/18:options/D": {
   "src": "274fc503585d",
-  "en": "Six: four for <code>troca</code> and two for <code>loja_cliente</code>, shared by the keys."
+  "en": "Six: four for <code>swap</code> and two for <code>loja_cliente</code>, shared by the keys.",
+  "allow": "code"
  },
  "c33-3/19:num": {
   "src": "31d774355b16",
@@ -1743,7 +1750,8 @@
  },
  "c33-5/1:html": {
   "src": "93df0477721b",
-  "en": "<p>Roles live in <code>pg_authid</code>, a shared catalog: the same role exists in every database in the cluster. The <code>rolpassword</code> column holds the password hash (SCRAM), which is why <code>pg_authid</code> is readable only by superusers; everyone else reads the <code>pg_roles</code> view, which shows <code>********</code> instead. Membership between roles (<code>GRANT papel TO usuario</code>) goes to <code>pg_auth_members</code>.</p>"
+  "en": "<p>Roles live in <code>pg_authid</code>, a shared catalog: the same role exists in every database in the cluster. The <code>rolpassword</code> column holds the password hash (SCRAM), which is why <code>pg_authid</code> is readable only by superusers; everyone else reads the <code>pg_roles</code> view, which shows <code>********</code> instead. Membership between roles (<code>GRANT role_name TO user_name</code>) goes to <code>pg_auth_members</code>.</p>",
+  "allow": "code"
  },
  "c33-5/2:html": {
   "src": "5ae21be7a928",
@@ -1946,7 +1954,8 @@
  },
  "c33-6/7:html": {
   "src": "a925f44fbed1",
-  "en": "<p>Since PostgreSQL 11, <code>ADD COLUMN … DEFAULT constante</code> does not rewrite the table either. The value is computed once and stored in <code>pg_attribute.attmissingval</code>, with <code>atthasmissing = true</code>. When the executor reads an old tuple, which has fewer columns than the table, it fills in the missing column with that value instead of <code>NULL</code>.</p>"
+  "en": "<p>Since PostgreSQL 11, <code>ADD COLUMN … DEFAULT constant</code> does not rewrite the table either. The value is computed once and stored in <code>pg_attribute.attmissingval</code>, with <code>atthasmissing = true</code>. When the executor reads an old tuple, which has fewer columns than the table, it fills in the missing column with that value instead of <code>NULL</code>.</p>",
+  "allow": "code"
  },
  "c33-6/8:title": {
   "src": "e46d90db2119",
@@ -3219,5 +3228,15 @@
  "c33-11/2:html": {
   "src": "16e9ee6ff89f",
   "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/catalogs.html\">PostgreSQL documentation: System Catalogs</a>, with every column of every catalog, and <a href=\"https://www.postgresql.org/docs/current/views.html\">System Views</a>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/bki.html\">System Catalog Declarations and Initial Contents</a>: the BKI format, the <code>.dat</code> files, the OID ranges and the structure of bootstrap.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/functions-info.html\">System Information Functions</a> (<code>pg_get_*def</code>, <code>pg_describe_object</code>, <code>has_*_privilege</code>, <code>format_type</code>) and <a href=\"https://www.postgresql.org/docs/current/functions-admin.html\">System Administration Functions</a> (<code>pg_relation_filenode</code>, sizes).</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/information-schema.html\">The Information Schema</a> in PostgreSQL; for the others: <a href=\"https://dev.mysql.com/doc/refman/8.0/en/data-dictionary.html\">MySQL Data Dictionary</a> and <a href=\"https://dev.mysql.com/doc/refman/8.0/en/atomic-ddl.html\">Atomic DDL</a>, <a href=\"https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/catalog-views-transact-sql\">SQL Server Catalog Views</a>, <a href=\"https://www.sqlite.org/schematab.html\">SQLite: The Schema Table</a>, <a href=\"https://duckdb.org/docs/sql/meta/duckdb_table_functions\">DuckDB metadata functions</a>.</li>\n  <li>Ian Rae et al., “Online, Asynchronous Schema Change in F1” (VLDB 2013), and the Cockroach Labs post <a href=\"https://www.cockroachlabs.com/blog/how-online-schema-changes-are-possible-in-cockroachdb/\">How online schema changes are possible in CockroachDB</a>.</li>\n  <li>In the source code: <a href=\"https://github.com/postgres/postgres/tree/master/src/include/catalog\">src/include/catalog</a> (the headers and <code>.dat</code> files of each catalog), <a href=\"https://github.com/postgres/postgres/blob/master/src/backend/utils/cache/inval.c\">inval.c</a> (the comment at the top explains cache invalidation) and <a href=\"https://github.com/postgres/postgres/blob/master/src/backend/catalog/heap.c\">heap.c</a> (<code>heap_create_with_catalog</code>, the heart of <code>CREATE TABLE</code>).</li>\n</ul>"
+ },
+ "c33-6/31:options/C": {
+  "src": "c6ebb0342f2f",
+  "en": "<code>ALTER TABLE t ADD COLUMN status text NOT NULL DEFAULT 'active'</code>",
+  "allow": "code"
+ },
+ "c33-6/31:options/D": {
+  "src": "31611d05dabc",
+  "en": "<code>ALTER TABLE t ADD CONSTRAINT positive_value CHECK (value &gt; 0)</code>",
+  "allow": "code"
  }
 }

@@ -274,7 +274,8 @@
  },
  "c12-2/14:html": {
   "src": "90744ee4c616",
-  "en": "<p>The expression <code>subpath(caminho, nlevel(antigo) - 1)</code> takes the path starting at the moved node itself (<code>3.13.63</code>) and prefixes it with the new parent. Almost 4 thousand rows were rewritten to move one node, each with a new version and new entries in every index. In trees that change little (categories, a chart of accounts), this is irrelevant; in trees that change a lot (comments that can be moved, user folders), it weighs.</p>"
+  "en": "<p>The expression <code>subpath(caminho, nlevel(old_path) - 1)</code> takes the path starting at the moved node itself (<code>3.13.63</code>) and prefixes it with the new parent. Almost 4 thousand rows were rewritten to move one node, each with a new version and new entries in every index. In trees that change little (categories, a chart of accounts), this is irrelevant; in trees that change a lot (comments that can be moved, user folders), it weighs.</p>",
+  "allow": "code"
  },
  "c12-2/15:label": {
   "src": "f270bd9cc0b8",
@@ -909,7 +910,8 @@
  },
  "c12-5/1:html": {
   "src": "7faf480a8e93",
-  "en": "<ul>\n  <li><strong>Columns</strong>: one column per attribute. Perfect types, constraints and statistics; one migration per new attribute, and empty columns for whoever lacks the attribute.</li>\n  <li><strong>EAV</strong> (entity-attribute-value): a table <code>(entidade, atributo, valor)</code>. Any attribute without a migration; no types, no useful constraints.</li>\n  <li><strong><code>jsonb</code></strong>: one document per row. As flexible as EAV, but with JSON types, operators and GIN indexes.</li>\n</ul>"
+  "en": "<ul>\n  <li><strong>Columns</strong>: one column per attribute. Perfect types, constraints and statistics; one migration per new attribute, and empty columns for whoever lacks the attribute.</li>\n  <li><strong>EAV</strong> (entity-attribute-value): a table <code>(entity, attribute, value)</code>. Any attribute without a migration; no types, no useful constraints.</li>\n  <li><strong><code>jsonb</code></strong>: one document per row. As flexible as EAV, but with JSON types, operators and GIN indexes.</li>\n</ul>",
+  "allow": "code"
  },
  "c12-5/2:html": {
   "src": "66b97a4d37a6",
@@ -1021,7 +1023,8 @@
  },
  "c12-5/15:html": {
   "src": "eab276005aeb",
-  "en": "<p>Pure EAV, with <code>valor text</code>, has almost no place in a modern PostgreSQL: everything it offers, <code>jsonb</code> offers better. The exception is when each value needs its own per-row metadata (who filled it in, when, from what source); then a values table with typed columns (<code>valor_num numeric</code>, <code>valor_texto text</code>, <code>valor_data date</code>, with <code>CHECK (num_nonnulls(...) = 1)</code>) is an EAV that at least keeps types.</p>"
+  "en": "<p>Pure EAV, with <code>valor text</code>, has almost no place in a modern PostgreSQL: everything it offers, <code>jsonb</code> offers better. The exception is when each value needs its own per-row metadata (who filled it in, when, from what source); then a values table with typed columns (<code>value_num numeric</code>, <code>value_text text</code>, <code>value_date date</code>, with <code>CHECK (num_nonnulls(...) = 1)</code>) is an EAV that at least keeps types.</p>",
+  "allow": "code"
  },
  "c12-5/16:label": {
   "src": "13919213daf3",
@@ -1127,7 +1130,8 @@
  },
  "c12-6/9:html": {
   "src": "2b54cbbb95d2",
-  "en": "<p>The view is <em>automatically updatable</em> (one table, no aggregation): <code>UPDATE</code> and <code>DELETE</code> on it become operations on the table, restricted to the visible rows. With <code>WITH CHECK OPTION</code>, an <code>INSERT</code> or <code>UPDATE</code> through the view that would produce an invisible row is rejected. You can go further: rename the table to <code>contas_usuario_todas</code>, create the view with the old name and an <code>INSTEAD OF DELETE</code> rule/trigger that does the soft delete. The application does not even notice. The more robust alternative, which does not depend on every query using the right view, is Row Level Security, the subject of <a href=\"#c27-5\">chapter 28</a>.</p>"
+  "en": "<p>The view is <em>automatically updatable</em> (one table, no aggregation): <code>UPDATE</code> and <code>DELETE</code> on it become operations on the table, restricted to the visible rows. With <code>WITH CHECK OPTION</code>, an <code>INSERT</code> or <code>UPDATE</code> through the view that would produce an invisible row is rejected. You can go further: rename the table to <code>user_accounts_all</code>, create the view with the old name and an <code>INSTEAD OF DELETE</code> rule/trigger that does the soft delete. The application does not even notice. The more robust alternative, which does not depend on every query using the right view, is Row Level Security, the subject of <a href=\"#c27-5\">chapter 28</a>.</p>",
+  "allow": "code"
  },
  "c12-6/10:text": {
   "src": "d78b4611397c",
@@ -1167,7 +1171,8 @@
  },
  "c12-6/16/0:html": {
   "src": "ba6db7f716bf",
-  "en": "<p>The table only grows, and the dead rows share pages and indexes with the live ones (use partial indexes <code>WHERE excluido_em IS NULL</code> for the hot access paths). Every new query is a bug waiting for the forgotten <code>WHERE</code>. LGPD (Brazil's data protection law): “deleting” an account while keeping the name and email is not deletion; you still need a process that actually anonymizes or erases it. Before adopting soft delete everywhere, consider the alternative of <strong>moving to an archive table</strong> on <code>DELETE</code> (a trigger or a <code>WITH apagados AS (DELETE … RETURNING *) INSERT INTO arquivo SELECT * FROM apagados</code>): the main table keeps normal semantics, normal uniqueness, normal FKs.</p>"
+  "en": "<p>The table only grows, and the dead rows share pages and indexes with the live ones (use partial indexes <code>WHERE excluido_em IS NULL</code> for the hot access paths). Every new query is a bug waiting for the forgotten <code>WHERE</code>. LGPD (Brazil's data protection law): “deleting” an account while keeping the name and email is not deletion; you still need a process that actually anonymizes or erases it. Before adopting soft delete everywhere, consider the alternative of <strong>moving to an archive table</strong> on <code>DELETE</code> (a trigger or a <code>WITH deleted AS (DELETE … RETURNING *) INSERT INTO archive SELECT * FROM deleted</code>): the main table keeps normal semantics, normal uniqueness, normal FKs.</p>",
+  "allow": "code"
  },
  "c12-6/17:title": {
   "src": "02cab462a0c1",
@@ -1288,7 +1293,8 @@
  },
  "c12-7/10:html": {
   "src": "c77b15e35522",
-  "en": "<p>The <em>as-of</em> query uses containment: <code>vigencia @&gt; instante</code>. And the temporal join matches each event with the version valid at its moment. For the products that have a history, compare the price charged in each sale with that day's list price:</p>"
+  "en": "<p>The <em>as-of</em> query uses containment: <code>vigencia @&gt; instant</code>. And the temporal join matches each event with the version valid at its moment. For the products that have a history, compare the price charged in each sale with that day's list price:</p>",
+  "allow": "code"
  },
  "c12-7/11:title": {
   "src": "8e4ead4e0c76",
@@ -1731,8 +1737,8 @@
   "en": "Schemas and search_path"
  },
  "c12-8/14:html": {
-  "src": "767aace70379",
-  "en": "<p>Isolation comes for free in queries, and FKs between tables in the same schema do not need <code>tenant_id</code>. The costs show up at scale: every table of every tenant is an entry in <code>pg_class</code>, with its indexes, sequences and files on disk; with 5 thousand tenants and 80 tables, that is hundreds of thousands of relations, the catalog gets large, autovacuum has a lot to go through, and every migration has to run 5 thousand times (and fail partway through one of them). And with a connection pool in transaction mode (PgBouncer), a <code>SET search_path</code> outside a transaction leaks into the next request that gets the connection: use <code>SET LOCAL</code> inside the transaction.</p>"
+  "src": "094bf823e834",
+  "en": "<p>Isolation comes for free in queries, and FKs between tables in the same schema do not need <code>tenant_id</code>. The costs show up at scale: every table of every tenant is an entry in <code>pg_class</code>, with its indexes, sequences and files on disk; with 5 thousand tenants and 80 tables, that is hundreds of thousands of relations, the catalog gets large, autovacuum has a lot to go through, and every migration has to run 5 thousand times (and fail partway through one of them). And with a connection pool in transaction mode (PgBouncer), a <code>SET search_path</code> outside a transaction can leak into the next request that gets the connection (up to PgBouncer 1.25 it always does): use <code>SET LOCAL</code> inside the transaction.</p>"
  },
  "c12-8/15:text": {
   "src": "b8132fe82550",
@@ -1752,7 +1758,8 @@
  },
  "c12-8/17:text": {
   "src": "e37b17ce43b0",
-  "en": "// One pool per tenant, created on demand. Each pool keeps connections open:\n// 300 tenants x 5 connections = 1500 connections on the server. Use PgBouncer or cap the pool.\nconst pools = new Map<string, Pool>();\n\nfunction poolDoTenant(tenant: string): Pool {\n  let p = pools.get(tenant);\n  if (!p) {\n    p = new Pool({ host: 'db.interno', database: `loja_${tenant}`, max: 5 });\n    pools.set(tenant, p);\n  }\n  return p;\n}"
+  "en": "// One pool per tenant, created on demand. Each pool keeps connections open:\n// 300 tenants x 5 connections = 1500 connections on the server. Use PgBouncer or cap the pool.\nconst pools = new Map<string, Pool>();\n\nfunction poolForTenant(tenant: string): Pool {\n  let p = pools.get(tenant);\n  if (!p) {\n    p = new Pool({ host: 'db.internal', database: `loja_${tenant}`, max: 5 });\n    pools.set(tenant, p);\n  }\n  return p;\n}",
+  "allow": "code"
  },
  "c12-8/18:html": {
   "src": "5e2573192d0c",
@@ -1900,7 +1907,8 @@
  },
  "c12-9/10/0:html": {
   "src": "0d6fd4252f6e",
-  "en": "<p>Each event stores <code>de</code> and <code>para</code>. An FK <code>(de, para) → transicoes_status</code> guarantees that the edge exists. A second FK, <code>(pedido_id, seq - 1, de) → eventos (pedido_id, seq, para)</code>, guarantees that <code>de</code> is exactly the <code>para</code> of the previous event. Since an FK does not accept expressions, <code>seq - 1</code> becomes a generated column. On the first event, <code>de</code> is NULL and the FK (with <code>MATCH SIMPLE</code>, the default) does not apply.</p>"
+  "en": "<p>Each event stores <code>de</code> and <code>para</code>. An FK <code>(de, para) → transicoes_status</code> guarantees that the edge exists. A second FK, <code>(pedido_id, seq - 1, de) → events (pedido_id, seq, para)</code>, guarantees that <code>de</code> is exactly the <code>para</code> of the previous event. Since an FK does not accept expressions, <code>seq - 1</code> becomes a generated column. On the first event, <code>de</code> is NULL and the FK (with <code>MATCH SIMPLE</code>, the default) does not apply.</p>",
+  "allow": "code"
  },
  "c12-9/11:title": {
   "src": "5501c5a703e4",
@@ -2410,7 +2418,8 @@
  },
  "c12-13/0:html": {
   "src": "2b67eeb4c4e5",
-  "en": "<ul>\n  <li>Trees: adjacency + <code>WITH RECURSIVE</code> is the default (normalized, cheap writes, <code>CYCLE</code> against cycles, index on <code>pai_id</code>). <code>ltree</code> with GiST for subtrees read all the time (moving rewrites the subtree). A closure table when you need FKs on the ancestors. Nested sets only for static trees: inserting shifts half the table and collides with a non-deferrable <code>UNIQUE</code>.</li>\n  <li>Polymorphism: a polymorphic association (type + id) has no FK and produces orphans. Exclusive arcs (one FK per target + <code>CHECK (num_nonnulls(...) = 1)</code>) for few targets; a supertable for many. Subtypes with a composite FK <code>(id, tipo)</code>. <code>INHERITS</code> does not serve this purpose.</li>\n  <li>EAV with <code>valor text</code> loses types, constraints and statistics (<code>'16' &lt; '8'</code>). <code>jsonb</code> with <code>@&gt;</code>, JSON path and GIN covers the flexible case; columns (or columns generated from the <code>jsonb</code>) for what is filtered and enforced.</li>\n  <li>Soft delete: uniqueness with a partial unique index <code>WHERE excluido_em IS NULL</code>; a view (or RLS) to hide rows; FKs do not know about the soft delete (a composite FK with the generated column <code>ativa</code> prevents deleting with children). Consider an archive table. Restoring can collide with uniqueness.</li>\n  <li>Temporal: half-open <code>[)</code> ranges; PK <code>WITHOUT OVERLAPS</code> and FK <code>PERIOD</code> in PG 18; <code>EXCLUDE USING gist</code> before that (with <code>CHECK (NOT isempty(...))</code>). As-of queries with <code>@&gt;</code>. <code>now()</code> is constant within the transaction. Bitemporal separates when the fact holds from when the database learned it.</li>\n  <li>Column-based multi-tenancy: <code>tenant_id</code> in the PK and in <strong>every</strong> FK. Schema per tenant runs into catalog size and migrations; database per tenant, into connections. Isolated reads require a filter in every query, or RLS.</li>\n  <li>States: <code>CHECK</code> validates values, not transitions. A transitions table + trigger (or chained FKs in an event log). Transition with <code>UPDATE … WHERE status = 'esperado'</code>.</li>\n  <li>Money: <code>numeric</code> or a <code>bigint</code> of cents, never <code>float</code> or <code>money</code>. <code>numeric(p,s)</code> rounds on write; <code>round</code> on numeric rounds half away from zero. Allocations need a rule for distributing the remainder.</li>\n  <li>Ids: <code>GENERATED ALWAYS AS IDENTITY</code> instead of <code>serial</code>. uuid v7 keeps locality in the index (correlation ~1) and leaks the creation instant; v4 scatters inserts and bloats the index. Natural key as <code>UNIQUE</code>, rarely as the PK.</li>\n  <li>Associative tables: the PK is the pair of FKs; an extra index for the reverse direction; a surrogate id only when the association has its own identity (e.g., periods). Generic auditing with <code>to_jsonb(OLD/NEW)</code>, the application user via a session variable, partitioning and retention.</li>\n</ul>"
+  "en": "<ul>\n  <li>Trees: adjacency + <code>WITH RECURSIVE</code> is the default (normalized, cheap writes, <code>CYCLE</code> against cycles, index on <code>pai_id</code>). <code>ltree</code> with GiST for subtrees read all the time (moving rewrites the subtree). A closure table when you need FKs on the ancestors. Nested sets only for static trees: inserting shifts half the table and collides with a non-deferrable <code>UNIQUE</code>.</li>\n  <li>Polymorphism: a polymorphic association (type + id) has no FK and produces orphans. Exclusive arcs (one FK per target + <code>CHECK (num_nonnulls(...) = 1)</code>) for few targets; a supertable for many. Subtypes with a composite FK <code>(id, tipo)</code>. <code>INHERITS</code> does not serve this purpose.</li>\n  <li>EAV with <code>valor text</code> loses types, constraints and statistics (<code>'16' &lt; '8'</code>). <code>jsonb</code> with <code>@&gt;</code>, JSON path and GIN covers the flexible case; columns (or columns generated from the <code>jsonb</code>) for what is filtered and enforced.</li>\n  <li>Soft delete: uniqueness with a partial unique index <code>WHERE excluido_em IS NULL</code>; a view (or RLS) to hide rows; FKs do not know about the soft delete (a composite FK with the generated column <code>ativa</code> prevents deleting with children). Consider an archive table. Restoring can collide with uniqueness.</li>\n  <li>Temporal: half-open <code>[)</code> ranges; PK <code>WITHOUT OVERLAPS</code> and FK <code>PERIOD</code> in PG 18; <code>EXCLUDE USING gist</code> before that (with <code>CHECK (NOT isempty(...))</code>). As-of queries with <code>@&gt;</code>. <code>now()</code> is constant within the transaction. Bitemporal separates when the fact holds from when the database learned it.</li>\n  <li>Column-based multi-tenancy: <code>tenant_id</code> in the PK and in <strong>every</strong> FK. Schema per tenant runs into catalog size and migrations; database per tenant, into connections. Isolated reads require a filter in every query, or RLS.</li>\n  <li>States: <code>CHECK</code> validates values, not transitions. A transitions table + trigger (or chained FKs in an event log). Transition with <code>UPDATE … WHERE status = 'expected'</code>.</li>\n  <li>Money: <code>numeric</code> or a <code>bigint</code> of cents, never <code>float</code> or <code>money</code>. <code>numeric(p,s)</code> rounds on write; <code>round</code> on numeric rounds half away from zero. Allocations need a rule for distributing the remainder.</li>\n  <li>Ids: <code>GENERATED ALWAYS AS IDENTITY</code> instead of <code>serial</code>. uuid v7 keeps locality in the index (correlation ~1) and leaks the creation instant; v4 scatters inserts and bloats the index. Natural key as <code>UNIQUE</code>, rarely as the PK.</li>\n  <li>Associative tables: the PK is the pair of FKs; an extra index for the reverse direction; a surrogate id only when the association has its own identity (e.g., periods). Generic auditing with <code>to_jsonb(OLD/NEW)</code>, the application user via a session variable, partitioning and retention.</li>\n</ul>",
+  "allow": "code"
  },
  "c12-13/1:text": {
   "src": "20845be5ae68",

@@ -201,7 +201,8 @@
  },
  "c26-2/11/0:html": {
   "src": "26622e77f408",
-  "en": "<p>The typical performance problem is not one view, it is a stack: <code>v_relatorio</code> uses <code>v_vendas_enriquecidas</code>, which uses <code>v_clientes_ativos</code>, which has a <code>DISTINCT ON</code> “just to be safe”. A single node that cannot be flattened (aggregation, window, <code>LIMIT</code>, <code>DISTINCT ON</code>) in the middle of the stack cuts off pushdown for everything above it. Before blaming the planner, run <code>EXPLAIN</code> and look for a <code>Subquery Scan</code> with a <code>Filter</code>: that is the sign that a filter was left outside.</p>"
+  "en": "<p>The typical performance problem is not one view, it is a stack: <code>v_report</code> uses <code>v_enriched_sales</code>, which uses <code>v_active_customers</code>, which has a <code>DISTINCT ON</code> “just to be safe”. A single node that cannot be flattened (aggregation, window, <code>LIMIT</code>, <code>DISTINCT ON</code>) in the middle of the stack cuts off pushdown for everything above it. Before blaming the planner, run <code>EXPLAIN</code> and look for a <code>Subquery Scan</code> with a <code>Filter</code>: that is the sign that a filter was left outside.</p>",
+  "allow": "code"
  },
  "c26-2/12:text": {
   "src": "49c9742e8ce4",
@@ -693,7 +694,8 @@
  },
  "c26-7/2:html": {
   "src": "662cde07c7b5",
-  "en": "<p>The stored definition shows the <code>WITH RECURSIVE</code> that PostgreSQL generated. A performance detail: an outer filter such as <code>WHERE nivel = 2</code> does not go down into the recursion (the recursive CTE is computed in full). For large trees where you always start from one node, a set-returning function with a parameter (<code>subarvore(raiz int)</code>) is better than a view.</p>"
+  "en": "<p>The stored definition shows the <code>WITH RECURSIVE</code> that PostgreSQL generated. A performance detail: an outer filter such as <code>WHERE nivel = 2</code> does not go down into the recursion (the recursive CTE is computed in full). For large trees where you always start from one node, a set-returning function with a parameter (<code>subtree(root int)</code>) is better than a view.</p>",
+  "allow": "code"
  },
  "c26-7/3:num": {
   "src": "1cea257ee243",
@@ -717,7 +719,8 @@
  },
  "c26-7/3/x0:html": {
   "src": "b906067f2a4c",
-  "en": "<p>The <code>NULL::text</code> in the anchor is necessary: the type of each column is decided by the non-recursive part, and an untyped <code>NULL</code> would become <code>text</code> by default here, but in other columns (numbers, dates) the mismatch with the recursive part gives an error. With bad data (a cycle of managers), the recursion does not terminate; PostgreSQL 14's <code>CYCLE id SET ciclo USING caminho</code> detects that.</p>"
+  "en": "<p>The <code>NULL::text</code> in the anchor is necessary: the type of each column is decided by the non-recursive part, and an untyped <code>NULL</code> would become <code>text</code> by default here, but in other columns (numbers, dates) the mismatch with the recursive part gives an error. With bad data (a cycle of managers), the recursion does not terminate; PostgreSQL 14's <code>CYCLE id SET is_cycle USING path</code> detects that.</p>",
+  "allow": "code"
  },
  "c26-8:title": {
   "src": "6d752653c8e2",

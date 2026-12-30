@@ -202,8 +202,8 @@
   "en": "Sometimes the right move is to index the expression"
  },
  "c16-2/12/0:html": {
-  "src": "b58894cb2bee",
-  "en": "<p>If you don't control the query (an ORM, a BI tool) or if the expression is the natural form of the question, create an <em>expression index</em> (<a href=\"#c14-4\">chapter 14</a>): <code>CREATE INDEX ON usuarios (lower(email))</code>. For <code>timestamptz</code>, <code>date_trunc('day', criado_em)</code> and <code>criado_em::date</code> can't even be indexed: they depend on the session's <code>TimeZone</code>, so they are only <code>STABLE</code> (<code>CREATE INDEX</code> fails with <code>42P17</code>). The forms with an explicit time zone are <code>IMMUTABLE</code> and indexable: <code>date_trunc('day', criado_em, 'America/Sao_Paulo')</code> (the three-argument version) and <code>(criado_em AT TIME ZONE 'America/Sao_Paulo')::date</code>. Even so, to filter by day, a range on the raw column makes an extra index unnecessary.</p>"
+  "src": "fefd544c87bc",
+  "en": "<p>If you don't control the query (an ORM, a BI tool) or if the expression is the natural form of the question, create an <em>expression index</em> (<a href=\"#c14-4\">chapter 14</a>): <code>CREATE INDEX ON usuarios (lower(email))</code>. For <code>timestamptz</code>, <code>date_trunc('day', criado_em)</code> and <code>criado_em::date</code> can't even be indexed: they depend on the session's <code>TimeZone</code>, so they are only <code>STABLE</code> (<code>CREATE INDEX</code> fails with <code>42P17</code>). The forms with an explicit time zone are <code>IMMUTABLE</code> and indexable: <code>date_trunc('day', criado_em, 'America/Sao_Paulo')</code> (the three-argument version, immutable since PostgreSQL 16) and <code>(criado_em AT TIME ZONE 'America/Sao_Paulo')::date</code>. Even so, to filter by day, a range on the raw column makes an extra index unnecessary.</p>"
  },
  "c16-2/13:title": {
   "src": "24f4e14be3ea",
@@ -596,7 +596,8 @@
  },
  "c16-4/1:text": {
   "src": "ffb7d9f132f5",
-  "en": "// Classic N+1: 1 query for the users + 1 per user\nconst { rows: usuarios } = await db.query(\n  \"SELECT id, nome FROM usuarios WHERE uf = $1\", [\"BA\"]);\n\nfor (const u of usuarios) {\n  const { rows } = await db.query(\n    \"SELECT coalesce(sum(total), 0) AS receita FROM vendas WHERE usuario_id = $1\", [u.id]);\n  u.receita = rows[0].receita;          // 2,000 users = 2,001 round trips\n}\n\n// Same result with one query\nconst { rows } = await db.query(`\n  SELECT u.id, u.nome, coalesce(sum(v.total), 0) AS receita\n  FROM usuarios u\n  LEFT JOIN vendas v ON v.usuario_id = u.id\n  WHERE u.uf = $1\n  GROUP BY u.id, u.nome`, [\"BA\"]);\n\n// Or batched (DataLoader pattern): one query for N ids, with a single array parameter\nconst ids = usuarios.map(u => u.id);\nconst { rows: somas } = await db.query(`\n  SELECT usuario_id, sum(total) AS receita\n  FROM vendas WHERE usuario_id = ANY($1::int[])\n  GROUP BY usuario_id`, [ids]);"
+  "en": "// Classic N+1: 1 query for the users + 1 per user\nconst { rows: users } = await db.query(\n  \"SELECT id, nome FROM usuarios WHERE uf = $1\", [\"BA\"]);\n\nfor (const u of users) {\n  const { rows } = await db.query(\n    \"SELECT coalesce(sum(total), 0) AS revenue FROM vendas WHERE usuario_id = $1\", [u.id]);\n  u.revenue = rows[0].revenue;          // 2,000 users = 2,001 round trips\n}\n\n// Same result with one query\nconst { rows } = await db.query(`\n  SELECT u.id, u.nome, coalesce(sum(v.total), 0) AS revenue\n  FROM usuarios u\n  LEFT JOIN vendas v ON v.usuario_id = u.id\n  WHERE u.uf = $1\n  GROUP BY u.id, u.nome`, [\"BA\"]);\n\n// Or batched (DataLoader pattern): one query for N ids, with a single array parameter\nconst ids = users.map(u => u.id);\nconst { rows: sums } = await db.query(`\n  SELECT usuario_id, sum(total) AS revenue\n  FROM vendas WHERE usuario_id = ANY($1::int[])\n  GROUP BY usuario_id`, [ids]);",
+  "allow": "code"
  },
  "c16-4/2:html": {
   "src": "8bcb124a9bb6",
@@ -855,11 +856,13 @@
  },
  "c16-5/22:question": {
   "src": "3e82b778aea7",
-  "en": "An API paginates with <code>ORDER BY criado_em LIMIT 50</code> and the cursor <code>WHERE criado_em &gt; $ultimo</code>. Several rows can have the same <code>criado_em</code>. What happens?"
+  "en": "An API paginates with <code>ORDER BY criado_em LIMIT 50</code> and the cursor <code>WHERE criado_em &gt; $last</code>. Several rows can have the same <code>criado_em</code>. What happens?",
+  "allow": "code"
  },
  "c16-5/22:why": {
   "src": "5156ae3224d4",
-  "en": "<p>With a strict <code>&gt;</code>, all rows with <code>criado_em = $ultimo</code> are discarded on the next page, including the ones that didn't fit on the previous page. With <code>&gt;=</code>, the opposite: repeats. The fix is to make the key unique with a tie-breaker and use a row comparison: <code>ORDER BY criado_em, id</code> and <code>WHERE (criado_em, id) &gt; ($ultimo_em, $ultimo_id)</code>.</p>"
+  "en": "<p>With a strict <code>&gt;</code>, all rows with <code>criado_em = $last</code> are discarded on the next page, including the ones that didn't fit on the previous page. With <code>&gt;=</code>, the opposite: repeats. The fix is to make the key unique with a tie-breaker and use a row comparison: <code>ORDER BY criado_em, id</code> and <code>WHERE (criado_em, id) &gt; ($last_at, $last_id)</code>.</p>",
+  "allow": "code"
  },
  "c16-5/22:options/A": {
   "src": "c683ecc7216a",
@@ -984,7 +987,8 @@
  },
  "c16-6/5:text": {
   "src": "32516c25c074",
-  "en": "// 1. Multi-row VALUES: fine up to a few thousand rows.\n//    Limit: 65,535 parameters per statement ($1..$65535) in the protocol.\n//    And each batch size is a different statement (plan, pg_stat_statements).\n\n// 2. unnest of arrays: one fixed statement, two parameters, any size.\nawait db.query(\n  `INSERT INTO contatos (id, email)\n   SELECT * FROM unnest($1::int[], $2::text[])`,\n  [ids, emails]);\n\n// 3. COPY: the fastest path for volume (pg-copy-streams).\nimport { from as copyFrom } from \"pg-copy-streams\";\nconst stream = client.query(copyFrom(\"COPY contatos (id, email) FROM STDIN WITH (FORMAT csv)\"));\nfor (const c of lista) stream.write(`${c.id},${c.email}\\n`);\nstream.end();"
+  "en": "// 1. Multi-row VALUES: fine up to a few thousand rows.\n//    Limit: 65,535 parameters per statement ($1..$65535) in the protocol.\n//    And each batch size is a different statement (plan, pg_stat_statements).\n\n// 2. unnest of arrays: one fixed statement, two parameters, any size.\nawait db.query(\n  `INSERT INTO contatos (id, email)\n   SELECT * FROM unnest($1::int[], $2::text[])`,\n  [ids, emails]);\n\n// 3. COPY: the fastest path for volume (pg-copy-streams).\nimport { from as copyFrom } from \"pg-copy-streams\";\nconst stream = client.query(copyFrom(\"COPY contatos (id, email) FROM STDIN WITH (FORMAT csv)\"));\nfor (const c of contacts) stream.write(`${c.id},${c.email}\\n`);\nstream.end();",
+  "allow": "code"
  },
  "c16-6/6:html": {
   "src": "7267607342d8",
@@ -1048,7 +1052,8 @@
  },
  "c16-6/19:text": {
   "src": "5fc0af8d0991",
-  "en": "CREATE PROCEDURE purgar_importacao(lote_alvo text, tamanho int DEFAULT 5000)\nLANGUAGE plpgsql AS $$\nDECLARE n int;\nBEGIN\n  LOOP\n    DELETE FROM importacao\n    WHERE id IN (SELECT id FROM importacao WHERE lote = lote_alvo LIMIT tamanho);\n    GET DIAGNOSTICS n = ROW_COUNT;\n    EXIT WHEN n = 0;\n    COMMIT;                     -- each batch is a transaction: short locks, WAL spread out\n    PERFORM pg_sleep(0.05);     -- breathing room for replicas and autovacuum\n  END LOOP;\nEND $$;\n\nCALL purgar_importacao('novo');  -- outside BEGIN: the inner COMMIT requires it"
+  "en": "CREATE PROCEDURE purge_importacao(target_batch text, batch_size int DEFAULT 5000)\nLANGUAGE plpgsql AS $$\nDECLARE n int;\nBEGIN\n  LOOP\n    DELETE FROM importacao\n    WHERE id IN (SELECT id FROM importacao WHERE lote = target_batch LIMIT batch_size);\n    GET DIAGNOSTICS n = ROW_COUNT;\n    EXIT WHEN n = 0;\n    COMMIT;                     -- each batch is a transaction: short locks, WAL spread out\n    PERFORM pg_sleep(0.05);     -- breathing room for replicas and autovacuum\n  END LOOP;\nEND $$;\n\nCALL purge_importacao('novo');  -- outside BEGIN: the inner COMMIT requires it",
+  "allow": "code"
  },
  "c16-6/20:label": {
   "src": "23ff506b610f",
@@ -1770,7 +1775,8 @@
  },
  "c16-11/4:text": {
   "src": "a50758d069d6",
-  "en": "-- 1. The ones that consume the most time in total (the starting point)\nSELECT queryid,\n       calls,\n       round(total_exec_time::numeric, 0)                         AS total_ms,\n       round(mean_exec_time::numeric, 2)                          AS media_ms,\n       round(100 * total_exec_time / sum(total_exec_time) OVER (), 1) AS pct,\n       rows / nullif(calls, 0)                                    AS linhas_por_chamada,\n       left(query, 80)                                            AS consulta\nFROM pg_stat_statements\nORDER BY total_exec_time DESC\nLIMIT 20;\n\n-- 2. The ones that read the most pages (I/O, polluted cache)\nSELECT queryid, calls, shared_blks_hit, shared_blks_read,\n       round(100.0 * shared_blks_hit / nullif(shared_blks_hit + shared_blks_read, 0), 1) AS hit_pct,\n       left(query, 80)\nFROM pg_stat_statements\nORDER BY shared_blks_read DESC\nLIMIT 20;\n\n-- 3. N+1 suspects: many calls, few rows per call\nSELECT queryid, calls, rows, round(mean_exec_time::numeric, 3) AS media_ms, left(query, 80)\nFROM pg_stat_statements\nWHERE calls > 100000 AND rows / nullif(calls, 0) <= 1\nORDER BY calls DESC\nLIMIT 20;\n\n-- Reset to measure a window (after a deploy, for example)\nSELECT pg_stat_statements_reset();"
+  "en": "-- 1. The ones that consume the most time in total (the starting point)\nSELECT queryid,\n       calls,\n       round(total_exec_time::numeric, 0)                         AS total_ms,\n       round(mean_exec_time::numeric, 2)                          AS mean_ms,\n       round(100 * total_exec_time / sum(total_exec_time) OVER (), 1) AS pct,\n       rows / nullif(calls, 0)                                    AS rows_per_call,\n       left(query, 80)                                            AS query\nFROM pg_stat_statements\nORDER BY total_exec_time DESC\nLIMIT 20;\n\n-- 2. The ones that read the most pages (I/O, polluted cache)\nSELECT queryid, calls, shared_blks_hit, shared_blks_read,\n       round(100.0 * shared_blks_hit / nullif(shared_blks_hit + shared_blks_read, 0), 1) AS hit_pct,\n       left(query, 80)\nFROM pg_stat_statements\nORDER BY shared_blks_read DESC\nLIMIT 20;\n\n-- 3. N+1 suspects: many calls, few rows per call\nSELECT queryid, calls, rows, round(mean_exec_time::numeric, 3) AS mean_ms, left(query, 80)\nFROM pg_stat_statements\nWHERE calls > 100000 AND rows / nullif(calls, 0) <= 1\nORDER BY calls DESC\nLIMIT 20;\n\n-- Reset to measure a window (after a deploy, for example)\nSELECT pg_stat_statements_reset();",
+  "allow": "code"
  },
  "c16-11/5:html": {
   "src": "520da765623a",

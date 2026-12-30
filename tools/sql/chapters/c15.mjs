@@ -148,4 +148,9 @@ SELECT name, generic_plans, custom_plans FROM pg_prepared_statements ORDER BY na
     find: `<p>Para um <code>Index Scan</code>, a fórmula é bem mais complicada (veja <code>cost_index</code> e <code>btcostestimate</code> no código do PostgreSQL), mas a estrutura é:`,
     replace: `<p>Para um <code>Index Scan</code>, o que decide é se as linhas pedidas estão juntas no arquivo: a <a href="#c14-10">figura do capítulo 14</a> põe as curvas de uma coluna correlacionada e de uma espalhada lado a lado. A conta (<code>cost_index</code> e <code>btcostestimate</code>, no código do PostgreSQL) soma estas parcelas:`,
   },
+  // c15-5: mcv veio depois dos outros dois tipos
+  {
+    find: `<li><code>mcv</code>: uma lista de combinações mais comuns com suas frequências.`,
+    replace: `<li><code>mcv</code> (desde o PostgreSQL 12): uma lista de combinações mais comuns com suas frequências.`,
+  },
 ];

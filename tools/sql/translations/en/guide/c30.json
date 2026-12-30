@@ -229,7 +229,8 @@
  },
  "c30-2/10:text": {
   "src": "3644427f9a3e",
-  "en": "// query counter per test (pg): wraps pool.query\nlet consultas = 0;\nconst original = pool.query.bind(pool);\npool.query = ((...args: any[]) => { consultas++; return original(...args); }) as any;\n\ntest(\"GET /clientes/sp does not do N+1\", async () => {\n  consultas = 0;\n  await request(app).get(\"/clientes?uf=SP\").expect(200);\n  expect(consultas).toBeLessThanOrEqual(2);\n});"
+  "en": "// query counter per test (pg): wraps pool.query\nlet queries = 0;\nconst original = pool.query.bind(pool);\npool.query = ((...args: any[]) => { queries++; return original(...args); }) as any;\n\ntest(\"GET /clientes/sp does not do N+1\", async () => {\n  queries = 0;\n  await request(app).get(\"/clientes?uf=SP\").expect(200);\n  expect(queries).toBeLessThanOrEqual(2);\n});",
+  "allow": "code"
  },
  "c30-2/11:lang": {
   "src": "519968cbed98",
@@ -241,7 +242,8 @@
  },
  "c30-2/11:text": {
   "src": "7a8bbf1f544f",
-  "en": "-- pg_stat_statements (an extension; needs shared_preload_libraries)\nSELECT calls, rows, round(rows::numeric / calls, 2) AS linhas_por_chamada,\n       round(total_exec_time::numeric, 1) AS ms_total, left(query, 70)\nFROM pg_stat_statements\nORDER BY calls DESC\nLIMIT 10;"
+  "en": "-- pg_stat_statements (an extension; needs shared_preload_libraries)\nSELECT calls, rows, round(rows::numeric / calls, 2) AS rows_per_call,\n       round(total_exec_time::numeric, 1) AS total_ms, left(query, 70)\nFROM pg_stat_statements\nORDER BY calls DESC\nLIMIT 10;",
+  "allow": "code"
  },
  "c30-2/12:num": {
   "src": "0d7c3f08e1f3",
@@ -579,7 +581,8 @@
  },
  "c30-4/19:why": {
   "src": "4e549818e3e4",
-  "en": "<p>In transaction mode PgBouncer runs no reset between clients (<code>server_reset_query</code> only applies in session mode, by default). The <code>SET</code> stays on the server connection. The right way is <code>BEGIN; SET LOCAL statement_timeout = '10min'; …; COMMIT;</code>, or a dedicated role for reports with <code>ALTER ROLE relatorios SET statement_timeout = '10min'</code>.</p>"
+  "en": "<p>In transaction mode PgBouncer runs no reset between clients (<code>server_reset_query</code> only applies in session mode, by default). The <code>SET</code> stays on the server connection. The right way is <code>BEGIN; SET LOCAL statement_timeout = '10min'; …; COMMIT;</code>, or a dedicated role for reports with <code>ALTER ROLE reports SET statement_timeout = '10min'</code>.</p>",
+  "allow": "code"
  },
  "c30-4/19:options/A": {
   "src": "323829a5a73b",
@@ -659,7 +662,8 @@
  },
  "c30-5/2:text": {
   "src": "bf4abe4d41cc",
-  "en": "const RETRYAVEIS = new Set([\"40001\", \"40P01\"]);\n\nexport async function comTransacao<T>(pool: Pool, fn: (c: PoolClient) => Promise<T>, tentativas = 5): Promise<T> {\n  for (let i = 1; ; i++) {\n    const client = await pool.connect();\n    let quebrada: Error | undefined;       // a connection that did not even accept the ROLLBACK\n    try {\n      await client.query(\"BEGIN ISOLATION LEVEL SERIALIZABLE\");\n      await client.query(\"SET LOCAL statement_timeout = '5s'\");\n      const r = await fn(client);          // ALL reads and writes go in here\n      await client.query(\"COMMIT\");\n      return r;\n    } catch (e: any) {\n      await client.query(\"ROLLBACK\").catch((err) => { quebrada = err; });\n      if (!RETRYAVEIS.has(e.code) || i >= tentativas) throw e;\n    } finally {\n      client.release(quebrada);   // on error, the pool discards the connection instead of reusing it\n    }\n    await new Promise((ok) => setTimeout(ok, Math.random() * 20 * 2 ** i));   // backoff with jitter, connection already released\n  }\n}"
+  "en": "const RETRYABLE = new Set([\"40001\", \"40P01\"]);\n\nexport async function withTransaction<T>(pool: Pool, fn: (c: PoolClient) => Promise<T>, maxAttempts = 5): Promise<T> {\n  for (let i = 1; ; i++) {\n    const client = await pool.connect();\n    let broken: Error | undefined;       // a connection that did not even accept the ROLLBACK\n    try {\n      await client.query(\"BEGIN ISOLATION LEVEL SERIALIZABLE\");\n      await client.query(\"SET LOCAL statement_timeout = '5s'\");\n      const r = await fn(client);          // ALL reads and writes go in here\n      await client.query(\"COMMIT\");\n      return r;\n    } catch (e: any) {\n      await client.query(\"ROLLBACK\").catch((err) => { broken = err; });\n      if (!RETRYABLE.has(e.code) || i >= maxAttempts) throw e;\n    } finally {\n      client.release(broken);   // on error, the pool discards the connection instead of reusing it\n    }\n    await new Promise((ok) => setTimeout(ok, Math.random() * 20 * 2 ** i));   // backoff with jitter, connection already released\n  }\n}",
+  "allow": "code"
  },
  "c30-5/3:html": {
   "src": "fb7ee335d79b",
@@ -891,7 +895,8 @@
  },
  "c30-6/5:text": {
   "src": "32fb6e04f117",
-  "en": "const ouvinte = new Client({ connectionString: process.env.DATABASE_URL_DIRETA }); // no pooler\nawait ouvinte.connect();\nawait ouvinte.query(\"LISTEN pedidos_novos\");\nouvinte.on(\"notification\", (msg) => {\n  // msg.payload is just a nudge: fetch the real state from the database (the message may have been lost earlier)\n  void processarPendentes();\n});"
+  "en": "const listener = new Client({ connectionString: process.env.DIRECT_DATABASE_URL }); // no pooler\nawait listener.connect();\nawait listener.query(\"LISTEN pedidos_novos\");\nlistener.on(\"notification\", (msg) => {\n  // msg.payload is just a nudge: fetch the real state from the database (the message may have been lost earlier)\n  void processPending();\n});",
+  "allow": "code"
  },
  "c30-6/6:title": {
   "src": "cdfdda5f62a4",
@@ -1031,11 +1036,13 @@
  },
  "c30-7/8:text": {
   "src": "c06807395760",
-  "en": "type Cursor = { t: string; id: number };\nconst enc = (c: Cursor) => Buffer.from(JSON.stringify(c)).toString(\"base64url\");\nconst dec = (s: string): Cursor => JSON.parse(Buffer.from(s, \"base64url\").toString());\n\nasync function listarFeed(cursor?: string, limite = 20) {\n  const c = cursor ? dec(cursor) : null;\n  const { rows } = await pool.query(\n    `SELECT id, criado_em::text AS t, texto FROM feed\n      WHERE ($1::timestamptz IS NULL OR (criado_em, id) < ($1::timestamptz, $2::int))\n      ORDER BY criado_em DESC, id DESC\n      LIMIT $3`,\n    [c?.t ?? null, c?.id ?? null, limite + 1]);     // one extra: is there a next page?\n  const pagina = rows.slice(0, limite);\n  const ultimo = pagina.at(-1);\n  return { itens: pagina, next_cursor: rows.length > limite && ultimo ? enc({ t: ultimo.t, id: ultimo.id }) : null };\n}"
+  "en": "type Cursor = { t: string; id: number };\nconst enc = (c: Cursor) => Buffer.from(JSON.stringify(c)).toString(\"base64url\");\nconst dec = (s: string): Cursor => JSON.parse(Buffer.from(s, \"base64url\").toString());\n\nasync function listFeed(cursor?: string, limit = 20) {\n  const c = cursor ? dec(cursor) : null;\n  const { rows } = await pool.query(\n    `SELECT id, criado_em::text AS t, texto FROM feed\n      WHERE ($1::timestamptz IS NULL OR (criado_em, id) < ($1::timestamptz, $2::int))\n      ORDER BY criado_em DESC, id DESC\n      LIMIT $3`,\n    [c?.t ?? null, c?.id ?? null, limit + 1]);     // one extra: is there a next page?\n  const page = rows.slice(0, limit);\n  const last = page.at(-1);\n  return { items: page, next_cursor: rows.length > limit && last ? enc({ t: last.t, id: last.id }) : null };\n}",
+  "allow": "code"
  },
  "c30-7/9:html": {
   "src": "0ba66b124093",
-  "en": "<p>Two details in the code: <code>criado_em::text</code> returns the timestamp with microseconds (a JavaScript <code>Date</code> would round to milliseconds, and the cursor would skip or repeat rows; next section); and <code>LIMIT limite + 1</code> finds out whether there is a next page without a <code>count(*)</code>. The <code>$1 IS NULL OR …</code> serves the first page with the same query; if the planner does not handle that well in your case, use two queries.</p>"
+  "en": "<p>Two details in the code: <code>criado_em::text</code> returns the timestamp with microseconds (a JavaScript <code>Date</code> would round to milliseconds, and the cursor would skip or repeat rows; next section); and <code>LIMIT limit + 1</code> finds out whether there is a next page without a <code>count(*)</code>. The <code>$1 IS NULL OR …</code> serves the first page with the same query; if the planner does not handle that well in your case, use two queries.</p>",
+  "allow": "code"
  },
  "c30-7/10:num": {
   "src": "1cea257ee243",
@@ -1324,7 +1331,8 @@
  },
  "c30-9/6:text": {
   "src": "af798e688f1f",
-  "en": "# pipeline (GitHub Actions), abridged\n- name: migrations\n  run: npx prisma migrate deploy        # applies only the pending ones, each recorded in _prisma_migrations\n  env:\n    DATABASE_URL: ${{ secrets.DATABASE_URL_DIRETA }}   # no PgBouncer: session advisory lock and DDL\n- name: deploy\n  run: kubectl rollout restart deployment/api && kubectl rollout status deployment/api"
+  "en": "# pipeline (GitHub Actions), abridged\n- name: migrations\n  run: npx prisma migrate deploy        # applies only the pending ones, each recorded in _prisma_migrations\n  env:\n    DATABASE_URL: ${{ secrets.DIRECT_DATABASE_URL }}   # no PgBouncer: session advisory lock and DDL\n- name: deploy\n  run: kubectl rollout restart deployment/api && kubectl rollout status deployment/api",
+  "allow": "code"
  },
  "c30-9/7:label": {
   "src": "86e48f9205c0",

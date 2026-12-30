@@ -25,7 +25,8 @@
  },
  "c03-1/3:html": {
   "src": "5d7f0984e0cf",
-  "en": "<p><code>CASE</code> comes in two forms. The <em>searched</em> form (<code>CASE WHEN cond THEN …</code>) tests conditions in order and returns the first true branch. The <em>simple</em> form (<code>CASE expr WHEN valor THEN …</code>) compares an expression with values, using <code>=</code> (so <code>WHEN NULL</code> never matches). Without <code>ELSE</code>, the result is NULL. All branches must have compatible types.</p>"
+  "en": "<p><code>CASE</code> comes in two forms. The <em>searched</em> form (<code>CASE WHEN cond THEN …</code>) tests conditions in order and returns the first true branch. The <em>simple</em> form (<code>CASE expr WHEN value THEN …</code>) compares an expression with values, using <code>=</code> (so <code>WHEN NULL</code> never matches). Without <code>ELSE</code>, the result is NULL. All branches must have compatible types.</p>",
+  "allow": "code"
  },
  "c03-1/4:title": {
   "src": "cb41512cec8d",
@@ -193,7 +194,8 @@
  },
  "c03-2/8:html": {
   "src": "fc950dcc62fb",
-  "en": "<p><code>date_trunc(campo, ts)</code> zeroes everything below the field (start of the month, of the ISO week, of the hour). <code>extract(campo FROM ts)</code> extracts a number. Both, applied to <code>timestamptz</code>, use the session's time zone; <code>date_trunc</code> has a third form that takes the time zone explicitly.</p>"
+  "en": "<p><code>date_trunc(field, ts)</code> zeroes everything below the field (start of the month, of the ISO week, of the hour). <code>extract(field FROM ts)</code> extracts a number. Both, applied to <code>timestamptz</code>, use the session's time zone; <code>date_trunc</code> has a third form that takes the time zone explicitly.</p>",
+  "allow": "code"
  },
  "c03-2/9:title": {
   "src": "e75702f612ea",
@@ -266,7 +268,8 @@
  },
  "c03-2/19/x0:html": {
   "src": "67464100ee11",
-  "en": "<p><code>extract</code> returns <code>numeric</code> (since PostgreSQL 14; before that, <code>double</code>), which is why the cast to <code>int</code> keeps the output clean. For day names, <code>to_char(criado_em, 'TMDay')</code> works, but it depends on <code>lc_time</code>; a <code>CASE</code> or an array <code>(ARRAY['seg','ter',…])[isodow]</code> is deterministic.</p>"
+  "en": "<p><code>extract</code> returns <code>numeric</code> (since PostgreSQL 14; before that, <code>double</code>), which is why the cast to <code>int</code> keeps the output clean. For day names, <code>to_char(criado_em, 'TMDay')</code> works, but it depends on <code>lc_time</code>; a <code>CASE</code> or an array <code>(ARRAY['Mon','Tue',…])[isodow]</code> is deterministic.</p>",
+  "allow": "code"
  },
  "c03-2/20:num": {
   "src": "a986db88d593",
@@ -439,7 +442,7 @@
  },
  "c03-4/6:html": {
   "src": "53c3c2205a35",
-  "en": "<p>The most useful application is in upserts, which we will see later: <code>old IS NULL</code> tells whether the row was inserted or updated. To ask the opposite, use the key: <code>old.sku IS NOT NULL</code>. <code>old IS NOT NULL</code> is only true when <em>all</em> the columns are non-null (chapter 1), and a catalog row with a null <code>atualizado_em</code> would answer false. Before PostgreSQL 18, the trick was <code>RETURNING (xmax = 0) AS inserido</code>, which relies on an internal MVCC detail (the <code>xmax</code> of a freshly inserted tuple is zero; one updated by <code>ON CONFLICT</code> gets the lock's <code>xmax</code>). It works, but it isn't an API.</p>",
+  "en": "<p>The most useful application is in upserts, which we will see later: <code>old IS NULL</code> tells whether the row was inserted or updated. To ask the opposite, use the key: <code>old.sku IS NOT NULL</code>. <code>old IS NOT NULL</code> is only true when <em>all</em> the columns are non-null (chapter 1), and a catalog row with a null <code>atualizado_em</code> would answer false. Before PostgreSQL 18, the trick was <code>RETURNING (xmax = 0) AS inserted</code>, which relies on an internal MVCC detail (the <code>xmax</code> of a freshly inserted tuple is zero; one updated by <code>ON CONFLICT</code> gets the lock's <code>xmax</code>). It works, but it isn't an API.</p>",
   "allow": "code,literals"
  },
  "c03-4/7:label": {
@@ -573,7 +576,8 @@
  },
  "c03-5/13/0:html": {
   "src": "528d789b0fad",
-  "en": "<p>Before an <code>UPDATE … FROM</code>, make sure the source has at most one row per join key: aggregate (<code>min</code>, <code>max</code>, <code>DISTINCT ON</code> with an explicit priority rule) in a subquery. To detect the problem, run <code>SELECT chave, count(*) FROM origem GROUP BY chave HAVING count(*) &gt; 1</code>. <code>MERGE</code>, by contrast, rejects the ambiguous case with error <code>21000</code>, and that is one of the arguments in its favor.</p>"
+  "en": "<p>Before an <code>UPDATE … FROM</code>, make sure the source has at most one row per join key: aggregate (<code>min</code>, <code>max</code>, <code>DISTINCT ON</code> with an explicit priority rule) in a subquery. To detect the problem, run <code>SELECT key, count(*) FROM source GROUP BY key HAVING count(*) &gt; 1</code>. <code>MERGE</code>, by contrast, rejects the ambiguous case with error <code>21000</code>, and that is one of the arguments in its favor.</p>",
+  "allow": "code"
  },
  "c03-5/14:label": {
   "src": "50c498779dda",
@@ -581,7 +585,8 @@
  },
  "c03-5/14:question": {
   "src": "8137e29cf2f7",
-  "en": "An <code>UPDATE alvo SET v = o.v FROM origem o WHERE o.id = alvo.id</code> runs on a target row that matches three rows of <code>origem</code>. What happens?"
+  "en": "An <code>UPDATE target SET v = s.v FROM source s WHERE s.id = target.id</code> runs on a target row that matches three rows of <code>source</code>. What happens?",
+  "allow": "code"
  },
  "c03-5/14:why": {
   "src": "08c2fc03ab92",
@@ -597,7 +602,8 @@
  },
  "c03-5/14:options/B": {
   "src": "820804d42d47",
-  "en": "The row is updated three times, and the last value in origem.id order wins."
+  "en": "The row is updated three times, and the last value in source.id order wins.",
+  "allow": "code"
  },
  "c03-5/14:options/D": {
   "src": "bb88ef79286b",

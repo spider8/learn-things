@@ -1,5 +1,6 @@
 import Foundation
 import LearnCore
+import Synchronization
 
 /// O banco "loja" do guia. Na primeira vez, cria `loja_modelo` com extensões, seed e os schemas
 /// de todos os capítulos (c02, c03…), e marca como template. Os bancos de uso são cópias dele
@@ -17,6 +18,8 @@ public final class StoreDatabase: Sendable {
     public let info: DatabaseInfo
     /// Só para as mensagens de progresso e de erro.
     public let language: AppLanguage
+    /// Em cada banco, o segmento de WAL em que `refreshWALRanges` começou a gravar.
+    private let walSegments = Mutex<[String: String]>([:])
 
     public init(server: PostgresServer, info: DatabaseInfo, language: AppLanguage = .en) {
         self.server = server
@@ -254,6 +257,7 @@ public final class StoreDatabase: Sendable {
         guard !walSetups.isEmpty else { return }
         let db = try server.administrator(database: database)
         try db.execNow("SET lock_timeout = '\(lockTimeout)'")
+        let segment = try db.execNow("SELECT pg_walfile_name(pg_current_wal_insert_lsn())").result.rows.first?.first ?? nil
         for (schema, setup) in walSetups.sorted(by: { $0.key < $1.key }) {
             let statements = Self.statements(ofSetup: setup, schema: schema)
             guard let first = statements.firstIndex(where: { $0.contains("pg_switch_wal()") }) else { continue }
@@ -272,6 +276,19 @@ public final class StoreDatabase: Sendable {
                 )
             }
         }
+        walSegments.withLock { $0[database] = segment }
+    }
+
+    /// Cada verificação gasta um segmento de WAL, e um script pesado gasta vários: depois de uns 17, o servidor já reciclou
+    /// a faixa, e ler os LSNs dela dá 58P01. Quem roda um script pergunta antes; o arquivo no disco responde sem consulta.
+    public func hasLostWALRanges(in database: String) -> Bool {
+        guard let segment = walSegments.withLock({ $0[database] }) else { return false }
+        return !FileManager.default.fileExists(atPath: server.dataDirectory.appending(path: "pg_wal/\(segment)").path)
+    }
+
+    /// Falha se o aluno apagou as tabelas da faixa ou as tem travadas noutra sessão.
+    public func renewWALRanges(in database: String) throws {
+        try refreshWALRanges(in: database, lockTimeout: "3s")
     }
 
     /// Os comandos do setup de um capítulo, com o `ANALYZE;` sem tabela limitado ao schema do

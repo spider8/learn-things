@@ -376,7 +376,8 @@
  },
  "c04-4/11/0:html": {
   "src": "eaa8ce98d620",
-  "en": "<p>The SQL standard does not allow it, but PostgreSQL accepts <code>GROUP BY 1</code> (the position in the output list) and <code>GROUP BY nome_do_alias</code>. It is handy for exploratory queries. In code headed for production, prefer the explicit expression: positions break silently when someone reorders the columns.</p>"
+  "en": "<p>The SQL standard does not allow it, but PostgreSQL accepts <code>GROUP BY 1</code> (the position in the output list) and <code>GROUP BY alias_name</code>. It is handy for exploratory queries. In code headed for production, prefer the explicit expression: positions break silently when someone reorders the columns.</p>",
+  "allow": "code"
  },
  "c04-4/12:title": {
   "src": "42f1ab285668",

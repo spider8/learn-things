@@ -53,8 +53,8 @@ struct PoolFigure: View {
     /// O que o cliente B encontra.
     private var inherited: String {
         switch command {
-        case .set: lang.t("Client B gets connection 1 and sorts with 256 MB per operation, without having asked. With `statement_timeout` or `search_path` it would be worse.",
-                          "O cliente B recebe a conexão 1 e ordena com 256 MB por operação, sem ter pedido. Com `statement_timeout` ou `search_path` seria pior.")
+        case .set: lang.t("Client B gets connection 1 and sorts with 256 MB per operation, without having asked. A leaked `statement_timeout` or `lock_timeout` would be worse: it would cancel B's queries.",
+                          "O cliente B recebe a conexão 1 e ordena com 256 MB por operação, sem ter pedido. Um `statement_timeout` ou um `lock_timeout` esquecido seria pior: cancelaria consultas de B.")
         case .lock: lang.t("Client B carries A's lock without knowing. Whoever asks for lock 42 on another connection waits.", "O cliente B carrega a trava de A sem saber. Quem pedir a trava 42 em outra conexão espera.")
         case .prepare: lang.t("Client B gets connection 1 with a `busca` it never prepared. If it prepares one with the same name, it fails with `42P05`.",
                               "O cliente B recebe a conexão 1 com uma `busca` que nunca preparou. Se preparar outra com o mesmo nome, falha com `42P05`.")

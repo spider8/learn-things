@@ -669,7 +669,8 @@
  },
  "c15-5/3:html": {
   "src": "75b0f3463b27",
-  "en": "<p>About 2000 for the city, 10 thousand for the state, and close to 200 for both together, when the actual count is 2000. The error is 10x, exactly the inverse of the state's selectivity. And the last query, which returns no rows, gets the same estimate, close to 200. Correlations like this are common: city and state, ZIP code and city, model and make, <code>status</code> and <code>data_de_entrega IS NULL</code>, <code>tenant_id</code> and almost any other column in a multi-tenant system.</p>"
+  "en": "<p>About 2000 for the city, 10 thousand for the state, and close to 200 for both together, when the actual count is 2000. The error is 10x, exactly the inverse of the state's selectivity. And the last query, which returns no rows, gets the same estimate, close to 200. Correlations like this are common: city and state, ZIP code and city, model and make, <code>status</code> and <code>delivery_date IS NULL</code>, <code>tenant_id</code> and almost any other column in a multi-tenant system.</p>",
+  "allow": "code"
  },
  "c15-5/4:text": {
   "src": "e4f7ddd86a6f",
@@ -700,8 +701,8 @@
   "en": "<p>Extended statistics (PostgreSQL 10+) describe relationships between columns. There are three kinds (and, since 14, expression statistics):</p>"
  },
  "c15-5/10:html": {
-  "src": "fbe222a4719f",
-  "en": "<ul>\n  <li><code>dependencies</code>: functional dependencies. For the pair (a, b), it measures how much the value of <code>a</code> determines that of <code>b</code> (1.0 = completely). It fixes the multiplication of selectivities for equalities.</li>\n  <li><code>ndistinct</code>: the number of distinct combinations of values. It fixes estimates for <code>GROUP BY a, b</code> and for <code>DISTINCT</code>.</li>\n  <li><code>mcv</code>: a list of the most common combinations with their frequencies. The most precise, and the only one that knows a combination <strong>does not exist</strong>.</li>\n</ul>"
+  "src": "366f6b839b98",
+  "en": "<ul>\n  <li><code>dependencies</code>: functional dependencies. For the pair (a, b), it measures how much the value of <code>a</code> determines that of <code>b</code> (1.0 = completely). It fixes the multiplication of selectivities for equalities.</li>\n  <li><code>ndistinct</code>: the number of distinct combinations of values. It fixes estimates for <code>GROUP BY a, b</code> and for <code>DISTINCT</code>.</li>\n  <li><code>mcv</code> (since PostgreSQL 12): a list of the most common combinations with their frequencies. The most precise, and the only one that knows a combination <strong>does not exist</strong>.</li>\n</ul>"
  },
  "c15-5/11:title": {
   "src": "45855c74ece8",
@@ -1527,5 +1528,10 @@
   "src": "3d5259bd4340",
   "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/using-explain.html\">Documentation: Using EXPLAIN</a> and <a href=\"https://www.postgresql.org/docs/current/planner-stats-details.html\">How the Planner Uses Statistics</a>, which redoes by hand the selectivity arithmetic from this chapter.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/planner-stats.html\">Statistics Used by the Planner</a> (including extended statistics) and <a href=\"https://www.postgresql.org/docs/current/runtime-config-query.html\">Query Planning</a> (every cost parameter and <code>enable_*</code>).</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/sql-prepare.html\">PREPARE</a>, the “Notes” section, on generic and custom plans.</li>\n  <li>Hubert “depesz” Lubaczewski, <a href=\"https://explain.depesz.com/\">explain.depesz.com</a>, and <a href=\"https://explain.dalibo.com/\">explain.dalibo.com</a>: visualizers that highlight estimation errors per node.</li>\n  <li>Egor Rogov, <a href=\"https://postgrespro.com/community/books/internals\">PostgreSQL 14 Internals</a>, the “Query Execution” part: the best text on PostgreSQL's planner and execution nodes.</li>\n</ul>",
   "allow": "portuguese"
+ },
+ "c15-5/24:hints/0": {
+  "src": "4702471ee6d3",
+  "en": "<code>CREATE STATISTICS name (kind1, kind2) ON col1, col2 FROM table_name;</code>",
+  "allow": "code"
  }
 }

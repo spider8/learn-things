@@ -379,7 +379,8 @@
  },
  "c06-3/6:html": {
   "src": "55332f8feb89",
-  "en": "<p>The numeric prefix in the <code>CASE</code> label is a trick to sort the ranges in the right order (text sorting would put “200 to 1000” before “up to 200”). <code>width_bucket(valor, min, max, n)</code> divides the interval into <code>n</code> equal ranges and returns 0 or <code>n+1</code> for values outside it. There is also the form <code>width_bucket(valor, ARRAY[…])</code>, with arbitrary bounds.</p>"
+  "en": "<p>The numeric prefix in the <code>CASE</code> label is a trick to sort the ranges in the right order (text sorting would put “200 to 1000” before “up to 200”). <code>width_bucket(value, min, max, n)</code> divides the interval into <code>n</code> equal ranges and returns 0 or <code>n+1</code> for values outside it. There is also the form <code>width_bucket(value, ARRAY[…])</code>, with arbitrary bounds.</p>",
+  "allow": "code"
  },
  "c06-3/7:label": {
   "src": "f270bd9cc0b8",
@@ -617,7 +618,8 @@
  },
  "c06-5/0:html": {
   "src": "ead087d0d0e9",
-  "en": "<p>Not every aggregate reduces to a number. <code>string_agg(texto, separador)</code> concatenates values; <code>array_agg(x)</code> collects values into an array. Both accept <code>ORDER BY</code> <strong>inside</strong> the parentheses, which defines the order of the elements, and <code>DISTINCT</code>. Without an inner <code>ORDER BY</code>, the order of the elements is the order in which the rows reached the aggregate, that is, undefined.</p>"
+  "en": "<p>Not every aggregate reduces to a number. <code>string_agg(value, separator)</code> concatenates values; <code>array_agg(x)</code> collects values into an array. Both accept <code>ORDER BY</code> <strong>inside</strong> the parentheses, which defines the order of the elements, and <code>DISTINCT</code>. Without an inner <code>ORDER BY</code>, the order of the elements is the order in which the rows reached the aggregate, that is, undefined.</p>",
+  "allow": "code"
  },
  "c06-5/1:title": {
   "src": "4d95efd5af89",
@@ -645,7 +647,8 @@
  },
  "c06-5/7:html": {
   "src": "53fc9840cb62",
-  "en": "<p>The rule makes sense: after duplicates of <code>cidade</code> are eliminated, each distinct city may have come from several rows, with several dates. Which one should it sort by? If you need “cities in order of their first customer”, aggregate first: <code>min(criado_em)</code> per city in a subquery, then <code>string_agg(cidade, ', ' ORDER BY primeira)</code>.</p>"
+  "en": "<p>The rule makes sense: after duplicates of <code>cidade</code> are eliminated, each distinct city may have come from several rows, with several dates. Which one should it sort by? If you need “cities in order of their first customer”, aggregate first: <code>min(criado_em)</code> per city in a subquery, then <code>string_agg(cidade, ', ' ORDER BY first_date)</code>.</p>",
+  "allow": "code"
  },
  "c06-5/8:text": {
   "src": "c6968043aaad",
@@ -1451,5 +1454,15 @@
  "c06-14/2:html": {
   "src": "45945150cd45",
   "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/functions-aggregate.html\">PostgreSQL documentation: Aggregate Functions</a>, with the tables of general-purpose, statistical, ordered-set and hypothetical-set aggregates.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-GROUPING-SETS\">GROUPING SETS, CUBE and ROLLUP</a> in the manual's Queries chapter.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/sql-expressions.html#SYNTAX-AGGREGATES\">Aggregate Expressions</a>: the full syntax of <code>DISTINCT</code>, <code>ORDER BY</code>, <code>FILTER</code> and <code>WITHIN GROUP</code>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/tablefunc.html\">tablefunc</a>: <code>crosstab</code> and its variants.</li>\n</ul>"
+ },
+ "c06-1/22:options/A": {
+  "src": "245e68bc467f",
+  "en": "<code>SELECT count(*) FROM pedidos WHERE status = 'returned'</code>",
+  "allow": "code"
+ },
+ "c06-1/22:options/C": {
+  "src": "fdf59af4bf8a",
+  "en": "<code>SELECT status, count(*) FROM pedidos WHERE status = 'returned' GROUP BY status</code>",
+  "allow": "code"
  }
 }

@@ -1184,7 +1184,8 @@
  },
  "c24-9/19/0:html": {
   "src": "c78d8599f0c7",
-  "en": "<p>A plan with two hash joins, a HashAggregate and a Sort can use <code>4 × work_mem</code>, and in fact more: each of the three hashes can go up to <code>work_mem × hash_mem_multiplier</code>, so with the default multiplier (2) the ceiling is <code>7 × work_mem</code>. With 200 connections, the “harmless 4 MB” becomes gigabytes in the worst case. That's why the default is low, and why <code>Sort Method: external merge</code> and <code>Batches</code> greater than 1 show up so often in production. Tune it per role, per reporting session or per function (<code>ALTER ROLE relatorios SET work_mem = '256MB'</code>), and monitor <code>temp_files</code> and <code>temp_bytes</code> in <code>pg_stat_database</code> (and <code>log_temp_files</code>) to find out who is spilling to disk.</p>"
+  "en": "<p>A plan with two hash joins, a HashAggregate and a Sort can use <code>4 × work_mem</code>, and in fact more: each of the three hashes can go up to <code>work_mem × hash_mem_multiplier</code>, so with the default multiplier (2) the ceiling is <code>7 × work_mem</code>. With 200 connections, the “harmless 4 MB” becomes gigabytes in the worst case. That's why the default is low, and why <code>Sort Method: external merge</code> and <code>Batches</code> greater than 1 show up so often in production. Tune it per role, per reporting session or per function (<code>ALTER ROLE reports SET work_mem = '256MB'</code>), and monitor <code>temp_files</code> and <code>temp_bytes</code> in <code>pg_stat_database</code> (and <code>log_temp_files</code>) to find out who is spilling to disk.</p>",
+  "allow": "code"
  },
  "c24-9/20:num": {
   "src": "4f752f8ee69c",

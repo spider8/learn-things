@@ -522,7 +522,8 @@
  },
  "c21-3/21:question": {
   "src": "406325466158",
-  "en": "Which error does PostgreSQL return for <code>SELEC nome FROM tabela_inexistente</code>?"
+  "en": "Which error does PostgreSQL return for <code>SELEC name FROM missing_table</code>?",
+  "allow": "code"
  },
  "c21-3/21:why": {
   "src": "72f53aa3d213",
@@ -534,7 +535,8 @@
  },
  "c21-3/21:options/C": {
   "src": "71fb75066621",
-  "en": "<code>42703</code>: the column <code>nome</code> does not exist."
+  "en": "<code>42703</code>: the column <code>name</code> does not exist.",
+  "allow": "code"
  },
  "c21-3/21:options/D": {
   "src": "ce3779cc45f8",
@@ -1753,7 +1755,8 @@
  },
  "c21-11/5:text": {
   "src": "a297dc8ab7d9",
-  "en": "SELECT pid, usename, application_name, state,\n       now() - xact_start  AS idade_transacao,\n       now() - state_change AS parado_ha,\n       left(query, 60)      AS ultima_query\nFROM pg_stat_activity\nWHERE state IN ('idle in transaction', 'idle in transaction (aborted)')\nORDER BY xact_start\nLIMIT 20;\n\n--  pid  | usename | application_name |        state        | idade_transacao | parado_ha | ultima_query\n-- ------+---------+------------------+---------------------+-----------------+-----------+------------------------------\n--  4471 | app     | worker-pedidos   | idle in transaction | 01:12:09        | 01:12:07  | SELECT * FROM pedidos WHERE …"
+  "en": "SELECT pid, usename, application_name, state,\n       now() - xact_start  AS transaction_age,\n       now() - state_change AS idle_for,\n       left(query, 60)      AS last_query\nFROM pg_stat_activity\nWHERE state IN ('idle in transaction', 'idle in transaction (aborted)')\nORDER BY xact_start\nLIMIT 20;\n\n--  pid  | usename | application_name |        state        | transaction_age | idle_for  | last_query\n-- ------+---------+------------------+---------------------+-----------------+-----------+------------------------------\n--  4471 | app     | orders-worker    | idle in transaction | 01:12:09        | 01:12:07  | SELECT * FROM pedidos WHERE …",
+  "allow": "code"
  },
  "c21-11/6:html": {
   "src": "5e22e13f3301",
@@ -2022,7 +2025,8 @@
  },
  "c21-12/5:task": {
   "src": "d097c80eec21",
-  "en": "<p>This query worked when <code>categorias</code> only had <code>id</code> and <code>titulo</code>: joining <code>produtos</code> with <code>categorias</code> and asking for <code>nome</code>, without saying from which table. Today both have <code>nome</code>. Predict the stage that refuses it and write the query that fails with <code>42702</code>.</p>"
+  "en": "<p>This query worked when <code>categorias</code> only had <code>id</code> and <code>title</code>: joining <code>produtos</code> with <code>categorias</code> and asking for <code>nome</code>, without saying from which table. Today both have <code>nome</code>. Predict the stage that refuses it and write the query that fails with <code>42702</code>.</p>",
+  "allow": "code"
  },
  "c21-12/5/x0:html": {
   "src": "0e8d9b808703",
@@ -2099,5 +2103,10 @@
  "c21-13/2:html": {
   "src": "28f57c536a06",
   "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/overview.html\">Overview of PostgreSQL Internals</a>: the manual chapter that describes exactly this pipeline.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/protocol-flow.html\">Frontend/Backend Protocol: Message Flow</a>, for the simple protocol, the extended one and pipelining.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/typeconv.html\">Type Conversion</a>: the complete rules for resolving functions, operators and casts.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/rules.html\">The Rule System</a> and <a href=\"https://www.postgresql.org/docs/current/sql-prepare.html\">PREPARE</a> (the “Notes” section explains the generic plan heuristic).</li>\n  <li>The <a href=\"https://github.com/postgres/postgres/blob/master/src/backend/optimizer/README\">optimizer README</a> in the PostgreSQL source code, on paths, equivalence classes and join search; and <a href=\"https://www.interdb.jp/pg/\">The Internals of PostgreSQL</a>, by Hironobu Suzuki.</li>\n</ul>"
+ },
+ "c21-2/17:hints/0": {
+  "src": "247cf91ff1f2",
+  "en": "<code>PREPARE name(type) AS query-with-$1;</code>",
+  "allow": "code"
  }
 }

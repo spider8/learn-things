@@ -409,7 +409,8 @@
  },
  "c11-3/2:html": {
   "src": "f6d80db83757",
-  "en": "<ul>\n  <li><strong>A list encoded in a string</strong>: <code>'(11) 98888-0001, (11) 3333-0001'</code>. The database sees one text; you see two phone numbers.</li>\n  <li><strong>Repeating groups in columns</strong>: <code>telefone1</code>, <code>telefone2</code>, <code>telefone3</code>. Technically each cell is atomic, but the same attribute appears in several columns (<a href=\"#c13-1\">chapter 13</a> comes back to this).</li>\n</ul>"
+  "en": "<ul>\n  <li><strong>A list encoded in a string</strong>: <code>'(11) 98888-0001, (11) 3333-0001'</code>. The database sees one text; you see two phone numbers.</li>\n  <li><strong>Repeating groups in columns</strong>: <code>phone1</code>, <code>phone2</code>, <code>phone3</code>. Technically each cell is atomic, but the same attribute appears in several columns (<a href=\"#c13-1\">chapter 13</a> comes back to this).</li>\n</ul>",
+  "allow": "code"
  },
  "c11-3/3:title": {
   "src": "70c0e7029745",
@@ -477,7 +478,8 @@
  },
  "c11-3/15:html": {
   "src": "e432f9120b88",
-  "en": "<p>The first <code>UPDATE</code> rewrote every product with that tag (under PostgreSQL’s MVCC, each one becomes a new row version). The second inserted <code>premiun</code>, with a typo, and nothing stopped it. With a <code>tags</code> table and a <code>produto_tags</code> junction table, renaming would be a one-row <code>UPDATE</code> and the FK would reject the nonexistent tag. You also can’t hang attributes on the association (who tagged it, when).</p>"
+  "en": "<p>The first <code>UPDATE</code> rewrote every product with that tag (under PostgreSQL’s MVCC, each one becomes a new row version). The second inserted <code>premiun</code>, with a typo, and nothing stopped it. With a <code>tags</code> table and a <code>product_tags</code> junction table, renaming would be a one-row <code>UPDATE</code> and the FK would reject the nonexistent tag. You also can’t hang attributes on the association (who tagged it, when).</p>",
+  "allow": "code"
  },
  "c11-3/16:label": {
   "src": "13919213daf3",
@@ -593,7 +595,8 @@
  },
  "c11-3/22/x0:html": {
   "src": "e36605ae6da2",
-  "en": "<p>Two <code>unnest</code> calls in the <code>FROM</code> for the same product produce the Cartesian product of its tags; <code>a &lt; b</code> discards reversed and repeated pairs. It works well for small arrays. With a <code>produto_tags(produto_id, tag)</code> junction table the query would be an ordinary self-join, with indexes on <code>(tag, produto_id)</code> helping as the volume grows.</p>"
+  "en": "<p>Two <code>unnest</code> calls in the <code>FROM</code> for the same product produce the Cartesian product of its tags; <code>a &lt; b</code> discards reversed and repeated pairs. It works well for small arrays. With a <code>product_tags(product_id, tag)</code> junction table the query would be an ordinary self-join, with indexes on <code>(tag, product_id)</code> helping as the volume grows.</p>",
+  "allow": "code"
  },
  "c11-4:title": {
   "src": "8d99634889f9",
@@ -887,7 +890,8 @@
  },
  "c11-5/23:hints/1": {
   "src": "9a6452831ef3",
-  "en": "Spurious: <code>SELECT … FROM juncao EXCEPT ALL SELECT … FROM planilhao</code>, with the columns in the same order on both sides."
+  "en": "Spurious: <code>SELECT … FROM joined EXCEPT ALL SELECT … FROM planilhao</code>, with the columns in the same order on both sides.",
+  "allow": "code"
  },
  "c11-5/23/x0:html": {
   "src": "f14bf603f056",

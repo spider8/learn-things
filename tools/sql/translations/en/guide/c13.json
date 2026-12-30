@@ -125,7 +125,8 @@
  },
  "c13-1/15:html": {
   "src": "c19f5b4c69b6",
-  "en": "<p><code>CROSS JOIN LATERAL (VALUES (a), (b), (c))</code> is the idiomatic way to turn columns into rows in PostgreSQL, and worth remembering: it comes in handy in every migration away from this antipattern. Notice that the count for <code>premium</code> includes the Notebook Gamer X twice; to count products, you would need <code>count(DISTINCT p.id)</code>. Variations of the same mistake: <code>telefone1</code>/<code>telefone2</code>, <code>endereco_entrega</code>/<code>endereco_cobranca</code>/<code>endereco_3</code>, columns <code>jan</code>, <code>fev</code>, …, <code>dez</code> in a targets table.</p>"
+  "en": "<p><code>CROSS JOIN LATERAL (VALUES (a), (b), (c))</code> is the idiomatic way to turn columns into rows in PostgreSQL, and worth remembering: it comes in handy in every migration away from this antipattern. Notice that the count for <code>premium</code> includes the Notebook Gamer X twice; to count products, you would need <code>count(DISTINCT p.id)</code>. Variations of the same mistake: <code>phone1</code>/<code>phone2</code>, <code>shipping_address</code>/<code>billing_address</code>/<code>address_3</code>, columns <code>jan</code>, <code>feb</code>, …, <code>dec</code> in a targets table.</p>",
+  "allow": "code"
  },
  "c13-1/16:num": {
   "src": "c0e119a10855",
@@ -294,7 +295,8 @@
  },
  "c13-2/10/x0:html": {
   "src": "fcc342343d16",
-  "en": "<p>Deleting is the simplest solution and almost never the most correct one in production: an orphan item is a piece of a sale that actually happened. The common alternative is to move the orphans into a quarantine table (<code>WITH o AS (DELETE … RETURNING *) INSERT INTO itens_quarentena SELECT * FROM o</code>) and investigate the cause. You still need the indexes on <code>itens_legado(pedido_id)</code> and on <code>(produto_id)</code> for <code>DELETE</code>s on the parents.</p>"
+  "en": "<p>Deleting is the simplest solution and almost never the most correct one in production: an orphan item is a piece of a sale that actually happened. The common alternative is to move the orphans into a quarantine table (<code>WITH o AS (DELETE … RETURNING *) INSERT INTO quarantined_items SELECT * FROM o</code>) and investigate the cause. You still need the indexes on <code>itens_legado(pedido_id)</code> and on <code>(produto_id)</code> for <code>DELETE</code>s on the parents.</p>",
+  "allow": "code"
  },
  "c13-2/11:text": {
   "src": "d8f89abebbf8",
@@ -330,7 +332,8 @@
  },
  "c13-2/15/x0:html": {
   "src": "a3b20f2cf47a",
-  "en": "<p>Seven comments, down to depth 5. To display the thread in reading order (each reply right below what it replies to), accumulate the path (<code>ARRAY[id]</code> in the anchor, <code>t.trilha || c.id</code> in the step) and order by it, or use <code>SEARCH DEPTH FIRST BY id SET ordem</code>.</p>"
+  "en": "<p>Seven comments, down to depth 5. To display the thread in reading order (each reply right below what it replies to), accumulate the path (<code>ARRAY[id]</code> in the anchor, <code>t.path || c.id</code> in the step) and order by it, or use <code>SEARCH DEPTH FIRST BY id SET sort_key</code>.</p>",
+  "allow": "code"
  },
  "c13-2/16:text": {
   "src": "92946f83dd67",
@@ -338,7 +341,8 @@
  },
  "c13-2/17:html": {
   "src": "ca325b663275",
-  "en": "<p>Both were dissected in the previous chapter. For the code review checklist: an <code>(entidade, atributo, valor text)</code> table loses types, required-ness and statistics (the classic is <code>valor &gt; '8'</code> leaving out <code>'16'</code>); an <code>(alvo_tipo, alvo_id)</code> pair without an FK produces orphans that only an audit finds. The fixes: <code>jsonb</code> or columns for attributes; exclusive arcs or a supertable for polymorphic targets.</p>"
+  "en": "<p>Both were dissected in the previous chapter. For the code review checklist: an <code>(entity, attribute, value text)</code> table loses types, required-ness and statistics (the classic is <code>value &gt; '8'</code> leaving out <code>'16'</code>); an <code>(target_type, target_id)</code> pair without an FK produces orphans that only an audit finds. The fixes: <code>jsonb</code> or columns for attributes; exclusive arcs or a supertable for polymorphic targets.</p>",
+  "allow": "code"
  },
  "c13-2/18:text": {
   "src": "d83b4916b509",
@@ -483,7 +487,8 @@
  },
  "c13-3/15:text": {
   "src": "201260961479",
-  "en": "-- instead of varchar(255):\nemail text NOT NULL CONSTRAINT email_tamanho CHECK (length(email) <= 254),\nnome  text CONSTRAINT nome_tamanho CHECK (length(nome) <= 500)"
+  "en": "-- instead of varchar(255):\nemail text NOT NULL CONSTRAINT email_length CHECK (length(email) <= 254),\nname  text CONSTRAINT name_length CHECK (length(name) <= 500)",
+  "allow": "code"
  },
  "c13-3/16:label": {
   "src": "13919213daf3",
@@ -614,7 +619,8 @@
  },
  "c13-3/30:html": {
   "src": "17a9a7922fab",
-  "en": "<p>And the opposite antipattern: creating a reference table, with an FK and a join, for something that never changes and has no attributes, like a disguised boolean (<code>'S'</code>/<code>'N'</code>) or a set fixed by physical law (<code>'entrada'</code>/<code>'saida'</code>). There, a <code>boolean</code> or a <code>CHECK</code> is simpler and just as safe.</p>"
+  "en": "<p>And the opposite antipattern: creating a reference table, with an FK and a join, for something that never changes and has no attributes, like a disguised boolean (<code>'Y'</code>/<code>'N'</code>) or a set fixed by physical law (<code>'in'</code>/<code>'out'</code>). There, a <code>boolean</code> or a <code>CHECK</code> is simpler and just as safe.</p>",
+  "allow": "code"
  },
  "c13-3/31:head/0": {
   "src": "7bdbe93e62c4",
@@ -1168,7 +1174,8 @@
  },
  "c13-6/18/x0:html": {
   "src": "a978975ef886",
-  "en": "<p>The operator class <code>gin_trgm_ops</code> is what connects the index to the <code>LIKE</code>/<code>ILIKE</code>/<code>~</code> operators. There's also <code>gist_trgm_ops</code>, smaller and slower to search, which supports ordering by distance (<code>ORDER BY path &lt;-&gt; 'texto' LIMIT 10</code>, “the most similar”). Notice that <code>'/produtos/1%'</code> would also match 10 through 19: the index doesn't change the pattern's semantics.</p>"
+  "en": "<p>The operator class <code>gin_trgm_ops</code> is what connects the index to the <code>LIKE</code>/<code>ILIKE</code>/<code>~</code> operators. There's also <code>gist_trgm_ops</code>, smaller and slower to search, which supports ordering by distance (<code>ORDER BY path &lt;-&gt; 'text' LIMIT 10</code>, “the most similar”). Notice that <code>'/produtos/1%'</code> would also match 10 through 19: the index doesn't change the pattern's semantics.</p>",
+  "allow": "code"
  },
  "c13-6/19:text": {
   "src": "ca104fb24296",

@@ -90,7 +90,8 @@
  },
  "c25-1/13:text": {
   "src": "e2efad5293c0",
-  "en": "CREATE FUNCTION nome_do_cliente(cid int) RETURNS text\nLANGUAGE sql STABLE\nBEGIN ATOMIC\n  SELECT nome FROM clientes WHERE id = cid;\nEND;\n\nALTER TABLE clientes DROP COLUMN nome;\n-- ERROR:  cannot drop column nome of table clientes because other objects depend on it\n-- DETAIL:  function nome_do_cliente(integer) depends on column nome of table clientes"
+  "en": "CREATE FUNCTION customer_name(cid int) RETURNS text\nLANGUAGE sql STABLE\nBEGIN ATOMIC\n  SELECT nome FROM clientes WHERE id = cid;\nEND;\n\nALTER TABLE clientes DROP COLUMN nome;\n-- ERROR:  cannot drop column nome of table clientes because other objects depend on it\n-- DETAIL:  function customer_name(integer) depends on column nome of table clientes",
+  "allow": "code"
  },
  "c25-1/14:num": {
   "src": "f5b9babc8778",
@@ -313,8 +314,8 @@
   "en": "<p>Try to create an expression index on <code>eventos</code> over <code>date_trunc('day', criado_em)</code>. The goal is to see PostgreSQL refuse it with <code>42P17</code>.</p>"
  },
  "c25-2/26/x0:html": {
-  "src": "dcbd66baf7e1",
-  "en": "<p><code>date_trunc(text, timestamptz)</code> is <code>STABLE</code>: “start of the day” depends on the session's time zone. The honest ways out take the session out of the equation: the three-argument version (PG 12+), <code>date_trunc('day', criado_em, 'America/Sao_Paulo')</code>, is <code>IMMUTABLE</code> because the time zone comes from the argument (check it in <code>pg_proc</code>), and <code>date_trunc('day', criado_em AT TIME ZONE 'America/Sao_Paulo')</code> is too. Both work in an expression index; write your queries with the same expression as the index so it gets used.</p>"
+  "src": "0ff0bca99291",
+  "en": "<p><code>date_trunc(text, timestamptz)</code> is <code>STABLE</code>: “start of the day” depends on the session's time zone. The honest ways out take the session out of the equation: in the three-argument version, <code>date_trunc('day', criado_em, 'America/Sao_Paulo')</code>, the time zone comes from the argument. It has existed since PostgreSQL 12, but has only been <code>IMMUTABLE</code> since 16 (check it in <code>pg_proc</code>): on a server from 12 to 15, this index gives the same <code>42P17</code>. The other one, <code>date_trunc('day', criado_em AT TIME ZONE 'America/Sao_Paulo')</code>, is <code>IMMUTABLE</code> in any version. Both work in an expression index; write your queries with the same expression as the index so it gets used.</p>"
  },
  "c25-2/27:num": {
   "src": "c0e119a10855",
@@ -478,7 +479,8 @@
  },
  "c25-4/3:html": {
   "src": "fac5ada03992",
-  "en": "<p><code>RETURNS TABLE (…)</code> is sugar for <code>OUT</code> parameters with <code>RETURNS SETOF record</code>. Note the difference between calling it in <code>FROM</code> (separate columns) and in the <code>SELECT</code> list (a composite value, shown as <code>(59.90,1545.48,10999.00)</code>). <code>(f()).campo</code> works, but it has a well-known pitfall: <code>(f()).*</code> in the output list calls the function once <em>per column</em>. Use it in <code>FROM</code>, with <code>LATERAL</code> if you need an argument coming from another table:</p>"
+  "en": "<p><code>RETURNS TABLE (…)</code> is sugar for <code>OUT</code> parameters with <code>RETURNS SETOF record</code>. Note the difference between calling it in <code>FROM</code> (separate columns) and in the <code>SELECT</code> list (a composite value, shown as <code>(59.90,1545.48,10999.00)</code>). <code>(f()).field</code> works, but it has a well-known pitfall: <code>(f()).*</code> in the output list calls the function once <em>per column</em>. Use it in <code>FROM</code>, with <code>LATERAL</code> if you need an argument coming from another table:</p>",
+  "allow": "code"
  },
  "c25-4/4:title": {
   "src": "7a22991a6c96",
@@ -535,7 +537,8 @@
  },
  "c25-4/13/0:html": {
   "src": "e372225dff93",
-  "en": "<p><code>CREATE OR REPLACE FUNCTION</code> replaces a function with <em>the same input types</em>. If you change the types or add an argument, it creates another function next to the old one, and both now exist. Changing the return type or the names of <code>OUT</code> parameters is an error and requires <code>DROP</code> + <code>CREATE</code>, which wipes out the <code>GRANT</code>s and breaks whatever depends on it. In migrations, run <code>DROP FUNCTION f(tipos antigos)</code> explicitly and re-grant the privileges.</p>"
+  "en": "<p><code>CREATE OR REPLACE FUNCTION</code> replaces a function with <em>the same input types</em>. If you change the types or add an argument, it creates another function next to the old one, and both now exist. Changing the return type or the names of <code>OUT</code> parameters is an error and requires <code>DROP</code> + <code>CREATE</code>, which wipes out the <code>GRANT</code>s and breaks whatever depends on it. In migrations, run <code>DROP FUNCTION f(old types)</code> explicitly and re-grant the privileges.</p>",
+  "allow": "code"
  },
  "c25-4/14:num": {
   "src": "846513e669a2",
@@ -605,7 +608,8 @@
  },
  "c25-5/7:html": {
   "src": "fa1826692892",
-  "en": "<p>Without qualification, PL/pgSQL doesn't guess: <code>42702</code>, <em>column reference \"uf\" is ambiguous</em>. The most common convention to avoid this is to prefix variables and parameters (<code>v_uf</code>, <code>p_cliente_id</code>) and qualify columns with the table alias. Fix the previous example by renaming the variable <code>uf</code> to <code>v_uf</code> and see the right counts.</p>"
+  "en": "<p>Without qualification, PL/pgSQL doesn't guess: <code>42702</code>, <em>column reference \"uf\" is ambiguous</em>. The most common convention to avoid this is to prefix variables and parameters (<code>v_uf</code>, <code>p_customer_id</code>) and qualify columns with the table alias. Fix the previous example by renaming the variable <code>uf</code> to <code>v_uf</code> and see the right counts.</p>",
+  "allow": "code"
  },
  "c25-5/8:text": {
   "src": "5f0684f480a4",
@@ -851,7 +855,8 @@
  },
  "c25-6/16:task": {
   "src": "f8cada2a0b40",
-  "en": "<p>Write a <code>DO</code> block that raises an error with the named condition <code>check_violation</code> and the message <code>'estoque não pode ficar negativo'</code>.</p>"
+  "en": "<p>Write a <code>DO</code> block that raises an error with the named condition <code>check_violation</code> and the message <code>'stock cannot go negative'</code>.</p>",
+  "allow": "code"
  },
  "c25-6/16:hints/0": {
   "src": "6a6ef01d9fa1",
@@ -966,7 +971,8 @@
  },
  "c25-7/12/x0:html": {
   "src": "74221fab19f8",
-  "en": "<p><code>%s</code> is safe here because the inserted text can only be one of two constants you wrote. A <code>p_direcao text</code> parameter passed straight to <code>%s</code> would be injectable. For an API, an allowlist of columns (<code>IF p_coluna NOT IN ('preco', 'nome', 'estoque') THEN RAISE …</code>) is even better: <code>%I</code> prevents injection, but it doesn't prevent sorting by an unindexed column on a huge table.</p>"
+  "en": "<p><code>%s</code> is safe here because the inserted text can only be one of two constants you wrote. A <code>p_direction text</code> parameter passed straight to <code>%s</code> would be injectable. For an API, an allowlist of columns (<code>IF p_coluna NOT IN ('preco', 'nome', 'estoque') THEN RAISE …</code>) is even better: <code>%I</code> prevents injection, but it doesn't prevent sorting by an unindexed column on a huge table.</p>",
+  "allow": "code"
  },
  "c25-8:title": {
   "src": "1c4814919d56",
@@ -1193,11 +1199,13 @@
  },
  "c25-9/20:question": {
   "src": "2449457a3fee",
-  "en": "A table has two <code>BEFORE INSERT … FOR EACH ROW</code> triggers: <code>valida</code>, which raises an exception if <code>NEW.valor &lt; 0</code>, and <code>ajusta</code>, which does <code>NEW.valor := abs(NEW.valor)</code>. What happens with <code>INSERT … VALUES (-5)</code>?"
+  "en": "A table has two <code>BEFORE INSERT … FOR EACH ROW</code> triggers: <code>validate</code>, which raises an exception if <code>NEW.value &lt; 0</code>, and <code>adjust</code>, which does <code>NEW.value := abs(NEW.value)</code>. What happens with <code>INSERT … VALUES (-5)</code>?",
+  "allow": "code"
  },
  "c25-9/20:why": {
   "src": "0aef98a832e1",
-  "en": "<p>Triggers of the same kind run in alphabetical order of name, and each <code>BEFORE ROW</code> trigger receives the <code>NEW</code> returned by the previous one. Renaming <code>ajusta</code> to <code>zz_ajusta</code> flips the result. Depending on names for ordering is fragile; if two triggers need an order, they should probably be a single function.</p>"
+  "en": "<p>Triggers of the same kind run in alphabetical order of name, and each <code>BEFORE ROW</code> trigger receives the <code>NEW</code> returned by the previous one. Renaming <code>adjust</code> to <code>zz_adjust</code> flips the result. Depending on names for ordering is fragile; if two triggers need an order, they should probably be a single function.</p>",
+  "allow": "code"
  },
  "c25-9/20:options/A": {
   "src": "dcdc28308c87",
@@ -1205,15 +1213,18 @@
  },
  "c25-9/20:options/C": {
   "src": "726a9add31a4",
-  "en": "It fails: triggers run in creation order, and <code>valida</code> was created first."
+  "en": "It fails: triggers run in creation order, and <code>validate</code> was created first.",
+  "allow": "code"
  },
  "c25-9/20:options/D": {
   "src": "f04c3b10e8f6",
-  "en": "It fails: each <code>BEFORE</code> trigger receives the original <code>NEW</code>, so <code>valida</code> sees -5."
+  "en": "It fails: each <code>BEFORE</code> trigger receives the original <code>NEW</code>, so <code>validate</code> sees -5.",
+  "allow": "code"
  },
  "c25-9/20:options/B": {
   "src": "9e42c963e8c9",
-  "en": "It writes 5: <code>ajusta</code> runs before <code>valida</code> in alphabetical order, and <code>valida</code> already receives the positive value."
+  "en": "It writes 5: <code>adjust</code> runs before <code>validate</code> in alphabetical order, and <code>validate</code> already receives the positive value.",
+  "allow": "code"
  },
  "c25-10:title": {
   "src": "2aa95d4efe9c",
@@ -1449,8 +1460,8 @@
  },
  "c25-11/4:text": {
   "src": "438a57a2da34",
-  "en": "CREATE FUNCTION bloqueia_drop() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF current_setting('app.permitir_drop', true) IS DISTINCT FROM 'yes' THEN\n    RAISE EXCEPTION 'DROP blocked: % (set app.permitir_drop = yes in the migration)', tg_tag;\n  END IF;\nEND $$;\n\nCREATE EVENT TRIGGER sem_drop ON ddl_command_start\n  WHEN TAG IN ('DROP TABLE', 'DROP SCHEMA')\n  EXECUTE FUNCTION bloqueia_drop();",
-  "allow": "literals"
+  "en": "CREATE FUNCTION block_drop() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF current_setting('app.allow_drop', true) IS DISTINCT FROM 'yes' THEN\n    RAISE EXCEPTION 'DROP blocked: % (set app.allow_drop = yes in the migration)', tg_tag;\n  END IF;\nEND $$;\n\nCREATE EVENT TRIGGER no_drop ON ddl_command_start\n  WHEN TAG IN ('DROP TABLE', 'DROP SCHEMA')\n  EXECUTE FUNCTION block_drop();",
+  "allow": "code,literals"
  },
  "c25-11/5:label": {
   "src": "f270bd9cc0b8",
@@ -1494,7 +1505,8 @@
  },
  "c25-11/12:html": {
   "src": "17baf1c81e2c",
-  "en": "<ul>\n  <li><strong>Business logic the application should see.</strong> An <code>INSERT</code> that writes to five tables behind the scenes is invisible to whoever reads the code, to the unit tests and to whoever debugs a deadlock. If the rule belongs to the domain, an explicit function (<code>SELECT registrar_venda(…)</code>) or the application layer keeps the flow in plain sight.</li>\n  <li><strong>External effects.</strong> Sending email, calling HTTP or publishing to a queue from a trigger happens before the <code>COMMIT</code>; if the transaction aborts, the effect is already out. Use the <em>outbox</em> pattern: the trigger (or the application) writes to a table, and a consumer processes it after the commit. <code>NOTIFY</code> is transactional and only delivered on commit.</li>\n  <li><strong>Trigger cascades.</strong> A trigger that fires a trigger that fires a trigger: hard-to-predict order, deadlocks across tables, recursion.</li>\n  <li><strong>Things the database already does.</strong> Values derived from the row itself are <code>GENERATED ALWAYS AS (…) STORED</code> (or <code>VIRTUAL</code>, in PG 18); referential integrity is <code>FOREIGN KEY</code>; conditional uniqueness is a partial unique index; overlap is <code>EXCLUDE</code>.</li>\n</ul>"
+  "en": "<ul>\n  <li><strong>Business logic the application should see.</strong> An <code>INSERT</code> that writes to five tables behind the scenes is invisible to whoever reads the code, to the unit tests and to whoever debugs a deadlock. If the rule belongs to the domain, an explicit function (<code>SELECT record_sale(…)</code>) or the application layer keeps the flow in plain sight.</li>\n  <li><strong>External effects.</strong> Sending email, calling HTTP or publishing to a queue from a trigger happens before the <code>COMMIT</code>; if the transaction aborts, the effect is already out. Use the <em>outbox</em> pattern: the trigger (or the application) writes to a table, and a consumer processes it after the commit. <code>NOTIFY</code> is transactional and only delivered on commit.</li>\n  <li><strong>Trigger cascades.</strong> A trigger that fires a trigger that fires a trigger: hard-to-predict order, deadlocks across tables, recursion.</li>\n  <li><strong>Things the database already does.</strong> Values derived from the row itself are <code>GENERATED ALWAYS AS (…) STORED</code> (or <code>VIRTUAL</code>, in PG 18); referential integrity is <code>FOREIGN KEY</code>; conditional uniqueness is a partial unique index; overlap is <code>EXCLUDE</code>.</li>\n</ul>",
+  "allow": "code"
  },
  "c25-11/13:html": {
   "src": "ad43132aa4f7",
@@ -1647,5 +1659,20 @@
  "c25-12/2:html": {
   "src": "1ec08b6e3301",
   "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/xfunc-volatility.html\">Function Volatility Categories</a> and <a href=\"https://www.postgresql.org/docs/current/plpgsql.html\">PL/pgSQL</a>, in the official documentation.</li>\n  <li><a href=\"https://wiki.postgresql.org/wiki/Inlining_of_SQL_functions\">Inlining of SQL functions</a>, on the PostgreSQL wiki: the complete rules.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/trigger-definition.html\">Overview of Trigger Behavior</a> and <a href=\"https://www.postgresql.org/docs/current/event-triggers.html\">Event Triggers</a>.</li>\n  <li>GitLab, <a href=\"https://about.gitlab.com/blog/2021/09/29/why-we-spent-the-last-month-eliminating-postgresql-subtransactions/\">Why we spent the last month eliminating PostgreSQL subtransactions</a>.</li>\n</ul>"
+ },
+ "c25-6/16:solution": {
+  "src": "3e7d6892a2c1",
+  "en": "DO $$ BEGIN\n  RAISE check_violation USING MESSAGE = 'stock cannot go negative';\nEND $$;",
+  "allow": "literals"
+ },
+ "c25-11/16:starter": {
+  "src": "b31a6514a9c5",
+  "en": "CREATE FUNCTION tg_limite_descricao() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF (SELECT count(*) FROM movimentos\n      WHERE conta_id = NEW.conta_id AND descricao = NEW.descricao) >= 3 THEN\n    RAISE EXCEPTION 'limit reached' USING ERRCODE = 'LJ003';\n  END IF;\n  RETURN NEW;\nEND $$;\n\nCREATE TRIGGER limite_descricao BEFORE INSERT ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_limite_descricao();",
+  "allow": "literals"
+ },
+ "c25-11/16:solution": {
+  "src": "fc90e49b45c4",
+  "en": "CREATE FUNCTION tg_limite_descricao() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM 1 FROM contas WHERE id = NEW.conta_id FOR UPDATE;\n  IF (SELECT count(*) FROM movimentos\n      WHERE conta_id = NEW.conta_id AND descricao = NEW.descricao) >= 3 THEN\n    RAISE EXCEPTION 'limit reached' USING ERRCODE = 'LJ003';\n  END IF;\n  RETURN NEW;\nEND $$;\n\nCREATE TRIGGER limite_descricao BEFORE INSERT ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_limite_descricao();\n\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 10, 'pix');",
+  "allow": "literals"
  }
 }

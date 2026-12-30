@@ -187,7 +187,15 @@ final class DatabaseService {
         defer { busy -= 1 }
         try await waitTurn(ticket)
         defer { endTurn() }
-        return try await sandbox(session).perform(body)
+        let c = try await sandbox(session)
+        await keepWALRanges(in: StoreDatabase.name)
+        return try await c.perform(body)
+    }
+
+    /// Os LSNs que o capítulo 22 grava ao preparar o banco têm de servir sempre que um script os leia.
+    private func keepWALRanges(in database: String) async {
+        guard let store, store.hasLostWALRanges(in: database) else { return }
+        try? await Task.detached { try store.renewWALRanges(in: database) }.value
     }
 
     /// Interrompe o que estiver rodando no banco loja.
@@ -238,6 +246,7 @@ final class DatabaseService {
         let work = Task { @MainActor () async throws -> (Result<T, any Error>, ServerState) in
             await previous?.value
             let c = try await self.graderConnection()
+            await self.keepWALRanges(in: StoreDatabase.gradingName)
             let before = try await c.perform { try ServerState($0) }
             if ticket?.canceled == true { throw self.canceledEarly }
             ticket?.copy = c

@@ -27,6 +27,7 @@
     "filho de B",
     "filho do pai 2"
   ],
+  "names": ["pg_buffercache_numa", "fn", "ca", "EvalPlanQual", "NumPages", "NumSlots", "joinQual", "cola", "value_num", "lista_desejos", "tg_reconta", "reconta", "ação", "cliente_email", "em_andamento", "encerrada", "ix_pedidos_cliente_status", "turno", "zz_corrige"],
   "english": ["could not write to file … No space left on device"],
   "keys": {}
 }

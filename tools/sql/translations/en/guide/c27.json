@@ -42,11 +42,13 @@
  },
  "c27-1/6:html": {
   "src": "6a7f561aeb79",
-  "en": "<ul>\n  <li><strong><code>INHERIT</code></strong>: the role's privileges apply automatically, without doing anything. This is the default.</li>\n  <li><strong><code>SET</code></strong>: the member can run <code>SET ROLE grupo</code> and start acting <em>as</em> the group (including creating objects owned by the group). Also the default.</li>\n  <li><strong><code>ADMIN</code></strong>: the member can grant the role to others and revoke it. It is off by default: it only applies with <code>WITH ADMIN TRUE</code>.</li>\n</ul>"
+  "en": "<ul>\n  <li><strong><code>INHERIT</code></strong>: the role's privileges apply automatically, without doing anything. This is the default.</li>\n  <li><strong><code>SET</code></strong>: the member can run <code>SET ROLE group_name</code> and start acting <em>as</em> the group (including creating objects owned by the group). Also the default.</li>\n  <li><strong><code>ADMIN</code></strong>: the member can grant the role to others and revoke it. It is off by default: it only applies with <code>WITH ADMIN TRUE</code>.</li>\n</ul>",
+  "allow": "code"
  },
  "c27-1/7:html": {
   "src": "224a2302052d",
-  "en": "<p>The form is <code>GRANT grupo TO membro WITH INHERIT FALSE, SET TRUE</code>. A role with dangerous privileges (for example, the one that owns the tables) is usually granted <code>WITH INHERIT FALSE</code>: the privilege exists, but it requires an explicit <code>SET ROLE</code>, which shows up in the logs and does not happen by accident.</p>"
+  "en": "<p>The form is <code>GRANT group_name TO member_name WITH INHERIT FALSE, SET TRUE</code>. A role with dangerous privileges (for example, the one that owns the tables) is usually granted <code>WITH INHERIT FALSE</code>: the privilege exists, but it requires an explicit <code>SET ROLE</code>, which shows up in the logs and does not happen by accident.</p>",
+  "allow": "code"
  },
  "c27-1/8:title": {
   "src": "16b09971ddc6",
@@ -62,7 +64,8 @@
  },
  "c27-1/10:html": {
   "src": "cc543ed724b7",
-  "en": "<p><code>current_user</code> is who is acting (what privilege checks use); <code>session_user</code> is who authenticated and does not change with <code>SET ROLE</code>. <code>RESET ROLE</code> goes back to the session role. The function <code>pg_has_role(role, grupo, modo)</code> answers three questions: <code>'USAGE'</code>, “does it have the privileges right now?”; <code>'SET'</code>, “can it assume the role with <code>SET ROLE</code>?”; <code>'MEMBER'</code>, “is it a member, directly or indirectly?”, whatever the options.</p>"
+  "en": "<p><code>current_user</code> is who is acting (what privilege checks use); <code>session_user</code> is who authenticated and does not change with <code>SET ROLE</code>. <code>RESET ROLE</code> goes back to the session role. The function <code>pg_has_role(role, group_name, mode)</code> answers three questions: <code>'USAGE'</code>, “does it have the privileges right now?”; <code>'SET'</code>, “can it assume the role with <code>SET ROLE</code>?”; <code>'MEMBER'</code>, “is it a member, directly or indirectly?”, whatever the options.</p>",
+  "allow": "code"
  },
  "c27-1/11:label": {
   "src": "86e48f9205c0",
@@ -331,7 +334,8 @@
  },
  "c27-3/4:html": {
   "src": "7b1855d57011",
-  "en": "<p>The owner can even revoke privileges from itself (they show up in the ACL), but it can still grant them back, so this is not a security barrier. To change the owner of everything a role owns, there is <code>REASSIGN OWNED BY velho TO novo</code>; to remove the role, <code>DROP OWNED BY velho</code> (drops the objects and revokes the privileges) followed by <code>DROP ROLE</code>, which fails with <code>2BP01</code> while the role still owns something.</p>"
+  "en": "<p>The owner can even revoke privileges from itself (they show up in the ACL), but it can still grant them back, so this is not a security barrier. To change the owner of everything a role owns, there is <code>REASSIGN OWNED BY old_role TO new_role</code>; to remove the role, <code>DROP OWNED BY old_role</code> (drops the objects and revokes the privileges) followed by <code>DROP ROLE</code>, which fails with <code>2BP01</code> while the role still owns something.</p>",
+  "allow": "code"
  },
  "c27-3/5:title": {
   "src": "28f8ba659634",
@@ -816,7 +820,8 @@
  },
  "c27-5/35/x0:html": {
   "src": "439bc303174c",
-  "en": "<p>With <code>(tenant_id, status)</code>, the planner uses both conditions in the index: the policy's and the user's. An index on <code>status</code> alone would not help (a third of the table). The exercise shows the central trait of RLS in the plan: the policy's condition is just one more predicate, and indexes are chosen for it as for any other. That is also why a policy with a heavy subquery (<code>tenant_id IN (SELECT … FROM permissoes WHERE usuario = current_user)</code>) weighs on every query against the table.</p>"
+  "en": "<p>With <code>(tenant_id, status)</code>, the planner uses both conditions in the index: the policy's and the user's. An index on <code>status</code> alone would not help (a third of the table). The exercise shows the central trait of RLS in the plan: the policy's condition is just one more predicate, and indexes are chosen for it as for any other. That is also why a policy with a heavy subquery (<code>tenant_id IN (SELECT … FROM permissions WHERE username = current_user)</code>) weighs on every query against the table.</p>",
+  "allow": "code"
  },
  "c27-5/36:label": {
   "src": "50c498779dda",
@@ -896,8 +901,8 @@
  },
  "c27-6/9:text": {
   "src": "06a77379a363",
-  "en": "import { Pool, escapeIdentifier } from 'pg';\nconst pool = new Pool();\n\n// VULNERABLE: the template string builds the text before it reaches the driver\nasync function buscarRuim(tenantId: number, termo: string) {\n  return pool.query(`SELECT id, titulo FROM documentos\n                     WHERE tenant_id = ${tenantId} AND titulo ILIKE '%${termo}%'`);\n}\n\n// SAFE: fixed text + parameters. The driver uses the extended protocol:\n// Parse with $1/$2, Bind with the values, and the server never interprets them as SQL.\nasync function buscar(tenantId: number, termo: string) {\n  return pool.query(\n    'SELECT id, titulo FROM documentos WHERE tenant_id = $1 AND titulo ILIKE $2',\n    [tenantId, `%${termo}%`],\n  );\n}\n\n// Identifiers cannot be parameters. Allowlist first, escape after.\nconst COLUNAS_ORDENAVEIS = new Set(['titulo', 'criado_em', 'id']);\nasync function listar(tenantId: number, ordenarPor: string, desc: boolean) {\n  if (!COLUNAS_ORDENAVEIS.has(ordenarPor)) throw new Error('invalid column');\n  const col = escapeIdentifier(ordenarPor);   // exported by the pg package (8.11+); also exists on client\n  return pool.query(\n    `SELECT id, titulo FROM documentos WHERE tenant_id = $1 ORDER BY ${col} ${desc ? 'DESC' : 'ASC'}, id`,\n    [tenantId],\n  );\n}\n\n// Tagged templates from libraries such as postgres.js or slonik ARE parameterized:\n//   sql`SELECT … WHERE tenant_id = ${tenantId}`  → becomes $1 under the hood.\n// The syntax is almost identical to the vulnerable version above. Know which one you are using.",
-  "allow": "literals"
+  "en": "import { Pool, escapeIdentifier } from 'pg';\nconst pool = new Pool();\n\n// VULNERABLE: the template string builds the text before it reaches the driver\nasync function searchUnsafe(tenantId: number, term: string) {\n  return pool.query(`SELECT id, titulo FROM documentos\n                     WHERE tenant_id = ${tenantId} AND titulo ILIKE '%${term}%'`);\n}\n\n// SAFE: fixed text + parameters. The driver uses the extended protocol:\n// Parse with $1/$2, Bind with the values, and the server never interprets them as SQL.\nasync function search(tenantId: number, term: string) {\n  return pool.query(\n    'SELECT id, titulo FROM documentos WHERE tenant_id = $1 AND titulo ILIKE $2',\n    [tenantId, `%${term}%`],\n  );\n}\n\n// Identifiers cannot be parameters. Allowlist first, escape after.\nconst SORTABLE_COLUMNS = new Set(['titulo', 'criado_em', 'id']);\nasync function list(tenantId: number, sortBy: string, desc: boolean) {\n  if (!SORTABLE_COLUMNS.has(sortBy)) throw new Error('invalid column');\n  const col = escapeIdentifier(sortBy);   // exported by the pg package (8.11+); also exists on client\n  return pool.query(\n    `SELECT id, titulo FROM documentos WHERE tenant_id = $1 ORDER BY ${col} ${desc ? 'DESC' : 'ASC'}, id`,\n    [tenantId],\n  );\n}\n\n// Tagged templates from libraries such as postgres.js or slonik ARE parameterized:\n//   sql`SELECT … WHERE tenant_id = ${tenantId}`  → becomes $1 under the hood.\n// The syntax is almost identical to the vulnerable version above. Know which one you are using.",
+  "allow": "code,literals"
  },
  "c27-6/10:html": {
   "src": "096b78f562b1",
@@ -941,11 +946,12 @@
  },
  "c27-6/13:task": {
   "src": "9f8cce444c5d",
-  "en": "<p>Find the security problems in this snippet and say how to fix each one:</p>\n    <p><code>const r = await pool.query(`SELECT * FROM ${req.query.tabela} WHERE id IN (${req.query.ids.join(',')}) ORDER BY ${req.query.ordem}`);</code></p>"
+  "en": "<p>Find the security problems in this snippet and say how to fix each one:</p>\n    <p><code>const r = await pool.query(`SELECT * FROM ${req.query.table} WHERE id IN (${req.query.ids.join(',')}) ORDER BY ${req.query.order}`);</code></p>",
+  "allow": "code"
  },
  "c27-6/13:solution": {
   "src": "e4fb5e666649",
-  "en": "-- Fix, on the SQL side: table and sort column through an allowlist in the application,\n-- ids as a single array parameter:\n--   if (!TABELAS.has(t) || !ORDENS.has(o)) throw ...\n--   pool.query(`SELECT * FROM ${escapeIdentifier(t)} WHERE id = ANY($1::int[]) ORDER BY ${escapeIdentifier(o)}`, [ids])\nSELECT id, nome FROM produtos WHERE id = ANY('{1,2,3}'::int[]) ORDER BY nome;"
+  "en": "-- Fix, on the SQL side: table and sort column through an allowlist in the application,\n-- ids as a single array parameter:\n--   if (!TABLES.has(t) || !SORTS.has(o)) throw ...\n--   pool.query(`SELECT * FROM ${escapeIdentifier(t)} WHERE id = ANY($1::int[]) ORDER BY ${escapeIdentifier(o)}`, [ids])\nSELECT id, nome FROM produtos WHERE id = ANY('{1,2,3}'::int[]) ORDER BY nome;"
  },
  "c27-6/13/x0:html": {
   "src": "eb77a65302f9",
@@ -985,7 +991,8 @@
  },
  "c27-7/4:text": {
   "src": "ad64eeb1705a",
-  "en": "CREATE EXTENSION pgcrypto;\n\n-- store: gen_salt('bf', 12) generates a bcrypt salt with cost 2^12\nUPDATE usuarios SET senha_hash = crypt('Primavera2025', gen_salt('bf', 12)) WHERE login = 'ana';\n\n-- verify: crypt with the hash itself as the salt returns the same hash if the password matches\nSELECT senha_hash = crypt('Primavera2025', senha_hash) AS senha_ok FROM usuarios WHERE login = 'ana';\n\n-- Warning: the plaintext password travels in the query and can show up in\n-- log_statement, log_min_duration_statement, pg_stat_statements and pg_stat_activity."
+  "en": "CREATE EXTENSION pgcrypto;\n\n-- store: gen_salt('bf', 12) generates a bcrypt salt with cost 2^12\nUPDATE users SET password_hash = crypt('Spring2025', gen_salt('bf', 12)) WHERE login = 'ana';\n\n-- verify: crypt with the hash itself as the salt returns the same hash if the password matches\nSELECT password_hash = crypt('Spring2025', password_hash) AS password_ok FROM users WHERE login = 'ana';\n\n-- Warning: the plaintext password travels in the query and can show up in\n-- log_statement, log_min_duration_statement, pg_stat_statements and pg_stat_activity.",
+  "allow": "code"
  },
  "c27-7/5:text": {
   "src": "045b1eafeef4",

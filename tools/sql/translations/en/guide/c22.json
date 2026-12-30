@@ -1032,7 +1032,8 @@
  },
  "c22-7/22:question": {
   "src": "c84f9518d359",
-  "en": "A nightly job runs <code>SELECT * FROM eventos_2024</code> (200 GB) on a server with <code>shared_buffers = 32GB</code>. The next morning, the cache of the hot tables is…"
+  "en": "A nightly job runs <code>SELECT * FROM events_2024</code> (200 GB) on a server with <code>shared_buffers = 32GB</code>. The next morning, the cache of the hot tables is…",
+  "allow": "code"
  },
  "c22-7/22:why": {
   "src": "c043f6076b04",
@@ -1052,7 +1053,8 @@
  },
  "c22-7/22:options/D": {
   "src": "c5ab66364b3e",
-  "en": "Full of <code>eventos_2024</code> pages with <code>usage_count = 5</code>."
+  "en": "Full of <code>events_2024</code> pages with <code>usage_count = 5</code>.",
+  "allow": "code"
  },
  "c22-8:title": {
   "src": "9588b1f6bd36",
@@ -1186,11 +1188,13 @@
  },
  "c22-8/26:hints/0": {
   "src": "50529772567c",
-  "en": "<code>pg_get_wal_records_info(inicio, fim)</code> with subqueries on <code>marcos</code>."
+  "en": "<code>pg_get_wal_records_info(start_lsn, end_lsn)</code> with subqueries on <code>marcos</code>.",
+  "allow": "code"
  },
  "c22-8/26/x0:html": {
   "src": "630975954227",
-  "en": "<p>Check the bookkeeping: 50 rows inserted into <code>wal_demo</code> plus the <code>'ini'</code> row in <code>marcos</code> make 51 heap inserts (the first in each table as <code>INSERT+INIT</code>) and 51 index inserts; the <code>UPDATE</code> of a column without an index produced 10 <code>HOT_UPDATE</code>; the <code>DELETE</code>, 5 <code>Heap/DELETE</code> and no index records (index entries are not removed by <code>DELETE</code>, only by <code>VACUUM</code>); and one <code>COMMIT</code> per statement. <code>pg_get_wal_stats(inicio, fim, true)</code> does this grouping for you, with sizes and percentages.</p>"
+  "en": "<p>Check the bookkeeping: 50 rows inserted into <code>wal_demo</code> plus the <code>'ini'</code> row in <code>marcos</code> make 51 heap inserts (the first in each table as <code>INSERT+INIT</code>) and 51 index inserts; the <code>UPDATE</code> of a column without an index produced 10 <code>HOT_UPDATE</code>; the <code>DELETE</code>, 5 <code>Heap/DELETE</code> and no index records (index entries are not removed by <code>DELETE</code>, only by <code>VACUUM</code>); and one <code>COMMIT</code> per statement. <code>pg_get_wal_stats(start_lsn, end_lsn, true)</code> does this grouping for you, with sizes and percentages.</p>",
+  "allow": "code"
  },
  "c22-8/27:num": {
   "src": "2418af01c72c",
@@ -1358,8 +1362,8 @@
   "en": "postgresql.conf (write-heavy OLTP server)"
  },
  "c22-9/19:text": {
-  "src": "6e59f1aebf55",
-  "en": "checkpoint_timeout = 15min           # longer recovery, far fewer FPIs\nmax_wal_size = 16GB                  # sized for the peak 15 min of WAL\nmin_wal_size = 2GB                   # segments recycled instead of created\ncheckpoint_completion_target = 0.9\nwal_compression = lz4                # compresses the FPIs (PostgreSQL 15+)"
+  "src": "3be1ab0fe2aa",
+  "en": "checkpoint_timeout = 15min           # longer recovery, far fewer FPIs\nmax_wal_size = 16GB                  # sized for the peak 15 min of WAL\nmin_wal_size = 2GB                   # segments recycled instead of created\ncheckpoint_completion_target = 0.9\nwal_compression = lz4                # compresses the FPIs (lz4 since PostgreSQL 15)"
  },
  "c22-9/20:label": {
   "src": "23ff506b610f",
@@ -1386,8 +1390,8 @@
   "en": "<p>Repeat the full page writes experiment with the <code>ruim</code> table (228 pages): run <code>CHECKPOINT</code>, mark the LSN, update one row in every 100 (<code>UPDATE ruim SET g = g WHERE b % 100 = 0</code>) inside <code>BEGIN</code>/<code>COMMIT</code>, and measure; then repeat without a checkpoint and compare <code>sum(record_length)</code> and <code>sum(fpi_length)</code>. How many FPIs did you expect before running it?</p>"
  },
  "c22-9/21/x0:html": {
-  "src": "61716a6b2d60",
-  "en": "<p>There are 200 rows spread out: about one per page across the first 228 pages, plus the pages the new versions go to (the pages of <code>ruim</code> are full, so the updates are not HOT and the file grows). Expect one FPI for each of the 200 old pages, plus one or two from outside the heap: a catalog page and the FSM one, which has no records of its own in the WAL, but with checksums on takes its image along when it changes. The new pages don't: they were born after the checkpoint, and redo initializes them from scratch. In the second round, no page is without an image, and the total of FPIs is zero. The ratio between the two is the write amplification caused by the checkpoint. <code>wal_compression</code> lowers the cost of each FPI, and a lower <code>fillfactor</code> would make the updates HOT, touching fewer pages.</p>"
+  "src": "2d463cae4557",
+  "en": "<p>There are 200 rows spread out: about one per page across the first 228 pages, plus the pages the new versions go to (the pages of <code>ruim</code> are full, so the updates are not HOT and the file grows). Expect one FPI for each of the 200 old pages, plus a few from outside the heap. One belongs to the FSM of <code>ruim</code>, which has no records of its own in the WAL, but with checksums on takes its image along when it changes. The others are catalog pages, such as those of <code>pg_statistic</code>, that the planner read and marked with hint bits. How many there are varies from one round to the next; <code>pg_get_wal_block_info</code> shows which relation each image belongs to. The new pages don't: they were born after the checkpoint, and redo initializes them from scratch. In the second round, no page is without an image, and the total of FPIs is zero. The ratio between the two is the write amplification caused by the checkpoint. <code>wal_compression</code> lowers the cost of each FPI, and a lower <code>fillfactor</code> would make the updates HOT, touching fewer pages.</p>"
  },
  "c22-9/22:label": {
   "src": "50c498779dda",

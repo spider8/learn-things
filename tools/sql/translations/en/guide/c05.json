@@ -1373,8 +1373,8 @@
  },
  "c05-9/3/0:html": {
   "src": "e3475609d827",
-  "en": "<p>There is no <code>generate_series(date, date, interval)</code>. PostgreSQL converts the arguments and picks the <code>timestamptz</code> version, so each value is midnight <strong>in the session time zone</strong>. With <code>TimeZone = America/Sao_Paulo</code>, that is exactly what a Brazilian report wants. On a server or connection pool in UTC, the “days” start at 9 p.m. Brasília time. Be explicit: convert with <code>::date</code> when you want dates, or, starting with PostgreSQL 16, pass the time zone as a fourth argument: <code>generate_series(inicio, fim, '1 day', 'America/Sao_Paulo')</code>.</p>",
-  "allow": "portuguese"
+  "en": "<p>There is no <code>generate_series(date, date, interval)</code>. PostgreSQL converts the arguments and picks the <code>timestamptz</code> version, so each value is midnight <strong>in the session time zone</strong>. With <code>TimeZone = America/Sao_Paulo</code>, that is exactly what a Brazilian report wants. On a server or connection pool in UTC, the “days” start at 9 p.m. Brasília time. Be explicit: convert with <code>::date</code> when you want dates, or, starting with PostgreSQL 16, pass the time zone as a fourth argument: <code>generate_series(start, stop, '1 day', 'America/Sao_Paulo')</code>.</p>",
+  "allow": "code,portuguese"
  },
  "c05-9/4:title": {
   "src": "fcbd8d9babea",

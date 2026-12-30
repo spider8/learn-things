@@ -147,9 +147,9 @@ function blockUnits(b, key, out) {
   const field = (obj, name, kind, k = `${key}:${name}`) => {
     const v = obj[name];
     if (kind === 'sql' ? hasComment(v) : kind === 'code' ? prosey(v) || hasComment(v) : prosey(v)) {
-      out.push({ key: k, kind, get: () => obj[name], set: (s) => { obj[name] = s; } });
+      out.push({ key: k, kind, sketch: b.type === 'code' && name === 'text', get: () => obj[name], set: (s) => { obj[name] = s; } });
     } else if (typeof v === 'string' && (kind === 'sql' || (kind === 'html' && LETTERS.test(v)))) {
-      out.push({ key: k, kind, optional: true, sketch: b.type === 'code', get: () => obj[name], set: (s) => { obj[name] = s; } });
+      out.push({ key: k, kind, optional: true, sketch: b.type === 'code' && name === 'text', get: () => obj[name], set: (s) => { obj[name] = s; } });
     }
   };
   const list = (arr, name, kind) => arr.forEach((_, i) => {
@@ -313,8 +313,9 @@ function visibleProse(s, kind) {
 
 // Exceções (allowed-portuguese.json): `words`, nomes em português citados no texto da interface em inglês (dados,
 // como o nome de uma categoria); `data`, literais que são dados de uma tabela, e não um rótulo para o leitor;
-// `english`, frases em inglês citadas no texto em português (as mensagens de erro do próprio PostgreSQL). No
-// conteúdo, cada entrada usa `allow`.
+// `english`, frases em inglês citadas no texto em português (as mensagens de erro do próprio PostgreSQL); `names`, o que
+// `checkNames` tomaria por nome inventado: objetos que um texto cria e palavras de outra língua. No conteúdo, cada
+// entrada usa `allow`.
 const ALLOWED = readAllowed();
 function readAllowed() {
   const p = join(trDir, 'allowed-portuguese.json');
@@ -537,6 +538,82 @@ function checkSnippets(pt) {
   return problems;
 }
 
+// ---------- nomes inventados no meio da frase ----------
+
+// `GROUP BY nome_do_alias`, `pg_input_is_valid(texto, tipo)`: um nome que só existe na frase é um lugar a preencher, e
+// quem lê em inglês precisa entendê-lo. Os nomes do banco `loja` e os dos esquemas do capítulo ficam em português.
+const identifiers = (s) => s.toLowerCase().match(/[\p{L}\w]+/gu) ?? [];
+const unaccented = (w) => w.normalize('NFD').replace(/\p{M}/gu, '');
+const inlineCode = (html) => [...html.matchAll(/<code>([\s\S]*?)<\/code>/g)].map((m) => m[1].replace(/&\w+;/g, ' '));
+
+// As palavras que a prosa em português usa e a em inglês quase nunca, com e sem acento: é assim que elas entram num nome.
+function mostlyPortuguese(units) {
+  const count = { pt: new Map(), en: new Map() };
+  const add = (side, s, kind) => wordsOf(visibleProse(s, kind === 'text' ? 'html' : kind)).forEach((w) => count[side].set(w, (count[side].get(w) ?? 0) + 1));
+  for (const [unit, list] of Object.entries(units)) {
+    const tr = loadTranslation(unit);
+    for (const u of list) {
+      add('pt', u.get(), u.kind);
+      if (tr[u.key]) add('en', tr[u.key].en, u.kind);
+    }
+  }
+  const words = [...count.pt].filter(([w, n]) => w.length > 1 && n >= 8 * (count.en.get(w) ?? 0)).map(([w]) => w);
+  return new Set([...words, ...words.map(unaccented).filter((w) => !count.en.has(w))]);
+}
+
+function checkNames(pt, pairs) {
+  const problems = [];
+  const foreign = mostlyPortuguese(pt.units);
+  const database = readJSON(join(root, 'Resources/sql/database.json'));
+  const shared = [database.seed, database.bootstrap, ...(ALLOWED.names ?? [])].flatMap(identifiers);
+  // As palavras de um nome que não vêm do banco: em `staging_produtos` só sobra `staging`, `autor7` é um valor de `autor`, e em
+  // `nome_do_alias` sobra o `do`, que sozinho nunca é nome. Em `comTransacao`, cada maiúscula abre uma palavra.
+  const invented = (code, known) => (code.match(/[\p{L}\w]+/gu) ?? []).filter((name) => {
+    const parts = name.split(/[_\d]+|(?<=\p{Ll})(?=\p{Lu})/u).map((part) => part.toLowerCase());
+    const own = parts.map((part) => !/^d[aeo]s?$/.test(part) && known.has(part));
+    parts.forEach((_, i) => {
+      for (let j = i + 2; j <= parts.length; j++) if (known.has(parts.slice(i, j).join('_'))) own.fill(true, i, j);
+    });
+    return !known.has(name.toLowerCase()) && parts.some((part, i) => !own[i] && (foreign.has(part) || /^d[aeo]s?$/.test(part)));
+  });
+  const say = (unit, key, names, code) => { if (names.length) problems.push({ unit, key, problem: `made-up Portuguese name: “${[...new Set(names)].join('”, “')}” in ${JSON.stringify(code.trim().slice(0, 90))}` }); };
+
+  const everything = new Set(shared);
+  const chapters = new Map(pt.guide.chapters.map((ch) => {
+    const sources = [database.setups[ch.id] ?? ''];
+    const collect = (b) => {
+      sources.push(...['sql', 'starter', 'solution', 'verify'].map((f) => b[f] ?? ''), ...(b.cases ?? []).flatMap((c) => [c.setup ?? '', c.verify ?? '']));
+      [...(b.blocks ?? []), ...(b.explain ?? [])].forEach(collect);
+    };
+    ch.sections.forEach((s) => s.blocks.forEach(collect));
+    const known = new Set([...shared, ...sources.flatMap(identifiers)]);
+    known.forEach((w) => everything.add(w));
+    return [ch.id, known];
+  }));
+  pt.book.exercises.forEach((e) => [e.starter, e.solution].flatMap(identifiers).forEach((w) => everything.add(w)));
+
+  for (const [unit, list] of Object.entries(pt.units)) {
+    const known = chapters.get(unit) ?? everything;
+    const tr = loadTranslation(unit);
+    for (const u of list) {
+      const entry = tr[u.key];
+      const text = entry?.en ?? u.get();
+      let codes;
+      if (u.kind === 'html' || u.kind === 'text') codes = inlineCode(text);
+      else {
+        // De um script que roda só os comentários são do texto, e neles o que tem `_` é nome.
+        const { names, comments } = snippetTexts(text, u.kind === 'sql');
+        codes = [...(u.sketch ? [names] : []), ...comments.map((c) => (c.match(/[\p{L}\d]+(_[\p{L}\d]+)+/gu) ?? []).join(' '))];
+      }
+      for (const code of codes) say(unit, u.key, invented(code, known), code);
+    }
+  }
+  for (const { where, en } of pairs) {
+    for (const [, code] of en.matchAll(/`([^`\n]+)`/g)) say('ui', where, invented(code, everything), code);
+  }
+  return problems;
+}
+
 function checkInterface() {
   const problems = [];
   const pairs = swiftPairs();
@@ -549,7 +626,7 @@ function checkInterface() {
     const english = EN_WORDS.exec(ptProse);
     if (english) problems.push({ unit: 'ui', key: where, problem: `Portuguese looks English: “${english[0]}”` });
   }
-  return { problems, count: pairs.length };
+  return { problems, pairs };
 }
 
 // ---------- comandos ----------
@@ -651,8 +728,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (!args.length) {
       problems.push(...checkSnippets(pt));
       const ui = checkInterface();
-      problems.push(...ui.problems);
-      console.log(`${ui.count} interface strings checked`);
+      problems.push(...ui.problems, ...checkNames(pt, ui.pairs));
+      console.log(`${ui.pairs.length} interface strings checked`);
     }
     if (problems.length) { report(problems, 200); process.exit(1); }
     console.log('Translations agree with Resources/pt.');

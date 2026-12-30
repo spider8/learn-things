@@ -129,6 +129,8 @@ final class ConcurrencyLab {
     }
     /// Quantos passos já começaram.
     private(set) var cursor = 0
+    /// Quantas vezes a linha do tempo recomeçou. O cursor não serve para saber: antes do primeiro passo ele já é 0.
+    private(set) var restarts = 0
     private(set) var playing = false
     /// Passo em andamento em cada sessão.
     private(set) var running: [Side: Int] = [:]
@@ -266,6 +268,7 @@ final class ConcurrencyLab {
         departures = []
         entries = mode == .scenario ? scenario.entries(isolation) : []
         cursor = 0
+        restarts += 1
     }
 
     /// Ao sair da tela. No modo livre a linha do tempo fica, com a marca de onde as conexões fecharam;

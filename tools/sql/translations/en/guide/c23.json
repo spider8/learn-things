@@ -258,7 +258,8 @@
  },
  "c23-2/21:hints/0": {
   "src": "ac9b84887564",
-  "en": "The function is <code>bt_metap('nome_do_indice')</code>."
+  "en": "The function is <code>bt_metap('index_name')</code>.",
+  "allow": "code"
  },
  "c23-2/21/x0:html": {
   "src": "6d038a714a4c",
@@ -1479,7 +1480,8 @@
  },
  "c23-8/42/x0:html": {
   "src": "433d5614e4a1",
-  "en": "<p>With 6 keys in 64 bits, the formula predicts ~1.5%, and the measurement for this filter comes out well below that. The formula is an <em>average</em> over random filters: it assumes about <code>1 − e<sup>−kn/m</sup> ≈ 24%</code> of the bits are set, and this particular filter has only 13 of 64 (~20%). For a filter that is already built, the expected rate is <code>(bits ligados / m)<sup>k</sup></code>, here ≈ 0.8%; with 2000 tests and such a small filter, the variance of the measurement is still large. In a real engine, the important choice is <code>m/n</code> (bits per key), not the absolute <code>m</code>: the filter is sized per file, according to its number of keys.</p>"
+  "en": "<p>With 6 keys in 64 bits, the formula predicts ~1.5%, and the measurement for this filter comes out well below that. The formula is an <em>average</em> over random filters: it assumes about <code>1 − e<sup>−kn/m</sup> ≈ 24%</code> of the bits are set, and this particular filter has only 13 of 64 (~20%). For a filter that is already built, the expected rate is <code>(bits set / m)<sup>k</sup></code>, here ≈ 0.8%; with 2000 tests and such a small filter, the variance of the measurement is still large. In a real engine, the important choice is <code>m/n</code> (bits per key), not the absolute <code>m</code>: the filter is sized per file, according to its number of keys.</p>",
+  "allow": "code"
  },
  "c23-8/43:num": {
   "src": "7b2ad5d56360",

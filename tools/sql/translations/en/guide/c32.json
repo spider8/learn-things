@@ -831,7 +831,8 @@
  },
  "c32-8/4:html": {
   "src": "9f01f45177fb",
-  "en": "<p>Compare the <code>Buffers</code>: <code>SYSTEM</code> reads close to 2% of the pages, <code>BERNOULLI</code> reads them all. Run it again and the counts change: the sample is random on every run. With <code>REPEATABLE (semente)</code>, the same seed over the same physical data gives the same sample:</p>"
+  "en": "<p>Compare the <code>Buffers</code>: <code>SYSTEM</code> reads close to 2% of the pages, <code>BERNOULLI</code> reads them all. Run it again and the counts change: the sample is random on every run. With <code>REPEATABLE (seed)</code>, the same seed over the same physical data gives the same sample:</p>",
+  "allow": "code"
  },
  "c32-8/5:title": {
   "src": "0778c9e9671d",
@@ -1183,7 +1184,8 @@
  },
  "c32-10/9:text": {
   "src": "50a72ced9a37",
-  "en": "-- models/marts/fato_vendas.sql\n{{ config(materialized='incremental', unique_key=['pedido_id', 'produto_key'],\n          incremental_strategy='merge') }}\n\nSELECT to_char(p.criado_em, 'YYYYMMDD')::int AS data_key,\n       dp.produto_key, dc.cliente_key, p.id AS pedido_id, p.status,\n       i.quantidade, i.preco_unitario, i.quantidade * i.preco_unitario AS receita,\n       p.atualizado_em\nFROM {{ ref('stg_itens_pedido') }} i\nJOIN {{ ref('stg_pedidos') }} p   ON p.id = i.pedido_id\nJOIN {{ ref('dim_produto') }} dp  ON dp.produto_id = i.produto_id\nJOIN {{ ref('dim_cliente') }} dc  ON dc.cliente_id = p.cliente_id\n                                 AND p.criado_em::date BETWEEN dc.valid_from AND dc.valid_to\n{% if is_incremental() %}\n-- only what changed since the last load (the \"watermark\")\nWHERE p.atualizado_em > (SELECT max(atualizado_em) FROM {{ this }})\n{% endif %}\n-- canceled orders come in too, with their status: that's how the merge reaches what was already loaded\n\n-- models/marts/vendas_validas.sql: reports read from here\nSELECT * FROM {{ ref('fato_vendas') }} WHERE status <> 'cancelado'\n\n-- models/marts/schema.yml (tests)\n-- columns:\n--   - name: pedido_id\n--     tests: [not_null]\n--   - name: cliente_key\n--     tests: [relationships: {to: ref('dim_cliente'), field: cliente_key}]"
+  "en": "-- models/marts/fato_vendas.sql\n{{ config(materialized='incremental', unique_key=['pedido_id', 'produto_key'],\n          incremental_strategy='merge') }}\n\nSELECT to_char(p.criado_em, 'YYYYMMDD')::int AS data_key,\n       dp.produto_key, dc.cliente_key, p.id AS pedido_id, p.status,\n       i.quantidade, i.preco_unitario, i.quantidade * i.preco_unitario AS receita,\n       p.updated_at\nFROM {{ ref('stg_itens_pedido') }} i\nJOIN {{ ref('stg_pedidos') }} p   ON p.id = i.pedido_id\nJOIN {{ ref('dim_produto') }} dp  ON dp.produto_id = i.produto_id\nJOIN {{ ref('dim_cliente') }} dc  ON dc.cliente_id = p.cliente_id\n                                 AND p.criado_em::date BETWEEN dc.valid_from AND dc.valid_to\n{% if is_incremental() %}\n-- only what changed since the last load (the \"watermark\")\nWHERE p.updated_at > (SELECT max(updated_at) FROM {{ this }})\n{% endif %}\n-- canceled orders come in too, with their status: that's how the merge reaches what was already loaded\n\n-- models/marts/vendas_validas.sql: reports read from here\nSELECT * FROM {{ ref('fato_vendas') }} WHERE status <> 'cancelado'\n\n-- models/marts/schema.yml (tests)\n-- columns:\n--   - name: pedido_id\n--     tests: [not_null]\n--   - name: cliente_key\n--     tests: [relationships: {to: ref('dim_cliente'), field: cliente_key}]",
+  "allow": "code"
  },
  "c32-10/10:html": {
   "src": "d74b3e7b45d4",
@@ -1239,7 +1241,8 @@
  },
  "c32-10/16:html": {
   "src": "f3fb09ce8561",
-  "en": "<p>Reprocessing from the last day (and not from the next day) is intentional: the last loaded day may have been loaded only partially. The upsert makes the operation idempotent: running it twice gives the same result. For a fact with late-arriving data (yesterday's order that shows up today), the watermark has to be by arrival date (<code>atualizado_em</code>, <code>_loaded_at</code>), not by business date, or use a reprocessing window (“the last 3 days”).</p>"
+  "en": "<p>Reprocessing from the last day (and not from the next day) is intentional: the last loaded day may have been loaded only partially. The upsert makes the operation idempotent: running it twice gives the same result. For a fact with late-arriving data (yesterday's order that shows up today), the watermark has to be by arrival date (<code>updated_at</code>, <code>_loaded_at</code>), not by business date, or use a reprocessing window (“the last 3 days”).</p>",
+  "allow": "code"
  },
  "c32-10/17:title": {
   "src": "3ae950ac4e0f",
@@ -1392,5 +1395,10 @@
  "c32-12/2:html": {
   "src": "57287da35628",
   "en": "<ul>\n  <li>Ralph Kimball and Margy Ross, <em>The Data Warehouse Toolkit</em>, 3rd ed. (Wiley, 2013): the reference on dimensional modeling, SCDs and fact types.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-GROUPING-SETS\">PostgreSQL: GROUPING SETS, CUBE and ROLLUP</a> and <a href=\"https://www.postgresql.org/docs/current/sql-select.html#SQL-FROM\">TABLESAMPLE in SELECT</a>.</li>\n  <li><a href=\"https://duckdb.org/docs/sql/dialect/friendly_sql\">DuckDB: Friendly SQL</a> and <a href=\"https://clickhouse.com/docs/en/engines/table-engines/mergetree-family/mergetree\">ClickHouse: MergeTree</a>.</li>\n  <li>Flajolet, Fusy, Gandouet and Meunier, “HyperLogLog: the analysis of a near-optimal cardinality estimation algorithm” (2007).</li>\n  <li>Daniel Abadi et al., “The Design and Implementation of Modern Column-Oriented Database Systems” (Foundations and Trends in Databases, 2013).</li>\n</ul>"
+ },
+ "c32-8/24:hints/0": {
+  "src": "40570f1f5969",
+  "en": "<code>CREATE INDEX name ON table_name USING brin (column_name);</code>",
+  "allow": "code"
  }
 }

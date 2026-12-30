@@ -148,4 +148,9 @@ WHERE c.id = 2 AND h.t_ctid = c.ctid AND h.lp = (c.ctid::text::point)[1];`,
     find: ` Até o PostgreSQL 16, a área de memória desse SLRU era fixa, de 32 páginas. Desde o 17 ela se ajusta com <code>subtransaction_buffers</code>, o que empurra o limite para mais longe e não o tira.`,
     replace: ``,
   },
+  // c25-e2: a função de três argumentos é do 12, e só o 16 a declarou IMMUTABLE (notas da versão 16)
+  {
+    find: `a versão com três argumentos (PG 12+), <code>date_trunc('day', criado_em, 'America/Sao_Paulo')</code>, é <code>IMMUTABLE</code> porque o fuso vem do argumento (confira em <code>pg_proc</code>), e <code>date_trunc('day', criado_em AT TIME ZONE 'America/Sao_Paulo')</code> também é.`,
+    replace: `na versão com três argumentos, <code>date_trunc('day', criado_em, 'America/Sao_Paulo')</code>, o fuso vem do argumento. Ela existe desde o PostgreSQL 12, mas só é <code>IMMUTABLE</code> desde o 16 (confira em <code>pg_proc</code>): num servidor de 12 a 15, este índice dá o mesmo <code>42P17</code>. A outra, <code>date_trunc('day', criado_em AT TIME ZONE 'America/Sao_Paulo')</code>, é <code>IMMUTABLE</code> em qualquer versão.`,
+  },
 ];

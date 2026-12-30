@@ -171,4 +171,9 @@ FROM (VALUES (2), (6)) AS v(id);`,
     find: `O PostgreSQL 14 trouxe a cláusula <code>CYCLE</code>, do padrão SQL, que marca`,
     replace: `A cláusula <code>CYCLE</code>, também do <a href="#c07-7">capítulo 7</a>, marca`,
   },
+  // c12-8: o PgBouncer 1.26 acompanha o search_path do PostgreSQL 18 (ver o capítulo 30)
+  {
+    find: `<code>SET search_path</code> fora de uma transação vaza para a próxima requisição que pegar a conexão: use`,
+    replace: `<code>SET search_path</code> fora de uma transação pode vazar para a próxima requisição que pegar a conexão (vaza sempre até o PgBouncer 1.25): use`,
+  },
 ];

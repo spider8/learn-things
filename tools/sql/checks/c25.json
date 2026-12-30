@@ -197,7 +197,7 @@
   ]
  },
  "c25-e9": {
-  "expectOn": "(?m)^estoque não pode ficar negativo$",
+  "expectOn": "(?m)^(estoque não pode ficar negativo|stock cannot go negative)$",
   "expectIn": [
    "\\bcheck_violation\\b"
   ],
@@ -207,7 +207,8 @@
   ],
   "accepts": [
    "DO $$ BEGIN\n  RAISE EXCEPTION 'estoque não pode ficar negativo' USING ERRCODE = 'check_violation';\nEND $$;",
-   "DO $$ BEGIN RAISE EXCEPTION USING ERRCODE = 'check_violation', MESSAGE = 'estoque não pode ficar negativo'; END $$;"
+   "DO $$ BEGIN RAISE EXCEPTION USING ERRCODE = 'check_violation', MESSAGE = 'estoque não pode ficar negativo'; END $$;",
+   "DO $$ BEGIN RAISE check_violation USING MESSAGE = 'stock cannot go negative'; END $$;"
   ]
  },
  "c25-e13": {

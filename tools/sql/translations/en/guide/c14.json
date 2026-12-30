@@ -256,7 +256,8 @@
  },
  "c14-2/0:html": {
   "src": "5b7eb2217f90",
-  "en": "<p>The B-tree stores keys in a total order. It serves any condition that translates into “one or more contiguous ranges of the order”: equality (a range of size zero), inequalities, <code>BETWEEN</code>, <code>IN</code> (several ranges), <code>IS NULL</code> (nulls sit together, at one end) and text prefixes. It also hands back rows already sorted, which lets it eliminate the <code>Sort</code> of an <code>ORDER BY</code>. What's left out is everything that isn't a range of the order: <code>col &lt;&gt; x</code>, <code>LIKE '%meio%'</code>, functions applied to the column.</p>"
+  "en": "<p>The B-tree stores keys in a total order. It serves any condition that translates into “one or more contiguous ranges of the order”: equality (a range of size zero), inequalities, <code>BETWEEN</code>, <code>IN</code> (several ranges), <code>IS NULL</code> (nulls sit together, at one end) and text prefixes. It also hands back rows already sorted, which lets it eliminate the <code>Sort</code> of an <code>ORDER BY</code>. What's left out is everything that isn't a range of the order: <code>col &lt;&gt; x</code>, <code>LIKE '%middle%'</code>, functions applied to the column.</p>",
+  "allow": "code"
  },
  "c14-2/1:html": {
   "src": "c2d02a607055",
@@ -380,7 +381,7 @@
  },
  "c14-2/21:html": {
   "src": "b3db645f86b3",
-  "en": "<p><code>ILIKE</code> and <code>LIKE '%meio%'</code> are not ranges in any collation. For them, the way to go is a GIN index with trigrams (section 8), or an expression index on <code>lower(column)</code> combined with a prefix.</p>",
+  "en": "<p><code>ILIKE</code> and <code>LIKE '%middle%'</code> are not ranges in any collation. For them, the way to go is a GIN index with trigrams (section 8), or an expression index on <code>lower(column)</code> combined with a prefix.</p>",
   "allow": "code"
  },
  "c14-2/22:num": {
@@ -693,8 +694,8 @@
   "en": "date_trunc on timestamptz is not IMMUTABLE"
  },
  "c14-4/17:html": {
-  "src": "7d5abf6f4722",
-  "en": "<p>“The day” of an instant depends on the time zone: 2025-03-10 02:00 in São Paulo is 2025-03-10 05:00 UTC, but 2025-03-09 22:00 in Los Angeles (already on daylight saving time, UTC−7). An index built with one time zone would give wrong answers to sessions in another. The same goes for <code>criado_em::date</code>. The way out is to fix the time zone in the expression, which makes it immutable: the three-argument version of <code>date_trunc</code> (PostgreSQL 12+) or <code>AT TIME ZONE</code>:</p>",
+  "src": "d5ba2936fab9",
+  "en": "<p>“The day” of an instant depends on the time zone: 2025-03-10 02:00 in São Paulo is 2025-03-10 05:00 UTC, but 2025-03-09 22:00 in Los Angeles (already on daylight saving time, UTC−7). An index built with one time zone would give wrong answers to sessions in another. The same goes for <code>criado_em::date</code>. The way out is to fix the time zone in the expression, which makes it immutable: the three-argument version of <code>date_trunc</code> (it has existed since PostgreSQL 12, but has only been immutable since 16) or, in any version, <code>AT TIME ZONE</code>:</p>",
   "allow": "portuguese"
  },
  "c14-4/18:title": {
@@ -1293,7 +1294,8 @@
  },
  "c14-8/23:html": {
   "src": "eedad13bcc80",
-  "en": "<p>GiST also orders by distance: <code>ORDER BY local &lt;-&gt; ponto LIMIT k</code> is a k-nearest-neighbors (KNN) search that descends the tree through the most promising branches, without computing the distance for every row:</p>"
+  "en": "<p>GiST also orders by distance: <code>ORDER BY local &lt;-&gt; point LIMIT k</code> is a k-nearest-neighbors (KNN) search that descends the tree through the most promising branches, without computing the distance for every row:</p>",
+  "allow": "code"
  },
  "c14-8/24:title": {
   "src": "bd048e30de40",
@@ -1361,7 +1363,8 @@
  },
  "c14-8/34:text": {
   "src": "029e6208e2d9",
-  "en": "CREATE EXTENSION bloom;\nCREATE INDEX ix_bloom ON pedidos_largos USING bloom (c1, c2, c3, c4, c5)\n  WITH (length = 80, col1 = 2, col2 = 2, col3 = 4);\n-- works for WHERE c2 = 10 AND c4 = 7, or any other combination of equalities"
+  "en": "CREATE EXTENSION bloom;\nCREATE INDEX ix_bloom ON wide_orders USING bloom (c1, c2, c3, c4, c5)\n  WITH (length = 80, col1 = 2, col2 = 2, col3 = 4);\n-- works for WHERE c2 = 10 AND c4 = 7, or any other combination of equalities",
+  "allow": "code"
  },
  "c14-8/35:num": {
   "src": "25266529ac63",
@@ -1381,7 +1384,8 @@
  },
  "c14-8/35/x0:html": {
   "src": "7bb6ec1d5c0e",
-  "en": "<p><code>gist_trgm_ops</code> would also work, with an index that's smaller and cheaper to update, but slower to read, and with one advantage: only GiST supports <code>ORDER BY titulo &lt;-&gt; 'texto'</code> (most similar first) straight from the index. Notice that <code>ILIKE</code> works with the index because the trigrams are extracted in lowercase; the recheck takes care of the exact comparison.</p>"
+  "en": "<p><code>gist_trgm_ops</code> would also work, with an index that's smaller and cheaper to update, but slower to read, and with one advantage: only GiST supports <code>ORDER BY titulo &lt;-&gt; 'text'</code> (most similar first) straight from the index. Notice that <code>ILIKE</code> works with the index because the trigrams are extracted in lowercase; the recheck takes care of the exact comparison.</p>",
+  "allow": "code"
  },
  "c14-8/36:num": {
   "src": "fa4b000c7954",
@@ -1446,7 +1450,8 @@
  },
  "c14-8/38/x0:html": {
   "src": "3df3903802f5",
-  "en": "<p>The order of the columns in the constraint matters for the GiST index it creates, but not for the rule. A common variation: canceled bookings shouldn't block the time slot. Exclusion constraints accept <code>WHERE</code>, like partial indexes: <code>EXCLUDE USING gist (sala WITH =, periodo WITH &amp;&amp;) WHERE (status &lt;&gt; 'cancelada')</code>. PostgreSQL 18 also brought <code>WITHOUT OVERLAPS</code> for temporal primary and unique keys, which uses this same mechanism underneath.</p>"
+  "en": "<p>The order of the columns in the constraint matters for the GiST index it creates, but not for the rule. A common variation: canceled bookings shouldn't block the time slot. Exclusion constraints accept <code>WHERE</code>, like partial indexes: <code>EXCLUDE USING gist (sala WITH =, periodo WITH &amp;&amp;) WHERE (status &lt;&gt; 'canceled')</code>. PostgreSQL 18 also brought <code>WITHOUT OVERLAPS</code> for temporal primary and unique keys, which uses this same mechanism underneath.</p>",
+  "allow": "code"
  },
  "c14-8/39:num": {
   "src": "dbdf390d9e74",

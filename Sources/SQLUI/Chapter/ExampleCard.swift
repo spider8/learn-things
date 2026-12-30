@@ -8,11 +8,13 @@ import SwiftUI
 struct ExampleCard: View {
     @Environment(CourseModel.self) private var app
     @Environment(ChapterCards.self) private var cards
+    @Environment(SectionJump.self) private var jump
     @Environment(\.textScale) private var scale
     let example: GuideExample
     let chapter: Chapter
 
     private var last: ExampleRun { cards.example(example.id) }
+    private var canStart: Bool { app.db.isReady && jump.hasSettled }
 
     var body: some View {
         let code = app.progress.exampleCode(example.id) ?? example.sql
@@ -33,8 +35,11 @@ struct ExampleCard: View {
             }
         }
         .motionSafeAnimation(.smooth(duration: 0.2), value: last.running)
-        .task(id: app.db.isReady) {
-            if example.autorun, app.db.isReady, last.output == nil { execute(explain: false) }
+        // Só depois que a página para no alvo. Ela já abre nele, e a linha de cima que muda de altura faz a pilha preguiçosa
+        // se acertar na mesma passada: o que o cartão mudasse ali não ia para a tela até a mudança seguinte. E antes de o
+        // salto terminar: é ele quem devolve a página ao lugar quando o resultado de um exemplo de cima a empurra.
+        .task(id: canStart) {
+            if example.autorun, canStart, last.output == nil { execute(explain: false) }
         }
     }
 

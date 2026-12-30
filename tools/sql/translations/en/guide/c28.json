@@ -237,7 +237,8 @@
  },
  "c28-2/7:text": {
   "src": "557732ddb9df",
-  "en": "import { Client } from \"pg\";\n\nasync function ddlComRetry(client: Client, ddl: string, tentativas = 10) {\n  for (let i = 1; i <= tentativas; i++) {\n    try {\n      await client.query(\"BEGIN\");\n      await client.query(\"SET LOCAL lock_timeout = '3s'\");\n      await client.query(\"SET LOCAL statement_timeout = '15s'\");\n      await client.query(ddl);\n      await client.query(\"COMMIT\");\n      return;\n    } catch (e: any) {\n      await client.query(\"ROLLBACK\").catch(() => {});        // don't let a failure here hide the original error\n      if (e.code !== \"55P03\" || i === tentativas) throw e;   // only retry lock failures\n      const espera = Math.min(30_000, 500 * 2 ** i) * (0.5 + Math.random());\n      console.warn(`lock busy (attempt ${i}), trying again in ${Math.round(espera)}ms`);\n      await new Promise((r) => setTimeout(r, espera));\n    }\n  }\n}"
+  "en": "import { Client } from \"pg\";\n\nasync function ddlWithRetry(client: Client, ddl: string, maxAttempts = 10) {\n  for (let i = 1; i <= maxAttempts; i++) {\n    try {\n      await client.query(\"BEGIN\");\n      await client.query(\"SET LOCAL lock_timeout = '3s'\");\n      await client.query(\"SET LOCAL statement_timeout = '15s'\");\n      await client.query(ddl);\n      await client.query(\"COMMIT\");\n      return;\n    } catch (e: any) {\n      await client.query(\"ROLLBACK\").catch(() => {});        // don't let a failure here hide the original error\n      if (e.code !== \"55P03\" || i === maxAttempts) throw e;   // only retry lock failures\n      const wait = Math.min(30_000, 500 * 2 ** i) * (0.5 + Math.random());\n      console.warn(`lock busy (attempt ${i}), trying again in ${Math.round(wait)}ms`);\n      await new Promise((r) => setTimeout(r, wait));\n    }\n  }\n}",
+  "allow": "code"
  },
  "c28-2/8:html": {
   "src": "e6ef095adfae",
@@ -301,7 +302,8 @@
  },
  "c28-2/18:task": {
   "src": "dc60c7052c2b",
-  "en": "<p>At 2:03 p.m. the API starts returning timeouts on every route that touches <code>pedidos</code>. The 2:02 p.m. deploy included <code>ALTER TABLE pedidos ALTER COLUMN cupom SET DEFAULT 'NENHUM'</code>. No query is consuming CPU. Describe (1) the most likely cause, (2) the query you would run to confirm it, (3) how to stop the bleeding now and (4) what changes in the migration process so it doesn't happen again.</p>"
+  "en": "<p>At 2:03 p.m. the API starts returning timeouts on every route that touches <code>pedidos</code>. The 2:02 p.m. deploy included <code>ALTER TABLE pedidos ALTER COLUMN cupom SET DEFAULT 'NONE'</code>. No query is consuming CPU. Describe (1) the most likely cause, (2) the query you would run to confirm it, (3) how to stop the bleeding now and (4) what changes in the migration process so it doesn't happen again.</p>",
+  "allow": "code"
  },
  "c28-2/18:solution": {
   "src": "d9e641171544",
@@ -349,7 +351,8 @@
  },
  "c28-3/1:html": {
   "src": "de4f1fa9740e",
-  "en": "<p>The most reliable way to know whether an operation rewrites is to ask the catalog. Every table has a <em>filenode</em>, the number of the physical file in <code>base/&lt;oid do banco&gt;/</code>. A rewrite always creates a new file, so the filenode changes. <code>pg_relation_filenode()</code> reads that number. What each command does to the catalog, to the rows and to the indexes is in the <a href=\"#c02-11\">figure in chapter 2</a>.</p>"
+  "en": "<p>The most reliable way to know whether an operation rewrites is to ask the catalog. Every table has a <em>filenode</em>, the number of the physical file in <code>base/&lt;database oid&gt;/</code>. A rewrite always creates a new file, so the filenode changes. <code>pg_relation_filenode()</code> reads that number. What each command does to the catalog, to the rows and to the indexes is in the <a href=\"#c02-11\">figure in chapter 2</a>.</p>",
+  "allow": "code"
  },
  "c28-3/2:title": {
   "src": "b456c511ac4a",
@@ -618,7 +621,8 @@
  },
  "c28-3/19:why": {
   "src": "56b037e149bd",
-  "en": "<p>A constant default is written once into the catalog (<code>attmissingval</code>). The other three rewrite: <code>int → bigint</code> changes the physical format, <code>gen_random_uuid()</code> is volatile and <code>text → varchar(500)</code> requires checking the length of every value. For “text with a limit” without a rewrite, the way out is a <code>CHECK (length(descricao) &lt;= 500) NOT VALID</code> followed by <code>VALIDATE</code> (section 4).</p>"
+  "en": "<p>A constant default is written once into the catalog (<code>attmissingval</code>). The other three rewrite: <code>int → bigint</code> changes the physical format, <code>gen_random_uuid()</code> is volatile and <code>text → varchar(500)</code> requires checking the length of every value. For “text with a limit” without a rewrite, the way out is a <code>CHECK (length(description) &lt;= 500) NOT VALID</code> followed by <code>VALIDATE</code> (section 4).</p>",
+  "allow": "code"
  },
  "c28-3/19:options/A": {
   "src": "b2fa3985f5a4",
@@ -626,7 +630,8 @@
  },
  "c28-3/19:options/D": {
   "src": "f85d93a91fce",
-  "en": "<code>ALTER COLUMN descricao TYPE varchar(500)</code> (from <code>text</code>)"
+  "en": "<code>ALTER COLUMN description TYPE varchar(500)</code> (from <code>text</code>)",
+  "allow": "code"
  },
  "c28-3/20:label": {
   "src": "50c498779dda",
@@ -782,7 +787,8 @@
  },
  "c28-4/17:html": {
   "src": "6d8e83e0365b",
-  "en": "<p>The message says the constraint “is violated by some row”, without saying which one. Before validating in production, find the offenders with the negation of the rule (remembering that <code>CHECK</code> accepts <code>NULL</code>: the violation is <code>NOT (regra)</code>, which discards rows where the rule yields <code>NULL</code>):</p>"
+  "en": "<p>The message says the constraint “is violated by some row”, without saying which one. Before validating in production, find the offenders with the negation of the rule (remembering that <code>CHECK</code> accepts <code>NULL</code>: the violation is <code>NOT (rule)</code>, which discards rows where the rule yields <code>NULL</code>):</p>",
+  "allow": "code"
  },
  "c28-4/18:title": {
   "src": "f1da29cb492e",
@@ -1126,7 +1132,8 @@
  },
  "c28-6/20:text": {
   "src": "c698d4f46a7f",
-  "en": "CREATE INDEX eventos_dia_idx ON ONLY eventos (dia);                       -- parent, invalid\nCREATE INDEX CONCURRENTLY eventos_2025_01_dia_idx ON eventos_2025_01 (dia); -- one per partition\nALTER INDEX eventos_dia_idx ATTACH PARTITION eventos_2025_01_dia_idx;\n-- ... repeat for each partition; after the last ATTACH, eventos_dia_idx becomes indisvalid = true"
+  "en": "CREATE INDEX events_day_idx ON ONLY events (day);                       -- parent, invalid\nCREATE INDEX CONCURRENTLY events_2025_01_day_idx ON events_2025_01 (day); -- one per partition\nALTER INDEX events_day_idx ATTACH PARTITION events_2025_01_day_idx;\n-- ... repeat for each partition; after the last ATTACH, events_day_idx becomes indisvalid = true",
+  "allow": "code"
  },
  "c28-6/21:num": {
   "src": "2d52d196a987",
@@ -1535,7 +1542,8 @@
  },
  "c28-8/15/0:html": {
   "src": "aa5b41205e35",
-  "en": "<p>The <code>int</code> PK about to overflow 2,147,483,647 is the most dreaded migration, because <code>ALTER COLUMN id TYPE bigint</code> rewrites the table and all its indexes, and the FKs that point to it have to change too. The zero-downtime recipe is an expand/contract: a column <code>id_novo bigint</code>; a trigger copying <code>id</code>; a batched backfill; <code>CREATE UNIQUE INDEX CONCURRENTLY</code> on <code>id_novo</code>; <code>CHECK (id_novo IS NOT NULL) NOT VALID</code> + <code>VALIDATE</code>; and then, in a short transaction with <code>lock_timeout</code>: switch the sequence to feed <code>id_novo</code>, <code>DROP CONSTRAINT</code> on the old PK, <code>ADD CONSTRAINT … PRIMARY KEY USING INDEX</code>, rename the columns. The FKs from other tables follow the same script. It's days of work, which is why the recommendation is simple: a new PK is <code>bigint</code> (or <code>uuid</code>) from day one.</p>"
+  "en": "<p>The <code>int</code> PK about to overflow 2,147,483,647 is the most dreaded migration, because <code>ALTER COLUMN id TYPE bigint</code> rewrites the table and all its indexes, and the FKs that point to it have to change too. The zero-downtime recipe is an expand/contract: a column <code>new_id bigint</code>; a trigger copying <code>id</code>; a batched backfill; <code>CREATE UNIQUE INDEX CONCURRENTLY</code> on <code>new_id</code>; <code>CHECK (new_id IS NOT NULL) NOT VALID</code> + <code>VALIDATE</code>; and then, in a short transaction with <code>lock_timeout</code>: switch the sequence to feed <code>new_id</code>, <code>DROP CONSTRAINT</code> on the old PK, <code>ADD CONSTRAINT … PRIMARY KEY USING INDEX</code>, rename the columns. The FKs from other tables follow the same script. It's days of work, which is why the recommendation is simple: a new PK is <code>bigint</code> (or <code>uuid</code>) from day one.</p>",
+  "allow": "code"
  },
  "c28-8/16:num": {
   "src": "7b2ad5d56360",
@@ -1643,7 +1651,8 @@
  },
  "c28-9/9:text": {
   "src": "8d2f267dbb5f",
-  "en": "$ pgroll start 02_renomear_nome_completo.json   # expand: schema public_02_... with the new view\n# deploy the application with search_path = public_02_renomear_nome_completo\n$ pgroll complete                               # contract: removes the old version"
+  "en": "$ pgroll start 02_rename_to_nome_completo.json   # expand: schema public_02_... with the new view\n# deploy the application with search_path = public_02_rename_to_nome_completo\n$ pgroll complete                               # contract: removes the old version",
+  "allow": "code"
  },
  "c28-9/10:html": {
   "src": "7accd4636dac",
@@ -1792,5 +1801,25 @@
  "c28-10/2:html": {
   "src": "904281ed63bf",
   "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/explicit-locking.html\">Documentation: Explicit Locking</a>, with the full conflict matrix between lock modes.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/sql-altertable.html\">Documentation: ALTER TABLE</a>, which gives the lock for each subcommand and when there is a rewrite.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/sql-createindex.html#SQL-CREATEINDEX-CONCURRENTLY\">Documentation: Building Indexes Concurrently</a>, with the phases and the behavior on failure.</li>\n  <li><a href=\"https://squawkhq.com/\">squawk</a>, <a href=\"https://github.com/ankane/strong_migrations\">strong_migrations</a> and <a href=\"https://github.com/xataio/pgroll\">pgroll</a>: the rules they enforce are a good summary of what can go wrong.</li>\n</ul>"
+ },
+ "c28-3/19:options/B": {
+  "src": "a2e1c8bfa50d",
+  "en": "<code>ADD COLUMN archived boolean NOT NULL DEFAULT false</code>",
+  "allow": "code"
+ },
+ "c28-3/19:options/C": {
+  "src": "0cc3dd82ab45",
+  "en": "<code>ADD COLUMN code uuid NOT NULL DEFAULT gen_random_uuid()</code>",
+  "allow": "code"
+ },
+ "c28-9/13:options/A": {
+  "src": "cb39ed7f0d2c",
+  "en": "<code>ALTER TABLE t ADD COLUMN created_by uuid DEFAULT gen_random_uuid()</code>",
+  "allow": "code"
+ },
+ "c28-9/13:options/C": {
+  "src": "d3fe71a4c32d",
+  "en": "<code>ALTER TABLE t ADD COLUMN source text NOT NULL DEFAULT 'web'</code>",
+  "allow": "code"
  }
 }

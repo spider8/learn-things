@@ -197,7 +197,8 @@
  },
  "c08-2/1:rows/4/1": {
   "src": "adf86d63fe40",
-  "en": "<code>(rank - 1) / (linhas - 1)</code>, from 0 to 1"
+  "en": "<code>(rank - 1) / (rows - 1)</code>, from 0 to 1",
+  "allow": "code"
  },
  "c08-2/1:rows/4/2": {
   "src": "fadffdd7dd63",
@@ -359,7 +360,8 @@
  },
  "c08-3/3:html": {
   "src": "01e1b49567c0",
-  "en": "<p>In the first row, <code>lag</code> is <code>NULL</code> (there is no previous row), and so is the difference. In the last, <code>lead</code> returns the default you supplied. The default must be of the same type as the expression (or convertible to it): <code>lead(criado_em::date, 1, 'nenhum')</code> would fail, because <code>'nenhum'</code> is not a date.</p>"
+  "en": "<p>In the first row, <code>lag</code> is <code>NULL</code> (there is no previous row), and so is the difference. In the last, <code>lead</code> returns the default you supplied. The default must be of the same type as the expression (or convertible to it): <code>lead(criado_em::date, 1, 'none')</code> would fail, because <code>'none'</code> is not a date.</p>",
+  "allow": "code"
  },
  "c08-3/4:html": {
   "src": "4dd1201c04a2",

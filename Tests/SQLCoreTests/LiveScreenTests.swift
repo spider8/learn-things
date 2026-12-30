@@ -7,23 +7,26 @@ import Testing
 @testable import SQLUI
 
 /// As telas do curso numa janela fora da vista, com o servidor dos testes atrás.
-@MainActor private final class LiveScreen {
+@MainActor final class LiveScreen {
     let app: SQLUI.CourseModel
     let navigator: SQLUI.Navigator
     let window: NSWindow
     private let suite = "LiveScreenTests-\(UUID().uuidString)"
 
-    init(_ route: Route, size: NSSize = NSSize(width: 1060, height: 732), db: DatabaseService? = nil) throws {
+    /// Com `bar`, a barra da janela cobre o começo da página, como no app: a pilha preguiçosa se acerta de outro jeito.
+    init(_ route: Route, size: NSSize = NSSize(width: 1060, height: 732), db: DatabaseService? = nil, bar: Bool = false) throws {
         // Sem isto o SwiftUI não monta a árvore de acessibilidade, e a tela não tem texto para ler.
         _ = NSApplication.shared.perform(NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true as NSNumber, with: "AXEnhancedUserInterface")
         app = try CourseModel(language: .pt, launchTest: "nenhum", study: .none(.sql), db: db ?? DatabaseService(ready: DatabaseTests.shared, language: .pt))
         navigator = Navigator(start: route, goReplacesAnchor: true)
-        window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -6000, y: 0), size: size), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
+        window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -6000, y: 0), size: size), styleMask: bar ? [.titled, .resizable, .fullSizeContentView] : [.titled, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: SQLUI.ContentView().defaultAppStorage(UserDefaults(suiteName: suite)!)
+        let host = NSHostingView(rootView: SQLUI.ContentView().defaultAppStorage(UserDefaults(suiteName: suite)!)
             .environment(app).environment(navigator).environment(\.appLanguage, .pt).environment(\.accessibilityEnabled, true)
             // Fora da vista a janela não recebe os quadros de uma animação, e a rolagem animada não anda.
             .environment(\._accessibilityReduceMotion, true))
+        if bar { host.sceneBridgingOptions = [.toolbars, .title] }
+        window.contentView = host
         window.setContentSize(size)
         window.orderBack(nil)
     }
@@ -96,12 +99,62 @@ extension DatabaseTests {
         _ = try await busy.value
     }
 
+    /// O mesmo pela barra lateral, com a página reaberta na linha em que foi deixada: o próprio cartão. Uma linha de cima
+    /// mudava de altura logo depois de desenhada, e o que o cartão mudasse nessa passada não ia para a tela. Sem o
+    /// `screen.wait`, que manda desenhar a cada volta: com ele as duas mudanças não caem na mesma passada.
+    @MainActor @Test(arguments: ["c18-x1", "c06-x1"]) func aCardAtTheTopOfTheSavedPageSaysItIsWaiting(_ id: String) async throws {
+        let chapter = String(id.prefix(3))
+        let screen = try LiveScreen(.editor, size: NSSize(width: 1160, height: 760), bar: true)
+        defer { screen.close() }
+        screen.navigator.go(.chapter(chapter), anchor: id)
+        try await Task.sleep(for: .seconds(3))
+        for turn in 1...3 {
+            #expect(screen.app.study.readingPlaces[chapter].row == id)
+            screen.navigator.go(.editor)
+            try await Task.sleep(for: .seconds(1))
+            let ticket = QueryTicket()
+            let busy = Task { try? await screen.app.db.run(ticket, in: .editor) { c in _ = try c.execNow("SELECT pg_sleep(20)") } }
+            try await Task.sleep(for: .seconds(0.5))
+            screen.navigator.go(.chapter(chapter))
+            try await Task.sleep(for: .seconds(3))
+            try screen.photo("volta-\(id)")
+            #expect(screen.words.contains("aguardando outra consulta") && screen.words.contains("Interromper"), "\(id), volta \(turn): \(screen.words)")
+            screen.app.db.cancel(ticket)
+            _ = await busy.value
+            try await Task.sleep(for: .seconds(1))
+        }
+    }
+
+    /// O exemplo de cima roda sozinho enquanto a página abre, e o resultado dele não pode empurrar o que o aluno lia.
+    @MainActor @Test(arguments: ["alter-table-cost", "percentile-position"]) func theExampleAboveTheSavedRowDoesNotPushIt(_ id: String) async throws {
+        let screen = try LiveScreen(.overview, size: NSSize(width: 1160, height: 760), bar: true)
+        defer { screen.close() }
+        func holds(_ row: ReaderRow) -> Bool { if case .block(.drawing(let drawn, _, _), _) = row.content { drawn == id } else { false } }
+        let chapter = try #require(screen.app.guide.chapters.first { ReaderRow.rows(of: $0).contains(where: holds) })
+        let row = try #require(ReaderRow.rows(of: chapter).first(where: holds))
+        for turn in 1...2 {
+            screen.navigator.go(.overview)
+            try await Task.sleep(for: .seconds(0.3))
+            screen.app.study.readingPlaces[chapter.id].row = row.id
+            screen.navigator.go(.chapter(chapter.id))
+            try await Task.sleep(for: .seconds(3))
+            let view = try #require(screen.window.contentView)
+            let marker = try #require(Self.markers(view).last { $0.row == row.id && !$0.isHiddenOrHasHiddenAncestor }, "\(id) não está na tela")
+            let top = view.bounds.height - marker.convert(marker.bounds, to: nil).maxY
+            #expect(0..<80 ~= top, "volta \(turn): a figura está em \(top)")
+        }
+    }
+
+    @MainActor private static func markers(_ view: NSView) -> [RowMarker.Marker] { ((view as? RowMarker.Marker).map { [$0] } ?? []) + view.subviews.flatMap(markers) }
+
     /// Do quarto passo em diante, na janela mínima, o roteiro andava embaixo da borda.
     @MainActor @Test func theScenarioKeepsTheCurrentStepInView() async throws {
         let screen = try LiveScreen(.concurrency)
         defer { screen.close() }
         let lab = screen.app.concurrencyLab
         try await screen.wait(1)
+        let title = { try #require(screen.frame(of: lab.scenario.title), "o título não está na tela").minY }
+        let start = try title()
         while lab.cursor < lab.entries.count {
             lab.step()
             try await screen.wait(10) { lab.canStep || lab.isFinished }
@@ -113,8 +166,26 @@ extension DatabaseTests {
         }
         try screen.photo("concorrencia-fim")
         #expect(lab.cursor > 5)
+        #expect(try title() > start + 20, "a página não rolou, e o resto não prova nada")
+        lab.reset()
+        try await screen.wait(1)
+        #expect(try abs(title() - start) < 2, "Recomeçar não voltou ao começo")
+        // Outro roteiro, com a página de novo no fim.
+        let scroll = try #require(screen.window.contentView.flatMap(Self.pageScroll))
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: 400))
+        try await screen.wait(0.3)
+        #expect(try title() > start + 20)
+        lab.scenario = try #require(lab.scenarios.last { $0 != lab.scenario })
+        try await screen.wait(1)
+        #expect(try abs(title() - start) < 2, "outro roteiro não abriu no começo")
         await lab.finish()
         try Self.shared.reset()
+    }
+
+    /// A rolagem mais larga da janela é a da tela.
+    @MainActor private static func pageScroll(_ view: NSView) -> NSScrollView? {
+        func all(_ view: NSView) -> [NSScrollView] { ((view as? NSScrollView).map { [$0] } ?? []) + view.subviews.flatMap(all) }
+        return all(view).max { $0.frame.width < $1.frame.width }
     }
 
     /// Uma faixa do rodapé que não sabe a própria altura empurra a tela inteira para fora da janela.

@@ -931,7 +931,8 @@
  },
  "c07-6/1:text": {
   "src": "9521dfba0075",
-  "en": "WITH RECURSIVE nome (colunas) AS (\n    termo_nao_recursivo      -- the anchor: runs once\n  UNION [ALL]\n    termo_recursivo          -- references \"nome\" exactly once\n)\nSELECT ... FROM nome;"
+  "en": "WITH RECURSIVE name (columns) AS (\n    non_recursive_term      -- the anchor: runs once\n  UNION [ALL]\n    recursive_term          -- references \"name\" exactly once\n)\nSELECT ... FROM name;",
+  "allow": "code"
  },
  "c07-6/2:html": {
   "src": "04815bcb592d",
@@ -1312,7 +1313,8 @@
  },
  "c07-7/23:question": {
   "src": "5f6a1f471d10",
-  "en": "A recursive CTE over a graph with a cycle uses <code>UNION</code> (not <code>UNION ALL</code>) and carries a <code>profundidade</code> column that adds 1 at each step. With no other limit, what happens?"
+  "en": "A recursive CTE over a graph with a cycle uses <code>UNION</code> (not <code>UNION ALL</code>) and carries a <code>depth</code> column that adds 1 at each step. With no other limit, what happens?",
+  "allow": "code"
  },
  "c07-7/23:why": {
   "src": "06de0d924dbd",
@@ -1328,7 +1330,8 @@
  },
  "c07-7/23:options/B": {
   "src": "989b9bcd3c84",
-  "en": "It does not terminate: the cycle's rows differ in <code>profundidade</code>, so they are never duplicates."
+  "en": "It does not terminate: the cycle's rows differ in <code>depth</code>, so they are never duplicates.",
+  "allow": "code"
  },
  "c07-7/23:options/D": {
   "src": "36f71f64ef71",
@@ -1587,7 +1590,8 @@
  },
  "c07-8/16:task": {
   "src": "33a5041c401a",
-  "en": "<p>A debt of 5,000.00 grows 3% a month and receives a payment of 600.00 at the end of each month: <code>saldo_novo = round(saldo * 1.03 - 600, 2)</code>, starting with <code>saldo = 5000.00</code> in month 0. Return one row with the <strong>first month</strong> in which the balance is less than or equal to zero (<code>mes</code>) and the balance in that month (<code>saldo</code>, which will be zero or negative).</p>"
+  "en": "<p>A debt of 5,000.00 grows 3% a month and receives a payment of 600.00 at the end of each month: <code>new_balance = round(balance * 1.03 - 600, 2)</code>, starting with <code>balance = 5000.00</code> in month 0. Return one row with the <strong>first month</strong> in which the balance is less than or equal to zero (<code>mes</code>) and the balance in that month (<code>saldo</code>, which will be zero or negative).</p>",
+  "allow": "code"
  },
  "c07-8/16:hints/0": {
   "src": "0ae93d035de1",
@@ -1744,7 +1748,7 @@
  },
  "c07-10/0:html": {
   "src": "f8d7905337e7",
-  "en": "<ul>\n  <li>Scalar subquery: one column (checked during analysis, <code>42601</code>), at most one row (checked at execution, <code>21000</code>), zero rows gives <code>NULL</code>. An aggregate without <code>GROUP BY</code> always returns one row: <code>max</code> of nothing is <code>NULL</code>, <code>count</code> of nothing is <code>0</code>.</li>\n  <li>Uncorrelated becomes an <code>InitPlan</code> (runs once). Correlated becomes a <code>SubPlan</code> (runs per row; look at <code>loops</code>). With an index, a SubPlan can be great; without one, it is quadratic.</li>\n  <li><code>EXISTS</code>/<code>IN</code> become a semi-join and <code>NOT EXISTS</code> becomes an anti-join. Scalars with an aggregate, <code>ALL</code>, <code>NOT IN</code> and <code>EXISTS</code> inside <code>OR</code> stay SubPlans (sometimes <em>hashed</em>).</li>\n  <li><code>NOT IN (subquery)</code> with any <code>NULL</code> in the result returns zero rows. Use <code>NOT EXISTS</code>. <code>x &gt; ALL (vazio)</code> is true; <code>x &gt; (SELECT max(...))</code> over an empty set is <code>NULL</code>.</li>\n  <li><code>IN (lista)</code> is <code>= ANY(array)</code>; in the application, pass an array as a single parameter. <code>EXISTS</code> ignores the subquery's <code>SELECT</code> list.</li>\n  <li>Simple derived tables are flattened; with <code>GROUP BY</code>/<code>LIMIT</code>/window they become their own node, and filters only go down when it is safe. Aggregate each side at the join's granularity before joining, or fan-out multiplies sums.</li>\n  <li>A CTE that is non-recursive, side-effect free and referenced once is inlined since PG 12. Two references or a volatile function: materialized. <code>MATERIALIZED</code> creates a fence (filters and indexes do not get in); <code>NOT MATERIALIZED</code> asks for inlining, but does not beat the volatility rule.</li>\n  <li>A recursive CTE is an iterative loop over the working table. The anchor fixes the types. The recursive term cannot use aggregate functions or reference the CTE in a subquery or outer join; <code>ORDER BY</code> and <code>LIMIT</code> only inside parentheses.</li>\n  <li>Hierarchies: anchor on the roots and join on the child to go down; anchor on the node and join on the parent to go up; anchor on everyone with the root carried along for the transitive closure (sums per subtree).</li>\n  <li>Graphs with cycles: <code>UNION ALL</code> without a defense does not terminate. <code>UNION</code> only helps if the rows are nodes only. For paths, use a visited array or <code>CYCLE</code> (PG 14). <code>SEARCH DEPTH/BREADTH FIRST</code> gives the right sort column.</li>\n  <li>Path search with a CTE is exhaustive (it enumerates simple paths) and blows up on large graphs. Great for small networks; for the rest, pgRouting or the application.</li>\n  <li>Regular series: <code>generate_series</code>. Recursion when each step depends on the previous one. Calendars: generate the days and do a <code>LEFT JOIN</code> with a half-open interval.</li>\n  <li>Always a stop condition in the recursive term; the outer <code>LIMIT</code> only stops it by an accident of implementation. In production, <code>statement_timeout</code> as a safety net.</li>\n  <li>CTEs with <code>INSERT/UPDATE/DELETE … RETURNING</code> run once, to completion, and every part of the statement sees the snapshot from before the modifications.</li>\n</ul>",
+  "en": "<ul>\n  <li>Scalar subquery: one column (checked during analysis, <code>42601</code>), at most one row (checked at execution, <code>21000</code>), zero rows gives <code>NULL</code>. An aggregate without <code>GROUP BY</code> always returns one row: <code>max</code> of nothing is <code>NULL</code>, <code>count</code> of nothing is <code>0</code>.</li>\n  <li>Uncorrelated becomes an <code>InitPlan</code> (runs once). Correlated becomes a <code>SubPlan</code> (runs per row; look at <code>loops</code>). With an index, a SubPlan can be great; without one, it is quadratic.</li>\n  <li><code>EXISTS</code>/<code>IN</code> become a semi-join and <code>NOT EXISTS</code> becomes an anti-join. Scalars with an aggregate, <code>ALL</code>, <code>NOT IN</code> and <code>EXISTS</code> inside <code>OR</code> stay SubPlans (sometimes <em>hashed</em>).</li>\n  <li><code>NOT IN (subquery)</code> with any <code>NULL</code> in the result returns zero rows. Use <code>NOT EXISTS</code>. <code>x &gt; ALL (empty set)</code> is true; <code>x &gt; (SELECT max(...))</code> over an empty set is <code>NULL</code>.</li>\n  <li><code>IN (list)</code> is <code>= ANY(array)</code>; in the application, pass an array as a single parameter. <code>EXISTS</code> ignores the subquery's <code>SELECT</code> list.</li>\n  <li>Simple derived tables are flattened; with <code>GROUP BY</code>/<code>LIMIT</code>/window they become their own node, and filters only go down when it is safe. Aggregate each side at the join's granularity before joining, or fan-out multiplies sums.</li>\n  <li>A CTE that is non-recursive, side-effect free and referenced once is inlined since PG 12. Two references or a volatile function: materialized. <code>MATERIALIZED</code> creates a fence (filters and indexes do not get in); <code>NOT MATERIALIZED</code> asks for inlining, but does not beat the volatility rule.</li>\n  <li>A recursive CTE is an iterative loop over the working table. The anchor fixes the types. The recursive term cannot use aggregate functions or reference the CTE in a subquery or outer join; <code>ORDER BY</code> and <code>LIMIT</code> only inside parentheses.</li>\n  <li>Hierarchies: anchor on the roots and join on the child to go down; anchor on the node and join on the parent to go up; anchor on everyone with the root carried along for the transitive closure (sums per subtree).</li>\n  <li>Graphs with cycles: <code>UNION ALL</code> without a defense does not terminate. <code>UNION</code> only helps if the rows are nodes only. For paths, use a visited array or <code>CYCLE</code> (PG 14). <code>SEARCH DEPTH/BREADTH FIRST</code> gives the right sort column.</li>\n  <li>Path search with a CTE is exhaustive (it enumerates simple paths) and blows up on large graphs. Great for small networks; for the rest, pgRouting or the application.</li>\n  <li>Regular series: <code>generate_series</code>. Recursion when each step depends on the previous one. Calendars: generate the days and do a <code>LEFT JOIN</code> with a half-open interval.</li>\n  <li>Always a stop condition in the recursive term; the outer <code>LIMIT</code> only stops it by an accident of implementation. In production, <code>statement_timeout</code> as a safety net.</li>\n  <li>CTEs with <code>INSERT/UPDATE/DELETE … RETURNING</code> run once, to completion, and every part of the statement sees the snapshot from before the modifications.</li>\n</ul>",
   "allow": "code"
  },
  "c07-10/1:text": {

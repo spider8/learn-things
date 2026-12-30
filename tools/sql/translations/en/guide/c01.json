@@ -194,7 +194,8 @@
  },
  "c01-2/13/0:html": {
   "src": "b4abcaec9ad7",
-  "en": "<p>The most common way to violate the model is to import a spreadsheet “as is”: a wide table with <code>cliente_nome</code>, <code>cliente_cidade</code>, <code>produto_nome</code> and <code>preco</code> repeated on every order row. It works until the first <code>UPDATE</code>: changing a customer's city means updating all of that customer's rows, and any row you miss creates two truths. Normal forms exist to prevent this update anomaly; <a href=\"#c11-1\">chapter 11</a> covers them.</p>"
+  "en": "<p>The most common way to violate the model is to import a spreadsheet “as is”: a wide table with <code>customer_name</code>, <code>customer_city</code>, <code>product_name</code> and <code>price</code> repeated on every order row. It works until the first <code>UPDATE</code>: changing a customer's city means updating all of that customer's rows, and any row you miss creates two truths. Normal forms exist to prevent this update anomaly; <a href=\"#c11-1\">chapter 11</a> covers them.</p>",
+  "allow": "code"
  },
  "c01-2/14:label": {
   "src": "50c498779dda",
@@ -719,7 +720,8 @@
  },
  "c01-5/5:html": {
   "src": "7b6a3f186a5f",
-  "en": "<p><code>NATURAL JOIN</code> returns zero rows. Both tables have <code>id</code> and <code>criado_em</code>, so the generated condition was <code>clientes.id = pedidos.id AND clientes.criado_em = pedidos.criado_em</code>: the customer's id equal to the order's id, and the signup date equal to the order's timestamp. Worse than zero is the case where it returns a plausible result. And the semantics change on their own when someone adds an <code>atualizado_em</code> column to both tables. With no name in common, it silently becomes a <code>CROSS JOIN</code>. Do not use <code>NATURAL JOIN</code> in production code.</p>"
+  "en": "<p><code>NATURAL JOIN</code> returns zero rows. Both tables have <code>id</code> and <code>criado_em</code>, so the generated condition was <code>clientes.id = pedidos.id AND clientes.criado_em = pedidos.criado_em</code>: the customer's id equal to the order's id, and the signup date equal to the order's timestamp. Worse than zero is the case where it returns a plausible result. And the semantics change on their own when someone adds an <code>updated_at</code> column to both tables. With no name in common, it silently becomes a <code>CROSS JOIN</code>. Do not use <code>NATURAL JOIN</code> in production code.</p>",
+  "allow": "code"
  },
  "c01-5/6:text": {
   "src": "ad1341762770",
@@ -860,7 +862,8 @@
  },
  "c01-5/27/x0:html": {
   "src": "5c9c4856426a",
-  "en": "<p>A common mistake is to try <code>WHERE mes = 1 AND mes = 12</code> in a single query: no <em>row</em> is in both months at once. The condition is about the <em>customer</em>, who has several rows. The alternatives to <code>INTERSECT</code> are two <code>EXISTS</code> or a <code>GROUP BY cliente_id HAVING bool_or(janeiro) AND bool_or(dezembro)</code>, which scans the table only once.</p>"
+  "en": "<p>A common mistake is to try <code>WHERE month = 1 AND month = 12</code> in a single query: no <em>row</em> is in both months at once. The condition is about the <em>customer</em>, who has several rows. The alternatives to <code>INTERSECT</code> are two <code>EXISTS</code> or a <code>GROUP BY cliente_id HAVING bool_or(january) AND bool_or(december)</code>, which scans the table only once.</p>",
+  "allow": "code"
  },
  "c01-5/28:num": {
   "src": "1cea257ee243",
@@ -972,7 +975,8 @@
  },
  "c01-6/16/0:html": {
   "src": "8f6d374e3cad",
-  "en": "<p>PostgreSQL has three ways to eliminate repeats, with different semantics: <code>SELECT DISTINCT</code> (over the whole output row), <code>DISTINCT ON (expr)</code> (keeps the first row of each group, according to <code>ORDER BY</code>; a PostgreSQL extension) and <code>agregado(DISTINCT expr)</code> (within each group). In queries with joins, the right question is almost always “at what granularity do I want to count?”, and the answer decides which of the three to use, or whether the join should be a semi-join.</p>"
+  "en": "<p>PostgreSQL has three ways to eliminate repeats, with different semantics: <code>SELECT DISTINCT</code> (over the whole output row), <code>DISTINCT ON (expr)</code> (keeps the first row of each group, according to <code>ORDER BY</code>; a PostgreSQL extension) and <code>aggregate(DISTINCT expr)</code> (within each group). In queries with joins, the right question is almost always “at what granularity do I want to count?”, and the answer decides which of the three to use, or whether the join should be a semi-join.</p>",
+  "allow": "code"
  },
  "c01-6/17:num": {
   "src": "2d52d196a987",
@@ -1032,8 +1036,8 @@
  },
  "c01-7/3:html": {
   "src": "3f192a088861",
-  "en": "<ul>\n  <li><strong>Unknown</strong>: a value exists, we just do not know which. Úrsula's <code>clientes.cidade</code>: she lives somewhere.</li>\n  <li><strong>Not applicable</strong>: no value exists. <code>pagamentos.pago_em</code> for a canceled order: the payment never happened.</li>\n  <li><strong>Not yet</strong>: it will exist. <code>pedidos.cupom</code>? No, that one is “not applicable” (the order did not use a coupon). But an <code>entregue_em</code> column would be “not yet”.</li>\n</ul>",
-  "allow": "portuguese"
+  "en": "<ul>\n  <li><strong>Unknown</strong>: a value exists, we just do not know which. Úrsula's <code>clientes.cidade</code>: she lives somewhere.</li>\n  <li><strong>Not applicable</strong>: no value exists. <code>pagamentos.pago_em</code> for a canceled order: the payment never happened.</li>\n  <li><strong>Not yet</strong>: it will exist. <code>pedidos.cupom</code>? No, that one is “not applicable” (the order did not use a coupon). But an <code>delivered_at</code> column would be “not yet”.</li>\n</ul>",
+  "allow": "code,portuguese"
  },
  "c01-7/4:html": {
   "src": "26015fa91b15",
@@ -1054,7 +1058,8 @@
  },
  "c01-7/6/0:html": {
   "src": "1895da0c99f1",
-  "en": "<p>Many “not applicable” NULLs are a symptom that a relation was flattened: <code>pago_em</code> null for canceled orders, <code>data_demissao</code> null for active employees, <code>motivo_cancelamento</code> null in almost everything. Sometimes a separate table is better (<code>cancelamentos(pedido_id, motivo, em)</code>), where the absence of a row becomes falsehood again, under the closed world. Sometimes NULL is the simplest and most honest solution. The useful question is: which of the meanings does this NULL have, and does everyone who reads the column know it?</p>"
+  "en": "<p>Many “not applicable” NULLs are a symptom that a relation was flattened: <code>pago_em</code> null for canceled orders, <code>data_demissao</code> null for active employees, <code>cancellation_reason</code> null in almost everything. Sometimes a separate table is better (<code>cancellations(pedido_id, reason, at)</code>), where the absence of a row becomes falsehood again, under the closed world. Sometimes NULL is the simplest and most honest solution. The useful question is: which of the meanings does this NULL have, and does everyone who reads the column know it?</p>",
+  "allow": "code"
  },
  "c01-7/7:label": {
   "src": "50c498779dda",
@@ -1274,7 +1279,8 @@
  },
  "c01-8/35:html": {
   "src": "433dde5a9cf3",
-  "en": "<p>For sorting, PostgreSQL treats NULL as larger than any value: in ascending order NULLs come last, in descending order they come first. This wrecks “top N” reports on optional columns: <code>ORDER BY nota_media DESC LIMIT 10</code> shows the products with no rating first. <code>NULLS FIRST</code> and <code>NULLS LAST</code> control this explicitly.</p>"
+  "en": "<p>For sorting, PostgreSQL treats NULL as larger than any value: in ascending order NULLs come last, in descending order they come first. This wrecks “top N” reports on optional columns: <code>ORDER BY average_rating DESC LIMIT 10</code> shows the products with no rating first. <code>NULLS FIRST</code> and <code>NULLS LAST</code> control this explicitly.</p>",
+  "allow": "code"
  },
  "c01-8/36:title": {
   "src": "24235c6d2d74",
@@ -1298,7 +1304,8 @@
  },
  "c01-8/38:question": {
   "src": "be2ab4d3356d",
-  "en": "A table has <code>CHECK (desconto &lt;= 50)</code> and the <code>desconto</code> column accepts NULL. What happens with <code>INSERT … (desconto) VALUES (NULL)</code>?"
+  "en": "A table has <code>CHECK (discount &lt;= 50)</code> and the <code>discount</code> column accepts NULL. What happens with <code>INSERT … (discount) VALUES (NULL)</code>?",
+  "allow": "code"
  },
  "c01-8/38:why": {
   "src": "a3368169b890",

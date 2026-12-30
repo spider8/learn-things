@@ -224,7 +224,7 @@ private struct PriceTimelineFigure: View {
                 Image(systemName: good ? "checkmark.circle.fill" : "xmark.circle.fill").foregroundStyle(good ? AccessInk.kept : AccessInk.wasted).accessibilityHidden(true)
                 FigureNote(verdict(price, conflicts, hole), color: Theme.text)
             }
-            FigureNote(note(request), reserving: Request.allCases.map(note), lines: .center).frame(maxWidth: 580 * scale.figureScale)
+            FigureNote(note(request, history), reserving: Request.allCases.map { note($0, history) }, lines: .center).frame(maxWidth: 580 * scale.figureScale)
         }
         .frame(maxWidth: 660 * scale.figureScale)
         .animation(.snappy, value: chosen)
@@ -255,20 +255,25 @@ private struct PriceTimelineFigure: View {
         case .day:
             price.map { "**\(money($0.cents))**, " + lang.t("from the row in force ", "da linha que vale ") + lang.span($0.span) } ?? lang.t("no row: this day has no price", "nenhuma linha: este dia não tem preço")
         case .price:
-            conflicts.first.map { "`23P01`: " + lang.t("two prices would be in force ", "dois preços valeriam ") + lang.span($0) } ?? lang.t("it goes in: no price is in force in this period", "entra: nenhum preço vale neste período")
+            // As vigências são vizinhas: o que cada uma tem do pedido se emenda com o que tem a seguinte.
+            conflicts.first.map { "`23P01`: " + lang.t("two prices would be in force ", "dois preços valeriam ") + lang.span(DaySpan($0.start, conflicts.last!.end)) } ?? lang.t("it goes in: no price is in force in this period", "entra: nenhum preço vale neste período")
         case .shelf:
             hole.map { "`23503`: " + lang.t("no price from \(lang.shortDay(Int($0.start))) to \(lang.shortDay(Int($0.end!)))", "sem preço de \(lang.shortDay(Int($0.start))) a \(lang.shortDay(Int($0.end!)))") } ?? lang.t("it goes in: the prices cover the whole period", "entra: as vigências cobrem o período inteiro")
         }
     }
 
-    private func note(_ request: Request) -> String {
+    private func note(_ request: Request, _ history: PriceHistory) -> String {
         switch request {
-        case .day: lang.t("The periods don't overlap, and so a day has at most one price. The end belongs to the next one: on Apr 1 the new price is already in force.",
-                          "As vigências não se sobrepõem, e por isso um dia tem no máximo um preço. O fim pertence à seguinte: em 01/04 já vale o preço novo.")
-        case .price: lang.t("`WITHOUT OVERLAPS` compares the new row with the ones of the same product. The last period has no end: for a promotion to fit, the row in force has to be closed first.",
-                            "`WITHOUT OVERLAPS` compara a linha nova com as do mesmo produto. A última vigência não tem fim: para uma promoção caber, é preciso antes fechar a linha que está valendo.")
-        case .shelf: lang.t("The foreign key with `PERIOD` doesn't ask for one row that covers everything: several contiguous ones will do, as long as the **union** leaves no hole.",
-                            "A FK com `PERIOD` não pede uma linha que cubra tudo: valem várias, vizinhas, desde que a **união** não deixe buraco.")
+        case .day:
+            let change = lang.shortDay(Int(history.prices[1].span.start))
+            return lang.t("The periods don't overlap, and so a day has at most one price. The end belongs to the next one: on \(change) the new price is already in force.",
+                          "As vigências não se sobrepõem, e por isso um dia tem no máximo um preço. O fim pertence à seguinte: em \(change) já vale o preço novo.")
+        case .price:
+            return lang.t("`WITHOUT OVERLAPS` compares the new row with the ones of the same product. The last period has no end: for a promotion to fit, the row in force has to be closed first.",
+                          "`WITHOUT OVERLAPS` compara a linha nova com as do mesmo produto. A última vigência não tem fim: para uma promoção caber, é preciso antes fechar a linha que está valendo.")
+        case .shelf:
+            return lang.t("The foreign key with `PERIOD` doesn't ask for one row that covers everything: several contiguous ones will do, as long as the **union** leaves no hole.",
+                          "A FK com `PERIOD` não pede uma linha que cubra tudo: valem várias, vizinhas, desde que a **união** não deixe buraco.")
         }
     }
 

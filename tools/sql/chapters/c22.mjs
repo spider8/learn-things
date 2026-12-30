@@ -138,7 +138,7 @@ COMMIT;`,
   // c22-e20: com checksums, o FSM também leva imagem, e a segunda rodada não tem nenhuma
   {
     find: `Espere uma FPI para cada página de heap tocada pela primeira vez desde o checkpoint, mais eventuais páginas de catálogo (o FSM nunca entra no WAL, e <code>ruim</code> nem tem VM). Na segunda rodada, só as páginas novas no fim da tabela ainda não tinham imagem.`,
-    replace: `Espere uma FPI para cada uma das 200 páginas antigas, e mais uma ou duas de fora do heap: uma página de catálogo e a do FSM, que não tem registros próprios no WAL, mas com checksums ligados leva a imagem quando muda. As páginas novas não levam: nasceram depois do checkpoint, e o redo as inicializa do zero. Na segunda rodada, nenhuma página está sem imagem, e o total de FPIs é zero.`,
+    replace: `Espere uma FPI para cada uma das 200 páginas antigas, e mais algumas de fora do heap. Uma é a do FSM de <code>ruim</code>, que não tem registros próprios no WAL, mas com checksums ligados leva a imagem quando muda. As outras são páginas de catálogo, como as de <code>pg_statistic</code>, que o planner leu e marcou com hint bits. Quantas são varia de uma rodada para outra; <code>pg_get_wal_block_info</code> mostra de que relação é cada imagem. As páginas novas não levam: nasceram depois do checkpoint, e o redo as inicializa do zero. Na segunda rodada, nenhuma página está sem imagem, e o total de FPIs é zero.`,
   },
   {
     find: `e <code>fillfactor</code> menor faria os updates serem HOT, tocando menos páginas.</p></template></div>`,
@@ -202,5 +202,10 @@ ORDER BY registro;`,
   {
     find: `o walwriter grava em até 3 × <code>wal_writer_delay</code> (600 ms). Um crash pode perder as últimas transações confirmadas, mas nunca corrompe o banco nem deixa uma transação pela metade. Pode ser definido por transação, o que é ótimo para dados que podem ser perdidos (logs, métricas, sessões).`,
     replace: `o walwriter grava em até 3 × <code>wal_writer_delay</code> (600 ms). O <a href="#c18-4">capítulo 18</a> mostra o que se perde num crash.`,
+  },
+  // c22-9: a compressão das FPIs é da 9.5; do 15 é o lz4
+  {
+    find: `wal_compression = lz4                # comprime as FPIs (PostgreSQL 15+)`,
+    replace: `wal_compression = lz4                # comprime as FPIs (lz4 desde o PostgreSQL 15)`,
   },
 ];

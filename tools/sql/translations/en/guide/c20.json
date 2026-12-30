@@ -711,7 +711,8 @@
  },
  "c20-5/9:html": {
   "src": "220d8cf8504f",
-  "en": "<p>The most elegant point is in step 9: since the job was marked <code>rodando</code> <em>in the same transaction</em> that holds the lock, the worker's crash undoes both things. There's no job “stuck in rodando” because of a dead worker. The price: the transaction stays open while the job runs, so long jobs (minutes) hold an xid, a snapshot (if it isn't <code>READ COMMITTED</code>) and a connection per worker. For long jobs, the alternative pattern is to commit the marking with a deadline (<code>lease_ate = now() + interval '5 min'</code>) and have a process that returns expired jobs.</p>"
+  "en": "<p>The most elegant point is in step 9: since the job was marked <code>rodando</code> <em>in the same transaction</em> that holds the lock, the worker's crash undoes both things. There's no job “stuck in rodando” because of a dead worker. The price: the transaction stays open while the job runs, so long jobs (minutes) hold an xid, a snapshot (if it isn't <code>READ COMMITTED</code>) and a connection per worker. For long jobs, the alternative pattern is to commit the marking with a deadline (<code>lease_until = now() + interval '5 min'</code>) and have a process that returns expired jobs.</p>",
+  "allow": "code"
  },
  "c20-5/10:title": {
   "src": "dc10c50cd3f1",
@@ -751,7 +752,8 @@
  },
  "c20-5/14/x0:html": {
   "src": "eb758f1cd056",
-  "en": "<p>Alone in the database, the result is job 1. With other workers, it would be the first unlocked one. Notice that <code>ORDER BY id</code> with <code>SKIP LOCKED</code> doesn't give strict FIFO: if job 1 is locked by a slow worker, job 2 goes out first. For priority queues, sort by <code>(prioridade, id)</code> and have an index that matches that order and the status filter, otherwise every dequeue sorts the whole table.</p>"
+  "en": "<p>Alone in the database, the result is job 1. With other workers, it would be the first unlocked one. Notice that <code>ORDER BY id</code> with <code>SKIP LOCKED</code> doesn't give strict FIFO: if job 1 is locked by a slow worker, job 2 goes out first. For priority queues, sort by <code>(priority, id)</code> and have an index that matches that order and the status filter, otherwise every dequeue sorts the whole table.</p>",
+  "allow": "code"
  },
  "c20-5/15:num": {
   "src": "31d774355b16",
@@ -843,7 +845,8 @@
  },
  "c20-6/6:html": {
   "src": "4c874170fa5c",
-  "en": "<p><code>hashtextextended(texto, semente)</code> turns a readable name into a 64-bit key (collisions are possible, but rare enough for coordination). Both attempts to take lock 7 in the same transaction return <code>true</code>: the session doesn't conflict with itself. Both locks disappear when the example ends, because they're transaction-level.</p>"
+  "en": "<p><code>hashtextextended(text, seed)</code> turns a readable name into a 64-bit key (collisions are possible, but rare enough for coordination). Both attempts to take lock 7 in the same transaction return <code>true</code>: the session doesn't conflict with itself. Both locks disappear when the example ends, because they're transaction-level.</p>",
+  "allow": "code"
  },
  "c20-6/7:title": {
   "src": "86462a174b6b",
@@ -871,7 +874,8 @@
  },
  "c20-6/9:text": {
   "src": "29c920c248e8",
-  "en": "// A cron that runs on several instances, but only one at a time executes\nasync function rodarExclusivo(pool: Pool, nome: string, fn: (c: PoolClient) => Promise<void>) {\n  const client = await pool.connect();\n  try {\n    await client.query('BEGIN');\n    const { rows } = await client.query(\n      'SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS ok', [nome]);\n    if (!rows[0].ok) { await client.query('ROLLBACK'); return false; } // another instance is running\n    await fn(client);\n    await client.query('COMMIT');                                      // releases the lock\n    return true;\n  } catch (e) {\n    await client.query('ROLLBACK');\n    throw e;\n  } finally {\n    client.release();\n  }\n}"
+  "en": "// A cron that runs on several instances, but only one at a time executes\nasync function runExclusively(pool: Pool, name: string, fn: (c: PoolClient) => Promise<void>) {\n  const client = await pool.connect();\n  try {\n    await client.query('BEGIN');\n    const { rows } = await client.query(\n      'SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS ok', [name]);\n    if (!rows[0].ok) { await client.query('ROLLBACK'); return false; } // another instance is running\n    await fn(client);\n    await client.query('COMMIT');                                      // releases the lock\n    return true;\n  } catch (e) {\n    await client.query('ROLLBACK');\n    throw e;\n  } finally {\n    client.release();\n  }\n}",
+  "allow": "code"
  },
  "c20-6/10:num": {
   "src": "8d6060ede114",
@@ -1011,7 +1015,8 @@
  },
  "c20-7/11/x0:html": {
   "src": "71c9019c059e",
-  "en": "<p>The pattern “detail table, then aggregating table” versus “aggregating table, then detail” is the most common source of deadlocks in real systems. Denormalized counters (<code>total_gasto</code>, <code>qtd_pedidos</code>) also turn the customer's row into a contention point: every paid order of the same customer serializes on it. Also notice the FK on <code>pedidos.cliente_id</code>: updating <code>pedidos</code> takes <code>FOR KEY SHARE</code> on customer <code>$4</code>, a third resource in the potential cycle.</p>"
+  "en": "<p>The pattern “detail table, then aggregating table” versus “aggregating table, then detail” is the most common source of deadlocks in real systems. Denormalized counters (<code>total_spent</code>, <code>order_count</code>) also turn the customer's row into a contention point: every paid order of the same customer serializes on it. Also notice the FK on <code>pedidos.cliente_id</code>: updating <code>pedidos</code> takes <code>FOR KEY SHARE</code> on customer <code>$4</code>, a third resource in the potential cycle.</p>",
+  "allow": "code"
  },
  "c20-7/12:label": {
   "src": "50c498779dda",
@@ -1107,7 +1112,8 @@
  },
  "c20-8/10:text": {
   "src": "9095c8d86d68",
-  "en": "// Migration runner with lock_timeout and retry\nasync function migrar(pool: Pool, ddl: string, tentativas = 20) {\n  for (let i = 1; i <= tentativas; i++) {\n    const c = await pool.connect();\n    try {\n      await c.query(\"SET lock_timeout = '2s'\");\n      await c.query(ddl);\n      return;\n    } catch (e: any) {\n      if (e.code !== '55P03' || i === tentativas) throw e;   // lock_not_available\n    } finally {\n      await c.query('RESET lock_timeout').catch(() => {});\n      c.release();\n    }\n    await new Promise((r) => setTimeout(r, 1000 + Math.random() * 2000));   // connection already released\n  }\n}"
+  "en": "// Migration runner with lock_timeout and retry\nasync function migrate(pool: Pool, ddl: string, maxAttempts = 20) {\n  for (let i = 1; i <= maxAttempts; i++) {\n    const c = await pool.connect();\n    try {\n      await c.query(\"SET lock_timeout = '2s'\");\n      await c.query(ddl);\n      return;\n    } catch (e: any) {\n      if (e.code !== '55P03' || i === maxAttempts) throw e;   // lock_not_available\n    } finally {\n      await c.query('RESET lock_timeout').catch(() => {});\n      c.release();\n    }\n    await new Promise((r) => setTimeout(r, 1000 + Math.random() * 2000));   // connection already released\n  }\n}",
+  "allow": "code"
  },
  "c20-8/11:text": {
   "src": "21b2f3d2d785",
@@ -1308,7 +1314,8 @@
  },
  "c20-10/5:text": {
   "src": "a172bcc4dd8f",
-  "en": "-- 1. Who is waiting, for whom, for how long\nSELECT a.pid, a.usename, a.application_name, a.state,\n       a.wait_event_type, a.wait_event,\n       pg_blocking_pids(a.pid) AS bloqueado_por,\n       now() - a.query_start AS ha_quanto_tempo,\n       left(a.query, 80) AS consulta\nFROM pg_stat_activity a\nWHERE cardinality(pg_blocking_pids(a.pid)) > 0\nORDER BY a.query_start;\n\n-- 2. The blocking tree: the roots (who blocks and isn't blocked) first\nWITH RECURSIVE arvore AS (\n  SELECT a.pid, NULL::int AS bloqueador, 0 AS nivel, a.state, a.query, a.xact_start\n  FROM pg_stat_activity a\n  WHERE cardinality(pg_blocking_pids(a.pid)) = 0\n    AND EXISTS (SELECT 1 FROM pg_stat_activity b WHERE a.pid = ANY(pg_blocking_pids(b.pid)))\n  UNION ALL\n  SELECT b.pid, t.pid, t.nivel + 1, b.state, b.query, b.xact_start\n  FROM arvore t\n  JOIN pg_stat_activity b ON t.pid = ANY(pg_blocking_pids(b.pid))\n  WHERE t.nivel < 10\n)\nSELECT repeat('  ', nivel) || pid AS pid, bloqueador, state,\n       now() - xact_start AS idade_tx, left(query, 60) AS consulta\nFROM arvore;\n\n-- 3. Locks not granted, with what each one wants\nSELECT l.pid, l.locktype, l.relation::regclass, l.mode, l.waitstart, now() - l.waitstart AS esperando\nFROM pg_locks l\nWHERE NOT l.granted\nORDER BY l.waitstart;\n\n-- 4. Actions\nSELECT pg_cancel_backend(12345);     -- cancels the current statement (the transaction aborts, the connection stays)\nSELECT pg_terminate_backend(12345);  -- terminates the connection (needed for idle in transaction)"
+  "en": "-- 1. Who is waiting, for whom, for how long\nSELECT a.pid, a.usename, a.application_name, a.state,\n       a.wait_event_type, a.wait_event,\n       pg_blocking_pids(a.pid) AS blocked_by,\n       now() - a.query_start AS waiting_for,\n       left(a.query, 80) AS query\nFROM pg_stat_activity a\nWHERE cardinality(pg_blocking_pids(a.pid)) > 0\nORDER BY a.query_start;\n\n-- 2. The blocking tree: the roots (who blocks and isn't blocked) first\nWITH RECURSIVE tree AS (\n  SELECT a.pid, NULL::int AS blocker, 0 AS level, a.state, a.query, a.xact_start\n  FROM pg_stat_activity a\n  WHERE cardinality(pg_blocking_pids(a.pid)) = 0\n    AND EXISTS (SELECT 1 FROM pg_stat_activity b WHERE a.pid = ANY(pg_blocking_pids(b.pid)))\n  UNION ALL\n  SELECT b.pid, t.pid, t.level + 1, b.state, b.query, b.xact_start\n  FROM tree t\n  JOIN pg_stat_activity b ON t.pid = ANY(pg_blocking_pids(b.pid))\n  WHERE t.level < 10\n)\nSELECT repeat('  ', level) || pid AS pid, blocker, state,\n       now() - xact_start AS tx_age, left(query, 60) AS query\nFROM tree;\n\n-- 3. Locks not granted, with what each one wants\nSELECT l.pid, l.locktype, l.relation::regclass, l.mode, l.waitstart, now() - l.waitstart AS waiting\nFROM pg_locks l\nWHERE NOT l.granted\nORDER BY l.waitstart;\n\n-- 4. Actions\nSELECT pg_cancel_backend(12345);     -- cancels the current statement (the transaction aborts, the connection stays)\nSELECT pg_terminate_backend(12345);  -- terminates the connection (needed for idle in transaction)",
+  "allow": "code"
  },
  "c20-10/6:label": {
   "src": "86e48f9205c0",

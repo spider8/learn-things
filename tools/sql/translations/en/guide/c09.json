@@ -1355,5 +1355,10 @@
   "src": "cbba5340a5bd",
   "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/queries-union.html\">PostgreSQL documentation: Combining Queries</a>, with the multiplicity and precedence rules.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/typeconv-union-case.html\">Type Conversion: UNION, CASE, and Related Constructs</a>, the complete type resolution algorithm, with the <code>unknown</code> examples.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/sql-select.html#SQL-UNION\">SELECT: the UNION, INTERSECT and EXCEPT clauses</a>, including the restrictions on <code>FOR UPDATE</code> with set operations.</li>\n  <li>Markus Winand, <a href=\"https://modern-sql.com/\">modern-sql.com</a>: support for <code>INTERSECT ALL</code>, <code>EXCEPT ALL</code> and other standard constructs in each database.</li>\n</ul>",
   "allow": "portuguese"
+ },
+ "c09-5/3:rows/3/0": {
+  "src": "16a6227a3e4c",
+  "en": "<code>LEFT JOIN … WHERE b.key IS NULL</code>",
+  "allow": "code"
  }
 }

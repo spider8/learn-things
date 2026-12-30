@@ -157,4 +157,9 @@ ${quiz({
     find: `Preencha <code>resumo_diario</code> com uma linha por dia de <strong>dezembro de 2025</strong> (dia no fuso da sessão), contando as vendas não canceladas (<code>vendas</code>) e somando seu <code>total</code> (<code>receita</code>).`,
     replace: `Preencha <code>resumo_diario</code> com uma linha por dia de <strong>dezembro de 2025</strong> em que houve venda não cancelada (dia no fuso da sessão), contando essas vendas (<code>vendas</code>) e somando o <code>total</code> delas (<code>receita</code>). Um dia sem vendas pode ficar de fora ou entrar com zero.`,
   },
+  // c16: date_trunc com três argumentos só é IMMUTABLE desde o 16
+  {
+    find: `<code>date_trunc('day', criado_em, 'America/Sao_Paulo')</code> (a versão de três argumentos) e`,
+    replace: `<code>date_trunc('day', criado_em, 'America/Sao_Paulo')</code> (a versão de três argumentos, imutável desde o PostgreSQL 16) e`,
+  },
 ];

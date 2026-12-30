@@ -161,7 +161,8 @@
  },
  "c10-1/18/x0:html": {
   "src": "d98f0c456de8",
-  "en": "<p>Watch out for evaluation order (chapter 4): if some product that is not a book had <code>\"paginas\": \"várias\"</code>, the cast could fail even with <code>atributos ? 'autor'</code> written first. For dirty data, use <code>JSON_VALUE(atributos, '$.paginas' RETURNING int)</code>, which returns <code>NULL</code> instead of an error (SQL/JSON section), or <code>jsonb_typeof(atributos -&gt; 'paginas') = 'number'</code> in a <code>CASE</code>.</p>"
+  "en": "<p>Watch out for evaluation order (chapter 4): if some product that is not a book had <code>\"paginas\": \"several\"</code>, the cast could fail even with <code>atributos ? 'autor'</code> written first. For dirty data, use <code>JSON_VALUE(atributos, '$.paginas' RETURNING int)</code>, which returns <code>NULL</code> instead of an error (SQL/JSON section), or <code>jsonb_typeof(atributos -&gt; 'paginas') = 'number'</code> in a <code>CASE</code>.</p>",
+  "allow": "code"
  },
  "c10-2:title": {
   "src": "f0f8ecc9ce67",
@@ -904,7 +905,8 @@
  },
  "c10-6/19/0:html": {
   "src": "b8e551b2d49a",
-  "en": "<p><code>tags text[]</code> works well when the list is small, read together with the row and has no per-element metadata. A <code>produto_tags(produto_id, tag)</code> table is better when you need a foreign key to a tags table, per-association data (who tagged it, when) or frequent updates to elements: changing one element of the array rewrites the whole row, and two concurrent <code>UPDATE</code>s on the same array compete for the row lock.</p>"
+  "en": "<p><code>tags text[]</code> works well when the list is small, read together with the row and has no per-element metadata. A <code>product_tags(product_id, tag)</code> table is better when you need a foreign key to a tags table, per-association data (who tagged it, when) or frequent updates to elements: changing one element of the array rewrites the whole row, and two concurrent <code>UPDATE</code>s on the same array compete for the row lock.</p>",
+  "allow": "code"
  },
  "c10-6/20:num": {
   "src": "2d52d196a987",
@@ -1113,7 +1115,8 @@
  },
  "c10-7/21:html": {
   "src": "d2e62b043b6a",
-  "en": "<p>Computing <code>to_tsvector</code> on every row for every search is prohibitive. The two ways to index: a GIN expression index on <code>to_tsvector('portuguese', texto)</code>, or a generated <code>tsvector</code> column with a GIN index on it. The generated column lets you combine weights and several columns without repeating the expression in every query, and the ranking does not need to recompute the vector.</p>"
+  "en": "<p>Computing <code>to_tsvector</code> on every row for every search is prohibitive. The two ways to index: a GIN expression index on <code>to_tsvector('portuguese', content)</code>, or a generated <code>tsvector</code> column with a GIN index on it. The generated column lets you combine weights and several columns without repeating the expression in every query, and the ranking does not need to recompute the vector.</p>",
+  "allow": "code"
  },
  "c10-7/22:title": {
   "src": "f64bf4023308",
@@ -1121,7 +1124,8 @@
  },
  "c10-7/23:html": {
   "src": "b513f92858e5",
-  "en": "<p>The <code>Bitmap Index Scan</code> on <code>artigos_busca</code> finds the candidates; ranking and sorting happen only on them. The generated column's expression must be immutable. <code>to_tsvector('portuguese', …)</code> with the explicit configuration is; <code>to_tsvector(texto)</code>, which depends on <code>default_text_search_config</code>, is not, and PostgreSQL refuses it:</p>"
+  "en": "<p>The <code>Bitmap Index Scan</code> on <code>artigos_busca</code> finds the candidates; ranking and sorting happen only on them. The generated column's expression must be immutable. <code>to_tsvector('portuguese', …)</code> with the explicit configuration is; <code>to_tsvector(content)</code>, which depends on <code>default_text_search_config</code>, is not, and PostgreSQL refuses it:</p>",
+  "allow": "code"
  },
  "c10-7/24:title": {
   "src": "c03136c1a4c7",
@@ -1215,7 +1219,8 @@
  },
  "c10-8/0:html": {
   "src": "9b13e40ccb9b",
-  "en": "<p>Full-text search works with whole, normalized words. For proper names, codes, typos and the eternal <code>ILIKE '%termo%'</code>, the tool is the <code>pg_trgm</code> extension. A <em>trigram</em> is a sequence of three characters. The extension splits each word (lowercased, with two spaces before and one after) into trigrams. The similarity between two texts is the number of trigrams they share divided by the number of different trigrams that appear in either one.</p>"
+  "en": "<p>Full-text search works with whole, normalized words. For proper names, codes, typos and the eternal <code>ILIKE '%term%'</code>, the tool is the <code>pg_trgm</code> extension. A <em>trigram</em> is a sequence of three characters. The extension splits each word (lowercased, with two spaces before and one after) into trigrams. The similarity between two texts is the number of trigrams they share divided by the number of different trigrams that appear in either one.</p>",
+  "allow": "code"
  },
  "c10-8/1:title": {
   "src": "db441bd80f51",
@@ -1243,7 +1248,8 @@
  },
  "c10-8/6:html": {
   "src": "11c49c60f40c",
-  "en": "<p>A B-tree only works for <code>LIKE 'prefixo%'</code> (and, with a collation other than <code>C</code>, only with the <code>text_pattern_ops</code> class). With a leading wildcard, the B-tree does not help. A GIN index with <code>gin_trgm_ops</code> indexes the trigrams and serves <code>LIKE</code>, <code>ILIKE</code>, regular expressions (<code>~</code>, <code>~*</code>) and <code>%</code>: the pattern is split into trigrams, the index returns the rows that have all of them, and the recheck confirms.</p>"
+  "en": "<p>A B-tree only works for <code>LIKE 'prefix%'</code> (and, with a collation other than <code>C</code>, only with the <code>text_pattern_ops</code> class). With a leading wildcard, the B-tree does not help. A GIN index with <code>gin_trgm_ops</code> indexes the trigrams and serves <code>LIKE</code>, <code>ILIKE</code>, regular expressions (<code>~</code>, <code>~*</code>) and <code>%</code>: the pattern is split into trigrams, the index returns the rows that have all of them, and the recheck confirms.</p>",
+  "allow": "code"
  },
  "c10-8/7:title": {
   "src": "5dea5557f3d4",
@@ -1279,8 +1285,8 @@
  },
  "c10-8/13/0:html": {
   "src": "b52575cb5a56",
-  "en": "<p>Trigrams compare characters: “Joao” and “João” have different trigrams. Normalizing with <code>unaccent</code> helps, but <code>unaccent()</code> is <code>STABLE</code> (it depends on the configured dictionary), and PostgreSQL refuses to use it in an expression index. The usual solution is an <code>IMMUTABLE</code> wrapper function that calls <code>unaccent('unaccent', texto)</code> with the dictionary given explicitly. The same function works for a generated column with the normalized name, as long as it is <code>STORED</code> (section 10).</p>",
-  "allow": "portuguese"
+  "en": "<p>Trigrams compare characters: “Joao” and “João” have different trigrams. Normalizing with <code>unaccent</code> helps, but <code>unaccent()</code> is <code>STABLE</code> (it depends on the configured dictionary), and PostgreSQL refuses to use it in an expression index. The usual solution is an <code>IMMUTABLE</code> wrapper function that calls <code>unaccent('unaccent', value)</code> with the dictionary given explicitly. The same function works for a generated column with the normalized name, as long as it is <code>STORED</code> (section 10).</p>",
+  "allow": "code,portuguese"
  },
  "c10-8/14:title": {
   "src": "2c801a0f4e45",
@@ -1466,7 +1472,8 @@
  },
  "c10-9/21/0:html": {
   "src": "8b88527b21b5",
-  "en": "<p><code>EXCLUDE</code> accepts <code>WHERE</code>: <code>EXCLUDE USING gist (sala_id WITH =, periodo WITH &amp;&amp;) WHERE (status &lt;&gt; 'cancelada')</code> ignores canceled bookings. And PostgreSQL 18 brought the standard syntax for temporal keys: <code>PRIMARY KEY (sala_id, periodo WITHOUT OVERLAPS)</code> and <code>UNIQUE (…, periodo WITHOUT OVERLAPS)</code>, implemented with the same exclusion and GiST mechanism, plus temporal foreign keys with <code>PERIOD</code>.</p>"
+  "en": "<p><code>EXCLUDE</code> accepts <code>WHERE</code>: <code>EXCLUDE USING gist (sala_id WITH =, periodo WITH &amp;&amp;) WHERE (status &lt;&gt; 'canceled')</code> ignores canceled bookings. And PostgreSQL 18 brought the standard syntax for temporal keys: <code>PRIMARY KEY (sala_id, periodo WITHOUT OVERLAPS)</code> and <code>UNIQUE (…, periodo WITHOUT OVERLAPS)</code>, implemented with the same exclusion and GiST mechanism, plus temporal foreign keys with <code>PERIOD</code>.</p>",
+  "allow": "code"
  },
  "c10-9/22:num": {
   "src": "25266529ac63",
@@ -1621,7 +1628,8 @@
  },
  "c10-10/14/x0:html": {
   "src": "52f4d1c22312",
-  "en": "<p>Without <code>STORED</code>, in PostgreSQL 18 the column would be virtual and <code>CREATE INDEX</code> would fail with <code>0A000</code>. Be careful with the cast inside the expression: if some product has <code>\"paginas\": \"muitas\"</code>, the whole <code>ALTER TABLE</code> fails (the expression is computed for every row), and after that any <code>INSERT</code> with an invalid value fails too. That may be exactly the validation you wanted, or a surprise for the team that writes the JSON.</p>"
+  "en": "<p>Without <code>STORED</code>, in PostgreSQL 18 the column would be virtual and <code>CREATE INDEX</code> would fail with <code>0A000</code>. Be careful with the cast inside the expression: if some product has <code>\"paginas\": \"many\"</code>, the whole <code>ALTER TABLE</code> fails (the expression is computed for every row), and after that any <code>INSERT</code> with an invalid value fails too. That may be exactly the validation you wanted, or a surprise for the team that writes the JSON.</p>",
+  "allow": "code"
  },
  "c10-10/15:label": {
   "src": "50c498779dda",
@@ -1667,5 +1675,10 @@
  "c10-11/2:html": {
   "src": "0c4b8d15525d",
   "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/datatype-json.html\">JSON Types</a> (includes the section on GIN indexing of <code>jsonb</code>) and <a href=\"https://www.postgresql.org/docs/current/functions-json.html\">JSON Functions and Operators</a>, with jsonpath and SQL/JSON.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/textsearch.html\">Full Text Search</a>, the complete chapter: parsers, dictionaries, configurations, ranking.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/pgtrgm.html\">pg_trgm</a> and <a href=\"https://www.postgresql.org/docs/current/rangetypes.html\">Range Types</a> (includes exclusion constraints).</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/ddl-generated-columns.html\">Generated Columns</a>, updated for PostgreSQL 18's virtual columns.</li>\n</ul>"
+ },
+ "c10-3/1:rows/5/0": {
+  "src": "522ca2660ceb",
+  "en": "<code>jsonb_populate_record(null::type_name, obj)</code>",
+  "allow": "code"
  }
 }

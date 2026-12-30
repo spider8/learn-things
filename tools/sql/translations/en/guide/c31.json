@@ -53,7 +53,8 @@
  },
  "c31-1/8:text": {
   "src": "09dc2e550195",
-  "en": "SELECT 'abc' = 0;          -- 1  (with warning 1292: Truncated incorrect DOUBLE value)\nSELECT '12abc' = 12;       -- 1\nSELECT '1e1' = 10;         -- 1\n-- Classic consequence: WHERE token = 0 matches every non-numeric token\nSELECT * FROM sessoes WHERE token = 0;   -- returns everything whose token doesn't start with a digit"
+  "en": "SELECT 'abc' = 0;          -- 1  (with warning 1292: Truncated incorrect DOUBLE value)\nSELECT '12abc' = 12;       -- 1\nSELECT '1e1' = 10;         -- 1\n-- Classic consequence: WHERE token = 0 matches every non-numeric token\nSELECT * FROM sessions WHERE token = 0;   -- returns everything whose token doesn't start with a digit",
+  "allow": "code"
  },
  "c31-1/9:html": {
   "src": "6a54e54cc6c0",
@@ -249,7 +250,8 @@
  },
  "c31-2/23:html": {
   "src": "0f7eff3217ef",
-  "en": "<p>Being strict doesn't stop you from being tolerant when you want to. Since PostgreSQL 16, <code>pg_input_is_valid(texto, tipo)</code> tells you whether a text is valid input for a type, without raising an error, and <code>pg_input_error_info</code> tells you why. You decide what to do with each bad row, instead of the database deciding silently.</p>"
+  "en": "<p>Being strict doesn't stop you from being tolerant when you want to. Since PostgreSQL 16, <code>pg_input_is_valid(text, type)</code> tells you whether a text is valid input for a type, without raising an error, and <code>pg_input_error_info</code> tells you why. You decide what to do with each bad row, instead of the database deciding silently.</p>",
+  "allow": "code"
  },
  "c31-2/24:title": {
   "src": "9090814cbd69",
@@ -377,7 +379,8 @@
  },
  "c31-2/37:text": {
   "src": "5be66b2b5437",
-  "en": "-- Doesn't compile: a predicate is not a value expression in T-SQL\nSELECT nome, preco > 100 AS caro FROM produtos;\n-- The T-SQL form\nSELECT nome, CASE WHEN preco > 100 THEN 1 ELSE 0 END AS caro FROM produtos;\n-- BIT accepts 'TRUE'/'FALSE' as text and converts any nonzero number to 1\nSELECT CAST(42 AS bit);   -- 1"
+  "en": "-- Doesn't compile: a predicate is not a value expression in T-SQL\nSELECT nome, preco > 100 AS expensive FROM produtos;\n-- The T-SQL form\nSELECT nome, CASE WHEN preco > 100 THEN 1 ELSE 0 END AS expensive FROM produtos;\n-- BIT accepts 'TRUE'/'FALSE' as text and converts any nonzero number to 1\nSELECT CAST(42 AS bit);   -- 1",
+  "allow": "code"
  },
  "c31-3:title": {
   "src": "a38ca00a8b8c",
@@ -730,7 +733,8 @@
  },
  "c31-4/21:text": {
   "src": "77cdc6e1c2ce",
-  "en": "CREATE TABLE pedidos (id INT IDENTITY(1,1) PRIMARY KEY, total DECIMAL(10,2));\nINSERT INTO pedidos (total) VALUES (10);\nSELECT SCOPE_IDENTITY();   -- the id generated in this scope: use this one\nSELECT @@IDENTITY;         -- the session's last id in ANY scope: a trigger that inserts\n                           -- into another table changes this value (classic bug)\nSELECT IDENT_CURRENT('pedidos');   -- the last one from any session: don't use it for \"my id\"\n\nSET IDENTITY_INSERT pedidos ON;    -- required to write explicit ids\nINSERT INTO pedidos (id, total) VALUES (500, 1);\nSET IDENTITY_INSERT pedidos OFF;\n\n-- Since 2012 there is also SEQUENCE, similar to PostgreSQL's:\nCREATE SEQUENCE seq_pedidos START WITH 1 CACHE 50;\nSELECT NEXT VALUE FOR seq_pedidos;"
+  "en": "CREATE TABLE pedidos (id INT IDENTITY(1,1) PRIMARY KEY, total DECIMAL(10,2));\nINSERT INTO pedidos (total) VALUES (10);\nSELECT SCOPE_IDENTITY();   -- the id generated in this scope: use this one\nSELECT @@IDENTITY;         -- the session's last id in ANY scope: a trigger that inserts\n                           -- into another table changes this value (classic bug)\nSELECT IDENT_CURRENT('pedidos');   -- the last one from any session: don't use it for \"my id\"\n\nSET IDENTITY_INSERT pedidos ON;    -- required to write explicit ids\nINSERT INTO pedidos (id, total) VALUES (500, 1);\nSET IDENTITY_INSERT pedidos OFF;\n\n-- Since 2012 there is also SEQUENCE, similar to PostgreSQL's:\nCREATE SEQUENCE pedidos_seq START WITH 1 CACHE 50;\nSELECT NEXT VALUE FOR pedidos_seq;",
+  "allow": "code"
  },
  "c31-4/22:html": {
   "src": "18062bb37141",
@@ -1059,7 +1063,8 @@
  },
  "c31-6/30:question": {
   "src": "6261b185cb78",
-  "en": "In MySQL, the <code>clientes</code> table has <code>id AUTO_INCREMENT PRIMARY KEY</code>, <code>email UNIQUE</code>, <code>telefone</code>, and a <code>pedidos</code> table with an FK <code>ON DELETE CASCADE</code>. What does <code>REPLACE INTO clientes (email, nome) VALUES ('ana@x.com', 'Ana')</code> do when the email already exists?"
+  "en": "In MySQL, the <code>clientes</code> table has <code>id AUTO_INCREMENT PRIMARY KEY</code>, <code>email UNIQUE</code>, <code>phone</code>, and a <code>pedidos</code> table with an FK <code>ON DELETE CASCADE</code>. What does <code>REPLACE INTO clientes (email, nome) VALUES ('ana@x.com', 'Ana')</code> do when the email already exists?",
+  "allow": "code"
  },
  "c31-6/30:why": {
   "src": "e2bfe44c3586",
@@ -1540,7 +1545,8 @@
  },
  "c31-9/11:text": {
   "src": "31abccd302af",
-  "en": "UPDATE produtos SET preco = ROUND(preco * 1.10, 2)\nOUTPUT inserted.id, deleted.preco AS antes, inserted.preco AS depois\nWHERE categoria_id = 4;\n-- If the table has an enabled trigger, OUTPUT needs INTO @tabela_variavel (error 334)."
+  "en": "UPDATE produtos SET preco = ROUND(preco * 1.10, 2)\nOUTPUT inserted.id, deleted.preco AS antes, inserted.preco AS depois\nWHERE categoria_id = 4;\n-- If the table has an enabled trigger, OUTPUT needs INTO @table_variable (error 334).",
+  "allow": "code"
  },
  "c31-9/12:html": {
   "src": "e8940ac9984a",
@@ -1572,7 +1578,8 @@
  },
  "c31-9/15:question": {
   "src": "74e2a831145e",
-  "en": "In MySQL: <code>START TRANSACTION; UPDATE contas SET saldo = 0 WHERE id = 1; ALTER TABLE contas ADD COLUMN obs TEXT; ROLLBACK;</code>. What is the final state?"
+  "en": "In MySQL: <code>START TRANSACTION; UPDATE accounts SET balance = 0 WHERE id = 1; ALTER TABLE accounts ADD COLUMN notes TEXT; ROLLBACK;</code>. What is the final state?",
+  "allow": "code"
  },
  "c31-9/15:why": {
   "src": "6beb47e90f71",
@@ -1700,7 +1707,8 @@
  },
  "c31-10/20:text": {
   "src": "c91ca6ba4b28",
-  "en": "PRAGMA journal_mode = WAL;      -- readers don't block the writer (persisted in the file)\nPRAGMA busy_timeout = 5000;     -- wait up to 5 s for the lock instead of failing with SQLITE_BUSY\nPRAGMA synchronous = NORMAL;    -- common with WAL: durable up to the last checkpoint on power loss\nBEGIN IMMEDIATE;                -- takes the write lock right at BEGIN (avoids an upgrade deadlock)\nUPDATE contas SET saldo = saldo - 10 WHERE id = 1;\nCOMMIT;"
+  "en": "PRAGMA journal_mode = WAL;      -- readers don't block the writer (persisted in the file)\nPRAGMA busy_timeout = 5000;     -- wait up to 5 s for the lock instead of failing with SQLITE_BUSY\nPRAGMA synchronous = NORMAL;    -- common with WAL: durable up to the last checkpoint on power loss\nBEGIN IMMEDIATE;                -- takes the write lock right at BEGIN (avoids an upgrade deadlock)\nUPDATE accounts SET balance = balance - 10 WHERE id = 1;\nCOMMIT;",
+  "allow": "code"
  },
  "c31-10/21:num": {
   "src": "52ca9178491f",
@@ -1960,7 +1968,8 @@
  },
  "c31-11/16/x0:html": {
   "src": "3e16e6e6df96",
-  "en": "<p>PostgreSQL also requires the types of the anchor and the recursive part to be compatible, but it resolves <code>text || text</code> without length casts. <code>OPTION (MAXRECURSION 0)</code> has no equivalent because there is no limit; to protect yourself against cycles, use the <code>CYCLE id SET em_ciclo USING rota</code> clause (PostgreSQL 14+).</p>"
+  "en": "<p>PostgreSQL also requires the types of the anchor and the recursive part to be compatible, but it resolves <code>text || text</code> without length casts. <code>OPTION (MAXRECURSION 0)</code> has no equivalent because there is no limit; to protect yourself against cycles, use the <code>CYCLE id SET is_cycle USING path</code> clause (PostgreSQL 14+).</p>",
+  "allow": "code"
  },
  "c31-12:title": {
   "src": "80e258056c37",
@@ -2533,7 +2542,8 @@
  },
  "c31-14/0:html": {
   "src": "6522fc62ec5d",
-  "en": "<ul>\n  <li>PostgreSQL is strict: invalid data is an error (<code>22001</code>, <code>22P02</code>, <code>22003</code>, <code>22008</code>). To import tolerantly, use <code>pg_input_is_valid</code> and a rejects table. An explicit cast to <code>varchar(n)</code> truncates silently.</li>\n  <li>MySQL depends on the session's <code>sql_mode</code>: without <code>STRICT_TRANS_TABLES</code>, it truncates, saturates and accepts zero dates with a warning. <code>INSERT IGNORE</code> demotes errors to warnings. Comparing text with a number converts the text (<code>'abc' = 0</code> is true).</li>\n  <li>SQLite has dynamic typing: the type belongs to the value. Use <code>STRICT</code> tables and <code>typeof()</code>. <code>\"coluna_errada\"</code> can turn into a string literal.</li>\n  <li>MySQL's <code>CONCAT</code> propagates <code>NULL</code>; PostgreSQL's and SQL Server's ignore it. <code>||</code> is OR in MySQL. In Oracle, <code>''</code> is <code>NULL</code>.</li>\n  <li>Generated keys have gaps in every database. In PostgreSQL, after a load with explicit IDs, run <code>setval</code>. In SQL Server, use <code>SCOPE_IDENTITY()</code>, never <code>@@IDENTITY</code>. In SQLite, <code>INTEGER PRIMARY KEY</code> (exactly) is the rowid.</li>\n  <li><code>LIMIT a, b</code> in MySQL and SQLite puts the offset first. <code>WITH TIES</code> exists in PostgreSQL (<code>FETCH</code>) and SQL Server (<code>TOP</code>).</li>\n  <li><code>REPLACE</code>/<code>INSERT OR REPLACE</code> is DELETE + INSERT: it loses columns, fires cascades, generates a new id. <code>ON CONFLICT</code> is PostgreSQL's concurrency-safe upsert; <code>MERGE</code> doesn't lock the absence of rows, neither there nor in SQL Server (use <code>HOLDLOCK</code>).</li>\n  <li>MySQL compares text ignoring case and accents by default; unique indexes too. In PostgreSQL: <code>lower()</code> + an expression index, <code>citext</code>, <code>ILIKE</code>, <code>unaccent</code>, or nondeterministic ICU collations.</li>\n  <li><code>timestamptz</code> stores an instant, not a time zone; the “day” depends on the session's <code>TimeZone</code>. <code>DATEDIFF</code> has different semantics in each database. MySQL's <code>TIMESTAMP</code> ends in 2038; SQL Server's <code>datetime</code> rounds to 1/300 s.</li>\n  <li>DDL is transactional in PostgreSQL, in SQLite and almost entirely in SQL Server; in MySQL and Oracle there is an implicit commit. Transactional DDL holds <code>ACCESS EXCLUSIVE</code> until the end: use <code>lock_timeout</code>.</li>\n  <li>InnoDB is clustered by PK (UUID v4 is expensive, a wide PK makes secondaries more expensive); PostgreSQL is a heap with physical pointers (UPDATE creates a new version, HOT helps).</li>\n  <li>REPEATABLE READ: in PostgreSQL it is a snapshot with error <code>40001</code> on conflict and no gap locks; in InnoDB, locking reads use the latest version and next-key locks. SQLite: one writer at a time, WAL and <code>busy_timeout</code>. SQL Server: readers wait for writers, except with RCSI.</li>\n</ul>"
+  "en": "<ul>\n  <li>PostgreSQL is strict: invalid data is an error (<code>22001</code>, <code>22P02</code>, <code>22003</code>, <code>22008</code>). To import tolerantly, use <code>pg_input_is_valid</code> and a rejects table. An explicit cast to <code>varchar(n)</code> truncates silently.</li>\n  <li>MySQL depends on the session's <code>sql_mode</code>: without <code>STRICT_TRANS_TABLES</code>, it truncates, saturates and accepts zero dates with a warning. <code>INSERT IGNORE</code> demotes errors to warnings. Comparing text with a number converts the text (<code>'abc' = 0</code> is true).</li>\n  <li>SQLite has dynamic typing: the type belongs to the value. Use <code>STRICT</code> tables and <code>typeof()</code>. <code>\"wrong_column\"</code> can turn into a string literal.</li>\n  <li>MySQL's <code>CONCAT</code> propagates <code>NULL</code>; PostgreSQL's and SQL Server's ignore it. <code>||</code> is OR in MySQL. In Oracle, <code>''</code> is <code>NULL</code>.</li>\n  <li>Generated keys have gaps in every database. In PostgreSQL, after a load with explicit IDs, run <code>setval</code>. In SQL Server, use <code>SCOPE_IDENTITY()</code>, never <code>@@IDENTITY</code>. In SQLite, <code>INTEGER PRIMARY KEY</code> (exactly) is the rowid.</li>\n  <li><code>LIMIT a, b</code> in MySQL and SQLite puts the offset first. <code>WITH TIES</code> exists in PostgreSQL (<code>FETCH</code>) and SQL Server (<code>TOP</code>).</li>\n  <li><code>REPLACE</code>/<code>INSERT OR REPLACE</code> is DELETE + INSERT: it loses columns, fires cascades, generates a new id. <code>ON CONFLICT</code> is PostgreSQL's concurrency-safe upsert; <code>MERGE</code> doesn't lock the absence of rows, neither there nor in SQL Server (use <code>HOLDLOCK</code>).</li>\n  <li>MySQL compares text ignoring case and accents by default; unique indexes too. In PostgreSQL: <code>lower()</code> + an expression index, <code>citext</code>, <code>ILIKE</code>, <code>unaccent</code>, or nondeterministic ICU collations.</li>\n  <li><code>timestamptz</code> stores an instant, not a time zone; the “day” depends on the session's <code>TimeZone</code>. <code>DATEDIFF</code> has different semantics in each database. MySQL's <code>TIMESTAMP</code> ends in 2038; SQL Server's <code>datetime</code> rounds to 1/300 s.</li>\n  <li>DDL is transactional in PostgreSQL, in SQLite and almost entirely in SQL Server; in MySQL and Oracle there is an implicit commit. Transactional DDL holds <code>ACCESS EXCLUSIVE</code> until the end: use <code>lock_timeout</code>.</li>\n  <li>InnoDB is clustered by PK (UUID v4 is expensive, a wide PK makes secondaries more expensive); PostgreSQL is a heap with physical pointers (UPDATE creates a new version, HOT helps).</li>\n  <li>REPEATABLE READ: in PostgreSQL it is a snapshot with error <code>40001</code> on conflict and no gap locks; in InnoDB, locking reads use the latest version and next-key locks. SQLite: one writer at a time, WAL and <code>busy_timeout</code>. SQL Server: readers wait for writers, except with RCSI.</li>\n</ul>",
+  "allow": "code"
  },
  "c31-14/1:text": {
   "src": "20845be5ae68",

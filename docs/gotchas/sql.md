@@ -71,8 +71,11 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   arquivo.** Depois de muitas correções, `clientes` tinha 3 páginas em vez de 1 e o plano trocava
   de algoritmo. Regra: corretores rodam em `loja_correcao`, trocado por uma cópia nova do modelo
   depois de cada correção (`DatabaseService.grade`). Rode todos os testes de um clique num `grade`.
-- **LSNs gravados no setup do capítulo 22 vencem com a reciclagem do WAL.** Regra: depois de cada
-  cópia do modelo, `refreshWALRanges` regrava a faixa; `wal_keep_size` segura os segmentos.
+- **LSNs gravados no setup do capítulo 22 vencem com a reciclagem do WAL.** `refreshWALRanges` regrava a
+  faixa depois de cada cópia do modelo, mas cada verificação gasta um segmento de 16 MB, e os 256 MB do
+  `wal_keep_size` acabavam em umas 17. Regra: antes de cada script, `hasLostWALRanges` olha se o primeiro
+  arquivo da faixa ainda existe, e só então ela é regravada. Um slot ou um `wal_keep_size` maior guardaria
+  WAL no disco do aluno para sempre.
 - **Copiar o modelo com a estratégia padrão (WAL_LOG) passa ~350 MB pelo WAL.** Regra:
   `STRATEGY FILE_COPY`, meio segundo.
 - **Mudou o jeito de montar o modelo? Suba `StoreDatabase.buildVersion`.** O marcador no
@@ -328,6 +331,13 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **Um salto na pilha preguiçosa se confere medindo, e não com hora marcada.** Ela só estima a altura do que nunca foi
   desenhado. Duas rolagens com 150 ms entre elas acertavam num Mac folgado e paravam antes do título num ocupado. O
   `SectionJump` rola até a medida do alvo dizer que ele está no topo.
+- **Uma mudança de conteúdo na mesma passada em que a pilha preguiçosa corrige a posição não chega à tela.** A página
+  abria no cartão salvo, uma tabela acima dele mudava de altura 0,1 s depois, e o "esperando" do cartão, posto naquele
+  instante pela execução automática, ficava velho até a mudança seguinte. O corpo tinha sido avaliado com o valor novo.
+  Regra: o que começa sozinho ao abrir a página espera `SectionJump.hasSettled`. Não espere o salto acabar: é ele quem
+  devolve a página ao lugar quando o resultado de um exemplo de cima a empurra, e sem ele a figura descia até 800 pt. O
+  teste só vê a primeira parte com `Task.sleep` (o `screen.wait` força o layout e separa as duas passadas) e com a barra
+  da janela por cima (`bar: true`).
 - **Texto que cita um número do banco precisa do banco naquele estado.** O roteiro de concorrência dizia
   "o estoque termina em 10", e o aluno já tinha gravado outro valor. O roteiro põe os valores de
   `watch.start` antes de começar e devolve os do aluno no fim.
@@ -386,7 +396,8 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **Uma transação esquecida aberta pendura o `DROP SCHEMA` do teste, e a trava dos testes junto.** O `Sessions.close()` desfaz
   todas antes de apagar o esquema.
 - **Tabela `UNLOGGED` volta vazia depois de uma queda.** Não serve para mostrar o que o WAL recupera.
-- **Página do mapa de espaço livre também ganha imagem no WAL quando há checksums.** Contar imagens sem filtrar o fork conta páginas a mais.
+- **Página do mapa de espaço livre também ganha imagem no WAL quando há checksums.** Contar imagens sem filtrar o fork conta
+  páginas a mais. As páginas de catálogo que o planner marca com hint bits também: quantas são muda entre rodadas, e o texto não promete número.
 - **O `native.mjs` corrige o `guide.html` antes dos capítulos.** O `find` de um `cNN.mjs` casa com o texto já
   corrigido, e um SVG que ele trocou não está mais lá do jeito que o `guide.html` mostra.
 - **Cada figura aparece uma vez só no guia.** Outro capítulo que precise dela põe um link para a seção.
@@ -407,6 +418,11 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **O `check` das traduções não via português dentro de código.** Um rótulo num `SELECT`, a mensagem de um `RAISE`, um
   comentário em Go passavam para o inglês. Agora ele compara cada trecho com as palavras que só o texto em português usa.
   Rótulo e mensagem se traduzem com `allow: literals`; dado de tabela entra em `data`, no `allowed-portuguese.json`.
+- **Nome inventado dentro da frase também se traduz.** `GROUP BY nome_do_alias` e `pg_input_is_valid(texto, tipo)` são
+  lugares a preencher, e passavam para o inglês porque o `<code>` tem de ser igual nos dois. O `check` agora recusa, em
+  código no meio da frase, bloco parado e comentário, o nome com palavra portuguesa que não está na loja nem no capítulo.
+  Traduza com `allow: code`; o que é objeto de verdade ou falso positivo entra em `names`, no `allowed-portuguese.json`.
+  Ele não vê o lugar a preencher que por acaso é coluna do banco, como `nome` ou `valor`: esses se acham lendo.
 - **O node-postgres guarda só a primeira palavra da resposta de um comando.** As gravações diziam `ALTER` onde o servidor
   diz `ALTER TABLE`. O extrator completa, e para se aparecer um comando que ele não conhece.
 - **Duas figuras com o mesmo id não dão erro.** O segundo capítulo mostra a figura do primeiro. `GuideDrawingTests`
@@ -468,6 +484,8 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   verdade enquanto o script não gravou nada, e só depois passa a savepoints. O nível que não puder valer vai para
   `unmetModes`, e o app roda de novo na cópia ou diz. Comando de transação novo entra na tabela do `TransactionTests`, que
   roda cada script na conexão crua e no app e compara resultado, erro e estado.
+- **Depois de um `DatabaseService.grade`, a cópia de correção ainda é trocada em segundo plano.** O teste seguinte achava
+  `loja_correcao` pela metade e falhava com `08006` ou `08001`. O teste que corrige pelo app termina com `resetStore()`.
 - **O corretor também fala com o servidor.** Os `NOTICE` e `WARNING` do preparo e do `verify` não são do aluno.
 - **O recuo da continuação de uma linha quebrada tem teto.** `CodeWrap.continuation` serve ao editor e à conta da altura do
   cartão; com o recuo inteiro, a 150% sobrava uma letra por linha.

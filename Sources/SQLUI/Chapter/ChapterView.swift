@@ -79,6 +79,7 @@ struct ChapterView: View {
             // A coluna, sem a barra lateral e o painel: a rolagem tem sempre a largura da janela.
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in place.resized() }
             .environment(cards)
+            .environment(jump)
             .onChange(of: jump.target) { _, target in ReadingPosition.shared.heading = target }
             .onChange(of: app.db.generation) { cards.forgetExamples() }
             .onChange(of: app.guideReview?.run.item) { old, new in
@@ -156,6 +157,8 @@ struct ChapterView: View {
 final class SectionJump {
     /// O alvo, enquanto o salto não termina.
     fileprivate(set) var target: String?
+    /// A página já parou uma vez onde o alvo pediu. O salto ainda a segura: o que crescer acima dele é corrigido.
+    private(set) var hasSettled = true
     /// A distância do alvo ao topo da vista, ou `nil` se ele ainda não foi desenhado.
     @ObservationIgnored var y: CGFloat?
     /// O que a barra da janela cobre.
@@ -174,6 +177,7 @@ final class SectionJump {
     func start(_ anchor: String, scroll: @escaping () -> Void, done: @escaping () -> Void) {
         stop()
         y = nil
+        hasSettled = false
         target = anchor
         self.done = done
         task = Task { @MainActor in
@@ -188,6 +192,11 @@ final class SectionJump {
                 try? await Task.sleep(for: .milliseconds(50))
                 still = y != nil && abs((previous ?? .infinity) - (y ?? 0)) < 1 ? still + 1 : 0
                 previous = y
+                // Agora os exemplos de cima podem rodar, e a contagem recomeça para corrigir o que o resultado deles empurrar.
+                if !hasSettled, still == 4 {
+                    hasSettled = true
+                    still = 0
+                }
             }
             guard !Task.isCancelled else { return }
             stop()
@@ -199,6 +208,7 @@ final class SectionJump {
         task?.cancel()
         task = nil
         target = nil
+        hasSettled = true
         let done = done
         self.done = nil
         done?()
