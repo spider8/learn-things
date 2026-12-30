@@ -14,9 +14,10 @@ defeitos, no `gotchas.md` e em `docs/gotchas/`.
    para o que só era explicado. Os valores das figuras saem do motor do curso ou de uma ferramenta de
    verdade, e há testes que comparam os dois.
 3. **Uso.** O app foi percorrido tela por tela, como um aluno o usaria, respondendo os exercícios errado e
-   depois certo. Os achados foram corrigidos e conferidos de novo no app, em até quatro rodadas. Foram
-   mais de 460 achados. Uma última rodada ainda estava em andamento quando este texto foi escrito, em 30
-   de dezembro, e o que ela achar não está aqui.
+   depois certo. Os achados foram corrigidos e conferidos de novo no app. Foram sete rodadas e uns 560
+   achados: 373 na primeira, 16 na última, e nela só respostas erradas que ainda passavam e detalhes da janela.
+   Além disso, três cópias do app foram usadas ao acaso por um programa, por mais de uma hora, trocando de curso
+   e de idioma sem parar.
 4. **Defeitos de propósito.** Em Parsers, Projeção 3D, TCP, HTTP e Go, as soluções oficiais foram
    estragadas de umas 30 mil maneiras. Cada versão que dava resultado errado e passava virou um caso de
    teste. No SQL, o mesmo foi feito trocando pedaços das soluções: foram 1.072 respostas só nos capítulos 1
@@ -50,6 +51,11 @@ No que é comum aos dez cursos:
 - **Texto grande.** Há testes que abrem as telas de cada curso na menor janela, de 100% a 200%, e que
   procuram controles que cobrem outros. Antes, só as figuras eram medidas, uma a uma.
 - **O começo do curso.** A Visão geral leva à primeira leitura não lida, e não direto ao exercício.
+- **Uma janela só.** Cada curso trazia a sua janela dividida, e o app podia fechar quando se trocava de curso
+  antes de a troca anterior acabar. Agora a janela é do app, e o curso só dá as colunas e a barra. O painel e a
+  barra lateral continuam como o aluno os deixou.
+- **Uma figura que derrubava o app.** Numa largura exata da coluna, a barra Reproduzir trocava de forma sem parar
+  até o macOS encerrar o app. Um teste passa agora por todas as larguras, nos dois idiomas.
 - **Atalhos.** ⌘[ e ⌘] andam pela barra lateral em todos os cursos, com os capítulos no meio.
 
 ## O que ficou de fora ou sem prova
@@ -64,7 +70,8 @@ No que é comum aos dez cursos:
   o capítulo inteiro montado, foram medidas 1.281 interações num idioma e 1.417 no outro: a mais lenta
   levou 0,39 s e 0,53 s.
 - **Barra lateral.** Numa sessão longa, ela deixou de responder a parte dos cliques até o app ser reaberto.
-  Aconteceu uma vez, e três tentativas de repetir não conseguiram.
+  Aconteceu uma vez, e três tentativas de repetir não conseguiram. As duas quedas corrigidas depois mexiam na
+  mesma parte da janela e podem ser a causa, mas isso não foi provado.
 - **SQL.** O arquivo que um `COPY … TO` escreve fica no disco, as sequências avançam mesmo com o script
   desfeito, e um advisory lock de sessão pego no Editor pode fazer um exercício esperar.
 - **Desafios do Banco de dados.** Os que rodam por muito tempo não têm um botão de parar; o Banco de bolso
