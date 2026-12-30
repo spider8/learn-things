@@ -227,6 +227,11 @@
   "src": "322dd3ccb2d7",
   "en": "OIDs by range in pg_class"
  },
+ "c33-1/32:sql": {
+  "src": "0c4c7fbc2661",
+  "en": "SELECT CASE WHEN oid < 10000 THEN '1. manual'\n            WHEN oid < 12000 THEN '2. genbki'\n            WHEN oid < 16384 THEN '3. initdb'\n            ELSE '4. normal operation' END AS faixa,\n       count(*) AS relacoes\nFROM pg_class\nGROUP BY 1\nORDER BY 1;",
+  "allow": "literals"
+ },
  "c33-1/33:html": {
   "src": "519b6f2524c3",
   "en": "<p>Objects with an OID below 12,000 (<code>FirstUnpinnedObjectId</code>) are <em>pinned</em>: the server depends on them to work and refuses to drop them, even with <code>CASCADE</code>, even for a superuser (there are a few exceptions, such as the <code>public</code> schema, OID 2200, which can be dropped). Objects created later, including those from initdb, can be dropped like any other.</p>"
@@ -1808,6 +1813,11 @@
  "c33-5/18:title": {
   "src": "9d01e1771093",
   "en": "ANALYZE writes to the catalog (and part of it stays out of sight)"
+ },
+ "c33-5/18:sql": {
+  "src": "7f92177bb199",
+  "en": "COMMENT ON COLUMN c33.conta.saldo IS 'In cents';\nANALYZE c33.conta;\nSELECT * FROM c33.catalogo_escrito();\nSELECT staattnum, stakind1, stanullfrac, stadistinct, left(stavalues1::text, 50) AS slot1\nFROM pg_statistic WHERE starelid = 'c33.conta'::regclass ORDER BY staattnum;\nSELECT attname, n_distinct, left(histogram_bounds::text, 50) AS histograma\nFROM pg_stats WHERE schemaname = 'c33' AND tablename = 'conta' ORDER BY attname;",
+  "allow": "literals"
  },
  "c33-5/19:html": {
   "src": "a27fa73f1b1c",

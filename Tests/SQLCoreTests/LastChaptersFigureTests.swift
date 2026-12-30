@@ -386,13 +386,24 @@ struct LeaderLeaseTests {
         #expect(lease.nobody == 25..<31)
         lease.guardian = .hung
         #expect(lease.both == 31..<50)
-        lease.synchronous = true
-        #expect(lease.lostRows == 0)
+        #expect(lease.nobody == nil)
         lease = LeaderLease()
         lease.retryTimeout = 25
         #expect(!lease.respectsRule && lease.both == 31..<35)
         lease.trouble = .noQuorum
         #expect(lease.both == nil && lease.newStarts == nil && lease.lostRows == 0)
+    }
+
+    /// O nó isolado não alcança o etcd para tirar a réplica da lista, e nenhum COMMIT dele termina. Com o etcd sem
+    /// maioria, a réplica continua respondendo.
+    @Test func aSynchronousPrimaryStopsConfirmingAtTheFailure() {
+        for guardian in LeaderLease.Guardian.allCases {
+            var lease = LeaderLease()
+            (lease.guardian, lease.synchronous) = (guardian, true)
+            #expect(lease.nobody == 4..<31 && lease.lostRows == 0)
+            lease.trouble = .noQuorum
+            #expect(lease.oldConfirms == lease.oldStops && lease.lostRows == 0)
+        }
     }
 }
 

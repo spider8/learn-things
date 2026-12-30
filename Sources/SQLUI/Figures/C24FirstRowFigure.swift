@@ -28,6 +28,7 @@ struct FirstRowFigure: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(lang.t("of the 200,000 rows of ped, read until the first one comes out", "das 200.000 linhas de ped, lidas até sair a primeira"))
                     .font(.system(size: max(11.5 * k, Theme.minimumSize))).foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 GeometryReader { space in
                     RoundedRectangle(cornerRadius: 3).fill(TokenPalette.identifier.opacity(0.8))

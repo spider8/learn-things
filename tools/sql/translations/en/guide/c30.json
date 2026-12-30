@@ -329,7 +329,8 @@
  },
  "c30-3/10:sql": {
   "src": "8b0b245c129e",
-  "en": "CREATE TABLE comprovantes (lancamento_id int PRIMARY KEY, texto text NOT NULL);\nINSERT INTO comprovantes SELECT g, rpad('comprovante ' || g, 400, '.') FROM generate_series(1, 120000) g;\nANALYZE comprovantes;\nDEALLOCATE ALL;\nPREPARE recibos(int) AS\n  SELECT sum(l.valor), sum(length(c.texto))\n  FROM lancamentos l JOIN comprovantes c ON c.lancamento_id = l.id\n  WHERE l.conta_id = $1;\n-- the big account is the one that calls the most\nEXECUTE recibos(1); EXECUTE recibos(1); EXECUTE recibos(1); EXECUTE recibos(1);\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) EXECUTE recibos(1);   -- the fifth: still custom\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) EXECUTE recibos(1);   -- the sixth: generic"
+  "en": "CREATE TABLE comprovantes (lancamento_id int PRIMARY KEY, texto text NOT NULL);\nINSERT INTO comprovantes SELECT g, rpad('receipt ' || g, 400, '.') FROM generate_series(1, 120000) g;\nANALYZE comprovantes;\nDEALLOCATE ALL;\nPREPARE recibos(int) AS\n  SELECT sum(l.valor), sum(length(c.texto))\n  FROM lancamentos l JOIN comprovantes c ON c.lancamento_id = l.id\n  WHERE l.conta_id = $1;\n-- the big account is the one that calls the most\nEXECUTE recibos(1); EXECUTE recibos(1); EXECUTE recibos(1); EXECUTE recibos(1);\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) EXECUTE recibos(1);   -- the fifth: still custom\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) EXECUTE recibos(1);   -- the sixth: generic",
+  "allow": "literals"
  },
  "c30-3/11:html": {
   "src": "cc8d032fde74",

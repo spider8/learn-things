@@ -65,7 +65,8 @@
  },
  "c29-1/12:sql": {
   "src": "31135bcff69c",
-  "en": "SELECT set_config('guia.lsn', pg_current_wal_insert_lsn()::text, false) AS inicio;\nBEGIN;\nUPDATE contas SET obs = 'cliente vip' WHERE id = 2;   -- obs has no index\nCOMMIT;\nSELECT resource_manager AS rmgr, record_type, record_length, fpi_length, description\nFROM pg_get_wal_records_info(current_setting('guia.lsn')::pg_lsn, pg_current_wal_lsn());"
+  "en": "SELECT set_config('guia.lsn', pg_current_wal_insert_lsn()::text, false) AS inicio;\nBEGIN;\nUPDATE contas SET obs = 'vip account' WHERE id = 2;   -- obs has no index\nCOMMIT;\nSELECT resource_manager AS rmgr, record_type, record_length, fpi_length, description\nFROM pg_get_wal_records_info(current_setting('guia.lsn')::pg_lsn, pg_current_wal_lsn());",
+  "allow": "literals"
  },
  "c29-1/13:html": {
   "src": "915210a0bf82",
@@ -222,6 +223,11 @@
  "c29-2/9:title": {
   "src": "f1ab58036a36",
   "en": "A slot without a consumer holds WAL"
+ },
+ "c29-2/9:sql": {
+  "src": "34031e4733b5",
+  "en": "SELECT pg_drop_replication_slot(slot_name) FROM pg_replication_slots WHERE slot_name = 'standby_lento';\nSELECT * FROM pg_create_physical_replication_slot('standby_lento', true);\nINSERT INTO contas SELECT g, 'Load ' || g, 1, repeat('y', 400) FROM generate_series(100001, 120000) g;\nSELECT slot_name, slot_type, active, restart_lsn, wal_status,\n       pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_insert_lsn(), restart_lsn)) AS wal_retido\nFROM pg_replication_slots;\nSELECT pg_drop_replication_slot('standby_lento');",
+  "allow": "literals"
  },
  "c29-2/10:html": {
   "src": "8dd00a9d96b3",
@@ -413,7 +419,8 @@
  },
  "c29-3/5:sql": {
   "src": "96af298acd2a",
-  "en": "SET LOCAL synchronous_commit = off;      -- this transaction doesn't even wait for the local disk\nSELECT current_setting('synchronous_commit') AS nesta_transacao;\nINSERT INTO eventos_sem_pk VALUES (now(), 'page_view', 'telemetria pode se perder; tudo bem');\nSELECT name, setting, enumvals, context FROM pg_settings WHERE name = 'synchronous_commit';"
+  "en": "SET LOCAL synchronous_commit = off;      -- this transaction doesn't even wait for the local disk\nSELECT current_setting('synchronous_commit') AS nesta_transacao;\nINSERT INTO eventos_sem_pk VALUES (now(), 'page_view', 'losing telemetry is fine');\nSELECT name, setting, enumvals, context FROM pg_settings WHERE name = 'synchronous_commit';",
+  "allow": "literals"
  },
  "c29-3/6:html": {
   "src": "94354265d899",
@@ -643,6 +650,11 @@
   "src": "9fe05d112968",
   "en": "UPDATE on a published table without a replica identity"
  },
+ "c29-5/11:sql": {
+  "src": "2fc78823613f",
+  "en": "UPDATE eventos_sem_pk SET detalhe = 'reviewed' WHERE tipo = 'login';",
+  "allow": "literals"
+ },
  "c29-5/12:html": {
   "src": "466fcf346316",
   "en": "<p>In production this error shows up suddenly, on the day someone adds the table to a publication (or creates one <code>FOR ALL TABLES</code>), and the application starts failing on every <code>UPDATE</code> and <code>DELETE</code> on that table. <code>INSERT</code> keeps working, because it doesn't need to identify an old row. The ways out:</p>"
@@ -653,7 +665,8 @@
  },
  "c29-5/13:sql": {
   "src": "0bfc670acf43",
-  "en": "-- 1. FULL identity: the whole old row goes into the WAL\nALTER TABLE eventos_sem_pk REPLICA IDENTITY FULL;\nUPDATE eventos_sem_pk SET detalhe = 'revisado' WHERE tipo = 'login';\nSELECT relreplident FROM pg_class WHERE oid = 'eventos_sem_pk'::regclass;\n-- 2. (better) give the table a PK; with this example's ROLLBACK, everything reverts"
+  "en": "-- 1. FULL identity: the whole old row goes into the WAL\nALTER TABLE eventos_sem_pk REPLICA IDENTITY FULL;\nUPDATE eventos_sem_pk SET detalhe = 'reviewed' WHERE tipo = 'login';\nSELECT relreplident FROM pg_class WHERE oid = 'eventos_sem_pk'::regclass;\n-- 2. (better) give the table a PK; with this example's ROLLBACK, everything reverts",
+  "allow": "literals"
  },
  "c29-5/14:title": {
   "src": "1cc3eaf41c06",

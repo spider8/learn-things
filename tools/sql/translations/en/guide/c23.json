@@ -506,6 +506,11 @@
   "src": "5393c3442de8",
   "en": "The index grows: 407 and 408 keys"
  },
+ "c23-4/5:sql": {
+  "src": "e40a67db4bfe",
+  "en": "CREATE TABLE h (k int PRIMARY KEY);\nINSERT INTO h SELECT generate_series(1, 407);\nSELECT 'with 407' AS momento, level, root, pg_relation_size('h_pkey') / 8192 AS paginas FROM bt_metap('h_pkey');\n\nINSERT INTO h VALUES (408);\nSELECT 'with 408' AS momento, level, root, pg_relation_size('h_pkey') / 8192 AS paginas FROM bt_metap('h_pkey');\n\nSELECT blkno, type, live_items, free_size, btpo_prev, btpo_next\nFROM bt_multi_page_stats('h_pkey', 1, -1);",
+  "allow": "literals"
+ },
  "c23-4/6:html": {
   "src": "72be40033364",
   "en": "<p>With 408 keys the level becomes 1 and the root moves to block 3 (the new page created to be the root). And look at the size of the two leaves: the left one kept 367 items (90%) and the right one 42. It was not half and half.</p>"

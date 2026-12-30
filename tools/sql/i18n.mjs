@@ -128,6 +128,9 @@ const prosey = (s) => typeof s === 'string' && (LETTERS.test(s) || THOUSANDS.tes
 const hasComment = (s) => typeof s === 'string' && sqlTokens(s).some((t) => t.comment);
 // Código estático num dialeto de SQL tem a mesma conferência do SQL executável: só os comentários mudam.
 const SQL_LANG = /sql|postgres|mysql|sqlite|duckdb|clickhouse|oracle|cockroach|citus|psql/;
+const isSQL = (b) => SQL_LANG.test(b.lang) && !/\.conf|\.ini|\.cfg|^(typescript|go)\b/.test(b.lang);
+// A solução de um exercício que se responde em outra linguagem, como o hash join em Go: os comentários são `//`.
+const otherLanguage = (s) => typeof s === 'string' && !hasComment(s) && /(^|[\s;{}(])\/\/ /m.test(s);
 
 // Cada entrada é { key, kind, get, set }. kind: html | text | sql | code | svg. Um SQL sem comentário passa
 // igual para o inglês (`optional`), mas pode ter entrada, com `literals`, quando mostra um rótulo ou uma mensagem.
@@ -157,7 +160,7 @@ function blockUnits(b, key, out) {
     case 'prose': case 'quote': field(b, 'html', 'html'); break;
     case 'code':
       field(b, 'lang', 'text'); field(b, 'caption', 'text');
-      field(b, 'text', SQL_LANG.test(b.lang) && !/\.conf|\.ini|\.cfg|^(typescript|go)\b/.test(b.lang) ? 'sql' : 'code');
+      field(b, 'text', isSQL(b) ? 'sql' : 'code');
       break;
     case 'table':
       list(b.head, 'head', 'html');
@@ -184,7 +187,7 @@ function blockUnits(b, key, out) {
     case 'exercise':
       field(b, 'num', 'text'); field(b, 'title', 'text'); field(b, 'task', 'html');
       list(b.hints, 'hints', 'html');
-      field(b, 'starter', 'sql'); field(b, 'solution', 'sql');
+      for (const f of ['starter', 'solution']) field(b, f, otherLanguage(b[f]) ? 'code' : 'sql');
       b.explain.forEach((c, i) => blockUnits(c, `${key}/x${i}`, out));
       break;
     case 'quiz':
@@ -308,13 +311,14 @@ function visibleProse(s, kind) {
   return s.replace(/<code>[\s\S]*?<\/code>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/'[^'\n]{0,60}'/g, ' ');
 }
 
-// Exceções da interface (allowed-portuguese.json): `words`, nomes em português citados no texto
-// em inglês (dados, como o nome de uma categoria); `english`, frases em inglês citadas no texto em
-// português (as mensagens de erro do próprio PostgreSQL). No conteúdo, cada entrada usa `allow`.
+// Exceções (allowed-portuguese.json): `words`, nomes em português citados no texto da interface em inglês (dados,
+// como o nome de uma categoria); `data`, literais que são dados de uma tabela, e não um rótulo para o leitor;
+// `english`, frases em inglês citadas no texto em português (as mensagens de erro do próprio PostgreSQL). No
+// conteúdo, cada entrada usa `allow`.
 const ALLOWED = readAllowed();
 function readAllowed() {
   const p = join(trDir, 'allowed-portuguese.json');
-  return existsSync(p) ? readJSON(p) : { words: [], english: [], keys: {} };
+  return existsSync(p) ? readJSON(p) : { words: [], data: [], english: [], keys: {} };
 }
 
 function portugueseLeft(text, kind, key) {
@@ -411,6 +415,126 @@ function swiftPairs() {
     }
   }
   return out;
+}
+
+// ---------- português que passa por código ----------
+
+// Um rótulo num SELECT, a mensagem de um RAISE, o comentário de um trecho em Go e a saída gravada de um laboratório
+// passam pelo `check` das traduções como código. Quem diz o que é português aqui é o próprio conteúdo: as palavras
+// que o texto em português usa, comentários incluídos, e o inglês nunca usa. Os nomes de tabelas e colunas ficam em português nos dois.
+const wordsOf = (s) => s.toLowerCase().match(/\p{L}+/gu) ?? [];
+// `criado_em`, `c33.conta`, `$.marca`, `ana@x.com`, `/contato`, `produto-por-id`, `lento(`: nomes, não palavras.
+const withoutNames = (s) => s.replace(/^[a-z]+(-[a-z]+)+:?$|[\p{L}\w]+(?=\()/gu, ' ').replace(/\bTODO\b/g, ' ').replace(/[\p{L}\w]*[_$@./{}%:\d][\p{L}\w.@_$/{}:%-]*\p{L}[\p{L}\w]*/gu, ' ');
+
+function onlyPortuguese(units) {
+  const pt = new Set(), en = new Set(['etc']);
+  const words = (s, kind) => wordsOf(visibleProse(s, kind === 'text' ? 'html' : kind).replace(/[“"][^”"\n]{0,80}[”"]/g, ' '));
+  for (const [unit, list] of Object.entries(units)) {
+    const tr = loadTranslation(unit);
+    for (const u of list) {
+      words(u.get(), u.kind).forEach((w) => pt.add(w));
+      if (tr[u.key]) words(tr[u.key].en, u.kind).forEach((w) => en.add(w));
+    }
+  }
+  return new Set([...pt].filter((w) => w.length > 1 && !en.has(w)));
+}
+
+const SQL_VERB = /\b(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|CALL|MERGE)\b/;
+
+// Os comentários de qualquer linguagem e os textos entre aspas de um trecho, com o que é nome de coisa à parte.
+function snippetTexts(source, sql) {
+  if (sql) {
+    const tokens = sqlTokens(source);
+    return {
+      comments: tokens.filter((t) => t.comment).map((t) => t.text),
+      strings: tokens.filter((t) => t.lit).map((t) => t.text.replace(/^[Ee]?'|'$/g, '')),
+      names: tokens.filter((t) => !t.comment && !t.lit).map((t) => t.text).join(' '),
+    };
+  }
+  const comments = [], strings = [];
+  const names = source
+    .replace(/`((?:[^`\\]|\\.)*)`|"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|--([^\n]*)|\/\*([\s\S]*?)\*\/|(?<!:)\/\/([^\n]*)|(?<=^|\s)#\s([^\n]*)/gm, (_, a, b, c, ...rest) => {
+      const string = a ?? b ?? c;
+      if (string === undefined) comments.push(rest.slice(0, 4).find((x) => x !== undefined) ?? '');
+      else strings.push(string.replace(/\$\{[^}]*\}/g, ' '));
+      return ' ';
+    });
+  return { comments, strings, names };
+}
+
+// O inglês montado, bloco a bloco: `en` é o guia, os exercícios, os laboratórios e a concorrência de Resources/sql/en.
+function checkSnippets(pt) {
+  const problems = [];
+  const foreign = onlyPortuguese(pt.units);
+  const seed = readFileSync(join(root, 'Resources/sql/database.json'), 'utf8');
+  const data = new Set(ALLOWED.data);
+  const read = (name) => readJSON(join(enDir, `${name}.json`));
+  const find = (text, known) => wordsOf(withoutNames(text)).find((w) => foreign.has(w) && !known?.has(w));
+  const say = (unit, key, word, text) => problems.push({ unit, key, problem: `looks Portuguese: “${word}” in ${JSON.stringify(text.trim().slice(0, 80))}` });
+  const isData = (text) => data.has(text) || seed.includes(text) || /^\s*[[{]/.test(text);
+
+  // `cited`: o que o enunciado pede letra por letra, e a correção compara.
+  const snippet = (unit, key, source, sql, known, cited = '') => {
+    if (typeof source !== 'string') return;
+    const { comments, strings, names } = snippetTexts(source, sql);
+    const own = new Set(names.match(/[\p{L}\w]+/gu));
+    for (const c of comments) { const w = find(c.replace(/'[^'\n]*'|"[^"\n]*"/g, ' '), known); if (w) say(unit, key, w, c); }
+    for (const s of strings) {
+      if (isData(s) || cited.includes(s)) continue;
+      // `'medida'::regclass` e `LIKE 'filhos%'`: o nome de uma tabela do próprio trecho.
+      if (own.has(s.replace(/%$/, ''))) continue;
+      const w = find(s, SQL_VERB.test(s) ? known : undefined);
+      if (w) say(unit, key, w, s);
+    }
+  };
+  const allowed = (unit, key) => (loadTranslation(unit)[key]?.allow ?? '').split(',').includes('portuguese');
+
+  for (const ch of read('guide').chapters) {
+    const blocks = [];
+    const collect = (list, key) => list.forEach((b, i) => {
+      blocks.push([b, `${key}/${i}`]);
+      if (b.type === 'callout') collect(b.blocks, `${key}/${i}`);
+      if (b.type === 'exercise') collect(b.explain, `${key}/${i}/x`);
+    });
+    for (const s of ch.sections) collect(s.blocks, s.id);
+    const known = new Set(wordsOf(seed.replace(/'(?:[^']|'')*'/g, ' ')));
+    for (const [b] of blocks) {
+      for (const f of ['sql', 'starter', 'solution']) if (b[f]) wordsOf(snippetTexts(b[f], !otherLanguage(b[f])).names).forEach((w) => known.add(w));
+      if (b.type === 'code') wordsOf(snippetTexts(b.text, isSQL(b)).names).forEach((w) => known.add(w));
+    }
+    for (const [b, key] of blocks) {
+      if (b.type === 'example' && !allowed(ch.id, `${key}:sql`)) snippet(ch.id, `${key}:sql`, b.sql, true, known);
+      if (b.type === 'code' && !allowed(ch.id, `${key}:text`)) snippet(ch.id, `${key}:text`, b.text, isSQL(b), known);
+      if (b.type !== 'exercise') continue;
+      const cited = [b.task, ...b.hints].join('\n').replace(/<[^>]+>/g, '').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&');
+      for (const f of ['starter', 'solution']) if (!allowed(ch.id, `${key}:${f}`)) snippet(ch.id, `${key}:${f}`, b[f], !otherLanguage(b[f]), known, `${cited}\n${f === 'solution' ? b.starter : ''}`);
+      b.cases.forEach((c, i) => [c.title, ...c.says.map((r) => r.text)].forEach((text) => {
+        const w = find(visibleProse(text ?? '', 'html'), known);
+        if (w) say(ch.id, `${key}:cases/${i}`, w, text);
+      }));
+    }
+  }
+  for (const e of read('exercises').exercises) {
+    const cited = [e.summary, ...e.hints].join('\n').replace(/<[^>]+>/g, '');
+    const known = new Set([seed, snippetTexts(e.starter, true).names, snippetTexts(e.solution, true).names].flatMap(wordsOf));
+    for (const f of ['starter', 'solution']) snippet('exercises', `ex/${e.id}:${f}`, e[f], true, known, cited);
+  }
+  // Uma saída gravada: os nomes das colunas ficam, e o resto é dado ou mensagem do servidor.
+  for (const [id, lab] of Object.entries(read('labs'))) {
+    const known = new Set(lab.steps.flatMap((st) => wordsOf(snippetTexts(st.sql ?? '', true).names)));
+    lab.steps.forEach((st, i) => {
+      const key = `lab/${id}/${i}`;
+      snippet('labs', `${key}:sql`, st.sql, true, known);
+      const cells = [st, st.observe].flatMap((r) => (r?.rows ?? []).flat());
+      const lines = [st.error, st.observe?.error].flatMap((e) => (e ? Object.values(e) : []));
+      for (const text of [...cells, ...lines]) {
+        if (typeof text !== 'string' || isData(text)) continue;
+        const w = find(text, known);
+        if (w) say('labs', key, w, text);
+      }
+    });
+  }
+  return problems;
 }
 
 function checkInterface() {
@@ -525,6 +649,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (cmd === 'check') {
     const problems = check(pt, args.length ? args : undefined);
     if (!args.length) {
+      problems.push(...checkSnippets(pt));
       const ui = checkInterface();
       problems.push(...ui.problems);
       console.log(`${ui.count} interface strings checked`);

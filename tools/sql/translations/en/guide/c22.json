@@ -611,6 +611,11 @@
   "src": "d5c55342fd39",
   "en": "EXTERNAL: no compression, always out of line"
  },
+ "c22-5/13:sql": {
+  "src": "6629ec0a8f15",
+  "en": "ALTER TABLE docs ALTER COLUMN corpo SET STORAGE EXTERNAL;\nINSERT INTO docs VALUES (7, 'repetitive 10 KB, external', repeat('abcdefghij', 1000));\nSELECT id, octet_length(corpo), pg_column_size(corpo), pg_column_compression(corpo),\n       pg_column_toast_chunk_id(corpo) IS NOT NULL AS fora\nFROM docs WHERE id IN (3, 7);\nSELECT attname, attstorage FROM pg_attribute WHERE attrelid = 'docs'::regclass AND attname = 'corpo';",
+  "allow": "literals"
+ },
  "c22-5/14:html": {
   "src": "17fc6c5457e4",
   "en": "<p>The same value that took 135 bytes compressed now takes 10,000 outside the tuple. Why would anyone do that? Because <code>substring(corpo, 1, 100)</code> on an <code>EXTERNAL</code> value fetches only the first chunk; on a compressed value, it has to decompress from the start. For large <code>bytea</code> values accessed in pieces, it is worth it. The <code>STORAGE</code> change only affects values written afterward.</p>"
@@ -618,6 +623,11 @@
  "c22-5/15:title": {
   "src": "14efacb49126",
   "en": "Switching the column's compression to lz4"
+ },
+ "c22-5/15:sql": {
+  "src": "cef979807fd7",
+  "en": "ALTER TABLE docs ALTER COLUMN corpo SET COMPRESSION lz4;\nINSERT INTO docs VALUES (8, 'repetitive 10 KB, lz4', repeat('abcdefghij', 1000));\nSELECT id, octet_length(corpo), pg_column_size(corpo), pg_column_compression(corpo)\nFROM docs WHERE id IN (3, 8);",
+  "allow": "literals"
  },
  "c22-5/16:html": {
   "src": "2e5ac428b47e",

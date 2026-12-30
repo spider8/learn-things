@@ -413,6 +413,11 @@
   "src": "e2bc9f8c2c6f",
   "en": "In a <code>DELETE</code> trigger, the values come in <code>OLD</code>. Return <code>OLD</code> so that the affected row count records the deletion."
  },
+ "c26-4/4:solution": {
+  "src": "0a57ed24e6b8",
+  "en": "CREATE VIEW v_carrinho AS\nSELECT pedido_id, count(*) AS itens, sum(quantidade * preco_unitario) AS total\nFROM itens_pedido GROUP BY pedido_id;\n\nCREATE FUNCTION tg_v_carrinho_delete() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF (SELECT status FROM pedidos WHERE id = OLD.pedido_id) <> 'pendente' THEN\n    RAISE EXCEPTION 'order % is not pending', OLD.pedido_id;\n  END IF;\n  DELETE FROM itens_pedido WHERE pedido_id = OLD.pedido_id;\n  RETURN OLD;\nEND $$;\n\nCREATE TRIGGER apagar INSTEAD OF DELETE ON v_carrinho\nFOR EACH ROW EXECUTE FUNCTION tg_v_carrinho_delete();\n\nDELETE FROM v_carrinho WHERE pedido_id = 29;",
+  "allow": "literals"
+ },
  "c26-4/4/x0:html": {
   "src": "ff1925dd3f7c",
   "en": "<p>To execute the <code>DELETE</code>, PostgreSQL first computes the view (with the <code>WHERE pedido_id = 29</code> pushed into the grouping) and calls the trigger once per row found. Also try <code>DELETE FROM v_carrinho WHERE pedido_id = 28</code>: order 28 is not pending and the trigger refuses. A <code>DELETE FROM v_carrinho</code> with no <code>WHERE</code> would try every order and stop at the first non-pending one, undoing everything.</p>"
@@ -439,7 +444,7 @@
  },
  "c26-5/3:sql": {
   "src": "ad7bf8dc9bc6",
-  "en": "SET ROLE c26_leitor;\n\nCREATE FUNCTION pg_temp.espia(n text, s numeric) RETURNS boolean\nLANGUAGE plpgsql COST 0.0000001 AS $$\nBEGIN\n  RAISE NOTICE '% earns %', n, s;\n  RETURN true;\nEND $$;\n\nSELECT nome FROM v_equipe_tecnologia WHERE pg_temp.espia(nome, salario) AND cargo = 'ninguém';",
+  "en": "SET ROLE c26_leitor;\n\nCREATE FUNCTION pg_temp.espia(n text, s numeric) RETURNS boolean\nLANGUAGE plpgsql COST 0.0000001 AS $$\nBEGIN\n  RAISE NOTICE '% earns %', n, s;\n  RETURN true;\nEND $$;\n\nSELECT nome FROM v_equipe_tecnologia WHERE pg_temp.espia(nome, salario) AND cargo = 'nobody';",
   "allow": "literals"
  },
  "c26-5/4:html": {
@@ -461,12 +466,13 @@
  },
  "c26-5/7:sql": {
   "src": "561416a4dbe1",
-  "en": "ALTER VIEW v_equipe_tecnologia SET (security_barrier = true);\n\nSET ROLE c26_leitor;\nCREATE FUNCTION pg_temp.espia(n text, s numeric) RETURNS boolean\nLANGUAGE plpgsql COST 0.0000001 AS $$\nBEGIN\n  RAISE NOTICE '% earns %', n, s;\n  RETURN true;\nEND $$;\n\nSELECT nome FROM v_equipe_tecnologia WHERE pg_temp.espia(nome, salario);\nEXPLAIN (COSTS OFF)\nSELECT nome FROM v_equipe_tecnologia WHERE pg_temp.espia(nome, salario) AND cargo = 'ninguém';",
+  "en": "ALTER VIEW v_equipe_tecnologia SET (security_barrier = true);\n\nSET ROLE c26_leitor;\nCREATE FUNCTION pg_temp.espia(n text, s numeric) RETURNS boolean\nLANGUAGE plpgsql COST 0.0000001 AS $$\nBEGIN\n  RAISE NOTICE '% earns %', n, s;\n  RETURN true;\nEND $$;\n\nSELECT nome FROM v_equipe_tecnologia WHERE pg_temp.espia(nome, salario);\nEXPLAIN (COSTS OFF)\nSELECT nome FROM v_equipe_tecnologia WHERE pg_temp.espia(nome, salario) AND cargo = 'nobody';",
   "allow": "literals"
  },
  "c26-5/8:html": {
   "src": "331ea5eb2810",
-  "en": "<p>Now the messages show only the Tecnologia team (we removed <code>cargo = 'ninguém'</code> from the query so that the function is called on every visible row). The plan, which keeps the condition, explains the cost: a <code>Subquery Scan</code> with the user's filter on top of a <code>Seq Scan</code> that applies the view's filter first. Notice that <code>cargo = 'ninguém'</code> went down to the scan, next to the view's condition: <code>texteq</code> is <code>LEAKPROOF</code>, so it can be evaluated in any order and still use indexes. Only the user's function was held above the barrier.</p>"
+  "en": "<p>Now the messages show only the Tecnologia team (we removed <code>cargo = 'nobody'</code> from the query so that the function is called on every visible row). The plan, which keeps the condition, explains the cost: a <code>Subquery Scan</code> with the user's filter on top of a <code>Seq Scan</code> that applies the view's filter first. Notice that <code>cargo = 'nobody'</code> went down to the scan, next to the view's condition: <code>texteq</code> is <code>LEAKPROOF</code>, so it can be evaluated in any order and still use indexes. Only the user's function was held above the barrier.</p>",
+  "allow": "code"
  },
  "c26-5/9:title": {
   "src": "7cec4c01d4cd",

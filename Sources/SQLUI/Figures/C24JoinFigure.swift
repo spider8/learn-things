@@ -36,19 +36,22 @@ struct JoinPagesFigure: View {
     private func bar(_ way: JoinPages.Way, _ now: JoinPages) -> some View {
         let pages = now.pages(way), chosen = now.chosen == way
         return VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                FigureTitle(name(way), color: chosen ? Theme.pass : Theme.text)
-                if chosen {
-                    Text(lang.t("the planner's choice", "o planner escolhe"))
-                        .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, weight: .semibold))
-                        .foregroundStyle(Theme.pass)
-                        .padding(.horizontal, 6).padding(.vertical, 1.5)
-                        .background(Theme.pass.opacity(0.14), in: Capsule())
+            HStack(alignment: .lastTextBaseline, spacing: 10) {
+                FlowLayout(spacing: 6) {
+                    FigureTitle(name(way), color: chosen ? Theme.pass : Theme.text)
+                    if chosen {
+                        Text(lang.t("the planner's choice", "o planner escolhe"))
+                            .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, weight: .semibold))
+                            .foregroundStyle(Theme.pass)
+                            .padding(.horizontal, 6).padding(.vertical, 1.5)
+                            .background(Theme.pass.opacity(0.14), in: Capsule())
+                    }
                 }
-                Spacer(minLength: 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 Text(verbatim: Numbers.integer(pages, language: lang))
                     .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
                     .contentTransition(.numericText())
+                    .fixedSize()
             }
             GeometryReader { proxy in
                 let unit = proxy.size.width / 5.3

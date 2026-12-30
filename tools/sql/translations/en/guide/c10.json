@@ -1573,6 +1573,11 @@
   "src": "448ef357dfe9",
   "en": "You do not write to a generated column"
  },
+ "c10-10/8:sql": {
+  "src": "b318572c58f0",
+  "en": "ALTER TABLE produtos ADD COLUMN marca text GENERATED ALWAYS AS (atributos ->> 'marca') STORED;\nUPDATE produtos SET marca = 'Other' WHERE id = 1;",
+  "allow": "literals"
+ },
  "c10-10/9:text": {
   "src": "5466ac7fcb43",
   "en": "Rules for the expression"

@@ -134,6 +134,15 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **Conexão de administração não herda o que o aluno gravou.** Um `ALTER ROLE postgres SET` pode impedir até o login; as
   opções de partida da conexão ganham dele, e um `NOLOGIN` só sai com `postgres --single`. O corretor usa
   `connectToGrade`, que recomeça os parâmetros mudados.
+- **O aluno é superusuário e pode trancar o servidor.** Um cartão com `DROP DATABASE postgres` fechava o curso para sempre:
+  a administração entrava por esse banco. `ServerRepair` conserta por degraus, do comando comum ao `postgres --single`,
+  que ignora papel, senha e `ALLOW_CONNECTIONS`, e à pasta de configuração refeita por um `initdb` à parte. Refazer o
+  servidor (`destroy`) só no Restaurar, e só na pasta do curso. Estado novo que tranque entra em `ServerRepairTests`.
+- **No macOS o PostgreSQL aceita `shared_buffers = '7000GB'`, e o Mac inteiro para.** A memória só é tomada quando
+  lida, e um `TRUNCATE` ou um checkpoint lê tudo. Quem diz antes o que ele vai pedir é `postgres -C shared_memory_size`,
+  sem subir nada. Teste de memória usa `PostgresServer.memoryLimit` e um pouco, nunca um número grande.
+- **`pg_file_settings` para no primeiro erro de sintaxe do `postgresql.conf`.** O que está no `postgresql.auto.conf` nem é
+  lido: tirar o ajuste do aluno não basta quando o arquivo principal também não se lê.
 - **Uma inscrição (`CREATE SUBSCRIPTION`) impede o `DROP DATABASE`, mesmo com `FORCE`.** `StoreDatabase.drop` a tira antes.
 - **O Editor tem a sua conexão.** Na mesma do guia, um `SET SESSION CHARACTERISTICS` gravado no Editor mudava os cartões.
 - **Um COMMIT imitado não troca o xid nem o `now()`, e não acaba com tabela `ON COMMIT`, cursor ou lock.** `CommitGap` só
@@ -393,6 +402,11 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **Um `CREATE DATABASE` continua depois que o app fecha.** O servidor segue no ar, e o banco só aparece em
   `pg_database` no fim: o app reaberto tentava criar o mesmo e parava num `23505`. Quem cria ou apaga banco usa
   `StoreDatabase.administrator()`, que segura uma trava consultiva até a conexão fechar.
+- **O `check` das traduções não via português dentro de código.** Um rótulo num `SELECT`, a mensagem de um `RAISE`, um
+  comentário em Go passavam para o inglês. Agora ele compara cada trecho com as palavras que só o texto em português usa.
+  Rótulo e mensagem se traduzem com `allow: literals`; dado de tabela entra em `data`, no `allowed-portuguese.json`.
+- **O node-postgres guarda só a primeira palavra da resposta de um comando.** As gravações diziam `ALTER` onde o servidor
+  diz `ALTER TABLE`. O extrator completa, e para se aparecer um comando que ele não conhece.
 - **Duas figuras com o mesmo id não dão erro.** O segundo capítulo mostra a figura do primeiro. `GuideDrawingTests`
   agora confere; com os ids de exemplo e de exercício, procure o id antes de criar.
 - **`find` dos capítulos é texto, não regex, e conta no guia inteiro.** Uma frase que se repete em outro capítulo

@@ -58,13 +58,14 @@ public struct ServerState: Sendable, Equatable, Codable {
     }
 
     /// Volta ao que era. O que ainda está em uso (um papel dono de tabelas de outro banco) fica. `ignoring`: os
-    /// bancos que quem chama refaz por conta própria.
-    func restore(on admin: PGConnection, ignoring databases: Set<String> = []) throws {
-        for (id, name) in try ServerState(admin).names {
+    /// bancos que quem chama refaz por conta própria. `only`: um tipo de mudança, e o resto fica.
+    func restore(on admin: PGConnection, ignoring databases: Set<String> = [], only kind: Kind? = nil) throws {
+        for (id, name) in try ServerState(admin).names where kind == nil {
             if let old = names[id], old != name { _ = try? admin.execNow("ALTER \(id.hasPrefix("role") ? "ROLE" : "DATABASE") \(name) RENAME TO \(old)") }
         }
-        let now = try ServerState(admin).items.filter { !databases.contains($0.database ?? "") }
-        let wanted = items.filter { !databases.contains($0.database ?? "") }
+        let applies = { (item: Item) in !databases.contains(item.database ?? "") && (kind == nil || item.kind == kind) }
+        let now = try ServerState(admin).items.filter(applies)
+        let wanted = items.filter(applies)
         let have = Set(now), want = Set(wanted)
         var commands: [String] = []
         for item in now where !want.contains(item) {
@@ -104,16 +105,19 @@ public struct ServerState: Sendable, Equatable, Codable {
         ), quoted AS (
           SELECT *, (SELECT string_agg(quote_ident(part), '.' ORDER BY n) FROM unnest(string_to_array(name, '.')) WITH ORDINALITY AS p(part, n)) AS parameter
           FROM config
+        ), base AS (
+          -- Os três do initdb, mesmo depois de apagados e criados de novo pelo app, com outro número.
+          SELECT *, oid < 16384 OR datname IN ('postgres', 'template0', 'template1') AS initial FROM pg_database
         ), acl AS (
-          SELECT format('DATABASE %I', datname) AS object, datname, oid < 16384 AS initial, coalesce(datacl, acldefault('d', datdba)) AS acl FROM pg_database
+          SELECT format('DATABASE %I', datname) AS object, datname, initial, coalesce(datacl, acldefault('d', datdba)) AS acl FROM base
           UNION ALL SELECT format('TABLESPACE %I', spcname), NULL, oid < 16384, coalesce(spcacl, acldefault('t', spcowner)) FROM pg_tablespace
           UNION ALL SELECT 'PARAMETER ' || parname, NULL, false, paracl FROM pg_parameter_acl
         ), item (step, kind, undo, redo, datname, initial) AS (
           SELECT 1, 'slot', format('SELECT pg_drop_replication_slot(%L)', slot_name), NULL, NULL, false FROM pg_replication_slots
           UNION ALL SELECT 1, 'slot', format('SELECT pg_replication_origin_drop(%L)', roname), NULL, NULL, false FROM pg_replication_origin
-          UNION ALL SELECT 2, 'database', format(E'ALTER DATABASE %1$I IS_TEMPLATE false\\nDROP DATABASE %1$I WITH (FORCE)', datname), NULL, datname, oid < 16384 FROM pg_database
-          UNION ALL SELECT 3, 'database', NULL, format('ALTER DATABASE %I %s', datname, clause), datname, oid < 16384
-                    FROM pg_database, LATERAL (VALUES (format('OWNER TO %I', pg_get_userbyid(datdba))), ('ALLOW_CONNECTIONS ' || datallowconn),
+          UNION ALL SELECT 2, 'database', format(E'ALTER DATABASE %1$I IS_TEMPLATE false\\nDROP DATABASE %1$I WITH (FORCE)', datname), NULL, datname, initial FROM base
+          UNION ALL SELECT 3, 'database', NULL, format('ALTER DATABASE %I %s', datname, clause), datname, initial
+                    FROM base, LATERAL (VALUES (format('OWNER TO %I', pg_get_userbyid(datdba))), ('ALLOW_CONNECTIONS ' || datallowconn),
                       ('CONNECTION LIMIT ' || datconnlimit), ('IS_TEMPLATE ' || datistemplate),
                       (format('SET TABLESPACE %I', (SELECT spcname FROM pg_tablespace t WHERE t.oid = dattablespace)))) AS c(clause)
           UNION ALL SELECT 4, 'setting', format('%s RESET %s', target, parameter), format('%s SET %s TO %s', target, parameter, \(value("name", "value"))), datname, false FROM quoted

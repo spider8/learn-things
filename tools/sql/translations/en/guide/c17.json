@@ -637,6 +637,11 @@
   "src": "e9333f4ae66f",
   "en": "Logs by quarter and, within it, by level"
  },
+ "c17-5/16:sql": {
+  "src": "9bb516a45ae5",
+  "en": "CREATE TABLE logs (dia date NOT NULL, nivel text NOT NULL, msg text) PARTITION BY RANGE (dia);\n\nCREATE TABLE logs_2025_q1 PARTITION OF logs\n  FOR VALUES FROM ('2025-01-01') TO ('2025-04-01')\n  PARTITION BY LIST (nivel);\nCREATE TABLE logs_2025_q1_erro   PARTITION OF logs_2025_q1 FOR VALUES IN ('erro');\nCREATE TABLE logs_2025_q1_outros PARTITION OF logs_2025_q1 DEFAULT;\n\nINSERT INTO logs VALUES ('2025-02-01', 'erro', 'disk full'), ('2025-02-01', 'info', 'ok');\n\nSELECT tableoid::regclass, * FROM logs;\nSELECT relid, parentrelid, isleaf, level FROM pg_partition_tree('logs');\nEXPLAIN (COSTS OFF) SELECT * FROM logs WHERE nivel = 'erro';",
+  "allow": "literals"
+ },
  "c17-5/17:html": {
   "src": "376955add2cd",
   "en": "<p>Pruning works at every level: the filter on <code>nivel</code> alone already discards the <code>outros</code> subpartition. Subpartitioning multiplies the number of partitions (12 months × 16 hashes = 192 tables per year), and planning cost grows with it. Use it only when one level isn’t enough.</p>"

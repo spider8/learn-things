@@ -635,6 +635,11 @@
   "src": "9aef7fd654a2",
   "en": "ROLLBACK doesn't give the number back"
  },
+ "c31-4/5:sql": {
+  "src": "ee2f437be740",
+  "en": "BEGIN;\nINSERT INTO seq_demo (n) VALUES ('will be undone') RETURNING id;\nROLLBACK;\nINSERT INTO seq_demo (n) VALUES ('stays') RETURNING id;\nSELECT id, n FROM seq_demo ORDER BY id;",
+  "allow": "literals"
+ },
  "c31-4/6:html": {
   "src": "0a9ff2fdedba",
   "en": "<p>The second <code>INSERT</code> gets the number after the one that was rolled back. Run it again and the numbers keep going up. Gaps also appear with <code>ON CONFLICT</code> (the value is generated before the conflict is detected), with a sequence <code>CACHE</code> and after a crash.</p>"

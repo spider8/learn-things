@@ -4,6 +4,14 @@ import { drawing, exercise } from './marks.mjs';
 
 export const edits = [
   {
+    find: '<p>Ser membro de uma role dá duas capacidades distintas, que desde o PostgreSQL 16 se controlam separadamente em cada <code>GRANT</code>:</p>',
+    replace: '<p>Entrar numa role traz três opções, e desde o PostgreSQL 16 cada <code>GRANT</code> liga e desliga cada uma em separado:</p>',
+  },
+  {
+    find: '<li><strong><code>ADMIN</code></strong>: o membro pode conceder e revogar a membership para outros.</li>',
+    replace: '<li><strong><code>ADMIN</code></strong>: o membro pode conceder a role a outros e revogá-la. Vem desligada: só vale com <code>WITH ADMIN TRUE</code>.</li>',
+  },
+  {
     find: `<li>sem nenhuma permissiva aplicável, nada passa, mesmo que haja restritivas.</li>
 </ul>`,
     replace: `<li>sem nenhuma permissiva aplicável, nada passa, mesmo que haja restritivas.</li>

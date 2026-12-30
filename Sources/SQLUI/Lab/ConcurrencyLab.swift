@@ -45,6 +45,9 @@ final class ConcurrencyLab {
         var beforeError: [PGResult] = []
         /// Os avisos do servidor, como o de um COMMIT sem transação aberta.
         var notices: [String] = []
+        /// No modo livre, o que apareceu mudado no servidor quando ele terminou: um CREATE ROLE numa transação só
+        /// aparece no COMMIT dela.
+        var serverChanges: Set<ServerState.Kind> = []
         /// Esperou por um lock antes de terminar ("desbloqueada · UPDATE 1").
         var waited = false
 
@@ -160,6 +163,8 @@ final class ConcurrencyLab {
     @ObservationIgnored private var firstXID: Int64?
     @ObservationIgnored private var tx: [Side: TransactionTrace] = [:]
     @ObservationIgnored private var lastRead: [Side: String] = [:]
+    /// O servidor como o observador o leu por último, para dizer o que cada comando do modo livre mudou nele.
+    @ObservationIgnored private var server: ServerState?
     /// O estado em que o último comando de cada sessão a deixou. As leituras do painel também passam pela conexão, e no
     /// meio de uma delas o `pg_stat_activity` diz `active`.
     @ObservationIgnored private var settled: [Side: String] = [:]
@@ -294,6 +299,7 @@ final class ConcurrencyLab {
         tx = [:]
         settled = [:]
         lastRead = [:]
+        server = nil
         firstXID = nil
         waitingLocks = 0
         versions = []
@@ -368,6 +374,9 @@ final class ConcurrencyLab {
             let sql = self.entries[i].sql
                 .replacingOccurrences(of: ":lido", with: lastVal)
             self.entries[i].sql = sql
+            // Com a outra sessão no meio de um comando, a leitura de antes já serve, e a mudança é de quem terminar primeiro.
+            if self.mode == .free, self.running.count == 1 { self.server = await self.readServer() }
+            guard epoch == self.epoch else { return }
             self.startPolling()
             // Um de cada vez, como no psql e no Editor: a libpq só devolve o resultado do último.
             let statements = SQLText.split(sql).map(\.text)
@@ -379,9 +388,22 @@ final class ConcurrencyLab {
             self.settled[side] = ran.state
             self.tx[side, default: TransactionTrace()].follow(statements.prefix(ran.results.count).joined(separator: ";\n"))
             self.finish(i, side, outcome)
+            await self.noteServerChanges(i)
             await self.refresh()
             await self.restoreIfFinished()
         }
+    }
+
+    private func readServer() async -> ServerState? {
+        try? await observer?.perform { try ServerState($0) }
+    }
+
+    private func noteServerChanges(_ i: Int) async {
+        guard mode == .free, let before = server else { return }
+        let epoch = epoch
+        guard let now = await readServer(), epoch == self.epoch else { return }
+        entries[i].serverChanges = now.changes(since: before)
+        server = now
     }
 
     private struct Ran: Sendable {

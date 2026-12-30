@@ -342,7 +342,9 @@ public enum GuideGrader {
         // Um caso que abre ou fecha a transação de verdade precisa dela de verdade.
         let nests = nestsTx(ex) && !SQLText.split(extra.setup + "\n;\n" + tail).contains { SQLText.isTxControl($0.text) }
         func run(_ sql: String) throws -> ScriptRun {
-            try ScriptRunner.run(c, tail.isEmpty ? sql : sql + "\n;\n" + tail, searchPath: searchPath, setup: extra.setup, nestsTx: nests, keepsLocals: !tail.isEmpty, timeoutMs: timeLimit)
+            var run = try ScriptRunner.run(c, tail.isEmpty ? sql : sql + "\n;\n" + tail, searchPath: searchPath, setup: extra.setup, nestsTx: nests, keepsLocals: !tail.isEmpty, timeoutMs: timeLimit)
+            run.inCopy = run.mode == .raw
+            return run
         }
         // Quem cria ou altera uma tabela não responde nada sobre os dados da loja.
         let defines = ex.check == .script && ex.solution.range(of: #"^\s*(CREATE|ALTER)\b"#, options: [.regularExpression, .caseInsensitive]) != nil
@@ -447,7 +449,10 @@ public enum GuideGrader {
         }
         let nests = nestsTx(ex)
         func run(_ sql: String) throws -> ScriptRun {
-            try ScriptRunner.run(c, sql, searchPath: searchPath, nestsTx: nests, keepsLocals: ex.check == .script || ex.check == .plan, timeoutMs: timeLimit)
+            var run = try ScriptRunner.run(c, sql, searchPath: searchPath, nestsTx: nests, keepsLocals: ex.check == .script || ex.check == .plan, timeoutMs: timeLimit)
+            // Sem o ROLLBACK do app, quem desfaz é a troca da cópia dos corretores, que também devolve o servidor.
+            run.inCopy = run.mode == .raw
+            return run
         }
 
         switch ex.check {

@@ -433,6 +433,15 @@ if (strayChecks.length) throw new Error(`tools/sql/checks cita exercícios que n
 
 const parts = GUIDE.parts.map((p) => ({ roman: p.roman, title: p.title, chapters: p.chapters }));
 writeFileSync(join(root, 'Resources/sql/pt/guide.json'), JSON.stringify({ parts, chapters }));
+// Os laboratórios foram gravados com o node-postgres, que guarda só a primeira palavra da resposta do servidor. Nestes
+// comandos ela tem mais: o que o PostgreSQL devolve é `ALTER TABLE`, não `ALTER`.
+const wholeTag = (command, sql) => {
+  if (!/^(ALTER|CREATE|DROP|REFRESH|LOCK)$/.test(command ?? '')) return command;
+  const tag = /^\s*((?:ALTER|DROP|LOCK) (?:TABLE|INDEX)|CREATE (?:TABLE|INDEX)|REFRESH MATERIALIZED VIEW)\b/i.exec(sql);
+  if (!tag) throw new Error(`resposta gravada sem o nome inteiro do comando: ${sql}`);
+  return tag[1].toUpperCase();
+};
+for (const lab of Object.values(GUIDE.labs)) for (const step of lab.steps) step.command = wholeTag(step.command, step.sql);
 writeFileSync(join(root, 'Resources/sql/pt/labs.json'), JSON.stringify(GUIDE.labs));
 
 // ---------- playground ----------

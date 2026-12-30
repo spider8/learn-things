@@ -225,6 +225,7 @@ private struct DiffFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @State private var method = DiffSketch.Method.old
+    @State private var width: CGFloat = 560
 
     private typealias Placed = (version: DiffSketch.Version, row: Int)
 
@@ -244,7 +245,9 @@ private struct DiffFigure: View {
     private var joins: Bool { method == .byID || method == .byName }
 
     private var rows: some View {
-        let s = scale.figureScale, tall = 40 * s, pairs = DiffSketch.pairs(byName: method == .byName)
+        let s = scale.figureScale, middle = 70 * s, wide = (width - middle) / 2
+        // Estreito, o nome ou os valores de alguns produtos ocupam duas linhas.
+        let tall = (wide < 205 * s ? 56 : 40) * s, pairs = DiffSketch.pairs(byName: method == .byName)
         let old: [Placed] = pairs.enumerated().compactMap { i, pair in pair.old.map { ($0, i) } }
         let new: [Placed] = pairs.enumerated().compactMap { i, pair in pair.new.map { ($0, i) } }
         return VStack(spacing: 6) {
@@ -254,7 +257,6 @@ private struct DiffFigure: View {
                 FigureTitle("v2: produtos_v2", color: RowInk.right, mono: true)
             }
             GeometryReader { box in
-                let middle = 70 * s, wide = (box.size.width - middle) / 2
                 let y = { (row: Int) in (CGFloat(row) + 0.5) * tall }
                 ZStack {
                     ForEach(old, id: \.version.id) { item in
@@ -273,6 +275,7 @@ private struct DiffFigure: View {
                 }
             }
             .frame(height: CGFloat(pairs.count) * tall)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         }
         .frame(maxWidth: 560 * s)
     }
@@ -283,8 +286,7 @@ private struct DiffFigure: View {
             Text("\(Text("\(version.id)").foregroundStyle(RowInk.key).fontWeight(.bold)) \(version.name)").font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4)).foregroundStyle(Theme.text)
             Text(version.shown.joined(separator: ", ")).font(Theme.scaled(10.5, scale: scale, maxFactor: 1.4)).foregroundStyle(Theme.secondary)
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.92)
+        .lineLimit(2)
         .padding(.horizontal, 7)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background(ink.opacity(on ? 0.16 : 0.03), in: shape)

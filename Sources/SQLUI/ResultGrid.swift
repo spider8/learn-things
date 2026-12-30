@@ -283,11 +283,7 @@ struct RunOutputView: View {
                             "O COMMIT aqui é imitado, dentro de uma transação que o app desfaz: \(gap.text(.pt))"),
                      symbol: "exclamationmark.triangle")
             }
-            if !run.inCopy, let changes = ServerState.Kind.list(run.serverChanges, lang) {
-                note(lang.t("This script also changed the server, outside the loja database (\(changes)). The change applies to every new connection, including the guide's examples, until you use Reset the loja Database, in the Database menu.",
-                            "Este script também mudou o servidor, fora do banco loja (\(changes)). A mudança vale para toda conexão nova, inclusive a dos exemplos do guia, até você usar Restaurar o banco loja, no menu do banco."),
-                     symbol: "externaldrive")
-            }
+            if !run.inCopy { ServerChangeNote(kinds: run.serverChanges) }
             if run.wroteFile {
                 note(lang.t("COPY … TO wrote outside the database. PostgreSQL doesn't undo that: the file stays on your Mac.",
                             "O COPY … TO gravou fora do banco. Isso o PostgreSQL não desfaz: o arquivo fica no seu Mac."),
@@ -304,14 +300,7 @@ struct RunOutputView: View {
         }
     }
 
-    private func note(_ text: String, symbol: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: symbol).foregroundStyle(Theme.warn).accessibilityHidden(true)
-            Text(text).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
-        }
-        .font(Theme.scaled(12, scale: scale))
-        .asksNoWidth()
-    }
+    private func note(_ text: String, symbol: String) -> some View { RunNote(text: text, symbol: symbol) }
 
     /// Com muitos comandos sem linhas (INSERTs de preparo), só os que devolveram colunas ou falharam.
     /// O plano em JSON que a correção leu já está desenhado no veredito.
@@ -328,6 +317,36 @@ struct RunOutputView: View {
             : shown.count { $0.error == nil } > 1 ? lang.t("Result \(number)", "Resultado \(number)") : lang.t("Result", "Resultado")
         let count = Numbers.integer(st.total, language: lang)
         return st.total == 1 ? lang.t("\(n) · 1 row", "\(n) · 1 linha") : lang.t("\(n) · \(count) rows", "\(n) · \(count) linhas")
+    }
+}
+
+/// O que o aluno precisa saber de uma execução e o resultado dela não diz.
+private struct RunNote: View {
+    @Environment(\.textScale) private var scale
+    let text: String
+    let symbol: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: symbol).foregroundStyle(Theme.warn).accessibilityHidden(true)
+            Text(text).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
+        }
+        .font(Theme.scaled(12, scale: scale))
+        .asksNoWidth()
+    }
+}
+
+/// O que um script do Editor, ou um comando do modo livre da Concorrência, mudou no servidor inteiro. Vazio se nada.
+struct ServerChangeNote: View {
+    @Environment(\.appLanguage) private var lang
+    let kinds: Set<ServerState.Kind>
+
+    var body: some View {
+        if let changes = ServerState.Kind.list(kinds, lang) {
+            RunNote(text: lang.t("This script also changed the server, outside the loja database (\(changes)). The change applies to every new connection, including the guide's examples, until you use Reset the loja Database, in the Database menu.",
+                                 "Este script também mudou o servidor, fora do banco loja (\(changes)). A mudança vale para toda conexão nova, inclusive a dos exemplos do guia, até você usar Restaurar o banco loja, no menu do banco."),
+                    symbol: "externaldrive")
+        }
     }
 }
 
@@ -369,6 +388,7 @@ struct WaitingTurn: View {
         Text(lang.t("waiting for another query", "aguardando outra consulta"))
             .font(Theme.scaled(12, scale: scale))
             .foregroundStyle(Theme.secondary)
+            .fixedSize(horizontal: false, vertical: true)
             .help(lang.t("The loja database runs one query at a time, and another one is running.",
                          "O banco loja roda uma consulta de cada vez, e outra está rodando."))
     }

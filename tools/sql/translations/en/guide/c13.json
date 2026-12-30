@@ -464,6 +464,11 @@
   "src": "b378dd755b97",
   "en": "Same storage, arbitrary limit"
  },
+ "c13-3/13:sql": {
+  "src": "6853c63fec47",
+  "en": "SELECT pg_column_size('ana@exemplo.com'::varchar(255)) AS varchar_255,\n       pg_column_size('ana@exemplo.com'::text)         AS texto;\n\nINSERT INTO contatos_vc VALUES (3, 'x@exemplo.com', repeat('a very long name ', 20));",
+  "allow": "literals"
+ },
  "c13-3/14:html": {
   "src": "18abba6815c8",
   "en": "<p>The <code>INSERT</code> fails with <code>22001</code> (<code>value too long for type character varying(255)</code>) for a 340-character name. 255 doesn't come from any business rule: either the right limit is something else (email has a practical limit of 254, a full name can go past 255 with compound given names and family surnames), or there is no limit. When the limit exists, it's a business rule and deserves a named <code>CHECK</code>, which can be changed without touching the column's type:</p>"

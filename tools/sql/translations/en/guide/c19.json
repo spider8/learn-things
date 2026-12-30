@@ -79,6 +79,11 @@
   "src": "a7621855e636",
   "en": "INSERT, UPDATE and DELETE seen on the page"
  },
+ "c19-1/15:sql": {
+  "src": "fe2b077bd9a8",
+  "en": "DROP TABLE IF EXISTS vida;\nCREATE TABLE vida (id int, v text);\nINSERT INTO vida VALUES (1, 'original');\nSELECT 'after the INSERT' AS etapa, lp, t_xmin, t_xmax, t_ctid FROM heap_page_items(get_raw_page('vida', 0));\nBEGIN;\nUPDATE vida SET v = 'changed' WHERE id = 1;\nSELECT pg_current_xact_id() AS xid_do_update;\nCOMMIT;\nSELECT 'after the UPDATE' AS etapa, lp, t_xmin, t_xmax, t_ctid FROM heap_page_items(get_raw_page('vida', 0));\nDELETE FROM vida WHERE id = 1;\nSELECT 'after the DELETE' AS etapa, lp, t_xmin, t_xmax, t_ctid FROM heap_page_items(get_raw_page('vida', 0));\nSELECT count(*) AS linhas_visiveis FROM vida;",
+  "allow": "literals"
+ },
  "c19-1/16:html": {
   "src": "0995a2b6c8e6",
   "en": "<p>After the <code>UPDATE</code>, version 1 got a <code>t_xmax</code> equal to the <code>UPDATE</code>'s xid and <code>t_ctid = (0,2)</code>; version 2 was born with a <code>t_xmin</code> equal to that same xid. After the <code>DELETE</code>, the only physical change is version 2's <code>t_xmax</code>. The table has zero visible rows and two tuples taking up space.</p>"
@@ -259,6 +264,11 @@
   "src": "b38cac88c748",
   "en": "cmin in a transaction with several commands"
  },
+ "c19-2/13:sql": {
+  "src": "cf2b8d3212ca",
+  "en": "CREATE TABLE cmds (id int, v text);\nINSERT INTO cmds VALUES (10, 'second command');\nINSERT INTO cmds VALUES (11, 'third command');\nUPDATE cmds SET v = v || ' (updated by the fourth)' WHERE id = 10;\nSELECT id, v, xmin, cmin, xmax, cmax FROM cmds ORDER BY id;",
+  "allow": "literals"
+ },
  "c19-2/14:html": {
   "src": "498daa98db40",
   "en": "<p>Rows 10 and 11 have the same <code>xmin</code> (the example's transaction, which runs entirely inside a <code>BEGIN … ROLLBACK</code>) and different <code>cmin</code>s. Row 11 has its <code>INSERT</code>'s <code>cmin</code>; the visible row 10 is the version created by the <code>UPDATE</code>, with the next <code>cmin</code>. The numbers don't start at 0 because the <code>CREATE TABLE</code> consumed several command ids: each catalog change inside it advances the counter, so the following steps see the earlier ones. The <code>cmin</code> and <code>cmax</code> fields share the same physical space in the tuple (<code>t_cid</code>); when a tuple is created and deleted by the same transaction, PostgreSQL uses a <em>combo command id</em> kept in the session's local memory.</p>"
@@ -345,7 +355,7 @@
  },
  "c19-3/2:sql": {
   "src": "c8a69d092359",
-  "en": "DROP TABLE IF EXISTS dicas;\nCREATE TABLE dicas (id int, v text);\nBEGIN;\nINSERT INTO dicas VALUES (1, 'commitada');\nCOMMIT;\nSELECT 'before reading' AS momento, lp, t_xmin, (heap_tuple_infomask_flags(t_infomask, t_infomask2)).raw_flags\nFROM heap_page_items(get_raw_page('dicas', 0));\nSELECT * FROM dicas;\nSELECT 'after reading' AS momento, lp, t_xmin, (heap_tuple_infomask_flags(t_infomask, t_infomask2)).raw_flags\nFROM heap_page_items(get_raw_page('dicas', 0));",
+  "en": "DROP TABLE IF EXISTS dicas;\nCREATE TABLE dicas (id int, v text);\nBEGIN;\nINSERT INTO dicas VALUES (1, 'committed');\nCOMMIT;\nSELECT 'before reading' AS momento, lp, t_xmin, (heap_tuple_infomask_flags(t_infomask, t_infomask2)).raw_flags\nFROM heap_page_items(get_raw_page('dicas', 0));\nSELECT * FROM dicas;\nSELECT 'after reading' AS momento, lp, t_xmin, (heap_tuple_infomask_flags(t_infomask, t_infomask2)).raw_flags\nFROM heap_page_items(get_raw_page('dicas', 0));",
   "allow": "literals"
  },
  "c19-3/3:html": {
@@ -355,6 +365,11 @@
  "c19-3/4:title": {
   "src": "bd0442c38055",
   "en": "An aborted transaction leaves a trace"
+ },
+ "c19-3/4:sql": {
+  "src": "6cb6a95ba75a",
+  "en": "DROP TABLE IF EXISTS dicas2;\nCREATE TABLE dicas2 (id int, v text);\nINSERT INTO dicas2 VALUES (1, 'survives');\nBEGIN;\nINSERT INTO dicas2 VALUES (2, 'aborted');\nDELETE FROM dicas2 WHERE id = 1;\nROLLBACK;\nSELECT * FROM dicas2;\nSELECT lp, t_xmin, t_xmax, (heap_tuple_infomask_flags(t_infomask, t_infomask2)).raw_flags\nFROM heap_page_items(get_raw_page('dicas2', 0));\nSELECT pg_xact_status(t_xmin::text::xid8) AS status_do_xmin_da_linha_2\nFROM heap_page_items(get_raw_page('dicas2', 0)) WHERE lp = 2;",
+  "allow": "literals"
  },
  "c19-3/5:html": {
   "src": "eec68f6187be",
@@ -631,6 +646,11 @@
  "c19-5/8:title": {
   "src": "c98de6929b39",
   "en": "Deleting at the end returns space; at the start, it doesn't"
+ },
+ "c19-5/8:sql": {
+  "src": "d177646ab044",
+  "en": "DROP TABLE IF EXISTS vac2;\nCREATE TABLE vac2 (id int PRIMARY KEY, v text NOT NULL);\nINSERT INTO vac2 SELECT g, repeat('x', 100) FROM generate_series(1, 20000) g;\nSELECT 'before' AS momento, pg_relation_size('vac2') / 8192 AS paginas;\nDELETE FROM vac2 WHERE id > 15000;\nVACUUM vac2;\nSELECT 'end deleted + VACUUM' AS momento, pg_relation_size('vac2') / 8192 AS paginas;\nDELETE FROM vac2 WHERE id <= 10000;\nVACUUM vac2;\nSELECT 'start deleted + VACUUM' AS momento, pg_relation_size('vac2') / 8192 AS paginas;\nSELECT count(*) AS paginas_vazias\nFROM generate_series(0, pg_relation_size('vac2') / 8192 - 1) AS blk\nWHERE NOT EXISTS (SELECT 1 FROM heap_page_items(get_raw_page('vac2', blk::int)) WHERE lp_flags = 1);\nVACUUM FULL vac2;\nSELECT 'after VACUUM FULL' AS momento, pg_relation_size('vac2') / 8192 AS paginas;",
+  "allow": "literals"
  },
  "c19-5/9:html": {
   "src": "8d56a3c7caab",

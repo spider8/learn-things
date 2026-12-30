@@ -352,6 +352,11 @@
   "src": "9e830103d20e",
   "en": "“Missing” is what was ordered and did not arrive, counting copies. Which operation subtracts copy for copy?"
  },
+ "c09-2/17:solution": {
+  "src": "0753ebc0dfeb",
+  "en": "SELECT item FROM (VALUES ('mouse'), ('mouse'), ('mouse'), ('keyboard'), ('monitor')) AS pedido(item)\nEXCEPT ALL\nSELECT item FROM (VALUES ('mouse'), ('keyboard'), ('keyboard'), ('monitor')) AS recebido(item);",
+  "allow": "literals"
+ },
  "c09-2/17/x0:html": {
   "src": "b2db78dcfa39",
   "en": "<p>Result: two <code>mouse</code> rows. With <code>EXCEPT</code> without <code>ALL</code> the result would be empty, because “mouse” did arrive (once). The reverse calculation, <code>recebido EXCEPT ALL pedido</code> (received minus ordered), returns the extra keyboard that came. Combining the two with labels gives you the complete check. It is the same reasoning as the reconciliation we will do later with whole tables.</p>"
@@ -522,7 +527,7 @@
  },
  "c09-3/27:task": {
   "src": "916c64f6c945",
-  "en": "<p>The starter query comes from a report generator and fails with <code>42804</code>. Fix it by changing <strong>only the first branch</strong>, without touching the others. The result must have the columns <code>fonte</code> and <code>valor</code>, with <code>valor</code> of type <code>numeric</code>.</p>"
+  "en": "<p>The starter query comes from a report generator (its labels mean “no data” and “empty”) and fails with <code>42804</code>. Fix it by changing <strong>only the first branch</strong>, without touching the others. The result must have the columns <code>fonte</code> and <code>valor</code>, with <code>valor</code> of type <code>numeric</code>.</p>"
  },
  "c09-3/27:hints/0": {
   "src": "bdb8c1fda349",
@@ -607,6 +612,11 @@
  "c09-4/9:title": {
   "src": "e679c1e7d8ce",
   "en": "The 2 most expensive and the 2 cheapest"
+ },
+ "c09-4/9:sql": {
+  "src": "d6ab2ebf8ed9",
+  "en": "(SELECT 'expensive' AS faixa, nome, preco FROM produtos ORDER BY preco DESC, id LIMIT 2)\nUNION ALL\n(SELECT 'cheap', nome, preco FROM produtos ORDER BY preco, id LIMIT 2)\nORDER BY preco DESC;",
+  "allow": "literals"
  },
  "c09-4/10:html": {
   "src": "1debbfbcdc33",
@@ -886,6 +896,11 @@
   "src": "115df9eff2e5",
   "en": "NOT EXISTS with IS NOT DISTINCT FROM"
  },
+ "c09-5/16:sql": {
+  "src": "d5d2c52408f8",
+  "en": "WITH a(x, rotulo) AS (VALUES (1, 'one'), (2, 'two'), (NULL::int, 'null'), (4, 'four')),\n     b(x) AS (VALUES (2), (NULL::int))\nSELECT x, rotulo FROM a\nWHERE NOT EXISTS (SELECT 1 FROM b WHERE b.x IS NOT DISTINCT FROM a.x);",
+  "allow": "literals"
+ },
  "c09-5/17:num": {
   "src": "92ca2f1402eb",
   "en": "Exercise 10"
@@ -970,6 +985,11 @@
   "src": "a8ca7a404d10",
   "en": "Inserted and removed"
  },
+ "c09-6/2:sql": {
+  "src": "0f6263f7cca3",
+  "en": "SELECT 'inserted' AS mudanca, id FROM (SELECT id FROM produtos_v2 EXCEPT SELECT id FROM public.produtos) t\nUNION ALL\nSELECT 'removed', id FROM (SELECT id FROM public.produtos EXCEPT SELECT id FROM produtos_v2) t\nORDER BY mudanca, id;",
+  "allow": "literals"
+ },
  "c09-6/3:html": {
   "src": "31e0c2c25590",
   "en": "<p>The comparison uses only the primary key. <code>public.produtos</code> is qualified for clarity: the chapter's schema comes first in the <code>search_path</code>, but since there is no <code>produtos</code> table in it, the plain name would also reach <code>public</code>.</p>"
@@ -1019,6 +1039,11 @@
   "src": "57c1227c97a1",
   "en": "FULL JOIN and IS DISTINCT FROM"
  },
+ "c09-6/13:sql": {
+  "src": "45cc58b254ea",
+  "en": "SELECT coalesce(o.id, n.id) AS id,\n       CASE WHEN o.id IS NULL THEN 'inserted'\n            WHEN n.id IS NULL THEN 'removed'\n            ELSE 'changed' END AS mudanca\nFROM public.produtos o\nFULL JOIN produtos_v2 n ON n.id = o.id\nWHERE o.id IS NULL OR n.id IS NULL OR o IS DISTINCT FROM n\nORDER BY id;",
+  "allow": "literals"
+ },
  "c09-6/14:html": {
   "src": "0602a818d40b",
   "en": "<p><code>o IS DISTINCT FROM n</code> compares the two whole rows as values of the composite type, column by column, treating <code>NULL</code> as comparable. It works because the two tables have the same structure. Be careful with the intuition carried over from the previous section: between <em>composite values</em> (such as the whole-row references <code>o</code> and <code>n</code>), even <code>o &lt;&gt; n</code> treats null fields on both sides as equal; the “<code>NULL</code> contaminates” rule applies to <code>ROW(…)</code> constructors written in the query. The difference that matters here is another one: in the <code>FULL JOIN</code>, when one side does not exist, the whole row (<code>o</code> or <code>n</code>) is <code>NULL</code>, and <code>o &lt;&gt; n</code> gives <code>NULL</code> while <code>IS DISTINCT FROM</code> gives true. Prefer <code>IS DISTINCT FROM</code>, which states the intent and does not depend on that subtlety.</p>"
@@ -1056,6 +1081,11 @@
  "c09-6/21:title": {
   "src": "f96e7e8472ac",
   "en": "Reconciling by name"
+ },
+ "c09-6/21:sql": {
+  "src": "c3472bea2c91",
+  "en": "SELECT 'only in v1' AS lado, nome FROM (SELECT nome FROM public.produtos EXCEPT SELECT nome FROM produtos_v2) a\nUNION ALL\nSELECT 'only in v2', nome FROM (SELECT nome FROM produtos_v2 EXCEPT SELECT nome FROM public.produtos) b\nORDER BY lado, nome;",
+  "allow": "literals"
  },
  "c09-6/22:html": {
   "src": "8a16ed8e9508",
@@ -1154,6 +1184,11 @@
   "src": "3df75251ca93",
   "en": "VALUES alone, named and typed"
  },
+ "c09-7/1:sql": {
+  "src": "e899b10a81d0",
+  "en": "VALUES (1, 'one'), (2, 'two'), (3, 'three') ORDER BY 2;\n\nSELECT * FROM (VALUES (1, 'one'), (2.5, 'two and a half')) AS t(n, nome);\n\nSELECT pg_typeof(n) FROM (VALUES (1), (2.5)) AS t(n) LIMIT 1;",
+  "allow": "literals"
+ },
  "c09-7/2:title": {
   "src": "98acd143c948",
   "en": "Same type rules as UNION"
@@ -1165,6 +1200,11 @@
  "c09-7/4:title": {
   "src": "67a3a0f4c4d0",
   "en": "Labels and display order via VALUES"
+ },
+ "c09-7/4:sql": {
+  "src": "2fb4faa0120d",
+  "en": "SELECT r.rotulo, count(p.id) AS pedidos\nFROM (VALUES ('pendente', 'Awaiting payment', 1),\n             ('pago',     'Paid',             2),\n             ('enviado',  'In transit',       3),\n             ('entregue', 'Delivered',        4),\n             ('cancelado','Canceled',         5)) AS r(status, rotulo, ordem)\nLEFT JOIN pedidos p ON p.status = r.status\nGROUP BY r.rotulo, r.ordem\nORDER BY r.ordem;",
+  "allow": "literals"
  },
  "c09-7/5:html": {
   "src": "96a5b82435aa",

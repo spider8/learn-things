@@ -751,7 +751,8 @@
  },
  "c12-4/10:sql": {
   "src": "9509374d814b",
-  "en": "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'comentarios_arco'::regclass ORDER BY conname;\n\nSAVEPOINT s;\nINSERT INTO comentarios_arco VALUES (10, 999, NULL, 'Produto inexistente');      -- FK: 23503\nROLLBACK TO SAVEPOINT s;\nINSERT INTO comentarios_arco VALUES (11, 1, 10, 'Produto e pedido ao mesmo tempo'); -- CHECK: 23514\nROLLBACK TO SAVEPOINT s;\nINSERT INTO comentarios_arco VALUES (12, NULL, NULL, 'Nenhum alvo');               -- CHECK: 23514\nROLLBACK TO SAVEPOINT s;"
+  "en": "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'comentarios_arco'::regclass ORDER BY conname;\n\nSAVEPOINT s;\nINSERT INTO comentarios_arco VALUES (10, 999, NULL, 'Nonexistent product');     -- FK: 23503\nROLLBACK TO SAVEPOINT s;\nINSERT INTO comentarios_arco VALUES (11, 1, 10, 'Product and order at once');   -- CHECK: 23514\nROLLBACK TO SAVEPOINT s;\nINSERT INTO comentarios_arco VALUES (12, NULL, NULL, 'No target');              -- CHECK: 23514\nROLLBACK TO SAVEPOINT s;",
+  "allow": "literals"
  },
  "c12-4/11:html": {
   "src": "631f49d4805c",
@@ -848,6 +849,11 @@
  "c12-4/23:hints/0": {
   "src": "1c1383979d0e",
   "en": "Columns: <code>(id, produto_id, pedido_id, texto)</code>."
+ },
+ "c12-4/23:solution": {
+  "src": "76da754ca1eb",
+  "en": "INSERT INTO comentarios_arco (id, produto_id, pedido_id, texto) VALUES (20, NULL, NULL, 'No target');",
+  "allow": "literals"
  },
  "c12-4/23/x0:html": {
   "src": "c59851a7463c",
@@ -1093,6 +1099,11 @@
   "src": "ad96787ce2a1",
   "en": "Two active accounts with the same email: no"
  },
+ "c12-6/4:sql": {
+  "src": "26dc024bc309",
+  "en": "INSERT INTO contas_usuario (id, email, nome) VALUES (7, 'ANA@exemplo.com', 'Another Ana');",
+  "allow": "literals"
+ },
  "c12-6/5:html": {
   "src": "7ecdbb697a96",
   "en": "<p>The index is on <code>lower(email)</code>, so a difference in case does not fool it. And since it is partial, it is also smaller: it contains only the active accounts. Note that a declared <code>UNIQUE</code> constraint (<code>ALTER TABLE … ADD UNIQUE</code>) accepts neither <code>WHERE</code> nor expressions; you have to use <code>CREATE UNIQUE INDEX</code>. The practical difference: a partial unique index cannot be the target of an FK, and for <code>ON CONFLICT</code> you need to repeat the predicate (<code>ON CONFLICT (lower(email)) WHERE excluido_em IS NULL</code>).</p>"
@@ -1111,7 +1122,8 @@
  },
  "c12-6/8:sql": {
   "src": "bdaec56dfcc7",
-  "en": "SELECT * FROM contas_ativas ORDER BY id;\n\n-- simple views are updatable: the UPDATE goes through to the table\nUPDATE contas_ativas SET nome = 'Bruno L.' WHERE id = 2;\n-- ... but it only sees active rows: account 3 (deleted) is not updated\nUPDATE contas_ativas SET nome = 'fantasma' WHERE id = 3;\nSELECT id, nome, excluido_em FROM contas_usuario WHERE id IN (2, 3) ORDER BY id;"
+  "en": "SELECT * FROM contas_ativas ORDER BY id;\n\n-- simple views are updatable: the UPDATE goes through to the table\nUPDATE contas_ativas SET nome = 'Bruno L.' WHERE id = 2;\n-- ... but it only sees active rows: account 3 (deleted) is not updated\nUPDATE contas_ativas SET nome = 'ghost' WHERE id = 3;\nSELECT id, nome, excluido_em FROM contas_usuario WHERE id IN (2, 3) ORDER BY id;",
+  "allow": "literals"
  },
  "c12-6/9:html": {
   "src": "2b54cbbb95d2",
@@ -2165,7 +2177,8 @@
  },
  "c12-11/5:sql": {
   "src": "b3a89f8da1df",
-  "en": "CREATE TABLE t_ident (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, x text);\nSAVEPOINT s;\nINSERT INTO t_ident (id, x) VALUES (1, 'manual');                           -- 428C9\nROLLBACK TO SAVEPOINT s;\nINSERT INTO t_ident (id, x) OVERRIDING SYSTEM VALUE VALUES (100, 'migração');\nINSERT INTO t_ident (x) VALUES ('normal');\nSELECT * FROM t_ident ORDER BY id;\nSELECT pg_get_serial_sequence('t_ident', 'id') AS sequence;"
+  "en": "CREATE TABLE t_ident (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, x text);\nSAVEPOINT s;\nINSERT INTO t_ident (id, x) VALUES (1, 'manual');                           -- 428C9\nROLLBACK TO SAVEPOINT s;\nINSERT INTO t_ident (id, x) OVERRIDING SYSTEM VALUE VALUES (100, 'migration');\nINSERT INTO t_ident (x) VALUES ('normal');\nSELECT * FROM t_ident ORDER BY id;\nSELECT pg_get_serial_sequence('t_ident', 'id') AS sequence;",
+  "allow": "literals"
  },
  "c12-11/6:html": {
   "src": "4e1bc5c8322b",

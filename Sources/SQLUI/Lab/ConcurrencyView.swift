@@ -9,10 +9,19 @@ import SwiftUI
 struct ConcurrencyView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// O roteiro traz o passo atual à vista até alguém rolar com a mão; o próximo Passo ou Reproduzir volta a seguir.
+    @State private var follows = true
 
     var body: some View {
-        @Bindable var lab = app.concurrencyLab
-        ScrollView {
+        ScrollViewReader { proxy in
+            page(PageScroll(proxy: proxy, animation: reduceMotion ? nil : .smooth))
+        }
+    }
+
+    private func page(_ pageScroll: PageScroll) -> some View {
+        let lab = app.concurrencyLab
+        return ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 header(lab)
                 if lab.mode == .free {
@@ -25,7 +34,7 @@ struct ConcurrencyView: View {
                 // Embaixo dos editores: em cima, empurrava o COMMIT na hora em que o aluno ia apertá-lo.
                 ConcurrencyBanner(lab: lab)
                 LabColumns(leading: 0.66, splitsAt: 1180) {
-                    ConcurrencyTimeline(lab: lab)
+                    ConcurrencyTimeline(lab: lab) { show(lab, pageScroll) }
                     ConcurrencyStatePanel(lab: lab).inTrailingColumn()
                 }
             }
@@ -34,6 +43,16 @@ struct ConcurrencyView: View {
             .padding(.bottom, 24)
             .frame(maxWidth: Theme.labMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
+        }
+        .onScrollPhaseChange { _, phase in
+            if phase == .tracking || phase == .interacting { follows = false }
+        }
+        .onChange(of: lab.playing) { _, playing in
+            if playing { follows = true }
+        }
+        .onChange(of: lab.cursor) {
+            if !lab.playing { follows = true }
+            show(lab, pageScroll)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
@@ -54,6 +73,12 @@ struct ConcurrencyView: View {
         .onDisappear { lab.leave() }
         .onChange(of: app.db.generation) { lab.reset(restore: false) }
         .motionSafeAnimation(.smooth, value: lab.mode)
+    }
+
+    /// No modo livre os editores ficam em cima, e é lá que o aluno está.
+    private func show(_ lab: ConcurrencyLab, _ pageScroll: PageScroll) {
+        guard follows, lab.mode == .scenario, lab.cursor > 0 else { return }
+        pageScroll.reveal(ConcurrencyTimeline.markID(lab.cursor - 1))
     }
 
     private func header(_ lab: ConcurrencyLab) -> some View {

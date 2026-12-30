@@ -267,6 +267,11 @@
   "src": "815a916a42d9",
   "en": "STRICT skips the call"
  },
+ "c25-2/20:sql": {
+  "src": "5fd765fd4c41",
+  "en": "CREATE FUNCTION fmt_moeda(v numeric) RETURNS text\nLANGUAGE plpgsql IMMUTABLE STRICT AS $$\nBEGIN\n  RAISE NOTICE 'fmt_moeda called with %', v;\n  RETURN 'R$ ' || to_char(v, 'FM999G999G990D00');\nEND $$;\n\nSELECT fmt_moeda(1234.5) AS com_valor, fmt_moeda(NULL) AS com_null;",
+  "allow": "literals"
+ },
  "c25-2/21:html": {
   "src": "1a2a267518c5",
   "en": "<p>Look at the messages (<code>NOTICE</code>) at the top of the output: only one call appears. For the second column, the executor returned <code>NULL</code> directly.</p>"
@@ -570,7 +575,7 @@
  },
  "c25-5/1:sql": {
   "src": "d7c2db77cb61",
-  "en": "DO $$\nDECLARE\n  c        clientes%ROWTYPE;          -- an entire row of clientes\n  e        clientes.email%TYPE;       -- the column's type, whatever it is\n  gasto    numeric := 0;\n  faixa    text;\nBEGIN\n  SELECT * INTO c FROM clientes WHERE id = 4;\n  e := c.email;\n\n  SELECT coalesce(sum(pg.valor), 0) INTO gasto\n  FROM pedidos p JOIN pagamentos pg ON pg.pedido_id = p.id\n  WHERE p.cliente_id = c.id AND pg.pago_em IS NOT NULL;\n\n  IF gasto >= 40000 THEN\n    faixa := 'ouro';\n  ELSIF gasto >= 20000 THEN\n    faixa := 'prata';\n  ELSE\n    faixa := 'bronze';\n  END IF;\n\n  RAISE NOTICE 'customer % (%) spent % → %', c.nome, e, gasto, faixa;\nEND\n$$;",
+  "en": "DO $$\nDECLARE\n  c        clientes%ROWTYPE;          -- an entire row of clientes\n  e        clientes.email%TYPE;       -- the column's type, whatever it is\n  gasto    numeric := 0;\n  faixa    text;\nBEGIN\n  SELECT * INTO c FROM clientes WHERE id = 4;\n  e := c.email;\n\n  SELECT coalesce(sum(pg.valor), 0) INTO gasto\n  FROM pedidos p JOIN pagamentos pg ON pg.pedido_id = p.id\n  WHERE p.cliente_id = c.id AND pg.pago_em IS NOT NULL;\n\n  IF gasto >= 40000 THEN\n    faixa := 'gold';\n  ELSIF gasto >= 20000 THEN\n    faixa := 'silver';\n  ELSE\n    faixa := 'bronze';\n  END IF;\n\n  RAISE NOTICE 'customer % (%) spent % → %', c.nome, e, gasto, faixa;\nEND\n$$;",
   "allow": "literals"
  },
  "c25-5/2:html": {
@@ -662,7 +667,8 @@
  },
  "c25-5/19:sql": {
   "src": "7dccc2eb9055",
-  "en": "CREATE FUNCTION extrato(p_conta int)\nRETURNS TABLE (descricao text, valor numeric, saldo_acumulado numeric)\nLANGUAGE plpgsql STABLE AS $$\nDECLARE\n  r record;\n  acumulado numeric := 0;\nBEGIN\n  FOR r IN SELECT m.descricao, m.valor FROM movimentos m WHERE m.conta_id = p_conta ORDER BY m.id LOOP\n    acumulado := acumulado + r.valor;\n    descricao := r.descricao;\n    valor := r.valor;\n    saldo_acumulado := acumulado;\n    RETURN NEXT;                 -- emits a row with the current values of the OUT columns\n  END LOOP;\n\n  RETURN QUERY SELECT 'saldo em conta'::text, NULL::numeric, c.saldo FROM contas c WHERE c.id = p_conta;\nEND $$;\n\nSELECT * FROM extrato(1);\nSELECT * FROM extrato(4);"
+  "en": "CREATE FUNCTION extrato(p_conta int)\nRETURNS TABLE (descricao text, valor numeric, saldo_acumulado numeric)\nLANGUAGE plpgsql STABLE AS $$\nDECLARE\n  r record;\n  acumulado numeric := 0;\nBEGIN\n  FOR r IN SELECT m.descricao, m.valor FROM movimentos m WHERE m.conta_id = p_conta ORDER BY m.id LOOP\n    acumulado := acumulado + r.valor;\n    descricao := r.descricao;\n    valor := r.valor;\n    saldo_acumulado := acumulado;\n    RETURN NEXT;                 -- emits a row with the current values of the OUT columns\n  END LOOP;\n\n  RETURN QUERY SELECT 'account balance'::text, NULL::numeric, c.saldo FROM contas c WHERE c.id = p_conta;\nEND $$;\n\nSELECT * FROM extrato(1);\nSELECT * FROM extrato(4);",
+  "allow": "literals"
  },
  "c25-5/20:html": {
   "src": "8146de235cfc",
@@ -747,6 +753,11 @@
   "src": "56653bc774c6",
   "en": "A code of your own"
  },
+ "c25-6/5:sql": {
+  "src": "b2cc14e10667",
+  "en": "DO $$ BEGIN\n  RAISE SQLSTATE 'LJ001' USING MESSAGE = 'expired coupon', DETAIL = 'BEMVINDO10 expired on 2025-06-30';\nEND $$;",
+  "allow": "literals"
+ },
  "c25-6/6:text": {
   "src": "6f7776d8fc11",
   "en": "Catching: EXCEPTION WHEN"
@@ -761,12 +772,13 @@
  },
  "c25-6/8:sql": {
   "src": "2b54f82a11b3",
-  "en": "DO $$\nDECLARE\n  v_msg text; v_constraint text; v_tabela text;\nBEGIN\n  INSERT INTO movimentos (conta_id, valor, descricao) VALUES (1, 10, 'fica');\n\n  BEGIN\n    INSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 20, 'some com o erro');\n    INSERT INTO movimentos (conta_id, valor, descricao) VALUES (99, 30, 'conta inexistente');\n  EXCEPTION WHEN foreign_key_violation THEN\n    GET STACKED DIAGNOSTICS v_msg = MESSAGE_TEXT,\n                            v_constraint = CONSTRAINT_NAME,\n                            v_tabela = TABLE_NAME;\n    RAISE NOTICE 'caught [%] %: % (constraint %)', SQLSTATE, v_tabela, v_msg, v_constraint;\n  END;\nEND\n$$;\n\nSELECT conta_id, valor, descricao FROM movimentos WHERE descricao IN ('fica', 'some com o erro', 'conta inexistente');",
+  "en": "DO $$\nDECLARE\n  v_msg text; v_constraint text; v_tabela text;\nBEGIN\n  INSERT INTO movimentos (conta_id, valor, descricao) VALUES (1, 10, 'stays');\n\n  BEGIN\n    INSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 20, 'gone with the error');\n    INSERT INTO movimentos (conta_id, valor, descricao) VALUES (99, 30, 'nonexistent account');\n  EXCEPTION WHEN foreign_key_violation THEN\n    GET STACKED DIAGNOSTICS v_msg = MESSAGE_TEXT,\n                            v_constraint = CONSTRAINT_NAME,\n                            v_tabela = TABLE_NAME;\n    RAISE NOTICE 'caught [%] %: % (constraint %)', SQLSTATE, v_tabela, v_msg, v_constraint;\n  END;\nEND\n$$;\n\nSELECT conta_id, valor, descricao FROM movimentos WHERE descricao IN ('stays', 'gone with the error', 'nonexistent account');",
   "allow": "literals"
  },
  "c25-6/9:html": {
   "src": "205118beadff",
-  "en": "<p>The final result only has the <code>'fica'</code> row. The insert of <code>'some com o erro'</code> succeeded, but it was undone along with the block: entering a <code>BEGIN … EXCEPTION</code> opens an implicit <strong>savepoint</strong>, and catching the error does a <code>ROLLBACK TO SAVEPOINT</code> (the stack of savepoints is drawn in <a href=\"#c18-2\">chapter 18</a>). PL/pgSQL variables, on the other hand, keep the values they had at the moment of the error.</p>"
+  "en": "<p>The final result only has the <code>'stays'</code> row. The insert of <code>'gone with the error'</code> succeeded, but it was undone along with the block: entering a <code>BEGIN … EXCEPTION</code> opens an implicit <strong>savepoint</strong>, and catching the error does a <code>ROLLBACK TO SAVEPOINT</code> (the stack of savepoints is drawn in <a href=\"#c18-2\">chapter 18</a>). PL/pgSQL variables, on the other hand, keep the values they had at the moment of the error.</p>",
+  "allow": "code"
  },
  "c25-6/10:text": {
   "src": "ef3ae0ca877b",
@@ -819,6 +831,11 @@
  "c25-6/15:hints/1": {
   "src": "7e10417992ff",
   "en": "The movements: <code>INSERT INTO movimentos (conta_id, valor, descricao) VALUES (p_origem, -p_valor, 'transferência'), (p_destino, p_valor, 'transferência');</code>"
+ },
+ "c25-6/15:solution": {
+  "src": "b380a19cf886",
+  "en": "CREATE FUNCTION transferir(p_origem int, p_destino int, p_valor numeric) RETURNS void\nLANGUAGE plpgsql AS $$\nDECLARE\n  v_saldo numeric;\n  v_limite numeric;\nBEGIN\n  IF p_valor <= 0 THEN\n    RAISE EXCEPTION 'invalid amount: %', p_valor USING ERRCODE = 'LJ002';\n  END IF;\n\n  UPDATE contas SET saldo = saldo - p_valor WHERE id = p_origem\n  RETURNING saldo, limite INTO STRICT v_saldo, v_limite;\n\n  IF v_saldo < -v_limite THEN\n    RAISE EXCEPTION 'insufficient balance in account %', p_origem\n      USING ERRCODE = 'LJ001', DETAIL = format('resulting balance %s, limit %s', v_saldo, v_limite);\n  END IF;\n\n  UPDATE contas SET saldo = saldo + p_valor WHERE id = p_destino;\n  INSERT INTO movimentos (conta_id, valor, descricao)\n  VALUES (p_origem, -p_valor, 'transferência'), (p_destino, p_valor, 'transferência');\nEND $$;\n\nSELECT transferir(1, 3, 700);",
+  "allow": "literals"
  },
  "c25-6/15/x0:html": {
   "src": "b866f2bfb382",
@@ -909,6 +926,11 @@
  "c25-7/9:title": {
   "src": "8513b44c1837",
   "en": "What each format specifier produces"
+ },
+ "c25-7/9:sql": {
+  "src": "68c33ca497e7",
+  "en": "SELECT format('%I', 'nome')                AS ident_simples,\n       format('%I', 'Full Name')       AS ident_com_espaco,\n       format('%I', 'select')              AS palavra_reservada,\n       format('%L', 'O''Brien')            AS literal,\n       format('%L', NULL)                  AS literal_nulo,\n       format('%s', NULL)                  AS s_nulo,\n       format('%I.%I', 'c25', 'contas')    AS qualificado;",
+  "allow": "literals"
  },
  "c25-7/10:html": {
   "src": "cb6d3fd588a6",
@@ -1076,7 +1098,8 @@
  },
  "c25-9/8:sql": {
   "src": "8af6faf9bf5e",
-  "en": "CREATE FUNCTION tg_normaliza_movimento() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  NEW.descricao := lower(btrim(NEW.descricao));\n  IF NEW.descricao LIKE 'teste%' THEN\n    RETURN NULL;              -- discards the row without an error\n  END IF;\n  RETURN NEW;\nEND $$;\n\nCREATE TRIGGER normaliza BEFORE INSERT OR UPDATE ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_normaliza_movimento();\n\nINSERT INTO movimentos (conta_id, valor, descricao)\nVALUES (2, 15, '  PIX Recebido '), (2, 1, 'TESTE de integração'), (3, -5, 'Tarifa ');\n\nSELECT conta_id, valor, descricao FROM movimentos WHERE id > 6 ORDER BY id;"
+  "en": "CREATE FUNCTION tg_normaliza_movimento() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  NEW.descricao := lower(btrim(NEW.descricao));\n  IF NEW.descricao LIKE 'test%' THEN\n    RETURN NULL;              -- discards the row without an error\n  END IF;\n  RETURN NEW;\nEND $$;\n\nCREATE TRIGGER normaliza BEFORE INSERT OR UPDATE ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_normaliza_movimento();\n\nINSERT INTO movimentos (conta_id, valor, descricao)\nVALUES (2, 15, '  PIX Received '), (2, 1, 'TEST of the integration'), (3, -5, 'Fee ');\n\nSELECT conta_id, valor, descricao FROM movimentos WHERE id > 6 ORDER BY id;",
+  "allow": "literals"
  },
  "c25-9/9:html": {
   "src": "12426b290afc",
@@ -1114,6 +1137,11 @@
  "c25-9/16:title": {
   "src": "55fbef1374e8",
   "en": "One firing for a 1000-row INSERT"
+ },
+ "c25-9/16:sql": {
+  "src": "5de31531e19c",
+  "en": "CREATE FUNCTION tg_resumo_insert() RETURNS trigger LANGUAGE plpgsql AS $$\nDECLARE v_n bigint; v_soma numeric;\nBEGIN\n  SELECT count(*), sum(valor) INTO v_n, v_soma FROM novos;\n  RAISE NOTICE '% rows inserted into %, sum %', v_n, TG_TABLE_NAME, v_soma;\n  RETURN NULL;\nEND $$;\n\nCREATE TRIGGER resumo AFTER INSERT ON movimentos\nREFERENCING NEW TABLE AS novos\nFOR EACH STATEMENT EXECUTE FUNCTION tg_resumo_insert();\n\nINSERT INTO movimentos (conta_id, valor, descricao)\nSELECT 1 + g % 5, g, 'load' FROM generate_series(1, 1000) g;",
+  "allow": "literals"
  },
  "c25-9/17:html": {
   "src": "cf985df758cb",
@@ -1245,7 +1273,7 @@
  },
  "c25-10/10:sql": {
   "src": "e11163251cc0",
-  "en": "CREATE FUNCTION tg_valida_debito() RETURNS trigger LANGUAGE plpgsql AS $$\nDECLARE v_disp numeric;\nBEGIN\n  IF NEW.valor < 0 THEN\n    SELECT saldo + limite INTO STRICT v_disp FROM contas WHERE id = NEW.conta_id FOR UPDATE;\n    IF -NEW.valor > v_disp THEN\n      RAISE EXCEPTION 'a debit of % exceeds the available amount (%) in account %', -NEW.valor, v_disp, NEW.conta_id\n        USING ERRCODE = 'LJ001';\n    END IF;\n  END IF;\n  RETURN NEW;\nEND $$;\n\nCREATE TRIGGER valida_debito BEFORE INSERT ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_valida_debito();\n\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (5, -20, 'ok');\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (5, -50, 'estoura');",
+  "en": "CREATE FUNCTION tg_valida_debito() RETURNS trigger LANGUAGE plpgsql AS $$\nDECLARE v_disp numeric;\nBEGIN\n  IF NEW.valor < 0 THEN\n    SELECT saldo + limite INTO STRICT v_disp FROM contas WHERE id = NEW.conta_id FOR UPDATE;\n    IF -NEW.valor > v_disp THEN\n      RAISE EXCEPTION 'a debit of % exceeds the available amount (%) in account %', -NEW.valor, v_disp, NEW.conta_id\n        USING ERRCODE = 'LJ001';\n    END IF;\n  END IF;\n  RETURN NEW;\nEND $$;\n\nCREATE TRIGGER valida_debito BEFORE INSERT ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_valida_debito();\n\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (5, -20, 'ok');\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (5, -50, 'over the limit');",
   "allow": "literals"
  },
  "c25-10/11:html": {
@@ -1382,6 +1410,11 @@
   "src": "73d9a2ae0040",
   "en": "In the trigger: <code>IF (SELECT count(*) FROM movimentos WHERE conta_id = NEW.conta_id AND descricao = NEW.descricao) &gt;= 3 THEN RAISE EXCEPTION … USING ERRCODE = 'LJ003'; END IF;</code>"
  },
+ "c25-10/30:solution": {
+  "src": "de13bfec45ab",
+  "en": "CREATE FUNCTION tg_limite_descricao() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF (SELECT count(*) FROM movimentos\n      WHERE conta_id = NEW.conta_id AND descricao = NEW.descricao) >= 3 THEN\n    RAISE EXCEPTION 'account % already has 3 \"%\" movements', NEW.conta_id, NEW.descricao\n      USING ERRCODE = 'LJ003';\n  END IF;\n  RETURN NEW;\nEND $$;\n\nCREATE TRIGGER limite_descricao BEFORE INSERT ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_limite_descricao();\n\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 1, 'pix');\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 1, 'pix');\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 1, 'pix');\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 1, 'pix');",
+  "allow": "literals"
+ },
  "c25-10/30/x0:html": {
   "src": "fba26366927c",
   "en": "<p>Also try inserting all four in a single <code>INSERT … VALUES (…), (…), (…), (…)</code>: the error appears just the same, because each <code>BEFORE ROW</code> trigger sees the rows the same statement already inserted before it. But the rule doesn't survive concurrency: two transactions with two movements each read “2” and pass. For cardinality rules under concurrency, lock the parent row (<code>SELECT … FROM contas WHERE id = NEW.conta_id FOR UPDATE</code>) before counting, or run under <code>SERIALIZABLE</code>.</p>"
@@ -1413,6 +1446,11 @@
  "c25-11/4:caption": {
   "src": "24fd6c2d1150",
   "en": "PostgreSQL"
+ },
+ "c25-11/4:text": {
+  "src": "438a57a2da34",
+  "en": "CREATE FUNCTION bloqueia_drop() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF current_setting('app.permitir_drop', true) IS DISTINCT FROM 'yes' THEN\n    RAISE EXCEPTION 'DROP blocked: % (set app.permitir_drop = yes in the migration)', tg_tag;\n  END IF;\nEND $$;\n\nCREATE EVENT TRIGGER sem_drop ON ddl_command_start\n  WHEN TAG IN ('DROP TABLE', 'DROP SCHEMA')\n  EXECUTE FUNCTION bloqueia_drop();",
+  "allow": "literals"
  },
  "c25-11/5:label": {
   "src": "f270bd9cc0b8",

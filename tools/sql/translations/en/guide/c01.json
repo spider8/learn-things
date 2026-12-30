@@ -1156,6 +1156,11 @@
   "src": "4523738119b5",
   "en": "COALESCE for display, NULLIF to avoid dividing by zero"
  },
+ "c01-8/13:sql": {
+  "src": "1c9371ebf1e2",
+  "en": "SELECT id, nome,\n       COALESCE(cidade, '(not given)') AS cidade\nFROM clientes WHERE id IN (20, 21, 25) ORDER BY id;\n\nSELECT id, nome, preco, estoque,\n       round(preco / NULLIF(estoque, 0), 2) AS preco_por_unidade\nFROM produtos WHERE id IN (6, 7, 14) ORDER BY id;",
+  "allow": "literals"
+ },
  "c01-8/14:text": {
   "src": "82c484be0a00",
   "en": "NULL in aggregates"
@@ -1508,6 +1513,11 @@
   "src": "fc3f2dacae03",
   "en": "Entity: null PK"
  },
+ "c01-9/4:sql": {
+  "src": "975ec143335c",
+  "en": "INSERT INTO categorias (id, nome) VALUES (NULL, 'No id');",
+  "allow": "literals"
+ },
  "c01-9/5:title": {
   "src": "006b9bf6fc95",
   "en": "Entity: repeated PK"
@@ -1570,7 +1580,8 @@
  },
  "c01-9/17:sql": {
   "src": "2e85aab5f5ca",
-  "en": "CREATE TABLE avaliacao_resposta (\n  produto_id int,\n  cliente_id int,\n  texto      text,\n  FOREIGN KEY (produto_id, cliente_id) REFERENCES avaliacoes (produto_id, cliente_id)\n);\n-- (999, NULL) does not exist in avaliacoes, but the row goes in\nINSERT INTO avaliacao_resposta VALUES (999, NULL, 'resposta órfã');\nSELECT * FROM avaliacao_resposta;"
+  "en": "CREATE TABLE avaliacao_resposta (\n  produto_id int,\n  cliente_id int,\n  texto      text,\n  FOREIGN KEY (produto_id, cliente_id) REFERENCES avaliacoes (produto_id, cliente_id)\n);\n-- (999, NULL) does not exist in avaliacoes, but the row goes in\nINSERT INTO avaliacao_resposta VALUES (999, NULL, 'orphan answer');\nSELECT * FROM avaliacao_resposta;",
+  "allow": "literals"
  },
  "c01-9/18:html": {
   "src": "c12ec21dabb1",

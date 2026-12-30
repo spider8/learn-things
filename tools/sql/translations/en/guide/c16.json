@@ -478,7 +478,8 @@
  },
  "c16-3/23:html": {
   "src": "ed5698d720b9",
-  "en": "<ul>\n  <li><strong>The default doesn't satisfy the predicate.</strong> <code>coalesce(desconto, 0) &gt; 45</code> is the same as <code>desconto &gt; 45</code>, because <code>0 &gt; 45</code> is false and <code>NULL &gt; 45</code> is already discarded by the <code>WHERE</code>. The <code>coalesce</code> was there out of fear of <code>NULL</code>, for no reason.</li>\n  <li><strong>The default satisfies the predicate.</strong> <code>coalesce(canal, 'desconhecido') = 'desconhecido'</code> is the same as <code>canal = 'desconhecido' OR canal IS NULL</code>. Since no row has the literal value <code>'desconhecido'</code>, <code>canal IS NULL</code> is enough.</li>\n</ul>"
+  "en": "<ul>\n  <li><strong>The default doesn't satisfy the predicate.</strong> <code>coalesce(desconto, 0) &gt; 45</code> is the same as <code>desconto &gt; 45</code>, because <code>0 &gt; 45</code> is false and <code>NULL &gt; 45</code> is already discarded by the <code>WHERE</code>. The <code>coalesce</code> was there out of fear of <code>NULL</code>, for no reason.</li>\n  <li><strong>The default satisfies the predicate.</strong> <code>coalesce(canal, 'unknown') = 'unknown'</code> is the same as <code>canal = 'unknown' OR canal IS NULL</code>. Since no row has the literal value <code>'unknown'</code>, <code>canal IS NULL</code> is enough.</li>\n</ul>",
+  "allow": "code"
  },
  "c16-3/24:title": {
   "src": "6841a7dc4731",
@@ -487,6 +488,11 @@
  "c16-3/25:title": {
   "src": "92c26091187b",
   "en": "A coalesce that becomes IS NULL"
+ },
+ "c16-3/25:sql": {
+  "src": "5078835f698a",
+  "en": "CREATE INDEX vendas_canal_idx ON vendas (canal);\nEXPLAIN (ANALYZE, BUFFERS) SELECT count(*) FROM vendas WHERE coalesce(canal, 'unknown') = 'unknown';\nEXPLAIN (ANALYZE, BUFFERS) SELECT count(*) FROM vendas WHERE canal IS NULL;",
+  "allow": "literals"
  },
  "c16-3/26:html": {
   "src": "6a700922fab1",
@@ -615,6 +621,11 @@
  "c16-4/6:title": {
   "src": "a70e9130d0e1",
   "en": "N+1 without a network: one query per user"
+ },
+ "c16-4/6:sql": {
+  "src": "be4aeaa0a7cf",
+  "en": "DO $$\nDECLARE\n  u record; n int := 0; s numeric;\n  t0 timestamptz := clock_timestamp();\nBEGIN\n  FOR u IN SELECT id FROM usuarios WHERE uf = 'BA' LOOP\n    SELECT sum(total) INTO s FROM vendas WHERE usuario_id = u.id;\n    n := n + 1;\n  END LOOP;\n  RAISE NOTICE '% queries in % ms', n,\n    round(extract(epoch FROM clock_timestamp() - t0) * 1000);\nEND $$;",
+  "allow": "literals"
  },
  "c16-4/7:html": {
   "src": "ed0e88375732",

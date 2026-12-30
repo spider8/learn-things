@@ -227,7 +227,7 @@ private struct DatabaseHeader: View {
                         open = false
                         app.confirmingStoreReset = true
                     }
-                    .disabled(!app.db.isReady)
+                    .disabled(!app.db.canReset)
                     Button(lang.t("Cancel Query", "Interromper consulta")) { app.db.cancelRunning() }
                         .disabled(app.db.busy == 0)
                     if case .failed = app.db.status {

@@ -556,6 +556,11 @@
   "src": "6c9a05dbdcb6",
   "en": "An UPDATE that changes the key: FOR UPDATE"
  },
+ "c20-4/11:sql": {
+  "src": "81b8e6df4c31",
+  "en": "UPDATE pais SET nome = 'Parent 2 (name only)' WHERE id = 2;\nUPDATE contas SET id = 30 WHERE id = 3;\nSELECT lp, t_xmax, raw_flags\nFROM heap_page_items(get_raw_page('contas', 0)),\n     heap_tuple_infomask_flags(t_infomask, t_infomask2)\nWHERE lp = 3;\nSELECT lp, t_xmax, raw_flags\nFROM heap_page_items(get_raw_page('pais', 0)),\n     heap_tuple_infomask_flags(t_infomask, t_infomask2)\nWHERE lp = 2;",
+  "allow": "literals"
+ },
  "c20-4/12:html": {
   "src": "a6eb75917b4e",
   "en": "<p>The old version of account 3, whose PK changed, has <code>HEAP_KEYS_UPDATED</code>: the <code>UPDATE</code> took the equivalent of <code>FOR UPDATE</code> and would block any concurrent <code>FOR KEY SHARE</code>, that is, any child insert pointing to it. The old version of parent 2, whose name changed, doesn't have that bit: it was a <code>FOR NO KEY UPDATE</code>.</p>"

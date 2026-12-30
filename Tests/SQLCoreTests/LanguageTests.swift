@@ -144,9 +144,12 @@ import LearnCore
 
     // MARK: -
 
-    /// Mesmo SQL a menos de comentários e de literais que são texto mostrado ao aluno.
+    /// Mesmo código a menos de comentários e de literais que são texto mostrado ao aluno. Uma solução pode estar em
+    /// Go, com os comentários em `//`.
     static func sameSQL(_ a: String, _ b: String) -> Bool {
-        let ca = SQLText.code(a), cb = SQLText.code(b)
+        let slashes = #"(?m)(^|\s)// .*$"#
+        let ca = SQLText.code(a.replacingOccurrences(of: slashes, with: "", options: .regularExpression))
+        let cb = SQLText.code(b.replacingOccurrences(of: slashes, with: "", options: .regularExpression))
         if ca == cb { return true }
         let literal = #"'(?:[^']|'')*'"#
         return ca.replacingOccurrences(of: literal, with: "''", options: .regularExpression)

@@ -145,7 +145,8 @@
  },
  "c18-2/1:sql": {
   "src": "b77067cc75f4",
-  "en": "BEGIN;\nUPDATE contas SET saldo = saldo + 1 WHERE id = 1;\nINSERT INTO contas VALUES (2, 'Bruno de novo', 10);   -- 23505: duplicate id\nSELECT saldo FROM contas WHERE id = 1;                -- 25P02\nCOMMIT;                                               -- becomes ROLLBACK\nSELECT saldo FROM contas WHERE id = 1;                -- outside the transaction: 1000"
+  "en": "BEGIN;\nUPDATE contas SET saldo = saldo + 1 WHERE id = 1;\nINSERT INTO contas VALUES (2, 'Bruno again', 10);   -- 23505: duplicate id\nSELECT saldo FROM contas WHERE id = 1;                -- 25P02\nCOMMIT;                                               -- becomes ROLLBACK\nSELECT saldo FROM contas WHERE id = 1;                -- outside the transaction: 1000",
+  "allow": "literals"
  },
  "c18-2/2:html": {
   "src": "40c00d600b7f",
@@ -577,6 +578,11 @@
   "src": "d3cc81de18f2",
   "en": "Rollback writes WAL too"
  },
+ "c18-4/8:sql": {
+  "src": "13158950b8bd",
+  "en": "SELECT set_config('guia.lsn', pg_current_wal_insert_lsn()::text, false) AS lsn_inicial;\nBEGIN;\nINSERT INTO wal_demo SELECT g, 'x' FROM generate_series(100, 1099) g;\nROLLBACK;\nINSERT INTO wal_demo VALUES (0, 'force a flush') ON CONFLICT (id) DO UPDATE SET v = EXCLUDED.v;\nSELECT \"resource_manager/record_type\" AS tipo, count, round(combined_size_percentage::numeric, 1) AS pct_bytes\nFROM pg_get_wal_stats(current_setting('guia.lsn')::pg_lsn, pg_current_wal_flush_lsn(), true)\nWHERE count > 0\nORDER BY count DESC;",
+  "allow": "literals"
+ },
  "c18-4/9:html": {
   "src": "2aedc89a5cdc",
   "en": "<p>A thousand inserts went to the WAL despite the <code>ROLLBACK</code>, and there is an <code>ABORT</code> record. This confirms what the table at the start said: aborting physically undoes nothing. The thousand versions are still in the heap, invisible, waiting for <code>VACUUM</code>.</p>"
@@ -668,6 +674,11 @@
  "c18-4/17:title": {
   "src": "2d1f273ca18f",
   "en": "Relaxed durability for this transaction only"
+ },
+ "c18-4/17:sql": {
+  "src": "366fba0381d2",
+  "en": "SET LOCAL synchronous_commit = off;\nSHOW synchronous_commit;\nINSERT INTO wal_demo VALUES (500, 'view counter');",
+  "allow": "literals"
  },
  "c18-4/18:num": {
   "src": "31d774355b16",

@@ -25,7 +25,7 @@ import LearnCore
         waitForOtherRuns()
         let info = try! DatabaseInfo.load(from: ResourceLocator.directory)
         let db = StoreDatabase(server: try! PostgresServer(root: root, port: 54319), info: info)
-        let failures = try! db.prepare()
+        let failures = try! db.prepare().failures
         precondition(failures.isEmpty, "setups que falharam: \(failures)")
         // O servidor dos testes não fica ligado depois deles. Os dados ficam, para a próxima
         // rodada não recriar o banco modelo.

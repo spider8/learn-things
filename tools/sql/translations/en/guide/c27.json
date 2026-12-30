@@ -37,12 +37,12 @@
   "en": "Inherit or assume: INHERIT and SET"
  },
  "c27-1/5:html": {
-  "src": "e9955b32e77d",
-  "en": "<p>Being a member of a role gives two distinct capabilities, which since PostgreSQL 16 are controlled separately in each <code>GRANT</code>:</p>"
+  "src": "e8ed392e7b3f",
+  "en": "<p>Joining a role brings three options, and since PostgreSQL 16 each <code>GRANT</code> turns each one on or off separately:</p>"
  },
  "c27-1/6:html": {
-  "src": "93597051ab13",
-  "en": "<ul>\n  <li><strong><code>INHERIT</code></strong>: the role's privileges apply automatically, without doing anything. This is the default.</li>\n  <li><strong><code>SET</code></strong>: the member can run <code>SET ROLE grupo</code> and start acting <em>as</em> the group (including creating objects owned by the group). Also the default.</li>\n  <li><strong><code>ADMIN</code></strong>: the member can grant and revoke the membership for others.</li>\n</ul>"
+  "src": "6a7f561aeb79",
+  "en": "<ul>\n  <li><strong><code>INHERIT</code></strong>: the role's privileges apply automatically, without doing anything. This is the default.</li>\n  <li><strong><code>SET</code></strong>: the member can run <code>SET ROLE grupo</code> and start acting <em>as</em> the group (including creating objects owned by the group). Also the default.</li>\n  <li><strong><code>ADMIN</code></strong>: the member can grant the role to others and revoke it. It is off by default: it only applies with <code>WITH ADMIN TRUE</code>.</li>\n</ul>"
  },
  "c27-1/7:html": {
   "src": "224a2302052d",
@@ -227,6 +227,11 @@
  "c27-2/16:title": {
   "src": "986d817ef339",
   "en": "serial requires a privilege on the sequence"
+ },
+ "c27-2/16:sql": {
+  "src": "9f75c0c5016a",
+  "en": "CREATE TABLE com_serial   (id serial PRIMARY KEY, v text);\nCREATE TABLE com_identity (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, v text);\nGRANT INSERT ON com_serial, com_identity TO c27_app;\n\nSET ROLE c27_app;\nINSERT INTO com_identity (v) VALUES ('ok');\nINSERT INTO com_serial (v) VALUES ('fails');",
+  "allow": "literals"
  },
  "c27-2/17:html": {
   "src": "ed8815abafb2",
@@ -593,7 +598,8 @@
  },
  "c27-5/11:sql": {
   "src": "78ea7c243c45",
-  "en": "ALTER TABLE documentos ENABLE ROW LEVEL SECURITY;\nCREATE POLICY por_tenant ON documentos TO c27_app\n  USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\n\nSET ROLE c27_app;\nSET LOCAL app.tenant_id = '2';\nINSERT INTO documentos (tenant_id, titulo) VALUES (2, 'meu');            -- ok\nUPDATE documentos SET titulo = titulo || '!' WHERE tenant_id = 3;        -- 0 rows: invisible\nINSERT INTO documentos (tenant_id, titulo) VALUES (3, 'no vizinho');     -- error"
+  "en": "ALTER TABLE documentos ENABLE ROW LEVEL SECURITY;\nCREATE POLICY por_tenant ON documentos TO c27_app\n  USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\n\nSET ROLE c27_app;\nSET LOCAL app.tenant_id = '2';\nINSERT INTO documentos (tenant_id, titulo) VALUES (2, 'mine');            -- ok\nUPDATE documentos SET titulo = titulo || '!' WHERE tenant_id = 3;        -- 0 rows: invisible\nINSERT INTO documentos (tenant_id, titulo) VALUES (3, 'into the neighbor');     -- error",
+  "allow": "literals"
  },
  "c27-5/12:html": {
   "src": "f1190988a2f6",
@@ -674,6 +680,11 @@
  "c27-5/28:title": {
   "src": "cc03ccad70fd",
   "en": "User functions only see the allowed rows"
+ },
+ "c27-5/28:sql": {
+  "src": "601993aa9e2f",
+  "en": "SET ROLE c27_app;\nSET LOCAL app.tenant_id = '5';\nCREATE FUNCTION pg_temp.espia(t text, tenant int) RETURNS boolean\nLANGUAGE plpgsql COST 0.0000001 AS $$\nBEGIN\n  IF tenant <> 5 THEN RAISE NOTICE 'leaked: % from tenant %', t, tenant; END IF;\n  RETURN true;\nEND $$;\n\nSELECT count(*) AS vistos FROM tickets WHERE pg_temp.espia(titulo, tenant_id);\nEXPLAIN (COSTS OFF) SELECT count(*) FROM tickets WHERE pg_temp.espia(titulo, tenant_id) AND id = 45;",
+  "allow": "literals"
  },
  "c27-5/29:html": {
   "src": "bad63fef8cd6",

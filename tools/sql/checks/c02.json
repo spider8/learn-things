@@ -55,7 +55,7 @@
   "cases": [
    {
     "pt": "com outros textos que não são e-mail",
-    "en": "with other strings that are not e-mail addresses",
+    "en": "with other strings that are not email addresses",
     "verify": "CREATE TEMP TABLE prova (tentativa text, resultado text);\nDO $$\nDECLARE r record; nome_c text;\nBEGIN\n  FOR r IN SELECT * FROM (VALUES\n    ('ana@ex.com'), ('ana.souza@mail.ex.com'), ('ana.ex.com'), ('ana@ex'),\n    ('@ex.com'), ('ana@bia@ex.com'), ('ana.souza@ex')\n  ) AS v(tentativa) LOOP\n    BEGIN\n      PERFORM r.tentativa::email_simples;\n      INSERT INTO prova VALUES (r.tentativa, 'aceita');\n    EXCEPTION WHEN integrity_constraint_violation THEN\n      GET STACKED DIAGNOSTICS nome_c = CONSTRAINT_NAME;\n      INSERT INTO prova VALUES (r.tentativa, 'recusada: ' || SQLSTATE);\n    END;\n  END LOOP;\nEND $$;\nSELECT tentativa, resultado FROM prova;"
    }
   ],

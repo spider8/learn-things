@@ -335,6 +335,11 @@
   "src": "3c9e5cf35fb3",
   "en": "Type inferred from context"
  },
+ "c21-2/15:sql": {
+  "src": "90091e6a57af",
+  "en": "DEALLOCATE ALL;\nPREPARE a AS SELECT * FROM produtos WHERE preco > $1;\nPREPARE b AS SELECT $1 || ' units';\nSELECT name, parameter_types FROM pg_prepared_statements ORDER BY name;\nDEALLOCATE ALL;",
+  "allow": "literals"
+ },
  "c21-2/16:num": {
   "src": "0d7c3f08e1f3",
   "en": "Exercise 2"
@@ -667,9 +672,15 @@
   "src": "2cd6ff7b7b3d",
   "en": "Use a typed value, such as <code>true</code>, and not a quoted literal (which would be <code>unknown</code> and give a different error)."
  },
+ "c21-4/20:solution": {
+  "src": "2399a33b61a5",
+  "en": "INSERT INTO categorias (id, nome) VALUES (true, 'Test');",
+  "allow": "literals"
+ },
  "c21-4/20/x0:html": {
   "src": "7ccba5a14d21",
-  "en": "<p>In an assignment, the analyzer accepts implicit and assignment casts (<code>castcontext</code> <code>'i'</code> or <code>'a'</code>). From <code>boolean</code> to <code>integer</code> the cast exists, but it is explicit (<code>'e'</code>), so it refuses. With <code>VALUES ('1', 'Teste')</code> the literal would be converted; with <code>VALUES ('x', 'Teste')</code> the error would be <code>22P02</code>, also during analysis.</p>"
+  "en": "<p>In an assignment, the analyzer accepts implicit and assignment casts (<code>castcontext</code> <code>'i'</code> or <code>'a'</code>). From <code>boolean</code> to <code>integer</code> the cast exists, but it is explicit (<code>'e'</code>), so it refuses. With <code>VALUES ('1', 'Test')</code> the literal would be converted; with <code>VALUES ('x', 'Test')</code> the error would be <code>22P02</code>, also during analysis.</p>",
+  "allow": "code"
  },
  "c21-4/21:num": {
   "src": "31d774355b16",

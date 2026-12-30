@@ -808,7 +808,8 @@
  },
  "c02-6/8:sql": {
   "src": "771f84bb8384",
-  "en": "CREATE TABLE ticket (id int GENERATED ALWAYS AS IDENTITY, assunto text CHECK (assunto <> ''));\nINSERT INTO ticket (assunto) VALUES ('primeiro');\nSAVEPOINT antes_do_erro;\nINSERT INTO ticket (assunto) VALUES ('');            -- violates the CHECK after calling nextval\nROLLBACK TO SAVEPOINT antes_do_erro;\nINSERT INTO ticket (assunto) VALUES ('terceiro');\nSELECT * FROM ticket;"
+  "en": "CREATE TABLE ticket (id int GENERATED ALWAYS AS IDENTITY, assunto text CHECK (assunto <> ''));\nINSERT INTO ticket (assunto) VALUES ('first');\nSAVEPOINT antes_do_erro;\nINSERT INTO ticket (assunto) VALUES ('');            -- violates the CHECK after calling nextval\nROLLBACK TO SAVEPOINT antes_do_erro;\nINSERT INTO ticket (assunto) VALUES ('third');\nSELECT * FROM ticket;",
+  "allow": "literals"
  },
  "c02-6/9:html": {
   "src": "1fac49086f00",
@@ -1124,7 +1125,8 @@
  },
  "c02-8/3:sql": {
   "src": "5e7d2176cb8a",
-  "en": "CREATE TABLE autor (id int PRIMARY KEY, nome text);\nCREATE TABLE post (\n  id       int PRIMARY KEY,\n  autor_id int REFERENCES autor ON DELETE SET NULL,\n  titulo   text\n);\nCREATE TABLE comentario (\n  id      int PRIMARY KEY,\n  post_id int NOT NULL REFERENCES post ON DELETE CASCADE,\n  texto   text\n);\nINSERT INTO autor VALUES (1, 'Ana');\nINSERT INTO post VALUES (10, 1, 'Índices'), (11, 1, 'MVCC');\nINSERT INTO comentario VALUES (100, 10, 'Ótimo'), (101, 10, 'Dúvida'), (102, 11, 'Valeu');\n\nDELETE FROM autor WHERE id = 1;     -- posts lose their author (SET NULL)\nSELECT * FROM post ORDER BY id;\nDELETE FROM post WHERE id = 10;     -- post 10's comments go with it (CASCADE)\nSELECT * FROM comentario ORDER BY id;"
+  "en": "CREATE TABLE autor (id int PRIMARY KEY, nome text);\nCREATE TABLE post (\n  id       int PRIMARY KEY,\n  autor_id int REFERENCES autor ON DELETE SET NULL,\n  titulo   text\n);\nCREATE TABLE comentario (\n  id      int PRIMARY KEY,\n  post_id int NOT NULL REFERENCES post ON DELETE CASCADE,\n  texto   text\n);\nINSERT INTO autor VALUES (1, 'Ana');\nINSERT INTO post VALUES (10, 1, 'Indexes'), (11, 1, 'MVCC');\nINSERT INTO comentario VALUES (100, 10, 'Great'), (101, 10, 'Question'), (102, 11, 'Thanks');\n\nDELETE FROM autor WHERE id = 1;     -- posts lose their author (SET NULL)\nSELECT * FROM post ORDER BY id;\nDELETE FROM post WHERE id = 10;     -- post 10's comments go with it (CASCADE)\nSELECT * FROM comentario ORDER BY id;",
+  "allow": "literals"
  },
  "c02-8/4:label": {
   "src": "f270bd9cc0b8",

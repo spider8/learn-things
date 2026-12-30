@@ -64,6 +64,11 @@ features and the last one for fixes.
   when the language changed.
 - SQL: `COPY … TO STDOUT` locked the course database until the app was reopened. Its lines are shown
   now, and *Cancel Running Query* always works.
+- SQL: a command such as `DROP DATABASE postgres`, or a setting PostgreSQL can't start with, locked the
+  course for good. The app now repairs its own server when the course opens, and *Reset the loja Database…*
+  works even while PostgreSQL doesn't start.
+- SQL: the Concurrency scenarios keep the current step in view.
+- SQL: labels, messages and code comments that were still in Portuguese in the English course.
 - SQL: two exercises refused the official solution on some Macs, and constraints were compared as text,
   so an equivalent `CHECK` failed.
 - Parsers: some exercises said *Solved* to parsers with mistakes, such as one that computed `8/4/2` wrong.

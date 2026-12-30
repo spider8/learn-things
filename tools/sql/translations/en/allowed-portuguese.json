@@ -1,5 +1,32 @@
 {
   "words": ["Escritório", "Úrsula", "Eletrônicos", "São Paulo", "`não`", "“cartão”", "`cartã`", "`nao`"],
+  "data": [
+    "Aninha",
+    "Outra eletrônicos",
+    "Redes",
+    "devolvido",
+    "Suporte de monitor",
+    "sem dados",
+    "vazio",
+    "Os pedidos não enviados podem ser cancelados",
+    "cartão -débito",
+    "\"prazo de entrega\" or rastreamento",
+    "cancel:* & !cartão",
+    "programação programar",
+    "pgbouncer conexões",
+    "pedido_id -> quantidade",
+    "sku -> quantidade",
+    "vermelha",
+    "Cidade 07",
+    "DOCUMENTO 7",
+    "documento 1",
+    "documento 1%",
+    "sessao A",
+    "sessao C",
+    "Pai 1 renomeado",
+    "filho de B",
+    "filho do pai 2"
+  ],
   "english": ["could not write to file … No space left on device"],
   "keys": {}
 }

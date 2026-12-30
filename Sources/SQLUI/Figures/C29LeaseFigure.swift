@@ -33,7 +33,7 @@ struct LeaseFigure: View {
                 ValueChip(name: lang.t("two primaries for", "dois primários por"), value: seconds(lease.both), tint: lease.both == nil ? Theme.pass : Theme.fail)
                 ValueChip(name: lang.t("rows lost, at 10/s", "linhas perdidas, a 10/s"), value: "\(lease.lostRows)", tint: lease.lostRows == 0 ? Theme.pass : Theme.fail)
             }
-            FigureNote(note, reserving: [Self.brokenRule(lang), Self.quorum(lang), Self.normal(lang, 20)], lines: .center)
+            FigureNote(note, reserving: [Self.brokenRule(lang), Self.quorum(lang), Self.normal(lang, 20), Self.waiting(lang, 27), Self.waitingWithTwo(lang)], lines: .center)
                 .frame(maxWidth: 560 * k)
         }
         .animation(.snappy(duration: 0.3), value: lease)
@@ -51,12 +51,20 @@ struct LeaseFigure: View {
     private var chart: some View {
         let title = 17 * k, bar = 24 * k, pitch = title + bar + 8 * k, bottom = 3 * pitch
         return ZStack(alignment: .topLeading) {
-            if let range = lease.both ?? lease.nobody {
-                let tint = lease.both == nil ? Theme.warn : Theme.fail
-                Rectangle().fill(tint.opacity(0.13)).framed(CGRect(x: x(range.lowerBound), y: 0, width: x(range.upperBound) - x(range.lowerBound), height: bottom))
-            }
+            if let range = lease.nobody { band(range, Theme.warn, bottom) }
+            if let range = lease.both { band(range, Theme.fail, bottom) }
             row(0, lang.t("leader key in etcd", "chave de líder no etcd"), TokenPalette.keyword, 0..<LeaderLease.ttl, lang.t("held by A", "com A"), pitch, title, bar)
-            row(1, lang.t("node A accepts writes", "nó A aceita escrita"), TokenPalette.identifier, 0..<lease.oldStops, oldText, pitch, title, bar)
+            row(1, lang.t("node A accepts writes", "nó A aceita escrita"), TokenPalette.identifier, 0..<lease.oldConfirms, lease.waitsForReplica ? "" : oldText, pitch, title, bar)
+            if lease.waitsForReplica {
+                RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(TokenPalette.identifier.opacity(0.8), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                    .overlay {
+                        ViewThatFits(in: .horizontal) {
+                            barText(lang.t("COMMIT waits", "COMMIT espera"))
+                            barText(lang.t("waits", "espera"))
+                        }.padding(.horizontal, 4)
+                    }
+                    .framed(CGRect(x: x(lease.oldConfirms), y: pitch + title, width: x(lease.oldStops) - x(lease.oldConfirms), height: bar))
+            }
             row(2, lang.t("node B accepts writes", "nó B aceita escrita"), TokenPalette.type, lease.newStarts.map { $0..<LeaderLease.horizon }, lang.t("promoted", "promovido"), pitch, title, bar)
             // Só dentro das faixas: entre elas passaria por cima dos nomes.
             Path { path in
@@ -79,8 +87,22 @@ struct LeaseFigure: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(lang.t("Who accepts writes over 50 seconds", "Quem aceita escrita ao longo de 50 segundos"))
-        .accessibilityValue(lang.t("Node A until \(lease.oldStops) s, node B \(lease.newStarts.map { "from \($0) s" } ?? "never")",
-                                   "Nó A até \(lease.oldStops) s, nó B \(lease.newStarts.map { "a partir de \($0) s" } ?? "nunca")"))
+        .accessibilityValue(spoken)
+    }
+
+    private var spoken: String {
+        let other = lang.t("node B \(lease.newStarts.map { "from \($0) s" } ?? "never")", "nó B \(lease.newStarts.map { "a partir de \($0) s" } ?? "nunca")")
+        guard lease.waitsForReplica else { return lang.t("Node A until \(lease.oldStops) s, \(other)", "Nó A até \(lease.oldStops) s, \(other)") }
+        return lang.t("Node A until \(lease.oldConfirms) s, and then each COMMIT waits until \(lease.oldStops) s, \(other)",
+                      "Nó A até \(lease.oldConfirms) s, e daí cada COMMIT espera até \(lease.oldStops) s, \(other)")
+    }
+
+    private func band(_ range: Range<Int>, _ tint: Color, _ height: CGFloat) -> some View {
+        Rectangle().fill(tint.opacity(0.13)).framed(CGRect(x: x(range.lowerBound), y: 0, width: x(range.upperBound) - x(range.lowerBound), height: height))
+    }
+
+    private func barText(_ text: String) -> some View {
+        Text(text).font(.system(size: max(11 * k, Theme.minimumSize), weight: .medium)).foregroundStyle(Theme.text).lineLimit(1)
     }
 
     private var oldText: String {
@@ -100,7 +122,7 @@ struct LeaseFigure: View {
         if let range {
             shape.fill(tint.opacity(0.3)).overlay(shape.strokeBorder(tint.opacity(0.8)))
                 .overlay(alignment: .trailing) {
-                    Text(text).font(.system(size: max(11 * k, Theme.minimumSize), weight: .medium)).foregroundStyle(Theme.text).lineLimit(1).padding(.trailing, 6)
+                    barText(text).padding(.trailing, 6)
                 }
                 .framed(CGRect(x: x(range.lowerBound), y: y + title, width: x(range.upperBound) - x(range.lowerBound), height: bar))
         }
@@ -115,6 +137,9 @@ struct LeaseFigure: View {
                          "Sem maioria ninguém pega a chave, e o nó B não é promovido. Desta vez o agente travado não fez mal, por sorte.")
                 : Self.quorum(lang)
         }
+        if lease.waitsForReplica {
+            return lease.both == nil ? Self.waiting(lang, lease.nobody?.count ?? 0) : Self.waitingWithTwo(lang)
+        }
         if lease.guardian == .hung {
             return lang.t("The key expired and B was promoted, but nobody told PostgreSQL on A to stop. **Split brain**: whoever still reaches A writes to a history that will be thrown away.",
                           "A chave venceu e B foi promovido, mas ninguém mandou o PostgreSQL do A parar. **Split brain**: quem ainda alcança o A grava numa história que vai ser descartada.")
@@ -126,6 +151,14 @@ struct LeaseFigure: View {
         return lease.respectsRule ? Self.normal(lang, lease.oldStops) : Self.brokenRule(lang)
     }
 
+    private static func waiting(_ lang: AppLanguage, _ seconds: Int) -> String {
+        lang.t("From the failure on, every COMMIT on A waits for the replica, and without etcd Patroni can't take it off the list. Losing no confirmed row costs **\(seconds) s** in which nobody confirms anything.",
+               "Desde a falha, cada COMMIT no A espera a réplica, e sem o etcd o Patroni não pode tirá-la da lista. Não perder nenhuma linha confirmada custa **\(seconds) s** em que ninguém confirma nada.")
+    }
+    private static func waitingWithTwo(_ lang: AppLanguage) -> String {
+        lang.t("There are **two primaries**, and whoever reads from A sees old data. But A hasn't confirmed any COMMIT since the failure, because each one waits for the replica: nothing that was confirmed is thrown away.",
+               "Há **dois primários**, e quem lê do A vê dados velhos. Mas o A não confirma nenhum COMMIT desde a falha, porque cada um espera a réplica: nada do que foi confirmado é descartado.")
+    }
     private static func normal(_ lang: AppLanguage, _ stops: Int) -> String {
         lang.t("At 10 s A fails to renew, tries for `retry_timeout` and steps down at \(stops) s. The key expires only at 30 s. The seconds with **nobody** are the price of never having two.",
                "Aos 10 s o A não consegue renovar, tenta por `retry_timeout` e se rebaixa aos \(stops) s. A chave só vence aos 30 s. Os segundos **sem ninguém** são o preço de nunca haver dois.")

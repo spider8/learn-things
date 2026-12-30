@@ -187,7 +187,7 @@ final class SQLHost: CourseHost {
 
     private func databaseMenu(_ lang: AppLanguage) -> MenuContent {
         var items: [MenuContent.Item] = [
-            .init(lang.t("Reset the loja Database…", "Restaurar o banco loja…"), enabled: app.db.isReady) { [app] in app.confirmingStoreReset = true },
+            .init(lang.t("Reset the loja Database…", "Restaurar o banco loja…"), enabled: app.db.canReset) { [app] in app.confirmingStoreReset = true },
             .init(lang.t("Cancel Running Query", "Interromper a consulta"), shortcut: KeyboardShortcut(".", modifiers: .command),
                   enabled: app.db.busy > 0) { [app] in app.db.cancelRunning() },
         ]

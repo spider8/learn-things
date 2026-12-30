@@ -25,7 +25,7 @@ struct RecoveryFigure: View {
                 ValueChip(name: lang.t("replay the WAL", "reaplicar o WAL"), value: hours(plan.replayHours), tint: TokenPalette.type)
                 ValueChip(name: "RTO", value: hours(plan.copyHours + plan.replayHours), tint: Theme.text)
             }
-            FigureNote(note, reserving: [Self.normal(lang, weekly: true), Self.after(lang), Self.missing(lang)], lines: .center).frame(maxWidth: 560 * k)
+            FigureNote(note, reserving: [weekly, Self.after(lang), Self.missing(lang)], lines: .center).frame(maxWidth: 560 * k)
         }
         .animation(.snappy(duration: 0.35), value: plan)
     }
@@ -109,13 +109,15 @@ struct RecoveryFigure: View {
     private var note: String {
         if plan.reached < plan.goal { return Self.missing(lang) }
         if plan.bringsAccident { return Self.after(lang) }
-        return Self.normal(lang, weekly: plan.backupEvery == 7)
+        return plan.backupEvery == 7 ? weekly : Self.daily(lang)
     }
-    private static func normal(_ lang: AppLanguage, weekly: Bool) -> String {
-        weekly ? lang.t("The restore starts from the last backup **before** the target and replays every brick from there. With one backup a week, the replay costs almost as much as the copy.",
-                        "A restauração parte do último backup **antes** do alvo e reaplica cada tijolo dali em diante. Com um backup por semana, reaplicar custa quase tanto quanto copiar.")
-            : lang.t("With a daily backup there is at most one day of WAL to replay. The RTO falls; the RPO doesn't change, because it depends on how often the WAL leaves the server (`archive_timeout`).",
-                     "Com backup diário, sobra no máximo um dia de WAL para reaplicar. O RTO cai; o RPO não muda, porque depende de quanto em quanto tempo o WAL sai do servidor (`archive_timeout`).")
+    private var weekly: String {
+        lang.t("The restore starts from the last backup **before** the target and replays every brick from there. The farther the backup, the longer the replay: here, \(hours(plan.replayHours)) on top of the \(hours(plan.copyHours)) of the copy.",
+               "A restauração parte do último backup **antes** do alvo e reaplica cada tijolo dali em diante. Quanto mais longe o backup, mais demora reaplicar: aqui, \(hours(plan.replayHours)) além das \(hours(plan.copyHours)) da cópia.")
+    }
+    private static func daily(_ lang: AppLanguage) -> String {
+        lang.t("With a daily backup there is at most one day of WAL to replay. The RTO falls; the RPO doesn't change, because it depends on how often the WAL leaves the server (`archive_timeout`).",
+               "Com backup diário, sobra no máximo um dia de WAL para reaplicar. O RTO cai; o RPO não muda, porque depende de quanto em quanto tempo o WAL sai do servidor (`archive_timeout`).")
     }
     private static func after(_ lang: AppLanguage) -> String {
         lang.t("The WAL records the mistake too. One minute past the accident, the recovery replays the wrong `DELETE` and gives back the same problem, hours later.",

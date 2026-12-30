@@ -34,7 +34,8 @@ final class CourseModel {
     var confirmingProgressReset = false
     private var sessions: [String: ExerciseSession] = [:]
 
-    init(language lang: AppLanguage, launchTest: String?, study: CourseStudy) throws {
+    /// `db`: um banco já aberto, nos testes que usam as telas com o servidor deles.
+    init(language lang: AppLanguage, launchTest: String?, study: CourseStudy, db ready: DatabaseService? = nil) throws {
         language = lang
         self.launchTest = launchTest
         self.study = study
@@ -50,7 +51,7 @@ final class CourseModel {
         }
         self.info = info
         catalog = Catalog(guide: content.guide, language: lang)
-        db = DatabaseService(info: info, language: lang)
+        db = ready ?? DatabaseService(info: info, language: lang)
         progress = launchTest != nil
             ? ProgressStore(url: LearnResources.testProgressURL(for: .sql))
             : ProgressStore()
@@ -184,20 +185,14 @@ final class CourseModel {
         study.progressWasReset()
     }
 
-    enum StoreReset: Equatable {
-        case running, done
-        case failed(String)
-    }
+    enum StoreReset { case running, done }
 
     func resetStore() async {
         guard storeReset != .running else { return }
         storeReset = .running
-        do {
-            try await db.resetStore()
-        } catch {
-            storeReset = .failed((error as? PGError)?.message ?? error.localizedDescription)
-            return
-        }
+        await db.resetStore()
+        // Uma falha aqui é a do servidor inteiro, e a faixa dele a conta.
+        guard db.isReady else { return storeReset = nil }
         queryEditor.clearOutput()
         concurrencyLab.reset(restore: false)
         storeReset = .done
@@ -205,8 +200,6 @@ final class CourseModel {
         try? await Task.sleep(for: .seconds(5))
         if storeReset == .done { storeReset = nil }
     }
-
-    func dismissStoreReset() { storeReset = nil }
 
     /// Um exercício do guia refeito na revisão do dia. O cartão dele fica no capítulo e guarda o
     /// estado na própria view, então o código da revisão mora aqui, à parte do progresso.

@@ -8,6 +8,8 @@ struct ConcurrencyTimeline: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let lab: ConcurrencyLab
+    /// O passo atual mudou de altura: o resultado, a espera ou o erro chegou.
+    var currentGrew: () -> Void = {}
     @State private var width: CGFloat = 800
 
     /// Lado a lado, cada sessão teria menos que uma linha de SQL: os passos ficam um embaixo do
@@ -59,6 +61,7 @@ struct ConcurrencyTimeline: View {
                             }
                         }
                         .opacity(entry.isPending ? 0.7 : 1)
+                        .background { mark(entry) }
                         if lab.departures.contains(entry.id) {
                             Label(lang.t("You left this screen here: the connections were closed, and anything without a COMMIT was rolled back.",
                                          "Você saiu desta tela aqui: as conexões foram fechadas, e o que não tinha COMMIT foi desfeito."),
@@ -78,6 +81,19 @@ struct ConcurrencyTimeline: View {
     }
 
     private static let badgeWidth: CGFloat = 34
+
+    static func markID(_ step: Int) -> String { "concorrencia/t\(step + 1)" }
+
+    /// O alvo da rolagem: o passo, com uma folga até a borda.
+    private func mark(_ entry: ConcurrencyLab.Entry) -> some View {
+        Color.clear
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { _ in
+                if entry.id == lab.cursor - 1 { currentGrew() }
+            }
+            .id(Self.markID(entry.id))
+            .padding(.vertical, -14)
+            .accessibilityHidden(true)
+    }
 
     /// Na janela estreita o nome com o xid e o estado não cabem lado a lado: o estado desce.
     private func sessionHeader(_ side: ConcurrencyLab.Side) -> some View {
@@ -221,6 +237,7 @@ private struct StepCell: View {
             ForEach(Array(shown.enumerated()), id: \.offset) { _, result in
                 ResultGrid(result: result, maxRows: 5, maxHeight: 120)
             }
+            ServerChangeNote(kinds: entry.serverChanges)
             if case .failed(let error) = entry.state {
                 ErrorBox(error: error, expected: expectErrors && Self.expectedCodes.contains(error.code ?? ""))
             }

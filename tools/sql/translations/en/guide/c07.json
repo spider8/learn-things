@@ -69,7 +69,8 @@
  },
  "c07-1/13:sql": {
   "src": "67031d382f3f",
-  "en": "SELECT\n  (SELECT nome FROM clientes WHERE id = 999)            AS sem_linha,      -- zero rows: NULL\n  (SELECT max(criado_em) FROM pedidos WHERE cliente_id = 23) AS max_de_nada, -- one row, value NULL\n  (SELECT count(*) FROM pedidos WHERE cliente_id = 23)  AS count_de_nada,  -- one row, value 0\n  coalesce((SELECT nome FROM clientes WHERE id = 999), '(desconhecido)') AS com_default;"
+  "en": "SELECT\n  (SELECT nome FROM clientes WHERE id = 999)            AS sem_linha,      -- zero rows: NULL\n  (SELECT max(criado_em) FROM pedidos WHERE cliente_id = 23) AS max_de_nada, -- one row, value NULL\n  (SELECT count(*) FROM pedidos WHERE cliente_id = 23)  AS count_de_nada,  -- one row, value 0\n  coalesce((SELECT nome FROM clientes WHERE id = 999), '(unknown)') AS com_default;",
+  "allow": "literals"
  },
  "c07-1/14:html": {
   "src": "0b945b2ae8c5",

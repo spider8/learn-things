@@ -1,5 +1,6 @@
 import Foundation
 import LearnCore
+import Synchronization
 
 /// Um PostgreSQL só do app: o binário do Homebrew com um diretório de dados próprio em
 /// ~/Library/Application Support/LearnThings/sql. Escuta apenas num socket Unix, sem porta TCP.
@@ -10,6 +11,10 @@ public final class PostgresServer: Sendable {
     public let logFile: URL
     public let port: Int
     private let libpq: LibPQ
+    /// Um conserto por vez: ele para e sobe o servidor.
+    let repairing = NSLock()
+    /// Se subir ou consertar o servidor custou os parâmetros que o aluno gravou com ALTER SYSTEM.
+    let droppedSettings = Mutex(false)
 
     public enum Failure: Error, LocalizedError {
         case noHomebrew
@@ -84,38 +89,28 @@ public final class PostgresServer: Sendable {
     }
 
     /// Cria o cluster se preciso e sobe o servidor. Se um servidor deste diretório já estiver no
-    /// ar (o app anterior fechou sem pará-lo), aproveita.
+    /// ar (o app anterior fechou sem pará-lo), aproveita. O que um script do aluno estragou é
+    /// consertado aqui (`ServerRepair`); um erro quer dizer que só refazendo o cluster.
     public func start() throws {
-        let fm = FileManager.default
-        try fm.createDirectory(at: socketDirectory, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: socketDirectory, withIntermediateDirectories: true)
         if !isInitialized {
-            try? fm.removeItem(at: dataDirectory)
-            try run("initdb", [
-                "-D", dataDirectory.path, "-U", "postgres", "--auth=trust", "-E", "UTF8",
-                "--locale-provider=builtin", "--builtin-locale=C.UTF-8", "--no-instructions",
-            ], what: "initdb")
+            try removeDataDirectory()
+            try initialize(dataDirectory)
         }
         if !isRunning {
             do { try launch() } catch {
                 // Um ALTER SYSTEM que só vale ao reiniciar pode pedir o que o servidor não consegue dar.
-                guard try dropForeignSettings() else { throw error }
-                try launch()
+                if (try? clearSettings()) == true { try? launch() }
             }
         }
         try configure()
     }
 
-    /// Tira do postgresql.auto.conf o que não é do app. Falso se não havia nada.
-    private func dropForeignSettings() throws -> Bool {
-        let file = dataDirectory.appendingPathComponent("postgresql.auto.conf")
-        let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
-        let own = lines.filter { line in
-            let name = line.prefix { $0 != "=" }.trimmingCharacters(in: .whitespaces)
-            return name.isEmpty || name.hasPrefix("#") || Self.settings.contains { $0.name == name }
-        }
-        guard own != lines else { return false }
-        try own.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
-        return true
+    func initialize(_ directory: URL) throws {
+        try run("initdb", [
+            "-D", directory.path, "-U", "postgres", "--auth=trust", "-E", "UTF8",
+            "--locale-provider=builtin", "--builtin-locale=C.UTF-8", "--no-instructions",
+        ], what: "initdb")
     }
 
     /// Ajustes recarregáveis, aplicados também a um servidor que já estava no ar. O guia foi
@@ -146,7 +141,12 @@ public final class PostgresServer: Sendable {
         try admin.execNow("SELECT pg_reload_conf()")
     }
 
-    private func launch() throws {
+    func launch() throws {
+        clearStaleLocks()
+        if asksTooMuchMemory {
+            let cleared = try clearSettings()
+            guard cleared, !asksTooMuchMemory else { throw Failure.command("pg_ctl start", "shared_memory_size > \(Self.memoryLimit) MB") }
+        }
         let options = [
             "-c listen_addresses=''",
             "-k '\(socketDirectory.path)'",
@@ -156,21 +156,31 @@ public final class PostgresServer: Sendable {
             "-c timezone=America/Sao_Paulo",
             "-c log_min_messages=warning",
         ].joined(separator: " ")
-        try run("pg_ctl", ["start", "-w", "-t", "60", "-D", dataDirectory.path, "-l", logFile.path, "-o", options], what: "pg_ctl start")
+        do {
+            try run("pg_ctl", ["start", "-w", "-t", "60", "-D", dataDirectory.path, "-l", logFile.path, "-o", options], what: "pg_ctl start")
+        } catch {
+            // O pg_ctl só manda olhar o log; o motivo está na última linha FATAL dele.
+            let log = (try? Data(contentsOf: logFile)).map { String(decoding: $0.suffix(20_000), as: UTF8.self) } ?? ""
+            guard let reason = log.split(separator: "\n").last(where: { $0.contains("FATAL:") || $0.contains("PANIC:") }) else { throw error }
+            throw Failure.command("pg_ctl start", String(reason))
+        }
     }
 
-    public var isRunning: Bool {
-        (try? run("pg_ctl", ["status", "-D", dataDirectory.path])) != nil
+    /// O macOS deixa o PostgreSQL reservar muito mais memória do que existe: um `shared_buffers = '7000GB'` sobe, e o
+    /// Mac inteiro para, trocando com o disco. O próprio `postgres` faz a conta sem subir.
+    private var asksTooMuchMemory: Bool {
+        let answer = try? run("postgres", ["-D", dataDirectory.path, "-c", "max_connections=40", "-C", "shared_memory_size"])
+        return (answer?.split(whereSeparator: \.isWhitespace).last.flatMap { Int($0) } ?? 0) > Self.memoryLimit
     }
+
+    /// Um quarto da memória do Mac, em MB, que é o que a documentação sugere para um servidor dedicado.
+    static let memoryLimit = Int(ProcessInfo.processInfo.physicalMemory >> 20) / 4
+
+    public var isRunning: Bool { serverPID != nil }
 
     public func stop() {
+        guard isRunning else { return }
         _ = try? run("pg_ctl", ["stop", "-m", "fast", "-w", "-D", dataDirectory.path])
-    }
-
-    /// Apaga o cluster inteiro; o próximo start recria do zero.
-    public func destroy() throws {
-        stop()
-        try? FileManager.default.removeItem(at: dataDirectory)
     }
 
     /// `options`: parâmetros que valem mais que os do papel, do banco e do servidor.
@@ -178,25 +188,8 @@ public final class PostgresServer: Sendable {
         try PGConnection(libpq, socketDirectory: socketDirectory.path, port: port, database: database, applicationName: applicationName, options: options)
     }
 
-    /// A conexão com que o app arruma o servidor. Ela tem de abrir e poder gravar mesmo depois de um ALTER ROLE do
-    /// aluno no papel do app: SET de uma biblioteca que não existe, de `role` ou de `default_transaction_read_only`,
-    /// e até NOLOGIN.
-    func administrator(database: String = "postgres") throws -> PGConnection {
-        let own = [("role", "none"), ("session_preload_libraries", ""), ("local_preload_libraries", ""), ("default_transaction_read_only", "off"),
-                   ("default_transaction_isolation", "read committed"), ("statement_timeout", "0"), ("lock_timeout", "0"), ("transaction_timeout", "0"),
-                   ("idle_session_timeout", "0"), ("idle_in_transaction_session_timeout", "0"), ("search_path", "\"$user\", public")]
-        func open() throws -> PGConnection { try connect(database: database, applicationName: "Learn Things · admin", options: own) }
-        do { return try open() } catch let e as PGError where e.message.contains("not permitted to log in") {
-            // Sem ninguém que possa entrar, só o modo de usuário único, com o servidor parado.
-            stop()
-            try run("postgres", ["--single", "-D", dataDirectory.path, "postgres"], what: "postgres --single", input: "ALTER ROLE postgres LOGIN\n")
-            try launch()
-            return try open()
-        }
-    }
-
     @discardableResult
-    private func run(_ tool: String, _ args: [String], what: String? = nil, input: String? = nil) throws -> String {
+    func run(_ tool: String, _ args: [String], what: String? = nil, input: String? = nil) throws -> String {
         let p = Process()
         p.executableURL = binDirectory.appendingPathComponent(tool)
         p.arguments = args

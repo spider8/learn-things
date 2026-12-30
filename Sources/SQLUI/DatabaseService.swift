@@ -39,8 +39,11 @@ final class DatabaseService {
     private(set) var generation = 0
     /// Da última falha, quando falta instalar algo: o que colar no Terminal.
     private(set) var failureCommand: String?
+    /// O que o app desfez para o curso abrir, até o aluno fechar o aviso.
+    var rescue: StoreDatabase.Rescue?
 
     private var info: DatabaseInfo
+    private let makeServer: @Sendable () throws -> PostgresServer
     private var store: StoreDatabase?
     /// O Editor tem a sessão dele, como outra janela do psql: em "Gravar", um SET ou um SET SESSION CHARACTERISTICS
     /// vale nas execuções seguintes de lá, e não nos cartões do guia.
@@ -54,10 +57,11 @@ final class DatabaseService {
     private var gradingQueue: Task<Void, Never>?
     private var startEpoch = 0
     /// A restauração em andamento: até ela acabar, o banco loja não existe.
-    private var resetting: Task<Void, any Error>?
+    private var resetting: Task<StoreDatabase.Preparation, any Error>?
 
-    init(info: DatabaseInfo, language: AppLanguage = .en) {
+    init(info: DatabaseInfo, language: AppLanguage = .en, server: @escaping @Sendable () throws -> PostgresServer = { try PostgresServer() }) {
         self.info = info
+        makeServer = server
         self.language = language
         self.status = .starting(step: language.t("Starting PostgreSQL", "Iniciando o PostgreSQL"), fraction: 0)
     }
@@ -66,11 +70,19 @@ final class DatabaseService {
     init(ready store: StoreDatabase, language: AppLanguage = .en) {
         info = store.info
         self.store = store
+        makeServer = { store.server }
         self.language = language
         status = .ready
     }
 
     var isReady: Bool { status == .ready }
+
+    /// Restaurar serve também a quem não consegue abrir: em último caso, refaz o servidor do curso. Sem o PostgreSQL
+    /// instalado não há o que refazer.
+    var canReset: Bool { isReady || (hasFailed && store != nil) }
+
+    /// A pasta que esse último caso apaga.
+    var dataFolder: String { ((store?.server.dataDirectory.path ?? "") as NSString).abbreviatingWithTildeInPath }
 
     var hasFailed: Bool {
         if case .failed = status { return true }
@@ -104,35 +116,54 @@ final class DatabaseService {
         startEpoch += 1
         let epoch = startEpoch
         let lang = language
+        store = nil
         status = .starting(step: lang.t("Starting PostgreSQL", "Iniciando o PostgreSQL"), fraction: 0)
-        let info = info
-        let report: @Sendable (String, Double) -> Void = { [weak self] step, fraction in
-            Task { @MainActor in
-                guard let self, self.startEpoch == epoch, case .starting = self.status else { return }
-                self.status = .starting(step: step, fraction: fraction)
-            }
-        }
+        let info = info, makeServer = makeServer
         do {
-            let (store, failures, version) = try await Task.detached {
-                let server = try PostgresServer()
-                let store = StoreDatabase(server: server, info: info, language: lang)
-                let failures = try store.prepare(progress: report)
-                return (store, failures, server.version)
+            let (store, version) = try await Task.detached {
+                let server = try makeServer()
+                return (StoreDatabase(server: server, info: info, language: lang), server.version)
             }.value
             guard startEpoch == epoch else { return }
             self.store = store
             self.version = version
-            setupFailures = failures
-            sandboxes = [.guide: try await connect(StoreDatabase.name, purpose: "guide")]
-            guard startEpoch == epoch else { return }
-            status = .ready
-            generation += 1
+            let report = report(epoch)
+            try await opened(Task.detached { try store.prepare(progress: report) }.value, epoch)
         } catch {
-            guard startEpoch == epoch else { return }
-            let failure = error as? PostgresServer.Failure
-            failureCommand = failure?.command
-            status = .failed(error.localizedDescription)
+            failed(error, epoch)
         }
+    }
+
+    private func report(_ epoch: Int) -> @Sendable (String, Double) -> Void {
+        { [weak self] step, fraction in
+            Task { @MainActor in
+                guard let self, self.startEpoch == epoch, self.progressing else { return }
+                self.status = .starting(step: step, fraction: fraction)
+            }
+        }
+    }
+
+    /// Um passo que chega atrasado não pode cobrir o fim.
+    private var progressing: Bool {
+        if case .starting = status { return true }
+        return resetting != nil
+    }
+
+    private func opened(_ preparation: StoreDatabase.Preparation, _ epoch: Int) async throws {
+        guard startEpoch == epoch else { return }
+        setupFailures = preparation.failures
+        sandboxes = [.guide: try await connect(StoreDatabase.name, purpose: "guide")]
+        guard startEpoch == epoch else { return }
+        rescue = preparation.rescue
+        failureCommand = nil
+        status = .ready
+        generation += 1
+    }
+
+    private func failed(_ error: any Error, _ epoch: Int) {
+        guard startEpoch == epoch else { return }
+        failureCommand = (error as? PostgresServer.Failure)?.command
+        status = .failed((error as? PGError)?.message ?? error.localizedDescription)
     }
 
     /// Para o servidor ao fechar o app; o próximo início o sobe de novo em cerca de um segundo.
@@ -232,21 +263,32 @@ final class DatabaseService {
         return copy.missesWhatExists(in: run) ? run : copy
     }
 
-    /// Volta o banco loja ao estado original (o modelo continua o mesmo).
-    func resetStore() async throws {
+    /// Volta o banco loja e o servidor ao estado original. Serve também depois de uma falha ao abrir. Se nem isso
+    /// der certo, o curso fica sem servidor, e o estado diz por quê.
+    func resetStore() async {
         guard let store else { return }
+        startEpoch += 1
+        let epoch = startEpoch
         // O que estiver rodando para agora; quem espera na fila só ganha a conexão com o banco já refeito.
         cancelRunning()
         sandboxes = [:]
+        grader?.cancel()
         grader = nil
+        rescue = nil
         busy += 1
         defer { busy -= 1 }
-        let work = Task.detached { try store.reset() }
+        if !isReady { status = .starting(step: language.t("Resetting the loja database", "Restaurando o banco loja"), fraction: 0) }
+        let report = report(epoch)
+        // Uma correção em andamento ainda vai trocar a cópia dela, e o servidor pode ser refeito.
+        let grading = gradingQueue
+        let work = Task.detached {
+            await grading?.value
+            return try store.reset(progress: report)
+        }
         resetting = work
-        defer { resetting = nil }
-        try await work.value
-        sandboxes[.guide] = try await connect(StoreDatabase.name, purpose: "guide")
-        generation += 1
+        let result = await work.result
+        resetting = nil
+        do { try await opened(result.get(), epoch) } catch { failed(error, epoch) }
     }
 
     /// Uma conexão só de quem pede, para as sessões do laboratório de concorrência.

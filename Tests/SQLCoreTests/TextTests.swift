@@ -97,6 +97,9 @@ import LearnCore
         #expect(book.exercises.count == 34)
         let labs = try LabRecording.loadAll(from: dir)
         #expect(labs.count == 31)
+        // Gravadas com o node-postgres, que guarda só a primeira palavra da resposta do servidor.
+        let halves = labs.values.flatMap(\.steps).compactMap(\.command).filter { ["ALTER", "CREATE", "DROP", "REFRESH", "LOCK"].contains($0) }
+        #expect(halves.isEmpty)
         let db = try DatabaseInfo.load(from: ResourceLocator.directory)
         #expect(db.storeTables.count == 8)
         // Todo trecho de manual citado por um exercício existe no guia.

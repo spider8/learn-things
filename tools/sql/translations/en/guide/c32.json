@@ -527,6 +527,11 @@
   "src": "e94ad7f1200e",
   "en": "A real NULL versus a subtotal NULL"
  },
+ "c32-5/4:sql": {
+  "src": "ccf2b7ffd91f",
+  "en": "SELECT f.metodo_pagamento,\n       grouping(f.metodo_pagamento) = 1 AS e_total,\n       CASE WHEN grouping(f.metodo_pagamento) = 1 THEN 'TOTAL'\n            ELSE coalesce(f.metodo_pagamento, 'no payment') END AS rotulo,\n       count(DISTINCT f.pedido_id) AS pedidos\nFROM fato_vendas f\nGROUP BY ROLLUP (f.metodo_pagamento)\nORDER BY e_total, rotulo;",
+  "allow": "literals"
+ },
  "c32-5/5:title": {
   "src": "b33a46f972d5",
   "en": "CUBE: every combination"

@@ -71,7 +71,7 @@ extension DatabaseTests {
 
     /// O reset também apaga o que ficou de uma execução antiga, que ninguém estava olhando.
     @Test func gradingIgnoresTheParametersTheStudentSaved() async throws {
-        defer { try? Self.shared.reset() }
+        defer { _ = try? Self.shared.reset() }
         let admin = try Self.shared.server.administrator()
         for sql in ["ALTER ROLE postgres SET enable_hashjoin = off", "ALTER ROLE ALL SET work_mem = '64kB'", "ALTER SYSTEM SET random_page_cost = 9", "SELECT pg_reload_conf()"] { try admin.execNow(sql) }
         let c = try Self.shared.connectToGrade("teste")

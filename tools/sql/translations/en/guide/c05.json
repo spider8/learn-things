@@ -219,6 +219,11 @@
   "src": "c27262121a6a",
   "en": "Targets against actuals"
  },
+ "c05-2/17:sql": {
+  "src": "4263911ba572",
+  "en": "WITH realizado AS (\n  SELECT date_trunc('month', p.criado_em)::date AS mes, c.uf, sum(pg.valor) AS valor\n  FROM pedidos p\n  JOIN clientes c    ON c.id = p.cliente_id\n  JOIN pagamentos pg ON pg.pedido_id = p.id\n  WHERE pg.pago_em IS NOT NULL\n    AND p.criado_em >= '2025-10-01' AND p.criado_em < '2025-12-01'\n  GROUP BY 1, 2\n)\nSELECT COALESCE(m.mes, r.mes) AS mes,\n       COALESCE(m.uf, r.uf)   AS uf,\n       m.meta, r.valor AS realizado,\n       CASE WHEN m.meta IS NULL THEN 'no target'\n            WHEN r.valor IS NULL THEN 'no sales'\n            WHEN r.valor >= m.meta THEN 'met'\n            ELSE 'below' END AS situacao\nFROM metas m\nFULL JOIN realizado r ON r.mes = m.mes AND r.uf = m.uf\nORDER BY mes, uf;",
+  "allow": "literals"
+ },
  "c05-2/18:html": {
   "src": "69496cf8a812",
   "en": "<p>Look at the keys: <code>m.uf</code> is <code>NULL</code> in the rows that exist only in <code>realizado</code>, and <code>r.uf</code> is <code>NULL</code> in those that exist only in <code>metas</code>. Hence the <code>COALESCE(m.uf, r.uf)</code>: it is the only way to have the key filled in on every row. Sorting or grouping by <code>m.uf</code> alone would lump all the states “without a target” into one <code>NULL</code> group.</p>"

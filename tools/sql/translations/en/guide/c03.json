@@ -73,6 +73,11 @@
   "src": "f2732632b814",
   "en": "format(): %s, %I and %L"
  },
+ "c03-1/13:sql": {
+  "src": "8fb075b9c90d",
+  "en": "SELECT format('%s bought %s items', 'Ana', 3)                         AS texto,\n       format('SELECT * FROM %I WHERE nome = %L', 'Pedidos 2025', 'O''Brien') AS sql_seguro,\n       format('UPDATE t SET obs = %L', NULL)                            AS literal_nulo;",
+  "allow": "literals"
+ },
  "c03-1/14:label": {
   "src": "86e48f9205c0",
   "en": "Note"
@@ -329,7 +334,8 @@
  },
  "c03-3/2:sql": {
   "src": "5400838c503e",
-  "en": "INSERT INTO catalogo (sku, nome, preco)\nVALUES (201, 'Válido', 10),\n       (202, 'Preço zero', 0),       -- violates the CHECK\n       (203, 'Também válido', 20);"
+  "en": "INSERT INTO catalogo (sku, nome, preco)\nVALUES (201, 'Valid', 10),\n       (202, 'Zero price', 0),       -- violates the CHECK\n       (203, 'Also valid', 20);",
+  "allow": "literals"
  },
  "c03-3/3:html": {
   "src": "97bc37ef82c9",
@@ -1397,7 +1403,7 @@
  },
  "c03-11/4:text": {
   "src": "944269391bbc",
-  "en": "// Node: streaming a CSV into PostgreSQL with pg-copy-streams\nimport { pipeline } from 'node:stream/promises';\nimport fs from 'node:fs';\nimport { from as copyFrom } from 'pg-copy-streams';\n\nconst client = await pool.connect();\ntry {\n  const ingest = client.query(copyFrom(\n    \"COPY staging_produtos (sku, nome, preco) FROM STDIN WITH (FORMAT csv, HEADER)\"));\n  await pipeline(fs.createReadStream('feed.csv'), ingest);\n  console.log('linhas:', ingest.rowCount);\n} finally {\n  client.release();\n}"
+  "en": "// Node: streaming a CSV into PostgreSQL with pg-copy-streams\nimport { pipeline } from 'node:stream/promises';\nimport fs from 'node:fs';\nimport { from as copyFrom } from 'pg-copy-streams';\n\nconst client = await pool.connect();\ntry {\n  const ingest = client.query(copyFrom(\n    \"COPY staging_produtos (sku, nome, preco) FROM STDIN WITH (FORMAT csv, HEADER)\"));\n  await pipeline(fs.createReadStream('feed.csv'), ingest);\n  console.log('rows:', ingest.rowCount);\n} finally {\n  client.release();\n}"
  },
  "c03-11/5:text": {
   "src": "1eed1e5e1128",
