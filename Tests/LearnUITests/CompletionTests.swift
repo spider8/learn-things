@@ -78,7 +78,7 @@ import Testing
         let model = Model(text)
         model.editable = editable
         // Os ajustes à parte: o editor confere o modo vim a cada atualização, e os do Mac não mudam.
-        let defaults = try #require(UserDefaults(suiteName: "learn-things-completion-tests-\(vim ? "vim" : "plain")"))
+        let defaults = try #require(UserDefaults(suiteName: NSTemporaryDirectory() + "learn-things-completion-tests-\(vim ? "vim" : "plain")"))
         defaults.set(vim, forKey: SettingsKey.vimMode)
         let base = EditorBench(Card(model: model, complete: complete, defaults: defaults, onRun: onRun))
         let editor = try #require(base.editors.first)

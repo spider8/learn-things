@@ -285,7 +285,7 @@ func statusMessagesSpeakPortuguese(keys: String, message: String) async throws {
 /// O fim da última parte só diz que o editor é do aluno quando todas as peças são dele.
 @MainActor
 @Test func theLastPartCountsWhatIsStillTheReference() throws {
-    let suite = "EditorLab-\(UUID().uuidString)"
+    let suite = NSTemporaryDirectory() + "EditorLab-\(UUID().uuidString)"
     let defaults = try #require(UserDefaults(suiteName: suite))
     defer { defaults.removePersistentDomain(forName: suite) }
     defaults.set("starter", forKey: "test")

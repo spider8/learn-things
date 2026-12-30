@@ -57,9 +57,13 @@ public enum LearnResources {
         temporary("\(course.rawValue)-progress-\(UUID().uuidString).json")
     }
 
-    static var applicationSupport: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-    }
+    /// Nos testes, uma pasta temporária: um que esquecia de pedir a dele gravava no progresso do aluno.
+    static let applicationSupport = isTesting
+        ? temporary("tests-\(ProcessInfo.processInfo.processIdentifier)")
+        : FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+
+    /// Os dois programas em que o `swift test` roda: o do Swift Testing e o do XCTest.
+    private static let isTesting = ["swiftpm-testing-helper", "xctest"].contains(ProcessInfo.processInfo.processName)
 
     /// Enquanto um curso não tem progresso aqui, copia o que houver na pasta antiga dele. Copia,
     /// e não move: a pasta antiga fica como estava. Só arquivos `.json` do topo da pasta: bancos

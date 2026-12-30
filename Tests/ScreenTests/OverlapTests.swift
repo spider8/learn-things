@@ -70,7 +70,7 @@ import Testing
         let only = ProcessInfo.processInfo.environment["ROUTE"]?.split(separator: ",").map(String.init)
         var launch = LaunchOptions(defaults: UserDefaults())
         launch.test = "nenhum"
-        let suite = "cobre-\(UUID().uuidString)", settings = UserDefaults(suiteName: suite)!
+        let suite = NSTemporaryDirectory() + "cobre-\(UUID().uuidString)", settings = UserDefaults(suiteName: suite)!
         defer { settings.removePersistentDomain(forName: suite) }
         settings.set(true, forKey: SettingsKey.showInspector)
         // O português é o mais comprido dos dois; o inglês tem a mesma tela.

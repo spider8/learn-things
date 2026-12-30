@@ -11,7 +11,7 @@ import Testing
 @MainActor
 struct PocketLabTests {
     private func course(storage: URL? = nil, route: String = "pocket", test: String? = "starter") throws -> CourseModel {
-        let suite = "PocketLabTests-\(UUID().uuidString)"
+        let suite = NSTemporaryDirectory() + "PocketLabTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         // `-test`: o progresso vai para um arquivo temporário.

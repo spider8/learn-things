@@ -4,7 +4,7 @@ import LearnCore
 import Testing
 
 private func launch(test: String?) -> LaunchOptions {
-    var options = LaunchOptions(defaults: UserDefaults(suiteName: "parsers-progress-\(UUID().uuidString)")!)
+    var options = LaunchOptions(defaults: UserDefaults(suiteName: NSTemporaryDirectory() + "parsers-progress-\(UUID().uuidString)")!)
     options.test = test
     return options
 }

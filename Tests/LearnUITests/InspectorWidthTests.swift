@@ -11,7 +11,7 @@ import Testing
     }
 
     @MainActor private final class Stage {
-        let name = "inspector-\(UUID().uuidString)"
+        let name = NSTemporaryDirectory() + "inspector-\(UUID().uuidString)"
         let defaults: UserDefaults
         let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 1400, height: 400), styleMask: .borderless, backing: .buffered, defer: false)
 

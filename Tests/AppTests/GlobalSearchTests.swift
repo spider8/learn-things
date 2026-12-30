@@ -6,7 +6,7 @@ import Testing
 /// O ⌘K de verdade, com o índice de todos os cursos.
 @MainActor struct GlobalSearchTests {
     private func search() throws -> GlobalSearch {
-        GlobalSearch(defaults: try #require(UserDefaults(suiteName: "busca-\(UUID().uuidString)")))
+        GlobalSearch(defaults: try #require(UserDefaults(suiteName: NSTemporaryDirectory() + "busca-\(UUID().uuidString)")))
     }
 
     private func title(_ search: GlobalSearch, for query: String) async throws -> String? {

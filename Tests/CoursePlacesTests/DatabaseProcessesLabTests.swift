@@ -9,7 +9,7 @@ import Testing
 @MainActor
 struct DatabaseProcessesLabTests {
     @Test func stepsForwardAndBackGiveTheSameFiles() async throws {
-        let suite = "DatabaseProcessesLabTests-\(UUID().uuidString)"
+        let suite = NSTemporaryDirectory() + "DatabaseProcessesLabTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set("database/processes", forKey: "route")

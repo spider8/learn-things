@@ -9,7 +9,7 @@ import Testing
 @MainActor
 struct DatabaseLabPiecesTests {
     @Test func aChangedPieceReopensTheLabOnItsNextScreen() async throws {
-        let suite = "DatabaseLabPiecesTests-\(UUID().uuidString)"
+        let suite = NSTemporaryDirectory() + "DatabaseLabPiecesTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set("database/crash", forKey: "route")

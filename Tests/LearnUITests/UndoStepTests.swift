@@ -23,7 +23,7 @@ import Testing
         let base: EditorBench, editor: EditorTextView
 
         init(_ text: String = "", vim: Bool = false) throws {
-            let defaults = try #require(UserDefaults(suiteName: "learn-things-undo-tests-\(vim ? "vim" : "plain")"))
+            let defaults = try #require(UserDefaults(suiteName: NSTemporaryDirectory() + "learn-things-undo-tests-\(vim ? "vim" : "plain")"))
             defaults.set(vim, forKey: SettingsKey.vimMode)
             base = EditorBench(Card(text: text, vim: defaults))
             editor = try #require(base.editors.first)

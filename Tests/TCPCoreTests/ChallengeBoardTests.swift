@@ -30,7 +30,7 @@ struct ChallengeBoardTests {
         let lab = NetworkLab(
             runner: runner, books: [book, http], scenarios: [:],
             challenges: try Challenge.loadAll(from: resources, language: .pt),
-            progress: progress, language: .pt, launch: LaunchOptions(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+            progress: progress, language: .pt, launch: LaunchOptions(defaults: UserDefaults(suiteName: NSTemporaryDirectory() + UUID().uuidString)!)
         )
         return Course(
             board: ChallengeBoard(runner: runner, lab: lab, progress: progress, language: .pt),

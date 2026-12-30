@@ -5,7 +5,7 @@ import Testing
 struct LaunchOptionsTests {
     /// Os argumentos `-chave valor` chegam ao app como strings no UserDefaults.
     private func options(_ values: [String: String]) -> LaunchOptions {
-        let suite = "learn-things-tests-\(UUID().uuidString)"
+        let suite = NSTemporaryDirectory() + "learn-things-tests-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
         for (key, value) in values { defaults.set(value, forKey: key) }

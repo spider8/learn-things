@@ -50,7 +50,7 @@ import Testing
         host.open(route: SQLCourse.entry.places(language).map(\.route).first { $0.contains(chapter) }!, anchor: nil)
         let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 1240, height: 860), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        let suite = "capitulo-\(UUID().uuidString)", settings = UserDefaults(suiteName: suite)!
+        let suite = NSTemporaryDirectory() + "capitulo-\(UUID().uuidString)", settings = UserDefaults(suiteName: suite)!
         defer { settings.removePersistentDomain(forName: suite) }
         window.contentView = NSHostingView(rootView: CourseWindow(host.withoutServer).defaultAppStorage(settings)
             .environment(\.appLanguage, language).environment(\.locale, language.locale).environment(\.accessibilityEnabled, true))

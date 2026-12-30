@@ -113,7 +113,7 @@ import Testing
         let app = try SQLUI.CourseModel(language: .pt, launchTest: "nenhum", study: .none(.sql))
         defer { withExtendedLifetime(app) {} }
         let navigator = SQLUI.Navigator(start: .chapter("c20"), goReplacesAnchor: true)
-        let suite = "ChapterScrollTests-\(UUID().uuidString)", settings = UserDefaults(suiteName: suite)!
+        let suite = NSTemporaryDirectory() + "ChapterScrollTests-\(UUID().uuidString)", settings = UserDefaults(suiteName: suite)!
         defer { settings.removePersistentDomain(forName: suite) }
         settings.set(true, forKey: SettingsKey.showInspector)
         let page = CourseWindow(SQLHost(app: app, navigator: navigator, startsServer: false)).defaultAppStorage(settings).environment(\.appLanguage, .pt)

@@ -4,7 +4,7 @@ import Testing
 
 struct LanguageTests {
     private func defaults(_ values: [String: String]) -> UserDefaults {
-        let suite = "learn-things-tests-\(UUID().uuidString)"
+        let suite = NSTemporaryDirectory() + "learn-things-tests-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
         for (key, value) in values { defaults.set(value, forKey: key) }
@@ -31,6 +31,13 @@ struct LanguageTests {
         #expect(AppLanguage.resolve(launch: LaunchOptions(defaults: saved).language, defaults: saved, preferred: ["en"]) == .pt)
         let unknown = defaults(["lang": "fr"])
         #expect(AppLanguage.resolve(launch: LaunchOptions(defaults: unknown).language, defaults: unknown, preferred: ["pt-BR"]) == .pt)
+    }
+
+    /// Um teste que abre um curso sem dizer onde ele guarda o progresso não chega ao do aluno.
+    @Test func theTestsNeverReachTheStudentsFolder() {
+        for course in CourseID.allCases {
+            #expect(LearnResources.supportDirectory(for: course).path.hasPrefix(FileManager.default.temporaryDirectory.path))
+        }
     }
 
     @Test func legacyProgressIsCopiedOnceAndNeverMoved() throws {

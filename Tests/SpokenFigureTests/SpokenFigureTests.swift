@@ -83,7 +83,7 @@ struct Said {
 
     static func views(_ course: String, _ language: AppLanguage) throws -> [(String, AnyView)] {
         if course == "parsers" {
-            let defaults = try #require(UserDefaults(suiteName: "spoken-\(UUID().uuidString)"))
+            let defaults = try #require(UserDefaults(suiteName: NSTemporaryDirectory() + "spoken-\(UUID().uuidString)"))
             let model = try ParsersUI.CourseModel(language: language, launch: LaunchOptions(defaults: defaults), study: .none(.parsers))
             return try ParsersCore.Guide.load(from: ParsersCore.ResourceLocator.directory(for: language)).chapters.flatMap(\.blocks).compactMap {
                 if case .demo(let demo) = $0 { (demo.id, AnyView(DemoView(demo: demo).environment(model))) } else { nil }

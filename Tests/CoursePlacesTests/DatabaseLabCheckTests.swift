@@ -8,7 +8,7 @@ import Testing
 @MainActor
 struct DatabaseLabCheckTests {
     private func lab() throws -> PocketLab {
-        let suite = "DatabaseLabCheckTests-\(UUID().uuidString)"
+        let suite = NSTemporaryDirectory() + "DatabaseLabCheckTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defaults.set("database/pocket", forKey: "route")
         let model = try CourseModel(language: .en, route: "pocket", launch: LaunchOptions(defaults: defaults), study: .none(.database))

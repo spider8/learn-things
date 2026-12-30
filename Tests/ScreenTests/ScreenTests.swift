@@ -80,7 +80,7 @@ import Testing
         launch.test = "nenhum"
         // O painel da direita sempre aberto: foi nele que o app caiu, e uma largura de passagem o fecharia para o resto
         // da rodada, e das seguintes, nas preferências do processo de testes.
-        let suite = "telas-\(UUID().uuidString)", settings = UserDefaults(suiteName: suite)!
+        let suite = NSTemporaryDirectory() + "telas-\(UUID().uuidString)", settings = UserDefaults(suiteName: suite)!
         defer { settings.removePersistentDomain(forName: suite) }
         var opened = 0
         let start = ContinuousClock.now

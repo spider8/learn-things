@@ -16,7 +16,7 @@ import Testing
     }
 
     private static func model(_ language: AppLanguage) throws -> CourseModel {
-        let defaults = try #require(UserDefaults(suiteName: "parsers-figures-\(UUID().uuidString)"))
+        let defaults = try #require(UserDefaults(suiteName: NSTemporaryDirectory() + "parsers-figures-\(UUID().uuidString)"))
         return try CourseModel(language: language, launch: LaunchOptions(defaults: defaults), study: .none(.parsers))
     }
 

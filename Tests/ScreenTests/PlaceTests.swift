@@ -32,7 +32,7 @@ import Testing
         let host: any CourseHost
         let shown = Shown()
         let window: NSWindow
-        private let suite = "lugar-\(UUID().uuidString)"
+        private let suite = NSTemporaryDirectory() + "lugar-\(UUID().uuidString)"
         private let settings: UserDefaults
         private var observer: CFRunLoopObserver?
         /// O que cada quadro mostrou da linha seguida.

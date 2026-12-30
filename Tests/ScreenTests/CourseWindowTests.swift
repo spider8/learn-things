@@ -34,7 +34,7 @@ extension CourseHost {
 
     @Test(.timeLimit(.minutes(3))) func everyCourseOpensInTheSameSplitView() async throws {
         _ = NSApplication.shared
-        let suite = "janela-\(UUID().uuidString)", settings = UserDefaults(suiteName: suite)!
+        let suite = NSTemporaryDirectory() + "janela-\(UUID().uuidString)", settings = UserDefaults(suiteName: suite)!
         defer { settings.removePersistentDomain(forName: suite) }
         settings.set(true, forKey: SettingsKey.showInspector)
         var launch = LaunchOptions(defaults: UserDefaults())

@@ -13,7 +13,7 @@ import Testing
 struct ProjectorTests {
     /// O curso com o progresso num arquivo temporário, como com `-test` na linha de comando.
     private static func course(route: String, _ arguments: [String: Any] = ["test": "starter"]) throws -> CourseModel {
-        let suite = "ProjectorTests-\(UUID().uuidString)"
+        let suite = NSTemporaryDirectory() + "ProjectorTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         for (key, value) in arguments { defaults.set(value, forKey: key) }

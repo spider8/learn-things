@@ -161,7 +161,7 @@ private func trees(_ html: String, spoil: String = "") async throws -> Trees {
 /// O fim da última parte só diz que o site é das peças do aluno quando as doze são dele.
 @MainActor
 @Test func theLastPartCountsWhatIsStillTheReference() throws {
-    let suite = "BrowserLab-\(UUID().uuidString)"
+    let suite = NSTemporaryDirectory() + "BrowserLab-\(UUID().uuidString)"
     let defaults = try #require(UserDefaults(suiteName: suite))
     defer { defaults.removePersistentDomain(forName: suite) }
     defaults.set("starter", forKey: "test")
@@ -273,7 +273,7 @@ func launchMistakeBreaksTheCascade(language: AppLanguage) throws {
 /// O rodapé dos capítulos cita a primeira peça no meio da frase: a sigla continua em maiúsculas.
 @MainActor
 @Test func theEndOfTheChaptersKeepsAcronyms() throws {
-    let suite = "BrowserLab-\(UUID().uuidString)"
+    let suite = NSTemporaryDirectory() + "BrowserLab-\(UUID().uuidString)"
     let defaults = try #require(UserDefaults(suiteName: suite))
     defer { defaults.removePersistentDomain(forName: suite) }
     defaults.set("starter", forKey: "test")
