@@ -335,3 +335,52 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 5e-4, _ locati
         near([ClipSpace(point: [0, 0, z]).divided[2], (1 / 10 - 1 / z) / (1 / 10 - 1 / 1000)], [stored, stored])
     }
 }
+
+/// A frase da ordem dos giros, em todos os pontos dos dois controles: "não faz diferença" só com as duas câmeras iguais, e
+/// "por baixo" só quando a segunda olha de baixo do chão com o horizonte reto.
+@Test func theOrderNoteIsTrueAtEveryAngle() {
+    for azimuth in stride(from: -180.0, through: 180, by: 5) {
+        for elevation in stride(from: 0.0, through: 90, by: 5) {
+            let right = FigureMath.cameraBasis(azimuth, elevation), swapped = FigureMath.swappedBasis(azimuth, elevation), why = "\(azimuth), \(elevation)"
+            let isSame = zip(right.right + right.up + right.forward, swapped.right + swapped.up + swapped.forward).allSatisfy { abs($0 - $1) < 1e-9 }
+            switch RotationOrder(OrbitView(azimuth: azimuth, elevation: elevation)) {
+            case .same: #expect(isSame && (azimuth == 0 || elevation == 0), "\(why)")
+            case .below: #expect(!isSame && abs(azimuth) == 180 && swapped.forward[2] > 0 && abs(swapped.right[2]) < 1e-9, "\(why)")
+            case .leaning(let tilt): #expect(!isSame && tilt > 0.05 && abs(swapped.right[2]) > 1e-9, "\(why)")
+            }
+            // A reta desenhada: de baixo e a prumo, ela saía a 45° com "horizonte reto" escrito embaixo.
+            let isLeaning = if case .leaning = RotationOrder(OrbitView(azimuth: azimuth, elevation: elevation)) { true } else { false }
+            #expect((abs(FigureMath.horizonSlope(swapped)) > 1e-3) == isLeaning, "\(why)")
+        }
+    }
+}
+
+/// A peça inteira no desenho, em todas as ordens, combinações e vistas, e ainda grande o bastante para se ler.
+@Test func thePartOfTheChainNeverLeavesTheDrawing() {
+    let moves = MatrixChain.Move.allCases, middle = CGPoint(x: MatrixChain.size.width / 2, y: MatrixChain.size.height / 2)
+    let orders = moves.flatMap { a in moves.filter { $0 != a }.flatMap { b in moves.filter { $0 != a && $0 != b }.map { [a, b, $0] } } }
+    let choices: [Set<MatrixChain.Move>] = [[], [.turn], [.shift], [.grow], [.turn, .shift], [.turn, .grow], [.shift, .grow], Set(moves)]
+    let canvas = CGRect(origin: .zero, size: MatrixChain.size).insetBy(dx: 17.9, dy: 17.9)
+    for order in orders {
+        for on in choices {
+            let chain = MatrixChain(order: order, on: on)
+            for azimuth in stride(from: -180.0, through: 180, by: 15) {
+                for elevation in stride(from: 0.0, through: 90, by: 15) {
+                    let lens = MatrixChain.lens(chain.matrix, far: chain.goesFar ? 1 : 0, basis: FigureMath.cameraBasis(azimuth, elevation), middle: middle)
+                    #expect(MatrixChain.corners(chain.matrix).allSatisfy { canvas.contains(lens.point($0)) }, "\(order), \(on), \(azimuth), \(elevation)")
+                    #expect(lens.scale > 0.5, "\(order), \(on), \(azimuth), \(elevation): \(lens.scale)")
+                }
+            }
+        }
+    }
+}
+
+/// As duas figuras do globo dizem o mesmo lado para o mesmo lugar, em cada parada dos controles.
+@Test func bothGlobesNameTheSameSide() {
+    for center in stride(from: -180.0, through: 180, by: 5) {
+        for (longitude, latitude) in GlobeRig.places.map({ ($0.longitude, $0.latitude) }) where latitude == 0 {
+            let flat = FigureMath.equator(longitude, center: center).cosc, orbit = GlobeRig.seen(GlobeRig.world(longitude, 0), OrbitView(azimuth: center, elevation: 0)).cosc
+            for language in AppLanguage.allCases { #expect(GlobeRig.side(flat, language) == GlobeRig.side(orbit, language), "\(longitude) de \(center)") }
+        }
+    }
+}

@@ -63,6 +63,29 @@ struct DepthLine: Equatable {
     }
 }
 
+extension DepthLine.Face {
+    func name(_ lang: AppLanguage) -> String { self == .wall ? lang.t("wall", "parede") : lang.t("edge", "aresta") }
+}
+
+extension DepthLine {
+    func note(_ step: Int, _ lang: AppLanguage) -> String {
+        guard step > 0 else { return lang.t("Nothing has arrived yet: every pixel starts at infinity.", "Ainda não chegou nada: todo pixel começa em infinito.") }
+        if step == 16 {
+            let edges = kept(after: 16).compactMap { $0 }.filter { $0.face == .edge }.count
+            if reciprocal {
+                return lang.t("The edge wins \(edges) of the 8 pixels. Swap the order: the last row stays the same.", "A aresta ganha \(edges) dos 8 pixels. Troque a ordem: a última fileira fica igual.")
+            }
+            return lang.t("The edge wins \(edges == 0 ? "none" : "only \(edges)") of the 8 pixels.", edges == 0 ? "A aresta não ganha nenhum dos 8 pixels." : "A aresta ganha só \(edges) dos 8 pixels.")
+                + lang.t(" With the depth in a straight line, the dots leave the edge, and the meeting with the wall moves.",
+                         " Com a profundidade em linha reta, os pontos saem da aresta, e o encontro com a parede muda de lugar.")
+        }
+        let it = arrivals[step - 1], depth = lang.number(it.depth, 1), before = it.before.map { lang.number($0, 1) } ?? "∞"
+        return "Pixel \(it.pixel + 1), \(it.face.name(lang)): " + (it.wins
+            ? lang.t("\(depth) is less than \(before). It is kept, and the color changes.", "\(depth) é menor que \(before). Fica guardado, e a cor muda.")
+            : lang.t("\(depth) is not less than \(before). Nothing changes.", "\(depth) não é menor que \(before). Nada muda."))
+    }
+}
+
 private struct DepthScanlineFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.figureAccent) private var accent
@@ -79,7 +102,7 @@ private struct DepthScanlineFigure: View {
                 VStack(spacing: 8) { order; interpolation }
             }
             FigureScene(424, 330, label: spoken, draw: draw)
-            FigureNote(note(shown, line), reserving: [note(0, line), note(12, DepthLine()), note(14, DepthLine(reciprocal: false)), note(16, line), note(16, DepthLine(reciprocal: false))], lines: .center).frame(maxWidth: 560)
+            FigureNote(line.note(shown, lang), reserving: [line.note(0, lang), DepthLine().note(12, lang), DepthLine(reciprocal: false).note(14, lang), line.note(16, lang), DepthLine(reciprocal: false).note(16, lang)], lines: .center).frame(maxWidth: 560)
             FigurePlayer(step: Binding(get: { shown }, set: { step = $0 }), count: 17, pace: .milliseconds(700))
             FigureSlider(label: lang.t("Wall at", "Parede em"), value: $line.wall, range: 110...330, step: 10, text: lang.number(line.wall))
         }
@@ -98,27 +121,11 @@ private struct DepthScanlineFigure: View {
     }
 
     private func ink(_ face: DepthLine.Face) -> Color { face == .wall ? TokenPalette.number : accent }
-    private func name(_ face: DepthLine.Face) -> String { face == .wall ? lang.t("wall", "parede") : lang.t("edge", "aresta") }
+    private func name(_ face: DepthLine.Face) -> String { face.name(lang) }
 
     private var spoken: String {
         let row = line.kept(after: shown).map { $0.map { name($0.face) + " " + lang.number($0.depth, 1) } ?? lang.t("empty", "vazio") }.joined(separator: ", ")
         return lang.t("The eight pixels after \(lang.many(shown, "arrival", "arrivals", "chegada", "chegadas")): \(row).", "Os oito pixels depois de \(lang.many(shown, "arrival", "arrivals", "chegada", "chegadas")): \(row).")
-    }
-
-    private func note(_ step: Int, _ line: DepthLine) -> String {
-        guard step > 0 else { return lang.t("Nothing has arrived yet: every pixel starts at infinity.", "Ainda não chegou nada: todo pixel começa em infinito.") }
-        if step == 16 {
-            let edges = line.kept(after: 16).compactMap { $0 }.filter { $0.face == .edge }.count
-            return line.reciprocal
-                ? lang.t("The edge wins \(edges) of the 8 pixels. Swap the order: the last row stays the same.", "A aresta ganha \(edges) dos 8 pixels. Troque a ordem: a última fileira fica igual.")
-                : lang.t("The edge wins only \(edges) of the 8 pixels. With the depth in a straight line, the dots leave the edge, and the meeting with the wall moves.",
-                         "A aresta ganha só \(edges) dos 8 pixels. Com a profundidade em linha reta, os pontos saem da aresta, e o encontro com a parede muda de lugar.")
-        }
-        let it = line.arrivals[step - 1], depth = lang.number(it.depth, 1), before = it.before.map { lang.number($0, 1) } ?? "∞"
-        let who = lang.t("Pixel \(it.pixel + 1), \(name(it.face)): ", "Pixel \(it.pixel + 1), \(name(it.face)): ")
-        return who + (it.wins
-            ? lang.t("\(depth) is less than \(before). It is kept, and the color changes.", "\(depth) é menor que \(before). Fica guardado, e a cor muda.")
-            : lang.t("\(depth) is not less than \(before). Nothing changes.", "\(depth) não é menor que \(before). Nada muda."))
     }
 
     private func draw(_ pen: FigurePen) {
@@ -176,6 +183,9 @@ enum StoredDepth {
 
     /// A menor distância que muda o inteiro, perto da profundidade `z`.
     static func gap(at z: Double, near: Double, bits: Int) -> Double { z * z * (1 / near - 1 / far) / Double((1 << bits) - 1) }
+
+    /// Com dois algarismos que contam, no mínimo: com quatro casas fixas, "muda a cada 0,000004" saía "a cada 0".
+    static func written(_ gap: Double, _ lang: AppLanguage) -> String { lang.number(gap, gap < 1 ? max(4, 1 - Int(log10(gap).rounded(.down))) : 1) }
 }
 
 private struct DepthPrecisionFigure: View {
@@ -221,7 +231,7 @@ private struct DepthPrecisionFigure: View {
     }
 
     private func note(_ apart: Bool) -> String {
-        let step = StoredDepth.gap(at: depth, near: near, bits: bits), least = lang.number(step, step < 1 ? 4 : 1)
+        let step = StoredDepth.gap(at: depth, near: near, bits: bits), least = StoredDepth.written(step, lang)
         return apart
             ? lang.t("Two different numbers: the plates come apart. At this depth the number changes every \(least).", "Dois números diferentes: as placas se separam. Nesta profundidade o número muda a cada \(least).")
             : lang.t("The same number for both: the plates flicker. At this depth the number only changes every \(least).", "O mesmo número para as duas: elas piscam. Nesta profundidade o número só muda a cada \(least).")

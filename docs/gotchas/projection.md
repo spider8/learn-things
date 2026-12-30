@@ -159,3 +159,5 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   o enxerga: quem esquecia de tirá-lo na direita e no alto passava em tudo. O mesmo vale para ângulos só positivos e
   números só inteiros: cada etapa tem agora um caso com fração, um com negativo e um além da volta inteira.
 - **Uma rota de teste não pode seguir em linha reta.** Com os trechos alinhados, pular o primeiro dá o mesmo ponto.
+- **Olhando a prumo, o horizonte não tem ângulo.** O `atan2` de dois erros de arredondamento dá qualquer valor: a reta saía a
+  45° com "horizonte reto" escrito embaixo. O desenho e o rótulo chamam a mesma `horizonSlope`, que ali devolve zero.

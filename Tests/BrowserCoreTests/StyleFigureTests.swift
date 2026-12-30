@@ -257,3 +257,11 @@ private let selectorsToTry: [String] = {
         """, as: [Double].self)
     #expect(heights == [Double(InheritedLineHeight.fromPercent), Double(InheritedLineHeight.fromNumber)])
 }
+
+/// Uma lista é o que o curso lê, e a figura é que pergunta por um seletor de cada vez.
+@Test func aRefusedSelectorSaysWhy() {
+    let list = "One selector at a time: a list is several.", unread = "The course does not read this selector."
+    for source in [".b, p", "a,b,c", "div p , .x > p"] { #expect(SelectorSketch.refusal(of: source, .en) == list, "\(source)") }
+    for source in ["div:hover", "p > > span", ".b,", ",", "", " ", ">", "p[x]", ".b, p:hover", "é.", "."] { #expect(SelectorSketch.refusal(of: source, .en) == unread, "\(source)") }
+    for source in ["p", ".b p", "é", "*", "#x.y > z"] { #expect(SelectorSketch.refusal(of: source, .en) == nil, "\(source)") }
+}

@@ -1,6 +1,8 @@
 import Foundation
+import LearnCore
 import Testing
 @testable import TCPCore
+@testable import TCPUI
 
 /// Os modelos das figuras contra as RFCs e as peças de referência.
 
@@ -91,6 +93,33 @@ private let allowed: [TCPState: Set<TCPState>] = [
     // Um timeout volta a 1 e sobe em partida lenta até a metade.
     let slow = RenoTrace(path: trace.path, rounds: 40, forced: [16: .timeout]).rounds.map(\.window)
     #expect(slow[16] == 26 && Array(slow[17...22]) == [1, 2, 4, 8, 13, 14])
+}
+
+/// A frase diz de onde e para onde a janela vai. Ela tem de valer em qualquer ida e volta que o aluno estrague, inclusive com
+/// 1 no ar, quando "cai à metade" subia a janela para 2, e na última, que não tem seguinte.
+@Test(arguments: [AppLanguage.pt, .en]) func theWindowNoteAgreesWithTheWindow(lang: AppLanguage) throws {
+    let path = Bottleneck(capacity: 20, queue: 10)
+    var halved = 0
+    for ruined in 0..<40 {
+        for event in [RenoTrace.Event.loss, .timeout] {
+            let trace = RenoTrace(path: path, rounds: 40, forced: [ruined: event]), longer = RenoTrace(path: path, rounds: 41, forced: [ruined: event])
+            #expect(trace.rounds == Array(longer.rounds.prefix(40)))
+            for (round, after) in zip(trace.rounds, longer.rounds.dropFirst()) {
+                #expect(round.next == after.window)
+                let note = round.note(lang), numbers = note.matches(of: /\d+/).compactMap { Int($0.output) }
+                switch round.event {
+                case .loss:
+                    #expect(numbers == [round.window, after.window] && after.window == round.window / 2 && round.window >= 4)
+                    halved += 1
+                case .timeout: #expect(after.window == 1 && after.threshold == max(round.window / 2, 2) && numbers.first == round.window && numbers.last == 1)
+                case nil where round.phase == .slowStart:
+                    #expect(numbers == [round.window, after.window] && note.contains("ssthresh") == (after.window < 2 * round.window))
+                case nil: #expect(after.window == round.window + 1)
+                }
+            }
+        }
+    }
+    #expect(halved > 0)
 }
 
 @Test func halvingBringsTwoFlowsTogether() {

@@ -392,12 +392,14 @@ private struct TrigramFigure: View {
     private func field(_ name: String, _ text: Binding<String>, _ tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             FigureNote(name, color: tint)
-            TextField(name, text: Binding(get: { text.wrappedValue }, set: { new in withAnimation(.smooth) { text.wrappedValue = String(new.prefix(12)) } }))
-                .accessibilityLabel(name)
-                .textFieldStyle(.roundedBorder)
-                .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, design: .monospaced))
-                .autocorrectionDisabled()
-                .frame(width: 138 * scale.figureScale)
+            LimitedField(text.animation(.smooth), upTo: .characters(12)) {
+                TextField(name, text: $0)
+                    .accessibilityLabel(name)
+                    .textFieldStyle(.roundedBorder)
+                    .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, design: .monospaced))
+                    .autocorrectionDisabled()
+            }
+            .frame(width: 138 * scale.figureScale)
         }
     }
 

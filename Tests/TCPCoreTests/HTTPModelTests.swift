@@ -4,6 +4,7 @@ import LearnCore
 import PieceCore
 import Testing
 @testable import TCPCore
+@testable import TCPUI
 
 /// O que as figuras do HTTP afirmam, contra as peças de referência e contra as contas do texto.
 
@@ -291,6 +292,10 @@ func requestFeedConsumesLikeThePieces(cuts: [Int]) async throws {
     #expect(ConnectionPlan(.keeps, count: 6, rtt: 42).connections == 1)
     #expect(ConnectionPlan(.six, count: 12, rtt: 42).connections == 6)
     #expect(ConnectionPlan(.six, count: 4, rtt: 42).connections == 4)
+    // A legenda conta as conexões que o desenho mostra.
+    #expect(ConnectionPlan(.six, count: 12, rtt: 5).note(.six, .en).contains("six handshakes and six connections"))
+    #expect(ConnectionPlan(.six, count: 4, rtt: 42).note(.six, .en) == "With 4 resources, only 4 of the six open. Each one pays its own handshake.")
+    #expect(ConnectionPlan(.six, count: 1, rtt: 42).note(.six, .pt) == "Com 1 recurso, só 1 das seis se abre. Cada uma paga o próprio aperto de mãos.")
 }
 
 @Test func framesInterleaveAsTheTextSays() {

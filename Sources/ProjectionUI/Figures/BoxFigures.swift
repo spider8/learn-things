@@ -207,11 +207,13 @@ private struct BoxCornersFigure: View {
          lang.t("**Edge-on**: the outline has collapsed into a line, right where the direction flips.",
                 "**De perfil**: o contorno virou um risco, bem na passagem de um sentido para o outro."),
          lang.t("With the list reversed, the drawing says the opposite of the truth: the face would pass for one turned the other way.",
-                "Com a lista invertida, o sentido diz o contrário da verdade: a face passaria por virada para o outro lado.")]
+                "Com a lista invertida, o sentido diz o contrário da verdade: a face passaria por virada para o outro lado."),
+         lang.t("With height 0, corner i + 4 is the same point as corner i: the box is a flat sheet.",
+                "Com altura 0, o canto i + 4 é o mesmo ponto do canto i: a caixa vira uma folha.")]
     }
 
     private var note: String {
-        guard mode == .direction else { return notes[0] }
+        guard mode == .direction else { return notes[height == 0 ? 5 : 0] }
         let area = area(face)
         if reversed, area != 0 { return notes[4] }
         return notes[area > 0 ? 1 : area < 0 ? 2 : 3]

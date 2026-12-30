@@ -127,11 +127,6 @@ func earleyTraceBuildsTheSetsOfTheEngine(_ source: String) throws {
     }
 }
 
-@Test func theFieldKeepsWhatTheFigureReads() {
-    #expect(EarleyTrace.limited("n + n + n + n + n") == "n + n + n + n ")
-    #expect(EarleyTrace.limited("n + n") == "n + n")
-}
-
 @Test func onlyTheFixedPredictionReadsTheEmptyInput() {
     func accepts(_ source: String, fixed: Bool) -> Bool {
         EarleyTrace(grammar: .nullable, source: source, advancesNullable: fixed, language: .en).accepted

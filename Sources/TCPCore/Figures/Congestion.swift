@@ -41,7 +41,12 @@ package struct RenoTrace: Hashable, Sendable {
         /// O que aconteceu nesta ida e volta; muda a janela da seguinte.
         package let event: Event?
         package let load: Bottleneck.Load
+        /// A janela da ida e volta seguinte.
+        package let next: Int
     }
+
+    /// Com menos que isto no ar, não sobram três segmentos para repetir o ack, e a perda só aparece no timeout.
+    package static let fewestForDuplicates = 4
 
     package let path: Bottleneck
     package let rounds: [Round]
@@ -52,21 +57,20 @@ package struct RenoTrace: Hashable, Sendable {
         var window = 1, threshold: Int?
         rounds = (0..<count).map { round in
             let load = path.load(window)
-            let event = forced[round] ?? (load.dropped > 0 ? .loss : nil)
+            var event = forced[round] ?? (load.dropped > 0 ? .loss : nil)
+            if event == .loss, window < Self.fewestForDuplicates { event = .timeout }
             let phase = window < threshold ?? .max ? Phase.slowStart : .avoidance
-            defer {
-                switch event {
-                case .loss:
-                    threshold = max(window / 2, 2)
-                    window = threshold!
-                case .timeout:
-                    threshold = max(window / 2, 2)
-                    window = 1
-                case nil:
-                    window = phase == .slowStart ? min(window * 2, threshold ?? .max) : window + 1
-                }
+            let half = max(window / 2, 2)
+            let next = switch event {
+            case .loss: half
+            case .timeout: 1
+            case nil: phase == .slowStart ? min(window * 2, threshold ?? .max) : window + 1
             }
-            return Round(window: window, threshold: threshold, phase: phase, event: event, load: load)
+            defer {
+                window = next
+                if event != nil { threshold = half }
+            }
+            return Round(window: window, threshold: threshold, phase: phase, event: event, load: load, next: next)
         }
     }
 }

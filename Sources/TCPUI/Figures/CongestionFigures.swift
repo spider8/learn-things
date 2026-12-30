@@ -182,7 +182,7 @@ private struct SawtoothFigure: View {
                 .init(lang.t("round trip", "ida e volta"), "\(factor(trace.rounds[now].load.roundTrip)) ×", CongestionInk.queue),
                 .init(lang.t("path in use, all 40", "caminho usado, nas 40"), share(trace)),
             ])
-            FigureNote(note(trace, now), reserving: reserved, lines: .center).frame(maxWidth: 560 * s)
+            FigureNote(trace.rounds[now].note(lang), reserving: reserved, lines: .center).frame(maxWidth: 560 * s)
             FigurePlayer(step: $step, count: Self.count, pace: .milliseconds(380))
             FlowLayout(spacing: 8) {
                 Button(lang.t("Lose one here", "Perder um aqui")) { forced[now] = .loss }
@@ -230,7 +230,7 @@ private struct SawtoothFigure: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(lang.t("Congestion window over 40 round trips", "Janela de congestionamento em 40 idas e voltas"))
-        .accessibilityValue(MarkdownText.plain(note(trace, now)))
+        .accessibilityValue(MarkdownText.plain(trace.rounds[now].note(lang)))
     }
 
     private func tag(_ text: String) -> some View {
@@ -245,30 +245,39 @@ private struct SawtoothFigure: View {
         return (Double(sent) / Double(trace.rounds.count * path.capacity)).formatted(.percent.precision(.fractionLength(0)).locale(lang.locale))
     }
 
-    private func note(_ trace: RenoTrace, _ now: Int) -> String {
-        let round = trace.rounds[now], next = now + 1 < trace.rounds.count ? trace.rounds[now + 1].window : round.window
-        switch round.event {
+    private var reserved: [String] {
+        let path = Bottleneck(capacity: 20, queue: 10)
+        let trace = RenoTrace(path: path, rounds: Self.count, forced: [30: .timeout]), early = RenoTrace(path: path, rounds: 3, forced: [1: .timeout])
+        return [1, 5, 8, 18, 30, 34].map { trace.rounds[$0].note(lang) } + [early.rounds[1].note(lang)]
+    }
+}
+
+extension RenoTrace.Round {
+    func note(_ lang: AppLanguage) -> String {
+        switch event {
+        case .timeout where window < RenoTrace.fewestForDuplicates:
+            return lang.t("**Timeout.** With \(window) in the air, three duplicate acks never come: only the timer notices the loss. ssthresh goes to 2, its minimum, and the window goes back to **1**.",
+                          "**Timeout.** Com \(window) no ar, três acks repetidos nunca chegam: só o timer nota a perda. O ssthresh vai a 2, o seu mínimo, e a janela volta a **1**.")
         case .timeout:
-            return lang.t("**Timeout.** No news at all: ssthresh becomes half of \(round.window), and the window goes back to **1**.",
-                          "**Timeout.** Nenhuma notícia: o ssthresh vira a metade de \(round.window), e a janela volta a **1**.")
+            return lang.t("**Timeout.** No news at all: ssthresh becomes half of \(window), and the window goes back to **1**.",
+                          "**Timeout.** Nenhuma notícia: o ssthresh vira a metade de \(window), e a janela volta a **1**.")
         case .loss:
-            return lang.t("**Loss**, seen through three duplicate acks. Window and ssthresh fall to half: from \(round.window) to **\(next)**.",
-                          "**Perda**, notada por três acks repetidos. A janela e o ssthresh caem à metade: de \(round.window) para **\(next)**.")
-        case nil where round.phase == .slowStart:
-            return lang.t("**Slow start.** Each ack adds one segment, so \(round.window) become \(next) in one round trip.",
-                          "**Partida lenta.** Cada ack soma um segmento, e \(round.window) viram \(next) em uma ida e volta.")
-        case nil where round.load.waiting > 0:
-            return lang.t("One more per round trip. The path is already full: \(lang.many(round.load.waiting, "segment **waits**", "segments **wait**", "segmento **espera**", "segmentos **esperam**")) in the queue, and nothing has been lost yet.",
-                          "Mais um por ida e volta. O caminho já está cheio: \(lang.many(round.load.waiting, "segment **waits**", "segments **wait**", "segmento **espera**", "segmentos **esperam**")) na fila, e nada se perdeu ainda.")
+            return lang.t("**Loss**, seen through three duplicate acks. Window and ssthresh fall to half: from \(window) to **\(next)**.",
+                          "**Perda**, notada por três acks repetidos. A janela e o ssthresh caem à metade: de \(window) para **\(next)**.")
+        case nil where phase == .slowStart && next < window * 2:
+            return lang.t("**Slow start** ends here. Each ack adds one segment until the window reaches ssthresh: \(window) become \(next), and from there on it is one more per round trip.",
+                          "**A partida lenta** acaba aqui. Cada ack soma um segmento até a janela chegar ao ssthresh: \(window) viram \(next), e dali em diante é um a mais por ida e volta.")
+        case nil where phase == .slowStart:
+            return lang.t("**Slow start.** Each ack adds one segment, so \(window) \(window == 1 ? "becomes" : "become") \(next) in one round trip.",
+                          "**Partida lenta.** Cada ack soma um segmento, e \(window) \(window == 1 ? "vira" : "viram") \(next) em uma ida e volta.")
+        case nil where load.waiting > 0:
+            let waiting = lang.many(load.waiting, "segment **waits**", "segments **wait**", "segmento **espera**", "segmentos **esperam**")
+            return lang.t("One more per round trip. The path is already full: \(waiting) in the queue, and nothing has been lost yet.",
+                          "Mais um por ida e volta. O caminho já está cheio: \(waiting) na fila, e nada se perdeu ainda.")
         case nil:
             return lang.t("**Congestion avoidance.** One more segment per round trip, to find out carefully how much fits.",
                           "**Prevenção de congestionamento.** Um segmento a mais por ida e volta, para descobrir com cuidado quanto cabe.")
         }
-    }
-
-    private var reserved: [String] {
-        let trace = RenoTrace(path: Bottleneck(capacity: 20, queue: 10), rounds: Self.count, forced: [30: .timeout])
-        return [1, 5, 8, 18, 30].map { note(trace, $0) }
     }
 }
 

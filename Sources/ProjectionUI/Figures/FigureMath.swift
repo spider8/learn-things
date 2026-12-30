@@ -110,8 +110,14 @@ enum FigureMath {
         return CameraBasis(right: turnX(flat.right, elevation), up: turnX(flat.up, elevation), forward: turnX(flat.forward, elevation))
     }
 
-    /// Quanto o horizonte se inclina na imagem, em graus: o ângulo do Z do mundo com o alto da tela.
-    static func horizonTilt(_ basis: CameraBasis) -> Double { abs(atan2(basis.right[2], basis.up[2])) * 180 / .pi }
+    /// O ângulo do Z do mundo com o alto da tela, que é o do horizonte com o reto. De cima ou de baixo o Z do mundo é um
+    /// ponto na tela: não há horizonte que se incline, e a conta daria o ângulo do erro de arredondamento.
+    static func horizonSlope(_ basis: CameraBasis) -> Double {
+        hypot(basis.right[2], basis.up[2]) < 1e-3 ? 0 : atan2(basis.right[2], basis.up[2])
+    }
+
+    /// Quanto o horizonte se inclina na imagem, em graus.
+    static func horizonTilt(_ basis: CameraBasis) -> Double { abs(horizonSlope(basis)) * 180 / .pi }
 
     static func turnZ(_ p: [Double], _ degrees: Double) -> [Double] { turned(p, 0, 1, degrees) }
 

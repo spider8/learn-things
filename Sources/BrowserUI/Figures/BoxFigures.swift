@@ -292,6 +292,10 @@ private struct WidthEquationFigure: View {
     }
 
     private func note(_ equation: WidthEquation) -> String {
+        if equation.rule == .fixed, equation.overflows {
+            return lang.t("The box does not fit: the right margin, 0 in the CSS, goes negative and the box sticks out on the right.",
+                          "A caixa não cabe: a margem da direita, 0 no CSS, fica negativa e a caixa transborda para a direita.")
+        }
         if equation.rule != .auto, equation.overflows {
             return lang.t("The box does not fit: `auto` margins count as 0, the right margin goes negative and the box sticks out on the right.",
                           "A caixa não cabe: margens `auto` valem 0, a margem da direita fica negativa e a caixa transborda para a direita.")

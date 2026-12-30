@@ -45,7 +45,8 @@ São 579 figuras nativas (eram 127) e 1.900 testes em Swift (eram 1.137).
 
 No que é comum aos dez cursos:
 
-- **O lugar da leitura.** Mudar a letra, a largura ou o idioma mantém a linha que estava no alto da tela.
+- **O lugar da leitura.** Mudar a letra, a largura ou o idioma, ou abrir e fechar a barra lateral e o painel,
+  mantém a linha que estava no alto da tela, sem passar por outra seção no caminho.
 - **Texto grande.** Há testes que abrem as telas de cada curso na menor janela, de 100% a 200%, e que
   procuram controles que cobrem outros. Antes, só as figuras eram medidas, uma a uma.
 - **O começo do curso.** A Visão geral leva à primeira leitura não lida, e não direto ao exercício.
@@ -67,8 +68,6 @@ No que é comum aos dez cursos:
   desfeito, e um advisory lock de sessão pego no Editor pode fazer um exercício esperar.
 - **Desafios do Banco de dados.** Os que rodam por muito tempo não têm um botão de parar; o Banco de bolso
   tem.
-- **Rolagem.** No segundo seguinte a uma mudança de largura, a página pode puxar de volta quem gira a roda
-  do mouse. A última rodada também viu a página pular e voltar a cada ⌘+ ou ⌘−.
 
 ## O que fica para o dono do projeto decidir
 

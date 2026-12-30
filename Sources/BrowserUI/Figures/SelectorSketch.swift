@@ -1,4 +1,5 @@
 import Foundation
+import LearnCore
 
 /// Um seletor do curso em pedaços, com a especificidade, e o caminho da comparação com um elemento.
 /// O teste compara a leitura, a conta e cada comparação com as do motor de referência.
@@ -25,6 +26,16 @@ nonisolated struct SelectorSketch: Equatable, Sendable {
     let parts: [Part]
     var specificity: [Int] {
         [.id, .className, .type].map { kind in parts.filter { $0.kind == kind }.count }
+    }
+
+    /// Por que uma figura não lê o que foi digitado. A folha de estilos do curso aceita uma lista; a figura pergunta por
+    /// um seletor de cada vez.
+    static func refusal(of source: String, _ lang: AppLanguage) -> String? {
+        guard SelectorSketch(source) == nil else { return nil }
+        let pieces = source.split(separator: ",", omittingEmptySubsequences: false)
+        return pieces.count > 1 && pieces.allSatisfy { SelectorSketch(String($0)) != nil }
+            ? lang.t("One selector at a time: a list is several.", "Um seletor de cada vez: uma lista são vários.")
+            : lang.t("The course does not read this selector.", "O curso não lê este seletor.")
     }
 
     /// Nulo para o que o curso não lê, uma lista com vírgula inclusive.

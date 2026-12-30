@@ -378,3 +378,5 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
   `if`, apagar uma linha) e veja quais passam. `NeighbourWrongAnswers.swift` guarda um de cada família.
 - **Entrada recusada sem `pos` nos testes significa que o enunciado não diz onde o erro fica.** É o caso do JSON e da faixa
   invertida do regex: pôr a posição ali reprovaria uma solução certa.
+- **O teste que manda aninhar fundo roda no fio principal.** Os fios dos testes têm 512 KB de pilha, e `CombinatorTrace` com
+  um texto cheio de parênteses encerra o processo com o sinal 10. Marque o teste com `@MainActor`.

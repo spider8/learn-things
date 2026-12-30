@@ -135,6 +135,27 @@ private struct TurnPointFigure: View {
 
 // MARK: A ordem dos giros
 
+/// O que as duas ordens dão para uma vista. Meia volta deixa o horizonte da segunda câmera reto, mas ela passa para baixo
+/// do chão: horizonte reto não quer dizer que a ordem não fez diferença.
+enum RotationOrder {
+    case same, below, leaning(Double)
+
+    init(_ view: OrbitView) {
+        let right = FigureMath.cameraBasis(view.azimuth, view.elevation), swapped = FigureMath.swappedBasis(view.azimuth, view.elevation)
+        let tilt = FigureMath.horizonTilt(swapped)
+        let apart = zip(right.right + right.up + right.forward, swapped.right + swapped.up + swapped.forward).map { abs($0 - $1) }.max() ?? 0
+        self = apart < 1e-3 ? .same : tilt < 0.05 ? .below : .leaning(tilt)
+    }
+
+    func note(_ lang: AppLanguage) -> String {
+        switch self {
+        case .same: lang.t("With one of the two angles at zero, the order makes no difference.", "Com um dos dois ângulos em zero, a ordem não faz diferença.")
+        case .below: lang.t("Halfway around, the horizon is level in both. The order still matters: the second camera looks **from below**.", "Com meia volta, o horizonte fica reto nas duas. A ordem ainda faz diferença: a segunda câmera olha **por baixo**.")
+        case .leaning(let tilt): lang.t("The same two angles in both. On the right the horizon leans **\(lang.number(tilt, 1))°**.", "Os mesmos dois ângulos nas duas. À direita o horizonte entorta **\(lang.number(tilt, 1))°**.")
+        }
+    }
+}
+
 /// Duas câmeras com os mesmos ângulos: a do curso, que inclina e depois dá a volta, e a da ordem trocada.
 private struct RotationOrderFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -157,15 +178,9 @@ private struct RotationOrderFigure: View {
                 let swapped = FigureMath.swappedBasis(azimuth, elevation)
                 world(pen, OrbitLens(basis: swapped, target: [0, 0, 18], scale: 1.7, middle: CGPoint(x: 320, y: 138)), FigureMath.horizonTilt(swapped))
             }
-            FigureNote(note(tilt), reserving: [note(0), note(26.6)], lines: .center).frame(maxWidth: 560)
+            FigureNote(RotationOrder(view).note(lang), reserving: [RotationOrder.below.note(lang), RotationOrder.leaning(26.6).note(lang)], lines: .center).frame(maxWidth: 560)
             OrbitControls(view: $view)
         }
-    }
-
-    private func note(_ tilt: Double) -> String {
-        tilt < 0.05
-            ? lang.t("With one of the two angles at zero, the order makes no difference.", "Com um dos dois ângulos em zero, a ordem não faz diferença.")
-            : lang.t("The same two angles in both. On the right the horizon leans **\(lang.number(tilt, 1))°**.", "Os mesmos dois ângulos nas duas. À direita o horizonte entorta **\(lang.number(tilt, 1))°**.")
     }
 
     private func world(_ pen: FigurePen, _ lens: OrbitLens, _ tilt: Double) {
@@ -186,7 +201,7 @@ private struct RotationOrderFigure: View {
 
     /// O horizonte é a reta da tela perpendicular ao Z do mundo; ele passa por trás da cena.
     private func horizon(_ pen: FigurePen, _ lens: OrbitLens, _ tilt: Double) {
-        let slope = atan2(lens.basis.right[2], lens.basis.up[2]), ink = tilt < 0.05 ? Theme.pass : Theme.fail
+        let slope = FigureMath.horizonSlope(lens.basis), ink = tilt < 0.05 ? Theme.pass : Theme.fail
         let center = CGPoint(x: lens.middle.x + sin(slope) * 60, y: lens.middle.y - cos(slope) * 60)
         func along(_ t: Double, _ angle: Double) -> CGPoint { CGPoint(x: center.x + t * cos(angle), y: center.y + t * sin(angle)) }
         pen.line([along(-70, 0), along(70, 0)], Theme.tertiary, width: 1, dash: [3, 4])

@@ -222,8 +222,7 @@ struct FlowLayout: Layout {
         var y = bounds.minY
         for row in arrange(subviews, width: bounds.width) {
             var x = bounds.minX
-            for i in row.indices {
-                let size = subviews[i].sizeThatFits(.unspecified)
+            for (i, size) in row.items {
                 subviews[i].place(at: CGPoint(x: x, y: centered ? y + (row.height - size.height) / 2 : y), proposal: ProposedViewSize(size))
                 x += size.width + spacing
             }
@@ -237,18 +236,20 @@ struct FlowLayout: Layout {
         return bounds.minY + first.dimensions(in: .unspecified)[.firstTextBaseline]
     }
 
-    private struct Row { var indices: [Int] = []; var width: CGFloat = 0; var height: CGFloat = 0 }
+    private struct Row { var items: [(Int, CGSize)] = []; var width: CGFloat = 0; var height: CGFloat = 0 }
 
     private func arrange(_ subviews: Subviews, width: CGFloat) -> [Row] {
         var rows: [Row] = [Row()]
         for i in subviews.indices {
-            let size = subviews[i].sizeThatFits(.unspecified)
-            let extra = rows[rows.count - 1].indices.isEmpty ? size.width : size.width + spacing
-            if rows[rows.count - 1].width + extra > width, !rows[rows.count - 1].indices.isEmpty {
+            var size = subviews[i].sizeThatFits(.unspecified)
+            // Uma peça mais larga que a linha inteira, como um nome de 60 letras, passava da borda do cartão.
+            if size.width > width + 0.5 { size = subviews[i].sizeThatFits(ProposedViewSize(width: width, height: nil)) }
+            let extra = rows[rows.count - 1].items.isEmpty ? size.width : size.width + spacing
+            if rows[rows.count - 1].width + extra > width, !rows[rows.count - 1].items.isEmpty {
                 rows.append(Row())
             }
-            let gap: CGFloat = rows[rows.count - 1].indices.isEmpty ? 0 : spacing
-            rows[rows.count - 1].indices.append(i)
+            let gap: CGFloat = rows[rows.count - 1].items.isEmpty ? 0 : spacing
+            rows[rows.count - 1].items.append((i, size))
             rows[rows.count - 1].width += size.width + gap
             rows[rows.count - 1].height = max(rows[rows.count - 1].height, size.height)
         }
@@ -525,12 +526,12 @@ struct DemoInput: View {
     @Binding var text: String
     var presets: [String] = []
     var label: String?
-    /// O que o campo guarda do que foi digitado. A figura não usa mais que isso, e o campo não mostra
-    /// o que ela ignora.
-    var keep: (String) -> String = { $0 }
+    /// Até onde a figura lê, escrito no campo. Sem ele, ela lê tudo, ou diz que o texto é comprido demais.
+    var limit: TypingLimit?
+
+    private var resolvedLabel: String { label ?? app.t("Input", "Entrada") }
 
     var body: some View {
-        let resolvedLabel = label ?? app.t("Input", "Entrada")
         VStack(alignment: .leading, spacing: 8) {
             if !presets.isEmpty {
                 // Muitos exemplos quebram linha em vez de alargar o diagrama.
@@ -544,21 +545,23 @@ struct DemoInput: View {
                     }
                 }
             }
-            TextField(resolvedLabel, text: $text)
-                .textFieldStyle(.plain)
-                .font(.system(size: 15 * scale, design: .monospaced))
-                .foregroundStyle(Theme.text)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .inset()
-                .overlay(RoundedRectangle(cornerRadius: Theme.insetRadius).strokeBorder(Theme.hairline))
-                .autocorrectionDisabled()
-                .accessibilityLabel(resolvedLabel)
-                .onChange(of: text) { _, typed in
-                    let kept = keep(typed)
-                    if kept != typed { text = kept }
-                }
+            Group {
+                if let limit { LimitedField($text, upTo: limit, countsBeside: true) { field($0) } } else { field($text) }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .inset()
+            .overlay(RoundedRectangle(cornerRadius: Theme.insetRadius).strokeBorder(Theme.hairline))
         }
+    }
+
+    private func field(_ text: Binding<String>) -> some View {
+        TextField(resolvedLabel, text: text)
+            .textFieldStyle(.plain)
+            .font(.system(size: 15 * scale, design: .monospaced))
+            .foregroundStyle(Theme.text)
+            .autocorrectionDisabled()
+            .accessibilityLabel(resolvedLabel)
     }
 }
 

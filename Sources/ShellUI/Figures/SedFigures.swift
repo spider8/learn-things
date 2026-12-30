@@ -205,12 +205,14 @@ private struct SedGroupsFigure: View {
             FlowLayout(spacing: 12) {
                 FigurePicker(label: lang.t("Replacement", "Troca"), selection: Binding { GroupSwap.samples.contains(replacement) ? replacement : "" } set: { replacement = $0 },
                              options: GroupSwap.samples.map { ($0, $0) } + (GroupSwap.samples.contains(replacement) ? [] : [("", lang.t("yours", "o seu"))]))
-                TextField(lang.t("Replacement", "Troca"), text: Binding { replacement } set: { replacement = String($0.filter { !$0.isNewline }.prefix(14)) })
-                    .accessibilityLabel(lang.t("Replacement", "Troca"))
-                    .textFieldStyle(.roundedBorder)
-                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))
-                    .autocorrectionDisabled()
-                    .frame(width: 130 * scale.figureScale)
+                LimitedField($replacement, upTo: .characters(14)) {
+                    TextField(lang.t("Replacement", "Troca"), text: $0)
+                        .accessibilityLabel(lang.t("Replacement", "Troca"))
+                        .textFieldStyle(.roundedBorder)
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))
+                        .autocorrectionDisabled()
+                }
+                .frame(width: 130 * scale.figureScale)
             }
             ToolCommand("sed -E 's|\(GroupSwap.pattern)|\(replacement)|'", size: 12)
             MeasuredWidth { width in board(swap, width) }

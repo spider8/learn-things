@@ -14,14 +14,14 @@ struct PanicModeDemo: View {
     @State private var step = 0
     @State private var traces = BoundedCache<String, PanicModeTrace>(capacity: 12)
 
-    private static let maxLength = 60
+    static let limit = TypingLimit.characters(60)
 
     var body: some View {
         let trace = traces.value(for: "\(source) \(sync.sorted()) \(app.language)") {
             PanicModeTrace(source, sync: sync, language: app.language)
         }
         VStack(alignment: .leading, spacing: 14) {
-            DemoInput(text: $source, keep: { String($0.prefix(Self.maxLength)) })
+            DemoInput(text: $source, limit: Self.limit)
             examples
             syncSet
             TraceSteps(step: $step, messages: trace.steps.map(\.message), kind: { kind(trace.steps[$0]) }) { step in

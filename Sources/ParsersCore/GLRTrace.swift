@@ -68,12 +68,23 @@ public struct GLRTrace: Sendable {
     /// As árvores da entrada inteira, em S-expressão; vazio quando ela é recusada.
     public private(set) var trees: [String] = []
 
-    public static let maxTokens = 7
+    /// O que cabe no desenho, uma coluna por token.
+    public static let limit = TypingLimit.tokens(7, characters: 17) { tokens(in: $0).count }
 
-    public static func tokens(in source: String) -> [String] { source.filter { !$0.isWhitespace }.map(String.init) }
+    /// Um número é um token só, com quantos algarismos tiver; o resto, um caractere cada um.
+    public static func tokens(in source: String) -> [String] {
+        var tokens: [String] = []
+        var isInNumber = false
+        for character in source {
+            let isDigit = character.isASCII && character.isNumber
+            if isDigit, isInNumber { tokens[tokens.count - 1].append(character) } else if !character.isWhitespace { tokens.append(String(character)) }
+            isInNumber = isDigit
+        }
+        return tokens
+    }
 
-    /// O símbolo da gramática de um token.
-    static func term(_ token: String) -> String { token.allSatisfy(\.isNumber) ? "num" : token }
+    /// O símbolo da gramática de um token. Um `$` digitado não é o fim da entrada, que a tabela escreve do mesmo jeito.
+    static func term(_ token: String) -> String { token.allSatisfy { $0.isASCII && $0.isNumber } ? "num" : token == "$" ? "“$”" : token }
 
     private struct Label: Hashable { let symbol: String; let start: Int; let end: Int }
 
@@ -91,7 +102,7 @@ public struct GLRTrace: Sendable {
 
     /// - precedence: resolve cada conflito como o Bison com `%left '+'` e `%left '*'` declarados.
     public init(_ source: String, table: ParserTables, precedence: Bool = false, language: AppLanguage) {
-        tokens = Array(Self.tokens(in: source).prefix(Self.maxTokens))
+        tokens = Self.tokens(in: source)
         self.table = table
         self.precedence = precedence
         self.language = language

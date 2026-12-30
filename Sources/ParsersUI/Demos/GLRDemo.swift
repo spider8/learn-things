@@ -20,7 +20,7 @@ struct GLRDemo: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            DemoInput(text: $source, presets: ["1 + 2 * 3", "1 * 2 + 3", "1 + 2 + 3", "1 + 2", "1 + + 2"])
+            DemoInput(text: $source, presets: ["1 + 2 * 3", "1 * 2 + 3", "1 + 2 + 3", "1 + 2", "1 + + 2"], limit: GLRTrace.limit)
             FlowLayout(spacing: 16, centered: true) {
                 ForEach(Array(["E → E \"+\" E", "E → E \"*\" E", "E → num"].enumerated()), id: \.offset) { i, rule in
                     Text("\(Text("r\(i + 1)").foregroundStyle(TokenPalette.op)) \(rule)")

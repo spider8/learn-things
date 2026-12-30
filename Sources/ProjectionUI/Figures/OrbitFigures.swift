@@ -179,6 +179,11 @@ enum GlobeRig {
         func clean(_ value: Double) -> Double { abs(value) < 1e-9 ? 0 : value }
         return (clean(FigureMath.dot(place, basis.right)) * radius, clean(FigureMath.dot(place, basis.up)) * radius, clean(-FigureMath.dot(place, basis.forward)))
     }
+
+    /// O lado de um lugar, com o mesmo nome nas duas figuras do globo: com cosseno zero ele está na borda do disco.
+    static func side(_ cosc: Double, _ lang: AppLanguage) -> String {
+        cosc > 0 ? lang.t("front", "frente") : cosc < 0 ? lang.t("back", "trás") : lang.t("rim", "borda")
+    }
 }
 
 private struct GlobeOrbitFigure: View {
@@ -223,12 +228,8 @@ private struct GlobeOrbitFigure: View {
         FigureTable(
             header: [lang.t("Place", "Lugar"), "u − cx", "v − cy", "cosc", lang.t("Side", "Lado")],
             rows: seen.indices.map { i in
-                [["A", "B", "N"][i], lang.fixed(seen[i].u, 1), lang.fixed(seen[i].v == 0 ? 0 : -seen[i].v, 1), lang.fixed(seen[i].cosc, 3), side(seen[i].cosc)]
+                [["A", "B", "N"][i], lang.fixed(seen[i].u, 1), lang.fixed(seen[i].v == 0 ? 0 : -seen[i].v, 1), lang.fixed(seen[i].cosc, 3), GlobeRig.side(seen[i].cosc, lang)]
             }, mono: [1, 2, 3], trailing: [1, 2, 3])
-    }
-
-    private func side(_ cosc: Double) -> String {
-        cosc > 0 ? lang.t("front", "frente") : cosc < 0 ? lang.t("back", "trás") : lang.t("rim", "borda")
     }
 
     private var notes: [String] {
@@ -236,7 +237,7 @@ private struct GlobeOrbitFigure: View {
                 "A e B no mesmo pixel. Os dois primeiros produtos são iguais, e só cosc os separa."),
          lang.t("A and B are both in front, on different pixels.", "A e B estão os dois na frente, em pixels diferentes."),
          lang.t("A and B on different pixels, and at most one of them in front.", "A e B em pixels diferentes, e no máximo um deles na frente."),
-         lang.t("From above the pole the equator is the rim: A and B have cosc 0.", "De cima do polo o equador é a borda: A e B têm cosc 0.")]
+         lang.t("From above a pole the equator is the rim: A and B have cosc 0.", "De cima de um polo o equador é a borda: A e B têm cosc 0.")]
     }
 
     private func note(_ seen: [(u: Double, v: Double, cosc: Double)]) -> String {
@@ -248,8 +249,8 @@ private struct GlobeOrbitFigure: View {
     private func scene(_ seen: [(u: Double, v: Double, cosc: Double)]) -> some View {
         MovingScene([view.azimuth, view.elevation]) { values in
             FigureScene(250, 250, label: lang.t(
-                "The globe seen from longitude \(lang.number(view.azimuth, 0)), latitude \(lang.number(view.elevation, 0)). A is in the \(side(seen[0].cosc)), B in the \(side(seen[1].cosc)).",
-                "O globo visto da longitude \(lang.number(view.azimuth, 0)), latitude \(lang.number(view.elevation, 0)). A: \(side(seen[0].cosc)). B: \(side(seen[1].cosc))."),
+                "The globe seen from longitude \(lang.number(view.azimuth, 0)), latitude \(lang.number(view.elevation, 0)). A is at the \(GlobeRig.side(seen[0].cosc, lang)), B at the \(GlobeRig.side(seen[1].cosc, lang)).",
+                "O globo visto da longitude \(lang.number(view.azimuth, 0)), latitude \(lang.number(view.elevation, 0)). A: \(GlobeRig.side(seen[0].cosc, lang)). B: \(GlobeRig.side(seen[1].cosc, lang))."),
                 onDrag: drag, onRelease: { grabbed = nil }) { draw($0, OrbitLens(OrbitView(azimuth: values[0], elevation: values[1]), scale: GlobeRig.radius, middle: CGPoint(x: 125, y: 125))) }
         }
         .pointerStyle(grabbed == nil ? .grabIdle : .grabActive)

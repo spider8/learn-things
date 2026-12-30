@@ -13,22 +13,21 @@ struct MunchFigure: View {
     @State var source = "12.x"
     @State var step = 0
 
-    private static let maxLength = 16
+    static let limit = TypingLimit.characters(16)
 
     var body: some View {
-        let text = String(source.prefix(Self.maxLength))
-        let steps = MunchLexer.trace(text)
+        let steps = MunchLexer.trace(source)
         let current = min(photographed ?? step, steps.count - 1)
         let now = steps[current]
         VStack(alignment: .leading, spacing: 16) {
-            DemoInput(text: $source, presets: ["12.x", "x1<=12.5", "a===b", "1.2.3"], label: app.t("Lexer input", "Entrada do lexer"), keep: { String($0.prefix(Self.maxLength)) })
+            DemoInput(text: $source, presets: ["12.x", "x1<=12.5", "a===b", "1.2.3"], label: app.t("Lexer input", "Entrada do lexer"), limit: Self.limit)
                 .onChange(of: source) { step = 0 }
             StepperBar(
-                index: photographed == nil ? $step : .constant(current), count: steps.count, message: message(now, Array(text)),
+                index: photographed == nil ? $step : .constant(current), count: steps.count, message: message(now, Array(source)),
                 kind: now.kind == .error ? .error : now.kind == .emit || now.kind == .end ? .accept : .other,
-                reserving: steps.map { message($0, Array(text)) }
+                reserving: steps.map { message($0, Array(source)) }
             )
-            MunchTape(chars: Array(text), step: now)
+            MunchTape(chars: Array(source), step: now)
                 .motionSafeAnimation(.smooth(duration: 0.35), value: current)
             graph(now)
                 .motionSafeAnimation(.smooth(duration: 0.35), value: current)
@@ -36,7 +35,7 @@ struct MunchFigure: View {
                 PanelLabel(app.t("Tokens", "Tokens"))
                 FlowLayout(spacing: 6) {
                     ForEach(now.tokens, id: \.self) { token in
-                        TokenChip(text: String(Array(text)[token.range]), caption: "\(token.kind) \(token.range.lowerBound)–\(token.range.upperBound)", color: MunchTape.color(token.kind))
+                        TokenChip(text: String(Array(source)[token.range]), caption: "\(token.kind) \(token.range.lowerBound)–\(token.range.upperBound)", color: MunchTape.color(token.kind))
                             .transition(.scale(scale: 0.7).combined(with: .opacity))
                     }
                 }

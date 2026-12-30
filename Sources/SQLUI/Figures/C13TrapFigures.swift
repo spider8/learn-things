@@ -199,9 +199,11 @@ private struct InjectionFigure: View {
             VStack(spacing: 8) {
                 HStack(spacing: 8) {
                     Text(lang.t("name searched for", "nome buscado")).font(Theme.scaled(12, scale: scale, maxFactor: 1.4)).foregroundStyle(Theme.secondary).fixedSize()
-                    TextField(lang.t("name", "nome"), text: Binding { term } set: { typed = String($0.prefix(48)) })
-                        .accessibilityLabel(lang.t("name searched for", "nome buscado"))
-                        .textFieldStyle(.roundedBorder).font(font).autocorrectionDisabled()
+                    LimitedField(Binding { term } set: { typed = $0 }, upTo: .characters(48)) {
+                        TextField(lang.t("name", "nome"), text: $0)
+                            .accessibilityLabel(lang.t("name searched for", "nome buscado"))
+                            .textFieldStyle(.roundedBorder).font(font).autocorrectionDisabled()
+                    }
                 }
                 .frame(maxWidth: 420 * scale.figureScale)
                 FlowLayout(spacing: 6) {
@@ -222,7 +224,7 @@ private struct InjectionFigure: View {
                     HStack(spacing: 6) {
                         KeyChip("$1", tint: AccessInk.index)
                         Image(systemName: "arrow.left").foregroundStyle(Theme.secondary).accessibilityHidden(true)
-                        KeyChip(term.isEmpty ? " " : term, tint: AccessInk.now, look: .lit, size: 11)
+                        KeyChip(term.isEmpty ? " " : NodeTree.shortened(term), tint: AccessInk.now, look: .lit, size: 11)
                     }
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
                 }
@@ -321,6 +323,9 @@ private struct InjectionFigure: View {
 private struct NodeTree: View {
     let node: InjectedQuery.Node
 
+    /// Um nome comprido alargava a figura para fora do cartão. Inteiro, ele está no comando, logo acima.
+    static func shortened(_ text: String) -> String { text.count > 24 ? "\(text.prefix(13))…\(text.suffix(9))" : text }
+
     var body: some View {
         branch(node, "n").wires(wires(node, "n"))
     }
@@ -328,7 +333,7 @@ private struct NodeTree: View {
     private func branch(_ node: InjectedQuery.Node, _ id: String) -> AnyView {
         switch node {
         case .leaf(let text, let added):
-            AnyView(KeyChip(text, tint: added ? AccessInk.now : AccessInk.index, look: added ? .lit : .plain, size: 11).wireEnd(id))
+            AnyView(KeyChip(Self.shortened(text), tint: added ? AccessInk.now : AccessInk.index, look: added ? .lit : .plain, size: 11).wireEnd(id))
         case .operation(let name, let operands, let added):
             AnyView(VStack(spacing: 18) {
                 KeyChip(name, tint: added ? AccessInk.now : AccessInk.table, look: added ? .lit : .plain, size: 12).wireEnd(id)

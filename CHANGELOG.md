@@ -51,8 +51,9 @@ features and the last one for fixes.
 - SQL: `BEGIN`, `COMMIT`, `ROLLBACK`, savepoints and isolation levels in your script count, where they
   used to be ignored. A script that can't be undone, such as one with `VACUUM`, runs on a copy of the
   store.
-- Changing the text size, the width of the window or the language keeps the line you were reading, and
-  changing the language also keeps the option you marked, the figures and the labs as they were.
+- Changing the text size, the width of the window or the language, and opening or closing the sidebar or
+  the panel, keeps the line you were reading. Changing the language also keeps the option you marked, the
+  figures and the labs as they were.
 - Rust, Go and Shell: the Playground's code follows the app's language while you haven't changed the
   other language's copy, and in Rust the file tabs scroll in a narrow window.
 - The labs say when your pieces are saved in the other language.
@@ -94,6 +95,11 @@ features and the last one for fixes.
 - Shell: the guide promised that `rm` in the Playground could not reach your files. It can, with a full
   path or `..`, and the guide says so.
 - Numbered lists in the SQL and Parsers chapters were shown with bullets.
+- Figures where you type answer for all the text in the field, and the field says how much it takes. In
+  Parsers, the GLR figure read seven tokens of `1+2+3+4+` and called it accepted.
+- The note under a figure could be false at the end of a slider or after a few clicks. In TCP, one damaged
+  bit of the checksum hid the next mistakes; in Parsers, *Build it* called a state new when it was already
+  in the drawing; in 3D Projection, two cameras half a turn away were said to see the same.
 - The Exercise menu and the page shortcuts followed the window in front and went gray or opened the
   neighbor of another page.
 - Several hundred smaller problems found by going through the app screen by screen, as a student would.

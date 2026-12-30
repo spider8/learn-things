@@ -27,27 +27,19 @@ struct TokenizerFigure: View {
 
 /// Um campo curto de código, para o aluno pôr a própria entrada.
 struct SketchField: View {
-    @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let prompt: String
     @Binding var text: String
     let limit: Int
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 2) {
-            TextField(prompt, text: $text)
+        LimitedField($text, upTo: .characters(limit)) {
+            TextField(prompt, text: $0)
                 .accessibilityLabel(prompt)
                 .textFieldStyle(.roundedBorder)
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))
                 .autocorrectionDisabled()
                 .frame(width: 210 * scale.figureScale)
-                .onChange(of: text) { if text.count > limit { text = String(text.prefix(limit)) } }
-            // Sem a conta, as letras que não entram pareciam um defeito do campo.
-            Text(text.count < limit ? "\(text.count)/\(limit)" : lang.t("up to \(limit) characters", "até \(limit) caracteres"))
-                .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.4).monospacedDigit())
-                .foregroundStyle(text.count < limit ? Theme.secondary : Theme.warn)
-                .opacity(text.isEmpty ? 0 : 1)
-                .accessibilityHidden(text.count < limit)
         }
     }
 }

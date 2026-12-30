@@ -30,7 +30,7 @@ public extension EnvironmentValues {
 @MainActor
 @Observable
 public final class ReadingPlace {
-    private var passed: Set<String> = []
+    private(set) var passed: Set<String> = []
 
     public init() {}
 

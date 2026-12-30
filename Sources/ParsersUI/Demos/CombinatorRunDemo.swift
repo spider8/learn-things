@@ -15,8 +15,6 @@ struct CombinatorRunDemo: View {
     @State private var focus: Int?
     @State private var traces = BoundedCache<String, CombinatorTrace>(capacity: 12)
 
-    private static let maxLength = 9
-
     var body: some View {
         let trace = traces.value(for: "\(source) \(numberFirst) \(app.language)") {
             CombinatorTrace(source, numberFirst: numberFirst, language: app.language)
@@ -24,7 +22,7 @@ struct CombinatorRunDemo: View {
         VStack(alignment: .leading, spacing: 14) {
             DemoInput(
                 text: $source, presets: ["1+2", "1+2*3", "(1+2)*3", "1+"],
-                keep: { String($0.prefix(Self.maxLength)) }
+                limit: CombinatorTrace.limit
             )
             options
             if usesLazy {

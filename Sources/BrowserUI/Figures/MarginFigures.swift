@@ -252,6 +252,12 @@ extension MarginSketch {
                 return lang.t("Two negative margins: only the most negative one counts, and the second block climbs over the first.",
                               "Duas negativas: só a mais negativa conta, e o segundo bloco sobe por cima do primeiro.")
             }
+            if bottom == 0, top == 0 {
+                return lang.t("Neither block has a margin: they touch.", "Nenhum dos blocos tem margem: eles se encostam.")
+            }
+            if bottom == top {
+                return lang.t("Side by side from the same edge: the two are equal, and the gap is the size of one.", "Lado a lado a partir da mesma borda: as duas são iguais, e o vão tem o tamanho de uma.")
+            }
             if max(bottom, top) == 0, min(bottom, top) < 0 {
                 return lang.t("Alone, the negative one pulls the second block over the first.", "Sozinha, a negativa puxa o segundo bloco para cima do primeiro.")
             }

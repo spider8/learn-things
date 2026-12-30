@@ -85,7 +85,7 @@ private struct GreedySteps: View {
         FigureSteps(notes: steps.map(note), pace: .milliseconds(1700)) { index in
             let step = steps[index]
             VStack(spacing: 16) {
-                HStack(alignment: .top, spacing: 6) {
+                FlowLayout(spacing: 6, centered: true) {
                     ForEach(sketch.pieces.indices, id: \.self) { chip($0, step) }
                 }
                 MeasuredWidth { width in
@@ -206,12 +206,14 @@ private struct GlobOrRegexFigure: View {
             FlowLayout(spacing: 10) {
                 FigurePicker(label: lang.t("Pattern", "Padrão"), selection: Binding { typed.isEmpty ? pattern : "" } set: { pattern = $0; typed = "" },
                              options: PatternReading.patterns.map { ($0, $0) } + (typed.isEmpty ? [] : [("", lang.t("yours", "o seu"))]))
-                TextField(lang.t("or type one", "ou digite um"), text: Binding { typed } set: { typed = String($0.filter { !$0.isNewline }.prefix(10)) })
-                    .accessibilityLabel(lang.t("or type one", "ou digite um"))
-                    .textFieldStyle(.roundedBorder)
-                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))
-                    .autocorrectionDisabled()
-                    .frame(width: 110 * scale.figureScale)
+                LimitedField($typed, upTo: .characters(10)) {
+                    TextField(lang.t("or type one", "ou digite um"), text: $0)
+                        .accessibilityLabel(lang.t("or type one", "ou digite um"))
+                        .textFieldStyle(.roundedBorder)
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))
+                        .autocorrectionDisabled()
+                }
+                .frame(width: 110 * scale.figureScale)
             }
             HStack(alignment: .top, spacing: 8) {
                 ForEach(PatternReading.Way.allCases, id: \.self) { column($0, reading) }

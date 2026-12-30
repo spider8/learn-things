@@ -38,7 +38,7 @@ private struct ExchangeFigure: View {
                 side("web", secret: pair.web, sends: pair.webPublic, gets: pair.anaPublic, key: pair.webKey)
             }
             FigureNote(lang.t("ana and web get the same key without ever sending it. r1 has to try the exponents one by one: here it took \(pair.guesses). With 256-bit numbers, there is no time for that.",
-                              "ana e web chegam à mesma chave sem nunca mandá-la. r1 tem de testar os expoentes um a um: aqui bastaram \(pair.guesses). Com números de 256 bits, não há tempo para isso."),
+                              "ana e web chegam à mesma chave sem nunca mandá-la. r1 tem de testar os expoentes um a um: aqui \(pair.guesses == 1 ? "bastou" : "bastaram") \(pair.guesses). Com números de 256 bits, não há tempo para isso."),
                        lines: .center)
                 .frame(maxWidth: 560)
         }

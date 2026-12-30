@@ -224,16 +224,14 @@ struct SketchField: View {
     var width: CGFloat = 300
 
     var body: some View {
-        TextField(label, text: Binding { text } set: {
-            // Ao ganhar o foco, o campo devolve o próprio texto: isso não é digitar um exemplo.
-            let new = String($0.filter { !$0.isNewline }.prefix(limit))
-            if new != text { text = new }
-        })
-            .textFieldStyle(.roundedBorder)
-            .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4, design: .monospaced))
-            .autocorrectionDisabled()
-            .frame(maxWidth: width * scale.figureScale)
-            .accessibilityLabel(label)
+        LimitedField($text, upTo: .characters(limit)) {
+            TextField(label, text: $0)
+                .textFieldStyle(.roundedBorder)
+                .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4, design: .monospaced))
+                .autocorrectionDisabled()
+                .accessibilityLabel(label)
+        }
+        .frame(maxWidth: width * scale.figureScale)
     }
 }
 

@@ -263,6 +263,7 @@ private struct SenderFigure: View {
         let left = "**\(parts)**, seq \(segment.seq). "
         if segment.syn { return left + lang.t("It takes a number of its own, though it carries no byte.", "Ele ocupa um número, mesmo sem levar byte nenhum.") }
         if tape.window == 0 { return left + lang.t("It is the probe: its ack will bring the window again.", "É a sondagem: o ack dela vai trazer a janela de novo.") }
+        if segment.fin, segment.payload.isEmpty { return left + lang.t("The data had already left, and the FIN goes alone.", "Os dados já tinham saído, e o FIN vai sozinho.") }
         if segment.fin { return left + lang.t("There was a number to spare, and the FIN went along.", "Sobrou um número na janela, e o FIN foi junto.") }
         if tape.next == SendingTape.total - 1 { return left + lang.t("The data is over, but the FIN needs one more number.", "Os dados acabaram, mas o FIN precisa de mais um número.") }
         return left + lang.t("The window ran out before the data.", "A janela acabou antes dos dados.")

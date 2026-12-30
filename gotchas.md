@@ -649,6 +649,11 @@ está em `docs/explique-meu-erro.md`.
 - **`SpokenFigureTests` ouve as figuras de todos os cursos.** `COURSE=`, `ONLY=` e `TURNS=25` (mexe nos controles)
   restringem ou aprofundam, e `SPOKEN=<pasta>` grava o que se ouviu. Um botão apertado pela acessibilidade fora
   de um laço aninhado para o laço do processo, e os testes acabam com código 0 sem dizer nada.
+  Junto moram o `TypedFigureTests` (digita em todos os campos) e o `SweptFigureTests` (leva os controles aos extremos);
+  com `ONLY=<ids>` e `SWEPT=<pasta>` ou `TYPED=<pasta>`, cada estado vira uma foto, e `WIDE=388`, `BIG=1.5` e `LIGHT=1`
+  mudam a largura, a letra e o tema. Tudo corre num bloco só do laço: sem um `autoreleasepool` por leitura, a suíte
+  chegou a 5 GB, e sem um `CFRunLoopWakeUp` no fim ela podia dormir para sempre, porque os laços de dentro gastam o aviso
+  de que o prazo do de fora acabou.
 - **`--filter FigureTests` também roda testes do `SQLCoreTests` que sobem o PostgreSQL**, porque os arquivos de lá
   acabam em `FigureTests`. Só o alvo das figuras é `--filter '^FigureTests\.'`.
 - **Id repetido em dois grupos some com uma figura sem ninguém acusar:** a primeira sai nos dois lugares.
@@ -694,6 +699,29 @@ está em `docs/explique-meu-erro.md`.
 - **Quem decide onde a linha quebra é o `NSTextStorage`** (`lineBreak(before:within:)`), e não o delegate do layout,
   que só veta uma quebra por vez. Uma subclasse em Swift troca cada letra por uma ponte e deixa a digitação 10 a 20
   vezes mais lenta; o `CodeStorage` cria a subclasse em tempo de execução, sobre a classe do sistema.
+- **A posição de uma rolagem se acerta dentro do layout, e não depois dele.** Quem corrige num `Task` ou num
+  `DispatchQueue.main.async` desenha antes um quadro no lugar errado: a cada ⌘+ a página piscava noutra seção. O marcador
+  da linha é uma `NSView`, e o `layout()` dela roda com todas as linhas já postas e nada na tela. Um teste que só olha o
+  fim não vê isso: o `PlaceTests` mede a linha depois de cada entrega do Core Animation.
+- **A barra lateral e o painel são vidro por cima da rolagem.** Abrir ou fechar um deles muda a coluna de texto, e a
+  largura da rolagem continua a da janela. Quem esperava a largura mudar não segurava a leitura, que andava até 1.450
+  pontos. Pergunte às linhas se elas mudaram de lugar no documento.
+- **O quadro de uma `NSView` que voltou à tela pode ser o de quando ela saiu.** Leia de novo depois do layout. E o AppKit
+  arredonda a rolagem para um ponto inteiro: não é o leitor rolando.
+- **Um `.id` numa linha de `ForEach` passa a ser a identidade da linha inteira.** Com o texto do código nele, trocar o
+  idioma trocava a linha em Rust, Go e Shell: a figura voltava ao começo e a leitura perdia o lugar. Ponha o `.id` dentro
+  de uma pilha (`VStack(spacing: 0)`). A linha velha ainda fica na janela até a troca acabar: o marcador que vale é o
+  último atualizado.
+- **O teto de um campo de figura é um `TypingLimit`, e quem corta é o `LimitedField`.** Cortar dentro da figura dá o
+  veredito de outro texto: a do GLR lia sete tokens e aceitava `1+2+3+4+`. Cortar no `set` do `Binding` deixa a sobra à
+  vista, e cortar no `onChange` faz a figura calcular uma vez com tudo: trezentas letras coladas na do GLR passavam de
+  7 GB. O campo escreve num rascunho, a figura recebe só o que coube, e o teto aparece ao lado. O `TypedFigureTests`
+  digita em todos os campos dos dez cursos, na coluna de 388 pt, e acusa também a figura que um texto comprido alarga; o
+  veredito contra outra conta fica no teste do curso.
+- **A frase de uma figura sai do estado, e tem de valer nas pontas.** "A janela cai à metade" subia a janela de 1 para 2, e
+  "a ordem não faz diferença" aparecia em 180°. Zero, os dois extremos, dois valores iguais e o último passo são onde ela
+  mente. `SWEPT=<pasta>` com o `SweptFigureTests` escreve a frase ao lado dos controles em cada parada: leia, ponha a
+  frase numa função do modelo e compare com a conta num teste.
 - **`cacheDisplay` não desenha o efeito de borda da rolagem.** Uma foto fora da tela mostra o texto por baixo
   da barra mesmo com `.hard`; o fundo do `heroUnderToolbar`, que é uma view comum, aparece.
 - **A barra só relê o rótulo, a dica e o tamanho de um item quando o `.id` dele muda.** Um botão desligado que

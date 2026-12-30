@@ -95,7 +95,7 @@ struct GreedyLinesFigure: View {
             FigureWidth { width in drawing(lines, width: width) }
                 .animation(still ? nil : .spring(duration: 0.35, bounce: 0.18), value: lines.map(\.range))
             PageSum(terms: sum(lines))
-            FigureNote(example == .paragraph ? notes.0 : lines.count == 1 ? notes.2 : notes.1, reserving: [notes.0, notes.1, notes.2], lines: .center).frame(maxWidth: 560)
+            FigureNote(note(lines), reserving: notes, lines: .center).frame(maxWidth: 560)
         }
     }
 
@@ -156,13 +156,20 @@ struct GreedyLinesFigure: View {
                 (lang.pixels(two - MeasuredText.space), fits ? Theme.text : Theme.fail), (fits ? " ≤ " : " > ", nil), (lang.pixels(column, 3), EngineInk.layout)]
     }
 
-    private var notes: (String, String, String) {
-        (lang.t("Dashed, the word that did not fit and went down. In red, the room each line left behind.",
+    private func note(_ lines: [MeasuredText.Line]) -> String {
+        if example == .paragraph { return notes[0] }
+        return lines.count == 1 ? notes[2] : lines[0].range.count > 1 ? notes[1] : notes[3]
+    }
+
+    private var notes: [String] {
+        [lang.t("Dashed, the word that did not fit and went down. In red, the room each line left behind.",
                 "Tracejada, a palavra que não coube e desceu. Em vermelho, a sobra que cada linha deixou."),
          lang.t("Each `TA` is 23.18 with its space. In green, the space at the end: it hangs outside, and only its 4 pixels come off.",
                 "Cada `TA` mede 23,18 com o espaço. Em verde, o espaço do fim: ele fica pendurado para fora, e só os 4 pixels dele saem da conta."),
          lang.t("At this width all three `TA` fit on one line. The text ends there, with no space to hang.",
-                "Nesta largura os três `TA` cabem numa linha só. O texto acaba ali, sem espaço para ficar pendurado."))
+                "Nesta largura os três `TA` cabem numa linha só. O texto acaba ali, sem espaço para ficar pendurado."),
+         lang.t("Even with the 4 pixels of the space off, two `TA` do not fit: each one gets a line.",
+                "Mesmo sem os 4 pixels do espaço, dois `TA` não cabem: cada um fica com uma linha.")]
     }
 }
 

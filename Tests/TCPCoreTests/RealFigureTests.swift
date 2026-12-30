@@ -16,10 +16,17 @@ import Testing
             #expect(!one.accepted, "palavra \(word), bit \(bit)")
         }
     }
-    var swapped = web, cancelled = web
-    swapped.swap()
-    cancelled.cancel()
-    #expect(swapped.accepted && !swapped.untouched && cancelled.accepted && !cancelled.untouched)
+    // Cada botão estraga um cabeçalho intacto: a legenda vale em qualquer ordem de cliques.
+    for damage in DamagedHeader.Damage.allCases {
+        let header = DamagedHeader(damage)
+        #expect(header.stage == .web && !header.untouched && header.accepted == (damage != .bit), "\(damage)")
+    }
+    // Um bit clicado enquanto ana ou r1 somam é um bit virado no caminho, e quem confere é web.
+    for stage in DamagedHeader.Stage.allCases {
+        var clicked = DamagedHeader(stage: stage)
+        clicked.flip(DamagedHeader.slot, 3)
+        #expect(clicked.stage == .web && !clicked.accepted)
+    }
     // O que o capítulo diz de quem confere: o cabeçalho que ana mandou, com o checksum dela, também dá FFFF.
     #expect(InternetChecksum.fold(InternetChecksum.sum(ana.words) + 0x691C) == 0xFFFF)
 }
@@ -66,5 +73,32 @@ func theTraceStoryShowsEveryHop(ttl: Int) {
         #expect(story.notes.count == ttl + 2 && story.stops.count == story.notes.count)
         #expect(story.stops.last == story.script.entries.count - 1)
         #expect(story.notes.last?.contains(RouteProbe.path[probe.answerer].ip) == true)
+    }
+}
+
+/// A frase do RTO medido contra a conta, com as amostras nos dois extremos, os três mínimos e a regra de Karn.
+@Test func theEstimatorNoteSaysWhatTheSumDid() {
+    var seed: UInt64 = 0x51ED_270B
+    func next(_ bound: Int) -> Int { seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17; return Int(seed % UInt64(bound)) }
+    var runs: [[Double]] = [[42, 42, 42, 42, 120, 120, 120, 42], Array(repeating: 5, count: 8), Array(repeating: 270, count: 8), [5, 270, 5, 270, 5, 270, 5, 270], [42, 42, 42, 42, 42, 42, 42, 46]]
+    for _ in 0..<600 { runs.append((0..<8).map { _ in next(3) == 0 ? Double(5 + next(266)) : Double(40 + next(9)) }) }
+    for samples in runs {
+        for floor in [0.0, 200, 1000] {
+            for karn in [true, false] {
+                let estimate = RetransmissionTimeout(samples: samples, floor: floor, karn: karn)
+                for (i, step) in estimate.steps.enumerated() {
+                    let note = estimate.note(at: i, .en), before = i > 0 ? estimate.steps[i - 1] : nil, why = "\(samples), \(floor), \(karn), \(i): \(note)"
+                    #expect(note.contains("for nothing") == step.spurious, "\(why)")
+                    #expect(note.contains("the RTO doubles") == (step.timeout == 2 * step.before && step.discarded), "\(why)")
+                    if note.contains("variation jumps") { #expect(step.variation > before!.variation && step.timeout > before!.timeout, "\(why)") }
+                    if note.contains("variation shrinks") { #expect(step.variation < before!.variation, "\(why)") }
+                    if note.contains("comes down") { #expect(step.timeout < before!.timeout && step.timeout > floor, "\(why)") }
+                    if note.contains("the floor holds") { #expect(step.timeout == floor && step.smoothed + 4 * step.variation < floor, "\(why)") }
+                    if note.contains("hardly moves") { #expect(abs(step.timeout - before!.timeout) < 7, "\(why)") }
+                    if note.contains("**fast**") { #expect(step.sample < before!.smoothed, "\(why)") }
+                    if note.contains("one eighth") { #expect(step.sample > before!.smoothed && abs(step.smoothed - before!.smoothed - (step.sample - before!.smoothed) / 8) < 1e-9, "\(why)") }
+                }
+            }
+        }
     }
 }

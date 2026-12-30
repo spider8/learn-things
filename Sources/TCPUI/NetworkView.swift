@@ -309,6 +309,8 @@ private struct EventList: View {
     @State private var columns = EventColumns()
     @State private var width: CGFloat = 0
 
+    private struct Fit: Equatable { let columns: EventColumns, width: CGFloat, scale: CGFloat }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
@@ -331,7 +333,7 @@ private struct EventList: View {
                 List {
                     if let sim = lab.simulation {
                         ForEach(sim.events.indices, id: \.self) { i in
-                            EventRow(event: sim.events[i], simulation: sim, columns: columns.capped(to: width))
+                            EventRow(event: sim.events[i], simulation: sim, columns: columns.fitted(to: width, scale: scale))
                                 .contentShape(Rectangle())
                                 .onTapGesture { lab.go(i) }
                                 .listRowBackground(
@@ -350,6 +352,10 @@ private struct EventList: View {
                 .onKeyPress(.upArrow) { lab.go(lab.step - 1); return .handled }
                 .onKeyPress(.downArrow) { lab.go(lab.step + 1); return .handled }
                 .task(id: lab.runs) { proxy.scrollTo(lab.step, anchor: .center) }
+                // Com outra letra ou outra largura, cada linha tem outra altura, e o passo atual saía da vista.
+                .onChange(of: Fit(columns: columns, width: width, scale: scale)) {
+                    Task { proxy.scrollTo(lab.step, anchor: .center) }
+                }
                 .onChange(of: lab.step) { _, step in
                     withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
                         proxy.scrollTo(step, anchor: lab.playing ? .center : nil)
@@ -370,7 +376,7 @@ private struct EventList: View {
 }
 
 /// The short columns are as wide as their longest text in this run, so none is cut.
-private struct EventColumns {
+private struct EventColumns: Equatable {
     /// What the widths depend on.
     struct Source: Equatable {
         let simulation: Simulation?
@@ -383,6 +389,8 @@ private struct EventColumns {
     var time: CGFloat = 54
     var route: CGFloat = 108
     var tag: CGFloat = 66
+    /// Numa lista estreita o texto vai para baixo das colunas curtas: ao lado delas sobrava lugar para uma palavra por linha.
+    var isStacked = false
 
     init() {}
 
@@ -403,10 +411,12 @@ private struct EventColumns {
 }
 
 private extension EventColumns {
-    /// In a narrow list the route wraps, so the title keeps more than half of the row.
-    func capped(to width: CGFloat) -> EventColumns {
+    /// The columns for a list this wide: a long route wraps, and a title left with too little room moves below.
+    func fitted(to width: CGFloat, scale: CGFloat) -> EventColumns {
         var columns = self
         columns.route = min(route, max(width * 0.24, 100))
+        columns.isStacked = width - 62 - time - columns.route - tag < 230 * min(scale, 1.35)
+        if columns.isStacked { columns.route = route }
         return columns
     }
 }
@@ -421,26 +431,30 @@ private struct EventRow: View {
     var body: some View {
         let text = simulation.text(for: event, language: lang)
         let tag = EventTag(event: event, simulation: simulation, language: lang)
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(Numbers.ms(event.t, language: lang))
-                .font(Theme.scaled(EventColumns.timeSize, scale: scale, maxFactor: 1.3, design: .monospaced))
-                .monospacedDigit()
-                .foregroundStyle(Theme.secondary)
-                .frame(width: columns.time, alignment: .trailing)
-            Text(text.route)
-                .font(Theme.scaled(EventColumns.routeSize, scale: scale, maxFactor: 1.3))
-                .foregroundStyle(Theme.secondary)
-                .frame(width: columns.route, alignment: .leading)
-            Text(tag.text)
-                .font(Theme.scaled(EventColumns.tagSize, scale: scale, maxFactor: 1.3, weight: .bold, design: .monospaced))
-                .foregroundStyle(tag.color)
-                .lineLimit(1)
-                .frame(width: columns.tag, alignment: .leading)
-            Text(text.title)
-                .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.35))
-                .foregroundStyle(event.ignored == true ? Theme.secondary : Theme.text)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
+        let title = Text(text.title)
+            .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.35))
+            .foregroundStyle(event.ignored == true ? Theme.secondary : Theme.text)
+            .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(Numbers.ms(event.t, language: lang))
+                    .font(Theme.scaled(EventColumns.timeSize, scale: scale, maxFactor: 1.3, design: .monospaced))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.secondary)
+                    .frame(width: columns.time, alignment: .trailing)
+                Text(text.route)
+                    .font(Theme.scaled(EventColumns.routeSize, scale: scale, maxFactor: 1.3))
+                    .foregroundStyle(Theme.secondary)
+                    .frame(minWidth: columns.isStacked ? 0 : columns.route, maxWidth: columns.route, alignment: .leading)
+                Text(tag.text)
+                    .font(Theme.scaled(EventColumns.tagSize, scale: scale, maxFactor: 1.3, weight: .bold, design: .monospaced))
+                    .foregroundStyle(tag.color)
+                    .lineLimit(1)
+                    .frame(width: columns.tag, alignment: .leading)
+                if !columns.isStacked { title }
+                Spacer(minLength: 0)
+            }
+            if columns.isStacked { title.padding(.leading, columns.time + 10) }
         }
         .accessibilityElement(children: .combine)
     }

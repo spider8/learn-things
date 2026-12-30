@@ -17022,7 +17022,7 @@
      "type": "demo",
      "id": "glr-graph-stack",
      "title": "A pilha em grafo de E → E \"+\" E | E \"*\" E | num",
-     "caption": "A pilha se divide no <code>*</code> e se junta no token seguinte. O nó com dois pais é onde moram as duas leituras. Clique num ramo para ver a pilha comum que ele representa."
+     "caption": "Em <code>1 + 2 * 3</code>, a pilha se divide no <code>*</code> e se junta no token seguinte. O nó com dois pais é onde moram as duas leituras. Clique num ramo para ver a pilha comum que ele representa."
     },
     {
      "type": "prose",
@@ -17041,7 +17041,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>Um benchmark publicado em 2026, que implementou seis algoritmos generalizados em Rust sobre as mesmas estruturas de dados, mediu a família GLR com mediana de três vezes o tempo de um LR(1) em gramáticas determinísticas, com pouca variação, e a apontou como escolha padrão para ferramentas de engenharia de software.</p>",
+     "html": "<p>Um <a href=\"https://arxiv.org/abs/2606.08465\">benchmark de Vo e outros, publicado em 2026</a>, implementou seis algoritmos generalizados em Rust sobre as mesmas estruturas de dados. Em gramáticas determinísticas, a família GLR levou, na mediana, três vezes o tempo de um LR(1), com pouca variação. Os autores a apontam como uma boa escolha padrão para ferramentas de engenharia de software.</p>",
      "note": false
     },
     {

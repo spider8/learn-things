@@ -157,7 +157,7 @@ private struct TwoPlacesFigure: View {
                     let side = seen[i].right * 100
                     return [places[i].name, "\(lang.number(places[i].longitude - center))°", "cx \(side < -1e-9 ? "−" : "+") \(lang.number(abs(side), 1))",
                             lang.number(seen[i].cosc, 3),
-                            seen[i].cosc >= 0 ? lang.t("front", "frente") : lang.t("back", "trás")]
+                            GlobeRig.side(seen[i].cosc, lang)]
                 }, mono: [1, 2, 3])
         }
     }

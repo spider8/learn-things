@@ -31,7 +31,7 @@ struct EarleyStepper: View {
         let trace = trace(grammar)
         VStack(alignment: .leading, spacing: 14) {
             grammars
-            DemoInput(text: $source, presets: grammar.samples.filter { !$0.isEmpty }, keep: EarleyTrace.limited)
+            DemoInput(text: $source, presets: grammar.samples.filter { !$0.isEmpty }, limit: EarleyTrace.limit)
             TraceSteps(step: $step, messages: trace.steps.map(\.message), kind: { kind(trace.steps[$0]) }) { step in
                 VStack(alignment: .leading, spacing: 12) {
                     sets(trace, step)

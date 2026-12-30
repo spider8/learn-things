@@ -76,6 +76,8 @@ struct ChapterView: View {
             }
             .onChange(of: scale) { place.resized() }
             .onChange(of: app.language) { place.resized() }
+            // A coluna, sem a barra lateral e o painel: a rolagem tem sempre a largura da janela.
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in place.resized() }
             .environment(cards)
             .onChange(of: jump.target) { _, target in ReadingPosition.shared.heading = target }
             .onChange(of: app.db.generation) { cards.forgetExamples() }

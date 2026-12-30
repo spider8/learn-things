@@ -23,7 +23,7 @@ import ShellCore
 @testable import TCPUI
 
 /// O que o leitor de tela encontra numa figura, lido da árvore de acessibilidade da própria janela.
-private struct Said {
+struct Said {
     let role: NSAccessibility.Role
     let label: String
     let value: String
@@ -44,11 +44,42 @@ private struct Said {
     ]
 
     /// Uma janela só para todos os cursos: abrir e fechar centenas delas derruba o processo.
-    private static let window = {
+    static let window = {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 1200), styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         return window
     }()
+
+    /// Quanto a figura na janela passa da largura que recebeu.
+    static var spill: CGFloat = 0
+
+    /// Uma figura na janela dos testes, com a altura que ela pede, como na rolagem do capítulo. `WIDE=388`, `BIG=1.5` e
+    /// `LIGHT=1` mudam a largura, a letra e o tema das fotos.
+    static func show(_ view: some View, _ language: AppLanguage, width: Double = 780) -> NSView {
+        let env = ProcessInfo.processInfo.environment
+        func number(_ name: String, _ usual: Double) -> Double { env[name].flatMap(Double.init) ?? usual }
+        let wide = number("WIDE", width)
+        let host = NSHostingView(rootView: view
+            .environment(\.appLanguage, language).environment(\.accessibilityEnabled, true).environment(\.textScale, number("BIG", 1))
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { spill = $0 - wide }
+            .frame(width: wide).fixedSize(horizontal: false, vertical: true)
+            .background(Color(nsColor: .textBackgroundColor)))
+        window.appearance = NSAppearance(named: env["LIGHT"] == nil ? .darkAqua : .aqua)
+        window.contentView = host
+        return host
+    }
+
+    /// Espera a animação acabar: no meio dela a foto mostra dois textos, um por cima do outro.
+    static func photograph(_ view: NSView, _ path: String) {
+        for _ in 0..<12 {
+            view.layoutSubtreeIfNeeded()
+            view.window?.setContentSize(view.fittingSize)
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+        guard let photo = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+        view.cacheDisplay(in: view.bounds, to: photo)
+        try? photo.representation(using: .png, properties: [:])?.write(to: URL(filePath: path))
+    }
 
     static func views(_ course: String, _ language: AppLanguage) throws -> [(String, AnyView)] {
         if course == "parsers" {
@@ -95,13 +126,17 @@ private struct Said {
 
     /// Um botão apertado pela acessibilidade manda parar o laço de eventos em curso. Se for o do processo, os testes acabam
     /// ali mesmo, com código 0 e sem dizer nada: aqui quem para é um laço de dentro.
-    private static func insideRunLoop(_ body: @escaping () -> Void) {
+    static func insideRunLoop(_ body: @escaping () -> Void) {
         var done = false
         CFRunLoopPerformBlock(CFRunLoopGetMain(), CFRunLoopMode.defaultMode.rawValue) {
             body()
             done = true
+            // O aviso de que o prazo deste laço acabou foi gasto pelos de dentro: sem outro, ele dormia para sempre.
+            CFRunLoopWakeUp(CFRunLoopGetMain())
         }
         while !done { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.01)) }
+        // O pedido de parada de um botão às vezes chega depois: que ainda encontre um laço daqui.
+        for _ in 0..<20 { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.01)) }
     }
 
     // MARK: O que está errado
@@ -169,7 +204,7 @@ private struct Said {
         }
     }
 
-    private static func read(_ node: Any) -> [Said] {
+    static func read(_ node: Any) -> [Said] {
         let node = node as AnyObject
         // Um `Text` com estilo devolve NSAttributedString onde o protocolo promete String.
         func text(_ name: String) -> String {

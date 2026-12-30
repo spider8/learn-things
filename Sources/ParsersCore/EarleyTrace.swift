@@ -101,25 +101,16 @@ public struct EarleyTrace: Sendable {
     public private(set) var steps: [Step] = []
     public private(set) var accepted = false
 
-    /// O máximo de tokens que o desenho mostra lado a lado.
-    public static let maxWords = 7
+    /// O que o desenho mostra lado a lado. O CYK do mesmo capítulo usa o mesmo teto.
+    public static let limit = TypingLimit.tokens(7) { words(in: $0).count }
 
     public static func words(in source: String) -> [String] { source.filter { !$0.isWhitespace }.map(String.init) }
-
-    /// O começo do texto que cabe em `maxWords` tokens.
-    public static func limited(_ source: String) -> String {
-        var words = 0
-        return String(source.prefix { character in
-            if !character.isWhitespace { words += 1 }
-            return words <= maxWords
-        })
-    }
 
     /// - advancesNullable: o conserto de Aycock e Horspool: prever um não-terminal anulável também
     ///   avança quem o esperava.
     public init(grammar: Grammar, source: String, advancesNullable: Bool = false, language: AppLanguage) {
         self.grammar = grammar
-        words = Array(Self.words(in: source).prefix(Self.maxWords))
+        words = Self.words(in: source)
         sets = Array(repeating: [], count: words.count + 1)
         run(advancesNullable: advancesNullable, language)
     }
@@ -179,10 +170,10 @@ public struct EarleyTrace: Sendable {
                     let waiting = sets[item.origin].filter { $0.item.next == lhs }.map(\.place)
                     let stretch = item.origin == k
                         ? t("an empty \(code(lhs)) at \(k)", "um \(code(lhs)) vazio em \(k)")
-                        : t("an \(code(lhs)) from \(item.origin) to \(k)", "um \(code(lhs)) de \(item.origin) a \(k)")
+                        : t("\(article(lhs)) \(code(lhs)) from \(item.origin) to \(k)", "um \(code(lhs)) de \(item.origin) a \(k)")
                     steps.append(Step(kind: .lookBack, current: current, added: nil, origin: item.origin, waiting: waiting, message: waiting.isEmpty
                         ? t("\(show(item)) is \(stretch). Back in set \(item.origin), nobody was waiting for \(code(lhs)).", "\(show(item)) é \(stretch). Lá no conjunto \(item.origin), ninguém esperava \(code(lhs)).")
-                        : t("\(show(item)) is \(stretch). Who was waiting for an \(code(lhs)) in set \(item.origin)?", "\(show(item)) é \(stretch). Quem esperava um \(code(lhs)) no conjunto \(item.origin)?")))
+                        : t("\(show(item)) is \(stretch). Who was waiting for \(article(lhs)) \(code(lhs)) in set \(item.origin)?", "\(show(item)) é \(stretch). Quem esperava um \(code(lhs)) no conjunto \(item.origin)?")))
                     for place in waiting {
                         let parent = entry(place).item
                         // O vazio que se completa agora é o que a previsão já tinha pulado: a mesma derivação.
@@ -238,6 +229,8 @@ public struct EarleyTrace: Sendable {
     }
 
     private func code(_ text: String) -> String { TraceText.code(text) }
+    /// O artigo inglês diante do nome de uma letra: "an S", "a B".
+    private func article(_ symbol: String) -> String { "AEFHILMNORSX".contains(symbol.prefix(1)) ? "an" : "a" }
     private func show(_ item: Item) -> String { TraceText.code(item.description) }
 }
 

@@ -367,7 +367,8 @@ struct MarkdownExample: View {
         case "alinhamento":
             drawing(example) { try StructLayout.parse($0, language: lang) } view: { wide(StructLayoutView(structs: $0, size: size)) }
         default:
-            wide(CodeBlock(example: example, size: size))
+            // Outro código, outra saída.
+            wide(CodeBlock(example: example, size: size).id(example))
         }
     }
 

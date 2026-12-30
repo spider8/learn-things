@@ -321,3 +321,5 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   erro e segue mandando com RST: o enunciado do `sender` diz onde os dois se separam. Em SYN_SENT, desistir não manda RST (3.10.5).
 - **O teste de um valor recusado não pode ter outro motivo para falhar.** `Content-Length: 5abc` vinha com corpo, e o erro
   era o das sobras: quem lia 5 passava. Agora a recusa é cobrada também antes de o corpo chegar.
+- **Com menos de quatro segmentos no ar, a perda é timeout.** Não sobram três para repetir o ack. No dente de serra, "perder
+  um aqui" com a janela em 1 dizia que ela "cai à metade" e a levava a 2.

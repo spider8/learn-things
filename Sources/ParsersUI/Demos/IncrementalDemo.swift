@@ -14,13 +14,13 @@ struct IncrementalDemo: View {
 
     private static let original = "f(1, 2); g(3); h(4 + 5);"
     private static let edits = ["f(1, 2); g(30); h(4 + 5);", "f(1, 2); g(3); h(4 + 5 + 6);", "/* f(1, 2); g(3); h(4 + 5);"]
-    private static let maxLength = 44
+    static let limit = TypingLimit.characters(44)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             DemoInput(
                 text: $text, presets: Self.edits, label: app.t("Text after the edit", "Texto depois da edição"),
-                keep: { String($0.prefix(Self.maxLength)) }
+                limit: Self.limit
             )
             switch run {
             case .success(let run):

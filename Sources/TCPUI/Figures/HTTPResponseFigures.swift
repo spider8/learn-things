@@ -226,7 +226,7 @@ private struct KeepAliveFigure: View {
                 InkKey(name: lang.t("server working", "servidor trabalhando"), tint: tint(.thinking))
                 InkKey(name: lang.t("ready, but behind another", "pronta, mas atrás de outra"), tint: tint(.blocked), dashed: true)
             }
-            FigureNote(note(mode), reserving: ConnectionPlan.Mode.allCases.map(note), lines: .center)
+            FigureNote(plan(mode).note(mode, lang), reserving: ConnectionPlan.Mode.allCases.map { plan($0).note($0, lang) }, lines: .center)
                 .frame(maxWidth: 580)
         }
         .animation(still ? nil : .smooth(duration: 0.35), value: mode)
@@ -338,8 +338,11 @@ private struct KeepAliveFigure: View {
         case .six: lang.t("six connections", "seis conexões")
         }
     }
+}
 
-    private func note(_ mode: ConnectionPlan.Mode) -> String {
+extension ConnectionPlan {
+    /// O que o jeito custa. Com menos de seis recursos, o de seis conexões não abre as seis.
+    func note(_ mode: Mode, _ lang: AppLanguage) -> String {
         switch mode {
         case .closes: lang.t("Every resource pays a handshake before it can ask: two round trips each.",
                              "Cada recurso paga um aperto de mãos antes de poder pedir: duas idas e voltas por recurso.")
@@ -347,8 +350,11 @@ private struct KeepAliveFigure: View {
                             "Um aperto de mãos para todos e, depois, uma ida e volta por recurso. Uma resposta lenta empurra tudo o que vem depois.")
         case .pipelines: lang.t("All the requests leave together, but the responses come back in order: a slow one holds the ones that are ready.",
                                 "Todos os pedidos saem juntos, mas as respostas voltam na ordem: uma lenta segura as que já estão prontas.")
-        case .six: lang.t("The slow one holds only its own connection. The price is six handshakes and six connections on the server.",
-                          "A lenta só segura a conexão dela. O preço são seis apertos de mãos e seis conexões no servidor.")
+        case .six: connections == 6
+            ? lang.t("The slow one holds only its own connection. The price is six handshakes and six connections on the server.",
+                     "A lenta só segura a conexão dela. O preço são seis apertos de mãos e seis conexões no servidor.")
+            : lang.t("With \(lang.many(connections, "resource", "resources", "recurso", "recursos")), only \(connections) of the six \(connections == 1 ? "opens" : "open"). Each one pays its own handshake.",
+                     "Com \(lang.many(connections, "resource", "resources", "recurso", "recursos")), só \(connections) das seis \(connections == 1 ? "se abre" : "se abrem"). Cada uma paga o próprio aperto de mãos.")
         }
     }
 }

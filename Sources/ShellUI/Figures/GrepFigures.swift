@@ -198,12 +198,14 @@ private struct GrepOptionsFigure: View {
             FlowLayout(spacing: 10) {
                 FigurePicker(label: lang.t("Pattern", "Padrão"), selection: Binding { typed.isEmpty ? pattern : "" } set: { pattern = $0; typed = "" },
                              options: GrepSketch.patterns.map { ($0, $0) } + (typed.isEmpty ? [] : [("", lang.t("yours", "o seu"))]))
-                TextField(lang.t("or type a pattern", "ou digite um padrão"), text: Binding { typed } set: { typed = String($0.filter { !$0.isNewline }.prefix(16)) })
-                    .accessibilityLabel(lang.t("or type a pattern", "ou digite um padrão"))
-                    .textFieldStyle(.roundedBorder)
-                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))
-                    .autocorrectionDisabled()
-                    .frame(width: 150 * scale.figureScale)
+                LimitedField($typed, upTo: .characters(16)) {
+                    TextField(lang.t("or type a pattern", "ou digite um padrão"), text: $0)
+                        .accessibilityLabel(lang.t("or type a pattern", "ou digite um padrão"))
+                        .textFieldStyle(.roundedBorder)
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))
+                        .autocorrectionDisabled()
+                }
+                .frame(width: 150 * scale.figureScale)
             }
             FlowLayout(spacing: 6) {
                 ForEach(GrepSketch.Option.all, id: \.1) { option, letter in

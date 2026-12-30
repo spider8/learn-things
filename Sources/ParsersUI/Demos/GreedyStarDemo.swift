@@ -13,7 +13,8 @@ struct GreedyStarDemo: View {
     @State private var text = "aaa"
     @State private var step = 0
 
-    private static let maxLength = 8
+    static let limit = TypingLimit.characters(columns, letters: .upTo("z"))
+    private static let columns = 8
 
     var body: some View {
         let regex = star.steps(text, by: .regex)
@@ -52,21 +53,18 @@ struct GreedyStarDemo: View {
             .fixedSize()
             HStack(spacing: 8) {
                 LabelText(app.t("text", "texto"), tracking: 1)
-                TextField(app.t("Text", "Texto"), text: $text)
-                    .accessibilityLabel(app.t("Text", "Texto"))
-                .onChange(of: text) { _, typed in
-                    let kept = String(typed.lowercased().filter { $0.isASCII && $0.isLetter }.prefix(Self.maxLength))
-                    if kept != typed { text = kept }
+                LimitedField($text, upTo: Self.limit, countsBeside: true) {
+                    TextField(app.t("Text", "Texto"), text: $0)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 14 * scale, design: .monospaced))
+                        .frame(width: 90 * scale)
+                        .accessibilityLabel(app.t("Text to read", "Texto a ler"))
+                        .autocorrectionDisabled()
                 }
-                .textFieldStyle(.plain)
-                .font(.system(size: 14 * scale, design: .monospaced))
-                .frame(width: 90 * scale)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
                 .inset()
                 .overlay(RoundedRectangle(cornerRadius: Theme.insetRadius).strokeBorder(Theme.hairline))
-                .autocorrectionDisabled()
-                .accessibilityLabel(app.t("Text to read", "Texto a ler"))
             }
             .fixedSize()
         }
@@ -81,7 +79,7 @@ struct GreedyStarDemo: View {
             Text(code)
                 .font(.system(size: 13 * scale, weight: .semibold, design: .monospaced))
                 .foregroundStyle(Theme.text)
-            FillWidth(limit: CGFloat(Self.maxLength + 1) * 40 * scale) { width in
+            FillWidth(limit: CGFloat(Self.columns + 1) * 40 * scale) { width in
                 tape(state, side: min(width / CGFloat(max(text.count + 1, 5)), 40 * scale))
             }
             Text(verdict(state))

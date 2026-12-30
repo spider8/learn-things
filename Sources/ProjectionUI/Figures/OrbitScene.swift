@@ -42,6 +42,16 @@ struct OrbitLens {
         self.basis = basis
     }
 
+    /// A mesma lente, afastada e deslocada só o bastante para os pontos caberem no desenho.
+    func fitting(_ points: [[Double]], in size: CGSize, margin: CGFloat) -> OrbitLens {
+        let spots = points.map(OrbitLens(basis: basis, target: target, scale: 1, middle: .zero).point)
+        guard let left = spots.map(\.x).min(), let right = spots.map(\.x).max(), let top = spots.map(\.y).min(), let bottom = spots.map(\.y).max() else { return self }
+        let scale = min(scale, (size.width - margin * 2) / max(right - left, 1), (size.height - margin * 2) / max(bottom - top, 1))
+        return OrbitLens(basis: basis, target: target, scale: scale, middle: CGPoint(
+            x: min(max(middle.x, margin - left * scale), size.width - margin - right * scale),
+            y: min(max(middle.y, margin - top * scale), size.height - margin - bottom * scale)))
+    }
+
     /// Da cena para o olho, com comprimento 1.
     var toEye: [Double] { FigureMath.scale(basis.forward, -1) }
 

@@ -44,17 +44,28 @@ nonisolated struct DamagedHeader: Hashable {
     var accepted: Bool { folded == 0xFFFF }
     var untouched: Bool { self == DamagedHeader(stage: stage) }
 
-    mutating func flip(_ word: Int, _ bit: Int) { words[word] ^= 1 << (15 - bit) }
+    /// Um bit virado no caminho, e quem pode notar é web. Sem isso, um bit do campo virado em ana desmentia a frase dela,
+    /// que soma com o campo em zero.
+    mutating func flip(_ word: Int, _ bit: Int) {
+        if stage != .web { self = DamagedHeader(stage: .web) }
+        words[word] ^= 1 << (15 - bit)
+    }
 
-    /// Metade da origem troca de lugar com metade do destino.
-    mutating func swap() { words.swapAt(6, 8) }
+    enum Damage: CaseIterable { case bit, swap, cancel }
 
-    /// O mesmo bit em duas palavras: numa vai de 0 para 1, na outra de 1 para 0.
-    mutating func cancel() {
-        let bit = (words[7] ^ words[9]).leadingZeroBitCount
-        guard bit < 16 else { return }
-        flip(7, bit)
-        flip(9, bit)
+    /// Um estrago pronto, sempre num cabeçalho intacto: somado ao de antes, a troca de palavras parecia ser notada.
+    init(_ damage: Damage) {
+        self.init(stage: .web)
+        switch damage {
+        case .bit: flip(4, 6)
+        // Metade da origem troca de lugar com metade do destino.
+        case .swap: words.swapAt(6, 8)
+        // O mesmo bit em duas palavras: numa vai de 0 para 1, na outra de 1 para 0.
+        case .cancel:
+            let bit = (words[7] ^ words[9]).leadingZeroBitCount
+            flip(7, bit)
+            flip(9, bit)
+        }
     }
 }
 
@@ -101,19 +112,13 @@ private struct ChecksumFigure: View {
             ])
             FigureNote(note(header), reserving: reserved, lines: .center).frame(maxWidth: 520 * s)
             FlowLayout(spacing: 8) {
-                Button(lang.t("Flip one bit", "Virar um bit")) { damage { $0.flip(4, 6) } }
-                Button(lang.t("Swap two words", "Trocar duas palavras")) { damage { $0.swap() } }
-                Button(lang.t("Two errors that cancel", "Dois erros que se anulam")) { damage { $0.cancel() } }
+                Button(lang.t("Flip one bit", "Virar um bit")) { header = DamagedHeader(.bit) }
+                Button(lang.t("Swap two words", "Trocar duas palavras")) { header = DamagedHeader(.swap) }
+                Button(lang.t("Two errors that cancel", "Dois erros que se anulam")) { header = DamagedHeader(.cancel) }
                 Button(lang.t("Restore", "Restaurar")) { header = original }.disabled(header.untouched)
             }
             .figureControls()
         }
-    }
-
-    /// O estrago acontece no caminho, e quem pode notar é web.
-    private func damage(_ change: (inout DamagedHeader) -> Void) {
-        if header.stage != .web { header = DamagedHeader(stage: .web) }
-        change(&header)
     }
 
     private var heads: some View {
@@ -328,7 +333,7 @@ private struct EstimatorFigure: View {
     }
 
     var body: some View {
-        let steps = RetransmissionTimeout(samples: samples, floor: floor, karn: karn).steps, s = scale.figureScale
+        let estimate = RetransmissionTimeout(samples: samples, floor: floor, karn: karn), steps = estimate.steps, s = scale.figureScale
         let now = min(photographed ?? step, steps.count - 1)
         VStack(spacing: 14) {
             chart(steps, now)
@@ -337,7 +342,7 @@ private struct EstimatorFigure: View {
                 .init(lang.t("resent for nothing", "reenviado à toa"), Ink.spurious),
             ])
             arithmetic(steps, now)
-            FigureNote(note(steps, now), reserving: reserved, lines: .center).frame(maxWidth: 560 * s)
+            FigureNote(estimate.note(at: now, lang), reserving: reserved, lines: .center).frame(maxWidth: 560 * s)
             FigurePlayer(step: $step, count: samples.count, pace: .milliseconds(1400))
             FlowLayout(spacing: 14) {
                 HStack(spacing: 8) {
@@ -428,7 +433,7 @@ private struct EstimatorFigure: View {
     }
 
     private func timeoutSum(_ step: RetransmissionTimeout.Step) -> String {
-        step.smoothed + 4 * step.variation < floor ? lang.t("the floor", "o mínimo") : "\(number(step.smoothed)) + 4 × \(number(step.variation))"
+        step.held ? lang.t("the floor", "o mínimo") : "\(number(step.smoothed)) + 4 × \(number(step.variation))"
     }
 
     private func text(_ text: String, _ tint: Color) -> some View {
@@ -437,29 +442,7 @@ private struct EstimatorFigure: View {
 
     private func number(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(0...2)).locale(lang.locale)) }
 
-    private func note(_ steps: [RetransmissionTimeout.Step], _ now: Int) -> String {
-        let current = steps[now], before = now > 0 ? steps[now - 1] : nil
-        let late = lang.t("The ack took \(number(current.sample)) ms and the RTO was \(number(current.before)): the segment was resent **for nothing**. ",
-                          "O ack levou \(number(current.sample)) ms e o RTO era \(number(current.before)): o segmento foi reenviado **à toa**. ")
-        if current.discarded {
-            return late + lang.t("Karn throws the sample out, because nobody knows which copy the ack answers, and the RTO doubles.",
-                                 "Karn descarta a amostra, porque não se sabe a qual cópia o ack responde, e o RTO dobra.")
-        }
-        if current.spurious { return late + lang.t("The variation jumps, and the RTO with it.", "A variação salta, e o RTO com ela.") }
-        guard let before, before.smoothed > 0 else {
-            return lang.t("The first sample. There is no history, so half of it stands in for the variation.", "A primeira amostra. Não há história, e metade dela faz as vezes da variação.")
-        }
-        let distance = current.sample - before.smoothed
-        if abs(distance) < 5 {
-            return lang.t("One more sample like the average. The variation shrinks, and the RTO comes down toward the round trip.", "Mais uma amostra parecida com a média. A variação encolhe, e o RTO desce em direção à ida e volta.")
-        }
-        if distance < 0 {
-            return lang.t("The ack came back **fast**, and it still counts as variation: for the formula, a drop is as much a surprise as a rise.", "O ack voltou **rápido**, e isso também conta como variação: para a fórmula, cair é tanta surpresa quanto subir.")
-        }
-        return lang.t("The average moves only one eighth of the way. The variation reacts faster, and it weighs four times as much.", "A média anda só um oitavo do caminho. A variação reage mais depressa, e pesa quatro vezes mais.")
-    }
-
-    private var reserved: [String] { [note(RetransmissionTimeout(samples: Self.example, karn: true).steps, 4)] }
+    private var reserved: [String] { [RetransmissionTimeout(samples: Self.example, karn: true).note(at: 4, lang)] }
 }
 
 // MARK: time-wait

@@ -15,16 +15,16 @@ struct CYKDemo: View {
     @State private var tables = BoundedCache<String, CYKTable>(capacity: 8)
 
     var body: some View {
-        let words = EarleyTrace.words(in: EarleyTrace.limited(source))
+        let words = EarleyTrace.words(in: source)
         let table = tables.value(for: words.joined(separator: " ")) { CYKTable(words: words) }
         let order = table.order
         VStack(alignment: .leading, spacing: 14) {
             rules
-            DemoInput(text: $source, presets: ["n + n + n", "n + n + n + n", "n + n", "n + + n"], keep: EarleyTrace.limited)
+            DemoInput(text: $source, presets: ["n + n + n", "n + n + n + n", "n + n", "n + + n"], limit: EarleyTrace.limit)
             if order.isEmpty {
                 DemoFailure(message: app.t("Type at least one token.", "Digite pelo menos um token."))
             } else {
-                TraceSteps(step: $step, messages: order.map { message(table, $0) }, kind: { $0 == order.count - 1 ? (table.accepted ? .accept : .error) : .other }) { step in
+                TraceSteps(step: $step, messages: order.map { table.message(for: $0, app.language) }, kind: { $0 == order.count - 1 ? (table.accepted ? .accept : .error) : .other }) { step in
                     Columns(split: .fraction(0.58), spacing: 16, stacked: room < 600) {
                         triangle(table, order, step)
                         cuts(table, order[step])
@@ -150,7 +150,8 @@ struct CYKDemo: View {
                 Text(show(cut.left)).foregroundStyle(color(.left)).frame(minWidth: 26 * scale)
                 Text(show(cut.right)).foregroundStyle(color(.right)).frame(minWidth: 26 * scale)
                 Spacer(minLength: 4)
-                Text(cut.rules.first.map { "\($0.lhs) → \($0.rhs.joined(separator: " "))" } ?? app.t("no rule", "sem regra"))
+                let trees = table.trees(of: cut)
+                Text(cut.rules.first.map { "\($0.lhs) → \($0.rhs.joined(separator: " "))" + (trees > 1 ? " ×\(trees)" : "") } ?? app.t("no rule", "sem regra"))
                     .fontWeight(cut.rules.isEmpty ? .regular : .bold)
                     .foregroundStyle(cut.rules.isEmpty ? Theme.secondary : Theme.pass)
             }
@@ -164,23 +165,5 @@ struct CYKDemo: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-    }
-
-    private func message(_ table: CYKTable, _ cell: CYKTable.Cell) -> String {
-        let end = cell.start + cell.length
-        let symbols = table.symbols(in: cell)
-        let found = symbols.map { "<code>\($0)</code>" }.joined(separator: ", ")
-        if cell.length == 1 {
-            let word = TraceText.code(table.words[cell.start])
-            return symbols.isEmpty
-                ? app.t("No rule produces \(word).", "Nenhuma regra produz \(word).")
-                : app.t("Token \(cell.start) is \(word): \(found) produces it.", "O token \(cell.start) é \(word): \(found) o produz.")
-        }
-        let tried = cell.length - 1
-        let cuts = app.t(tried == 1 ? "one cut" : "\(tried) cuts", tried == 1 ? "um corte" : "\(tried) cortes")
-        let ways = symbols.first.map { table.derivations(of: $0, in: cell) } ?? 0
-        if symbols.isEmpty { return app.t("Tokens \(cell.start) to \(end - 1): \(cuts), and no rule fits.", "Tokens \(cell.start) a \(end - 1): \(cuts), e nenhuma regra serve.") }
-        return app.t("Tokens \(cell.start) to \(end - 1): \(cuts). \(found) fits", "Tokens \(cell.start) a \(end - 1): \(cuts). \(found) serve")
-            + (ways > 1 ? app.t(", in \(ways) ways.", ", de \(ways) formas.") : ".")
     }
 }

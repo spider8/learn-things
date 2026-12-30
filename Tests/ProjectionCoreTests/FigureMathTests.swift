@@ -302,6 +302,13 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 1e-9) -> Bool 
     #expect(winners(DepthLine(reciprocal: false)) == Array(repeating: .edge, count: 2) + Array(repeating: .wall, count: 6))
     for wall in stride(from: 110.0, through: 330, by: 10) {
         #expect(winners(DepthLine(wall: wall)) == winners(DepthLine(wall: wall, wallFirst: false)))
+        // "Só 2 dos 8": em linha reta a aresta ganha sempre menos, e com a parede bem perto não ganha nenhum.
+        let straight = DepthLine(wall: wall, reciprocal: false), won = winners(straight).filter { $0 == .edge }.count
+        #expect(won < winners(DepthLine(wall: wall)).filter { $0 == .edge }.count)
+        for lang in AppLanguage.allCases {
+            let note = straight.note(16, lang)
+            #expect(won == 0 ? !note.contains("0 ") : note.contains(" \(won) "), "\(note)")
+        }
     }
     #expect(line.kept(after: 0).allSatisfy { $0 == nil })
 }
@@ -314,6 +321,20 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 1e-9) -> Bool 
         #expect(abs(StoredDepth.gap(at: 500, near: near, bits: bits) - gap) < 0.02 * gap)
         // Uma folga duas vezes maior que o degrau sempre separa as placas.
         #expect(StoredDepth.integer(500, near: near, bits: bits) != StoredDepth.integer(500 + 2 * gap, near: near, bits: bits))
+    }
+}
+
+/// "O número muda a cada 0" não existe: o menor degrau, com o plano próximo em 50, é de quatro milionésimos.
+@Test func theSmallestStepIsNeverWrittenAsZero() throws {
+    for near in [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50] {
+        for depth in stride(from: 60.0, through: 900, by: 20) {
+            for bits in [16, 24] {
+                let gap = StoredDepth.gap(at: depth, near: near, bits: bits)
+                let read = try #require(Double(StoredDepth.written(gap, .en).filter { $0 != "," }))
+                #expect(abs(read - gap) <= max(0.05 * gap, 5e-5), "\(near), \(depth), \(bits): \(read) por \(gap)")
+                #expect(read > 0)
+            }
+        }
     }
 }
 

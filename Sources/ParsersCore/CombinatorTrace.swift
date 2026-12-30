@@ -64,6 +64,9 @@ public struct CombinatorTrace: Sendable {
         public let message: String
     }
 
+    /// Uma coluna por letra: é o que cabe embaixo das caixas.
+    public static let limit = TypingLimit.characters(9)
+
     /// Com os espaços: as definições do capítulo não os pulam, e a análise para neles.
     public let input: [String]
     public private(set) var calls: [Call] = []

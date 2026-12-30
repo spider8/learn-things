@@ -134,8 +134,8 @@ private struct PieceRow: View {
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: bright ? .semibold : .regular))
                 .foregroundStyle(mark == .missed || mark == .covered ? Theme.tertiary : Theme.text)
                 .strikethrough(mark == .missed || mark == .covered, color: Theme.tertiary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             switch mark {
             case .hit: Image(systemName: "checkmark").foregroundStyle(EngineInk.click)
@@ -163,7 +163,7 @@ private struct PieceRow: View {
 
     private var name: String {
         switch piece.paint {
-        case .background: lang.t("background of the \(piece.path[0])", "fundo do \(piece.path[0])")
+        case .background: lang.t("\(piece.path[0]) background", "fundo do \(piece.path[0])")
         case .nothing: lang.t("\(piece.path[0]), no background", "\(piece.path[0]), sem fundo")
         case .text(let text, _, _): "“\(text.trimmingCharacters(in: .whitespaces))”"
         }

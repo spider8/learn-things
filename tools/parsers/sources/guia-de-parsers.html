@@ -2679,13 +2679,13 @@ state 4
 
       <figure class="fig" id="glr-graph-stack">
         <div class="fig-head"><span class="fig-title">A pilha em grafo de E → E "+" E | E "*" E | num</span></div>
-        <figcaption>A pilha se divide no <code>*</code> e se junta no token seguinte. O nó com dois pais é onde moram as duas leituras. Clique num ramo para ver a pilha comum que ele representa.</figcaption>
+        <figcaption>Em <code>1 + 2 * 3</code>, a pilha se divide no <code>*</code> e se junta no token seguinte. O nó com dois pais é onde moram as duas leituras. Clique num ramo para ver a pilha comum que ele representa.</figcaption>
       </figure>
       <p>Em <code>1 + 2 * 3</code>, o conflito aparece com <code>E "+" E</code> na pilha e <code>*</code> à frente. Reduzir a soma agora leva a <code>(1 + 2) * 3</code>. Empilhar o <code>*</code> leva a <code>1 + (2 * 3)</code>. Os dois ramos empilham o <code>*</code> e chegam ao mesmo estado, então o <code>3</code> é lido uma vez só.</p>
       <p>A separação volta na hora de reduzir. A redução de <code>E "*" E</code> desce três casas na pilha e passa pelo nó de dois pais. Ela sai por cada um dos pais e dá dois resultados. No fim, os dois ramos chegam de novo ao mesmo nó, cobrindo o mesmo trecho com o mesmo símbolo. É a ambiguidade, e a aresta guarda as duas alternativas, como um nó da floresta.</p>
       <p>Um ramo sem ação na célula morre ali, e os outros seguem. É o que acontece nos conflitos locais das linguagens de programação: duas leituras andam juntas por alguns tokens, até um deles servir só para uma. Ligue a precedência na figura e a célula volta a ter uma ação, a de um parser LR comum.</p>
 
-      <p>Um benchmark publicado em 2026, que implementou seis algoritmos generalizados em Rust sobre as mesmas estruturas de dados, mediu a família GLR com mediana de três vezes o tempo de um LR(1) em gramáticas determinísticas, com pouca variação, e a apontou como escolha padrão para ferramentas de engenharia de software.</p>
+      <p>Um <a href="https://arxiv.org/abs/2606.08465">benchmark de Vo e outros, publicado em 2026</a>, implementou seis algoritmos generalizados em Rust sobre as mesmas estruturas de dados. Em gramáticas determinísticas, a família GLR levou, na mediana, três vezes o tempo de um LR(1), com pouca variação. Os autores a apontam como uma boa escolha padrão para ferramentas de engenharia de software.</p>
       <p>O pior caso cúbico tem uma condição. No algoritmo original de Tomita, o expoente cresce com a maior regra da gramática: <code>O(n^(p+1))</code> para <code>p</code> símbolos do lado direito, como mostrou Mark Johnson em 1989. Variantes que dividem cada redução em passos de dois símbolos, como o BRNGLR, garantem <code>O(n³)</code>.</p>
       <div class="pc">
         <div class="pro">

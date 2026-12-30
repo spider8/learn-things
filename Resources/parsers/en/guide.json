@@ -17022,7 +17022,7 @@
      "type": "demo",
      "id": "glr-graph-stack",
      "title": "The graph-structured stack of E → E \"+\" E | E \"*\" E | num",
-     "caption": "The stack splits at <code>*</code> and joins again on the next token. The node with two parents is where both readings live. Click a branch to see the ordinary stack it stands for."
+     "caption": "In <code>1 + 2 * 3</code>, the stack splits at <code>*</code> and joins again on the next token. The node with two parents is where both readings live. Click a branch to see the ordinary stack it stands for."
     },
     {
      "type": "prose",
@@ -17041,7 +17041,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>A benchmark published in 2026, which implemented six generalized algorithms in Rust on top of the same data structures, measured the GLR family at a median of three times the runtime of LR(1) on deterministic grammars, with low variance, and recommended it as the default choice for software engineering tools.</p>",
+     "html": "<p>A <a href=\"https://arxiv.org/abs/2606.08465\">benchmark by Vo and others, published in 2026</a>, implemented six generalized algorithms in Rust on top of the same data structures. On deterministic grammars, the GLR family took a median of three times as long as LR(1), with little variance. The authors call it a practical default choice for software engineering tools.</p>",
      "note": false
     },
     {

@@ -70,8 +70,26 @@ struct MatrixChain: Equatable {
 
     var active: [Move] { order.filter(on.contains) }
     var matrix: Matrix4 { active.reduce(.identity) { $1.matrix * $0 } }
-    /// Crescer depois de mover leva a origem de 100 para 200.
-    var goesFar: Bool { matrix.column(3).prefix(3).contains { abs($0) > 150 } }
+    /// A peça passa das marcas de 100, e a cena se afasta. A origem não basta: girada depois de crescer e mover, ela fica
+    /// em 100 e a ponta da peça em 200.
+    var goesFar: Bool { Self.corners(matrix).contains { $0.contains { abs($0) > 170 } } }
+
+    /// Os cantos da peça e as pontas das setas dela, no mundo.
+    static func corners(_ matrix: Matrix4) -> [[Double]] {
+        let floor: [[Double]] = TurnAndMove.plan.map { $0 + [0] }, roof: [[Double]] = TurnAndMove.plan.map { $0 + [12] }
+        let tips: [[Double]] = [[0, 0, 0], [38, 0, 0], [0, 38, 0], [0, 0, 38]]
+        return (floor + roof + tips).map { Array(matrix.apply($0 + [1]).prefix(3)) }
+    }
+
+    static let size = CGSize(width: 380, height: 240)
+
+    /// A cena inteira no desenho, de onde quer que se olhe: a peça, os eixos do mundo e o lugar de onde ela saiu. O recorte
+    /// da borda levava parte da peça em metade das vistas.
+    static func lens(_ matrix: Matrix4, far: Double, basis: CameraBasis, middle: CGPoint) -> OrbitLens {
+        let reach = 150 + 90 * far
+        return OrbitLens(basis: basis, target: FigureMath.lerp([45, 50, 0], [85, 95, 0], far), scale: 1.5 - 0.55 * far, middle: CGPoint(x: middle.x, y: middle.y + 14 * far))
+            .fitting(corners(matrix) + corners(.identity) + [[reach, 0, 0], [0, reach, 0]], in: size, margin: 18)
+    }
 }
 
 private struct MatrixChainFigure: View {
@@ -202,13 +220,12 @@ private struct MatrixChainFigure: View {
     // MARK: A cena
 
     private var scene: some View {
-        OrbitScene(380, 240, view: $view, scale: 1, moving: matrix.rows.prefix(3).flatMap { $0 } + [w, chain.goesFar ? 1 : 0], label: lang.t(
+        OrbitScene(MatrixChain.size.width, MatrixChain.size.height, view: $view, scale: 1, moving: matrix.rows.prefix(3).flatMap { $0 } + [w, chain.goesFar ? 1 : 0], label: lang.t(
             "The part after the operations. Its origin is at \(lang.point(Array(matrix.column(3).prefix(3)))), and the result is \(lang.point(Array(matrix.apply(input).prefix(3)))).",
             "A peça depois das operações. A origem dela está em \(lang.point(Array(matrix.column(3).prefix(3)))), e o resultado é \(lang.point(Array(matrix.apply(input).prefix(3)))).")) { pen, view, moving in
             // A cena se afasta quando a peça vai longe; as marcas de 100 nos eixos dizem quanto.
-            let far = moving[13], target = FigureMath.lerp([45, 50, 0], [85, 95, 0], far)
-            let lens = OrbitLens(basis: view.basis, target: target, scale: 1.5 - 0.55 * far, middle: CGPoint(x: view.middle.x, y: view.middle.y + 14 * far))
-            let matrix = Matrix4(rows: (0..<3).map { Array(moving[$0 * 4..<$0 * 4 + 4]) } + [[0, 0, 0, 1]]), w = moving[12]
+            let matrix = Matrix4(rows: (0..<3).map { Array(moving[$0 * 4..<$0 * 4 + 4]) } + [[0, 0, 0, 1]]), w = moving[12], far = moving[13]
+            let lens = MatrixChain.lens(matrix, far: far, basis: view.basis, middle: view.middle)
             func at(_ p: [Double]) -> CGPoint { lens.point(Array(matrix.apply(p + [1]).prefix(3))) }
             pen.axes(lens, [150 + 90 * far, 150 + 90 * far, 32 + 8 * far])
             for reach in far > 0.5 ? [100.0, 200] : [100] {

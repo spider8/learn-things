@@ -220,7 +220,7 @@ struct SelectorMatchFigure: View {
             if let selector = SelectorSketch(source) {
                 MatchSteps(selector: selector, element: $element).id(source + "\(element)")
             } else {
-                FigureNote(lang.t("The course does not read this selector.", "O curso não lê este seletor."), color: Theme.fail, lines: .center)
+                FigureNote(SelectorSketch.refusal(of: source, lang) ?? "", color: Theme.fail, lines: .center)
                     .padding(.vertical, 30)
             }
         }
@@ -254,41 +254,48 @@ private struct MatchSteps: View {
     // MARK: o seletor
 
     private func compounds(_ check: SelectorSketch.Check?, chosen: [Int: Int], matches: Bool) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            ForEach(selector.compounds.indices, id: \.self) { k in
-                let compound = selector.compounds[k]
-                if let child = compound.child {
-                    VStack(spacing: 4) {
-                        Text(child ? ">" : "␣")
-                            .font(Theme.scaled(15, scale: scale, maxFactor: 1.4, weight: .bold, design: .monospaced))
-                            .foregroundStyle(Theme.secondary)
-                            .padding(.vertical, 5)
-                        PartLabel(child ? lang.t("parent", "pai") : lang.t("ancestor", "ancestral"))
-                    }
-                }
-                let now = check?.compound == k
-                let tint = now ? (check!.fits ? Theme.pass : Theme.fail) : chosen[k] != nil && (check != nil || matches) ? Theme.pass : Theme.tertiary
+        // Numa coluna estreita a fila quebra: numa linha só, um seletor comprido saía do cartão com a parte que está sendo lida.
+        FlowLayout(spacing: 8, centered: true) {
+            ForEach(selector.compounds.indices, id: \.self) { k in compoundView(k, check, chosen: chosen, matches: matches) }
+        }
+        .frame(maxWidth: .infinity, minHeight: 54 * scale.figureScale, alignment: .top)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(check.map { lang.t("Reading \(selector.compounds[$0.compound].text)", "Lendo \(selector.compounds[$0.compound].text)") } ?? lang.t("Selector read", "Seletor lido"))
+    }
+
+    private func compoundView(_ k: Int, _ check: SelectorSketch.Check?, chosen: [Int: Int], matches: Bool) -> some View {
+        let compound = selector.compounds[k]
+        let now = check?.compound == k
+        let tint = now ? (check!.fits ? Theme.pass : Theme.fail) : chosen[k] != nil && (check != nil || matches) ? Theme.pass : Theme.tertiary
+        return HStack(alignment: .top, spacing: 8) {
+            if let child = compound.child {
                 VStack(spacing: 4) {
-                    Text(compound.text)
+                    Text(child ? ">" : "␣")
                         .font(Theme.scaled(15, scale: scale, maxFactor: 1.4, weight: .bold, design: .monospaced))
-                        .foregroundStyle(now || chosen[k] != nil ? Theme.text : Theme.secondary)
-                        .padding(.horizontal, 10)
+                        .foregroundStyle(Theme.secondary)
                         .padding(.vertical, 5)
-                        .background(tint.opacity(now ? 0.3 : 0.14), in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous).strokeBorder(tint, lineWidth: now ? 2 : 1))
-                    if now {
-                        Image(systemName: "arrowtriangle.up.fill")
-                            .font(Theme.scaled(11, scale: scale, maxFactor: 1.4))
-                            .foregroundStyle(accent)
-                            .matchedGeometryEffect(id: "reading", in: space)
-                    }
+                    PartLabel(child ? lang.t("parent", "pai") : lang.t("ancestor", "ancestral"))
+                }
+                .fixedSize()
+            }
+            VStack(spacing: 4) {
+                Text(compound.text)
+                    .font(Theme.scaled(15, scale: scale, maxFactor: 1.4, weight: .bold, design: .monospaced))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .foregroundStyle(now || chosen[k] != nil ? Theme.text : Theme.secondary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(tint.opacity(now ? 0.3 : 0.14), in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous).strokeBorder(tint, lineWidth: now ? 2 : 1))
+                if now {
+                    Image(systemName: "arrowtriangle.up.fill")
+                        .font(Theme.scaled(11, scale: scale, maxFactor: 1.4))
+                        .foregroundStyle(accent)
+                        .matchedGeometryEffect(id: "reading", in: space)
                 }
             }
         }
-        .frame(minHeight: 54 * scale.figureScale, alignment: .top)
-        .fixedSize()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(check.map { lang.t("Reading \(selector.compounds[$0.compound].text)", "Lendo \(selector.compounds[$0.compound].text)") } ?? lang.t("Selector read", "Seletor lido"))
     }
 
     // MARK: a árvore
@@ -309,7 +316,7 @@ private struct MatchSteps: View {
                         .matchedGeometryEffect(id: "climbing", in: space)
                     PartLabel(verdict(check!), tint: check!.fits ? Theme.pass : Theme.fail).fixedSize()
                 } else if let k = players[node.id] {
-                    PartLabel(lang.t("is the \(selector.compounds[k].text)", "é o \(selector.compounds[k].text)"), tint: Theme.pass).fixedSize()
+                    PartLabel(role(k), tint: Theme.pass).fixedSize()
                 } else if node.id == element {
                     PartLabel(lang.t("the question", "a pergunta")).fixedSize()
                 }
@@ -324,8 +331,15 @@ private struct MatchSteps: View {
         return depth
     }
 
+    private func role(_ k: Int) -> String {
+        let text = selector.compounds[k].text
+        return text.count > 12 ? lang.t("part \(k + 1)", "parte \(k + 1)") : lang.t("is the \(text)", "é o \(text)")
+    }
+
     private func verdict(_ check: SelectorSketch.Check) -> String {
         let text = selector.compounds[check.compound].text
+        // Um nome comprido passaria da borda ao lado do elemento, e a frase do passo já o diz.
+        if text.count > 12 { return check.fits ? lang.t("fits", "serve") : lang.t("does not fit", "não serve") }
         return check.fits ? lang.t("fits \(text)", "serve para \(text)") : lang.t("does not fit \(text)", "não serve para \(text)")
     }
 
@@ -397,10 +411,16 @@ struct SpecificityFigure: View {
                 Towers(left: a, right: b)
                 FigureNote(verdict(a, b), color: Theme.text, reserving: [verdict([1, 1, 1], [0, 11, 0])], lines: .center)
             } else {
-                FigureNote(lang.t("The course does not read one of the two.", "O curso não lê um dos dois."), color: Theme.fail, lines: .center).padding(.vertical, 40)
+                FigureNote(refusal, color: Theme.fail, lines: .center).padding(.vertical, 40)
             }
         }
         .motionSafeAnimation(.snappy(duration: 0.35), value: left + "|" + right)
+    }
+
+    /// Dos dois lados, o que não deu para ler.
+    private var refusal: String {
+        [left, right].compactMap { source in SelectorSketch.refusal(of: source, lang).map { source.isEmpty ? lang.t("Type a selector on each side.", "Escreva um seletor de cada lado.") : "`\(source)`: \($0)" } }
+            .joined(separator: "\n")
     }
 
     private static func short(_ pair: (String, String)) -> String {
@@ -409,14 +429,16 @@ struct SpecificityFigure: View {
 
     private func side(_ index: Int, _ selector: SelectorSketch?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            TextField(lang.t("a selector", "um seletor"), text: Binding { index == 0 ? left : right } set: { text in
-                let text = String(text.prefix(40))
+            let text = Binding { index == 0 ? left : right } set: { text in
                 if index == 0 { type(text, right) } else { type(left, text) }
-            })
-                .accessibilityLabel(lang.t("a selector", "um seletor"))
-                .textFieldStyle(.roundedBorder)
-                .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, design: .monospaced))
-                .autocorrectionDisabled()
+            }
+            LimitedField(text, upTo: .characters(40)) {
+                TextField(lang.t("a selector", "um seletor"), text: $0)
+                    .accessibilityLabel(lang.t("a selector", "um seletor"))
+                    .textFieldStyle(.roundedBorder)
+                    .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, design: .monospaced))
+                    .autocorrectionDisabled()
+            }
             FlowLayout(spacing: 4) {
                 ForEach(Array((selector?.parts ?? []).enumerated()), id: \.offset) { _, part in
                     CodeChip(part.text == " " ? "␣" : part.text, tint: part.kind.tint, lit: part.kind.counts)

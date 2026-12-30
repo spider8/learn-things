@@ -4,8 +4,12 @@ import SwiftUI
 /// quem a contém decide se ela fica no começo ou no centro.
 public struct FlowLayout: Layout {
     public var spacing: CGFloat
+    public var centered: Bool
 
-    public init(spacing: CGFloat = 6) { self.spacing = spacing }
+    public init(spacing: CGFloat = 6, centered: Bool = false) {
+        self.spacing = spacing
+        self.centered = centered
+    }
 
     public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? .infinity
@@ -18,7 +22,7 @@ public struct FlowLayout: Layout {
     public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var y = bounds.minY
         for row in arrange(subviews, width: bounds.width) {
-            var x = bounds.minX
+            var x = bounds.minX + (centered ? max(bounds.width - row.width, 0) / 2 : 0)
             for (index, size) in row.items {
                 subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
                 x += size.width + spacing
