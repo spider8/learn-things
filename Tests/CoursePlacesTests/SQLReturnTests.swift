@@ -3,6 +3,7 @@ import Foundation
 import LearnCore
 import SwiftUI
 import Synchronization
+import TestWindows
 import Testing
 @testable import SQLCore
 @testable import SQLUI
@@ -23,8 +24,7 @@ struct SQLReturnTests {
         let db = DatabaseService(info: info, language: .pt) { server }
         let app = try CourseModel(language: .pt, launchTest: "nenhum", study: .none(.sql), db: db)
         let host = SQLHost(app: app, navigator: Navigator(start: .editor, goReplacesAnchor: true), startsServer: true)
-        let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 1000, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        let window = OffscreenWindow(NSSize(width: 1000, height: 700), styleMask: [.titled])
         defer { window.close() }
         func open() { window.contentView = NSHostingView(rootView: host.view(of: .screen).environment(\.appLanguage, .pt)); window.orderFrontRegardless() }
         func leave() async throws { window.contentView = NSView(); try await Task.sleep(for: .milliseconds(200)) }

@@ -3,6 +3,7 @@ import CodeCore
 import LearnCore
 import LearnUI
 import SwiftUI
+import TestWindows
 import Testing
 @testable import CodeUI
 @testable import GoUI
@@ -21,10 +22,9 @@ import Testing
         launch.test = "nenhum"
         let app = try CodeUI.CourseModel(spec: try #require(Self.specs[course]), language: language, route: nil, launch: launch, study: .none(course))
         defer { withExtendedLifetime(app) {} }
-        let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: Self.width, height: 700), styleMask: .borderless, backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        let window = OffscreenWindow(NSSize(width: Self.width, height: 700), styleMask: .borderless)
         window.orderBack(nil)
-        defer { window.contentView = nil; window.close() }
+        defer { window.close() }
 
         for scale in [1.25, 1.5, 2] as [CGFloat] {
             for chapter in app.course.chapters {

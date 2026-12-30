@@ -2,6 +2,7 @@ import AppKit
 import LearnCore
 import LearnUI
 import SwiftUI
+import TestWindows
 import Testing
 @testable import SQLUI
 
@@ -59,8 +60,7 @@ import Testing
             host = entry.open(language, nil, launch, .none(entry.id))
             shown.language = language
             let root = AnyView(CourseWindow(host.withoutServer))
-            window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 1300, height: 900), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
-            window.isReleasedWhenClosed = false
+            window = OffscreenWindow(NSSize(width: 1300, height: 900))
             window.contentView = NSHostingView(rootView: Root(content: root, shown: shown))
             window.orderBack(nil)
         }
@@ -126,6 +126,7 @@ import Testing
         let entry = ScreenTests.courses.first { $0.id.rawValue == id }!
         let only = ProcessInfo.processInfo.environment["ROUTE"]?.split(separator: ",").map(String.init)
         let changing = Screen(entry, .pt), fresh = Screen(entry, .en)
+        defer { [changing, fresh].forEach { $0.window.close() } }
         var looked = 0, moved = 0
         let start = ContinuousClock.now
         for place in entry.places(.pt) where only?.contains(place.route) ?? (place.route.hasPrefix("chapter:") || place.route.hasPrefix("reading:")) {

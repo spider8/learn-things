@@ -2,6 +2,7 @@ import AppKit
 import LearnCore
 import LearnUI
 import SwiftUI
+import TestWindows
 import Testing
 @testable import SQLUI
 
@@ -48,14 +49,14 @@ import Testing
         let host = SQLCourse.entry.open(language, nil, launch, .none(.sql)) as! SQLHost
         let chapter = ProcessInfo.processInfo.environment["CHAPTER"] ?? "c17"
         host.open(route: SQLCourse.entry.places(language).map(\.route).first { $0.contains(chapter) }!, anchor: nil)
-        let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 1240, height: 860), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        let window = OffscreenWindow(NSSize(width: 1240, height: 860))
         let suite = NSTemporaryDirectory() + "capitulo-\(UUID().uuidString)", settings = UserDefaults(suiteName: suite)!
         defer { settings.removePersistentDomain(forName: suite) }
         window.contentView = NSHostingView(rootView: CourseWindow(host.withoutServer).defaultAppStorage(settings)
             .environment(\.appLanguage, language).environment(\.locale, language.locale).environment(\.accessibilityEnabled, true))
         window.setContentSize(NSSize(width: 1240, height: 860))
         window.orderBack(nil)
+        defer { window.close() }
         let root = window.contentView!
         var touches = 0, worst: (Duration, String) = (.zero, ""), used: [String: Int] = [:]
         let start = ContinuousClock.now

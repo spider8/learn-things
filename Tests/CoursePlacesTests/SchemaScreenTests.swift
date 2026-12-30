@@ -3,6 +3,7 @@ import LearnCore
 import LearnUI
 import SQLCore
 import SwiftUI
+import TestWindows
 import Testing
 @testable import SQLUI
 
@@ -48,11 +49,10 @@ import Testing
                     for (width, scale) in [(460, 1), (460, 1.5), (460, 2), (900, 1)] as [(CGFloat, CGFloat)] {
                         let host = NSHostingView(rootView: SchemaView().figureControls(from: .regular).frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity).measuresPane().environment(app)
                             .environment(\.appLanguage, language).environment(\.textScale, scale))
-                        let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: width, height: 900), styleMask: .borderless, backing: .buffered, defer: false)
-                        window.isReleasedWhenClosed = false
+                        let window = OffscreenWindow(NSSize(width: width, height: 900), styleMask: .borderless)
                         window.contentView = host
                         window.orderBack(nil)
-                        defer { window.contentView = nil; window.close() }
+                        defer { window.close() }
                         // Abre larga e encolhe, como a janela de quem usa: o arranjo largo não pode ficar preso.
                         for opened in [900, width] {
                             window.setContentSize(NSSize(width: opened, height: 900))
@@ -84,12 +84,11 @@ import Testing
             for scale in [1, 1.3, 1.5, 2] as [CGFloat] {
                 let view = QueryEditorView().environment(app).environment(\.appLanguage, language).environment(\.textScale, scale).environment(\.accessibilityEnabled, true)
                 let host = NSHostingView(rootView: view.frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity))
-                let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 460, height: 680), styleMask: .borderless, backing: .buffered, defer: false)
-                window.isReleasedWhenClosed = false
+                let window = OffscreenWindow(NSSize(width: 460, height: 680), styleMask: .borderless)
                 window.contentView = host
                 window.setContentSize(NSSize(width: 460, height: 680))
                 window.orderBack(nil)
-                defer { window.contentView = nil; window.close() }
+                defer { window.close() }
                 for _ in 0..<5 {
                     host.layoutSubtreeIfNeeded()
                     try await Task.sleep(for: .milliseconds(40))

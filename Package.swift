@@ -42,8 +42,10 @@ let package = Package(
         .executableTarget(name: "LearnThings", dependencies: ["LearnUI", "TCPUI", "SQLUI", "ParsersUI", "RustUI", "GoUI", "ShellUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI"]),
 
         // Os casos do modo vim são lidos do disco: veja tools/vim/cases.py.
+        // Sem testes: a janela em que os dos outros alvos montam as telas.
+        .target(name: "TestWindows", path: "Tests/TestWindows"),
         .testTarget(name: "LearnCoreTests", dependencies: ["LearnCore"], exclude: ["VimCases.json"]),
-        .testTarget(name: "LearnUITests", dependencies: ["LearnUI"]),
+        .testTarget(name: "LearnUITests", dependencies: ["LearnUI", "TestWindows"]),
         .testTarget(name: "CodeCoreTests", dependencies: ["CodeCore"]),
         .testTarget(name: "PieceCoreTests", dependencies: ["PieceCore", "LearnCore"]),
         .testTarget(name: "TCPCoreTests", dependencies: ["TCPCore", "TCPUI", "PieceCore", "PieceUI", "LearnCore", "LearnUI"]),
@@ -52,7 +54,7 @@ let package = Package(
         // As respostas erradas ficam num JSON que o tools/editor/wrong.mjs também lê.
         .testTarget(name: "EditorCoreTests", dependencies: ["EditorCore", "EditorUI", "PieceCore", "PieceUI", "LearnCore", "LearnUI"], exclude: ["WrongAnswers.json"]),
         .testTarget(name: "BrowserCoreTests", dependencies: ["BrowserCore", "BrowserUI", "PieceCore", "PieceUI", "LearnCore", "LearnUI"], exclude: ["WrongAnswers.json"]),
-        .testTarget(name: "SQLCoreTests", dependencies: ["SQLCore", "SQLUI", "LearnCore", "LearnUI"]),
+        .testTarget(name: "SQLCoreTests", dependencies: ["SQLCore", "SQLUI", "LearnCore", "LearnUI", "TestWindows"]),
         .testTarget(name: "ParsersCoreTests", dependencies: ["ParsersCore", "LearnCore"]),
         // As respostas erradas são lidas do disco pelos testes, não compiladas.
         .testTarget(name: "RustCoreTests", dependencies: ["RustCore", "RustUI", "CodeCore", "CodeUI", "LearnCore", "LearnUI"], exclude: ["RightAnswers", "WrongAnswers"]),
@@ -61,13 +63,13 @@ let package = Package(
         // Paridade entre os idiomas, sobras e conteúdo: uma vez só, nos três cursos de programação.
         .testTarget(name: "CodeCoursesTests", dependencies: ["RustCore", "GoCore", "ShellCore", "CodeCore", "LearnCore"]),
         // As figuras dos cursos de peças e de programação: cada uma citada uma vez por idioma, e nenhum diagrama digitado.
-        .testTarget(name: "FigureTests", dependencies: ["LearnCore", "LearnUI", "PieceUI", "TCPUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI", "RustUI", "GoUI", "ShellUI", "CodeUI", "CodeCore", "RustCore", "GoCore", "ShellCore"]),
+        .testTarget(name: "FigureTests", dependencies: ["LearnCore", "LearnUI", "PieceUI", "TCPUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI", "RustUI", "GoUI", "ShellUI", "CodeUI", "CodeCore", "RustCore", "GoCore", "ShellCore", "TestWindows"]),
         // As telas que cada curso declara abrem pela rota.
-        .testTarget(name: "CoursePlacesTests", dependencies: ["LearnCore", "ParsersCore", "PieceCore", "PieceUI", "LearnUI", "CodeUI", "RustUI", "GoUI", "ShellUI", "TCPUI", "SQLUI", "ParsersUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI", "CodeCore", "GoCore", "ShellCore", "SQLCore"]),
+        .testTarget(name: "CoursePlacesTests", dependencies: ["LearnCore", "ParsersCore", "PieceCore", "PieceUI", "LearnUI", "CodeUI", "RustUI", "GoUI", "ShellUI", "TCPUI", "SQLUI", "ParsersUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI", "CodeCore", "GoCore", "ShellCore", "SQLCore", "TestWindows"]),
         // Um processo só para ela: ouvir as figuras gira o laço de eventos, e as outras telas terminavam sem dizer nada.
         .testTarget(name: "SpokenFigureTests", dependencies: ["LearnCore", "ParsersCore", "PieceCore", "PieceUI", "LearnUI", "CodeUI", "RustUI", "GoUI", "ShellUI", "TCPUI", "SQLUI", "ParsersUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI", "CodeCore", "GoCore", "ShellCore", "SQLCore", "RustCore"]),
         // As telas inteiras em cada tamanho de texto, um processo por curso: a queda de um é a falha dele.
         .testTarget(name: "AppTests", dependencies: ["LearnThings", "LearnCore"]),
-        .testTarget(name: "ScreenTests", dependencies: ["LearnCore", "LearnUI", "RustUI", "GoUI", "ShellUI", "TCPUI", "SQLUI", "ParsersUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI"]),
+        .testTarget(name: "ScreenTests", dependencies: ["LearnCore", "LearnUI", "RustUI", "GoUI", "ShellUI", "TCPUI", "SQLUI", "ParsersUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI", "TestWindows"]),
     ]
 )

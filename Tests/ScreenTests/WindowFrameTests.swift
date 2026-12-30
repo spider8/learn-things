@@ -1,6 +1,7 @@
 import AppKit
 import LearnCore
 import SwiftUI
+import TestWindows
 import Testing
 @testable import LearnUI
 
@@ -55,8 +56,7 @@ import Testing
         settings = UserDefaults(suiteName: suite)!
         settings.set(panel, forKey: SettingsKey.showInspector)
         let size = NSSize(width: width, height: height)
-        window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -6000, y: 0), size: size), styleMask: [.titled, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window = OffscreenWindow(size, styleMask: [.titled, .resizable, .fullSizeContentView])
         window.toolbarStyle = .unified
         // Como no app: com o título à vista, a barra guarda um lugar para ele e os botões caem antes.
         window.titleVisibility = .hidden
@@ -74,7 +74,6 @@ import Testing
     func close() {
         CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, .commonModes)
         settings.removePersistentDomain(forName: suite)
-        window.contentView = nil
         window.close()
     }
 

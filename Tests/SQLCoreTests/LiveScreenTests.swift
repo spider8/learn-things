@@ -2,6 +2,7 @@ import AppKit
 import LearnCore
 import LearnUI
 import SwiftUI
+import TestWindows
 import Testing
 @testable import SQLCore
 @testable import SQLUI
@@ -19,8 +20,7 @@ import Testing
         _ = NSApplication.shared.perform(NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true as NSNumber, with: "AXEnhancedUserInterface")
         app = try CourseModel(language: .pt, launchTest: "nenhum", study: .none(.sql), db: db ?? DatabaseService(ready: DatabaseTests.shared, language: .pt))
         navigator = Navigator(start: route, goReplacesAnchor: true)
-        window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -6000, y: 0), size: size), styleMask: bar ? [.titled, .resizable, .fullSizeContentView] : [.titled, .resizable], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        window = OffscreenWindow(size, styleMask: bar ? [.titled, .resizable, .fullSizeContentView] : [.titled, .resizable])
         let host = NSHostingView(rootView: CourseWindow(SQLHost(app: app, navigator: navigator, startsServer: false)).defaultAppStorage(UserDefaults(suiteName: suite)!)
             .environment(\.appLanguage, .pt).environment(\.accessibilityEnabled, true)
             // Fora da vista a janela não recebe os quadros de uma animação, e a rolagem animada não anda.
@@ -32,7 +32,6 @@ import Testing
     }
 
     func close() {
-        window.contentView = nil
         window.close()
         UserDefaults().removePersistentDomain(forName: suite)
     }

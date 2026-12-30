@@ -2,6 +2,7 @@ import AppKit
 import LearnCore
 import LearnUI
 import SwiftUI
+import TestWindows
 import Testing
 @testable import ParsersUI
 @testable import SQLUI
@@ -80,10 +81,10 @@ import Testing
         // A Bancada na técnica que estoura a pilha: é onde a pilha e a mensagem de erro dividem o lugar.
         (host as? ParsersHost)?.app.bench.options.technique = .descent
         let letter = Letter()
-        let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 1060, height: 732), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        let window = OffscreenWindow(NSSize(width: 1060, height: 732))
         window.contentView = NSHostingView(rootView: Root(content: root, letter: letter, language: language, settings: settings))
         window.orderBack(nil)
+        defer { window.close() }
         var seen = Set<String>(), looked = 0
         let start = ContinuousClock.now
         for place in entry.places(language) where only?.contains(place.route) ?? true {

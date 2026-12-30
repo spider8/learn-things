@@ -7,6 +7,7 @@ import ParsersCore
 import PieceCore
 import SQLCore
 import SwiftUI
+import TestWindows
 import Testing
 @testable import CodeUI
 @testable import DatabaseUI
@@ -173,12 +174,11 @@ import Testing
         while session.running { try await Task.sleep(for: .milliseconds(50)) }
         session.selectedTest = 1
 
-        let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 400, height: 340), styleMask: .borderless, backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        let window = OffscreenWindow(NSSize(width: 400, height: 340), styleMask: .borderless)
         window.contentView = NSHostingView(rootView: PieceUI.TestPanel(session: session) { _ in })
         window.setContentSize(NSSize(width: 400, height: 340))
         window.orderBack(nil)
-        defer { window.contentView = nil; window.close() }
+        defer { window.close() }
         for _ in 0..<20 { try await Task.sleep(for: .milliseconds(50)); window.contentView?.layoutSubtreeIfNeeded() }
         func scrolls(_ view: NSView) -> [NSScrollView] { (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(scrolls) }
         let found = scrolls(try #require(window.contentView))

@@ -3,6 +3,7 @@ import LearnCore
 import LearnUI
 import ParsersCore
 import SwiftUI
+import TestWindows
 import Testing
 @testable import CodeUI
 @testable import GoUI
@@ -80,12 +81,11 @@ import Testing
         let chapter = try #require(app.guide.chapter(id: "c22"))
         let page = SQLUI.ChapterView(chapter: chapter, places: app.study.readingPlaces, anchor: "c22-x3")
             .environment(app).environment(SQLUI.Navigator(start: .chapter("c22"))).environment(\.appLanguage, .pt)
-        let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 890, height: 800), styleMask: .borderless, backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        let window = OffscreenWindow(NSSize(width: 890, height: 800), styleMask: .borderless)
         window.contentView = NSHostingView(rootView: page)
         window.setContentSize(NSSize(width: 890, height: 800))
         window.orderBack(nil)
-        defer { window.contentView = nil; window.close() }
+        defer { window.close() }
         func settle() async throws {
             for _ in 0..<30 {
                 try await Task.sleep(for: .milliseconds(50))
@@ -118,11 +118,10 @@ import Testing
         settings.set(true, forKey: SettingsKey.showInspector)
         let page = CourseWindow(SQLHost(app: app, navigator: navigator, startsServer: false)).defaultAppStorage(settings).environment(\.appLanguage, .pt)
         let wide = NSSize(width: 1440, height: 900), narrow = NSSize(width: 1060, height: 732)
-        let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -6000, y: 0), size: wide), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        let window = OffscreenWindow(wide)
         window.contentView = NSHostingView(rootView: page)
         window.orderBack(nil)
-        defer { window.contentView = nil; window.close() }
+        defer { window.close() }
         func resize(_ size: NSSize) { window.setFrame(NSRect(origin: window.frame.origin, size: size), display: true) }
         resize(wide)
         func settle(_ milliseconds: Int) async throws {
@@ -204,12 +203,11 @@ import Testing
         defer { withExtendedLifetime(app) {} }
         let navigator = SQLUI.Navigator(start: .chapter("c02"), goReplacesAnchor: true)
         let page = SQLPage().environment(app).environment(navigator).environment(\.appLanguage, .pt)
-        let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 900, height: 700), styleMask: .borderless, backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        let window = OffscreenWindow(NSSize(width: 900, height: 700), styleMask: .borderless)
         window.contentView = NSHostingView(rootView: page)
         window.setContentSize(NSSize(width: 900, height: 700))
         window.orderBack(nil)
-        defer { window.contentView = nil; window.close() }
+        defer { window.close() }
         func settle(_ milliseconds: Int) async throws {
             for _ in 0..<(milliseconds / 50) {
                 try await Task.sleep(for: .milliseconds(50))
@@ -283,12 +281,11 @@ import Testing
         }
         defer { withExtendedLifetime(keep) {} }
         let letter = Letter(), wide = NSSize(width: 1000, height: 760), narrow = NSSize(width: 620, height: 640)
-        let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -6000, y: 0), size: wide), styleMask: .borderless, backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        let window = OffscreenWindow(wide, styleMask: .borderless)
         window.contentView = NSHostingView(rootView: Scaled(letter: letter, page: page.frame(maxWidth: .infinity, maxHeight: .infinity).measuresPane()))
         window.setContentSize(wide)
         window.orderBack(nil)
-        defer { window.contentView = nil; window.close() }
+        defer { window.close() }
         func settle(_ milliseconds: Int = 1500) async throws {
             for _ in 0..<(milliseconds / 50) {
                 try await Task.sleep(for: .milliseconds(50))
@@ -356,12 +353,11 @@ import Testing
 
     /// `open` abre o primeiro ou o segundo capítulo, numa seção ou não.
     private func check(_ page: some View, sections: [String], open: (Int, String?) -> Void) async throws {
-        let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 900, height: 700), styleMask: .borderless, backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        let window = OffscreenWindow(NSSize(width: 900, height: 700), styleMask: .borderless)
         window.contentView = NSHostingView(rootView: page)
         window.setContentSize(NSSize(width: 900, height: 700))
         window.orderBack(nil)
-        defer { window.contentView = nil; window.close() }
+        defer { window.close() }
 
         func scrolls(_ view: NSView) -> [NSScrollView] { (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(scrolls) }
         func scroll() throws -> NSScrollView {

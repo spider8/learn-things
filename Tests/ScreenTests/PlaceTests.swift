@@ -1,6 +1,7 @@
 import AppKit
 import LearnCore
 import SwiftUI
+import TestWindows
 import Testing
 @testable import LearnUI
 @testable import SQLUI
@@ -46,8 +47,7 @@ import Testing
             settings = UserDefaults(suiteName: suite)!
             settings.set(true, forKey: SettingsKey.showInspector)
             let root = AnyView(CourseWindow(host.withoutServer))
-            window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 1060, height: 732), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
-            window.isReleasedWhenClosed = false
+            window = OffscreenWindow(NSSize(width: 1060, height: 732))
             window.contentView = NSHostingView(rootView: Root(content: root, shown: shown, settings: settings))
             window.setContentSize(NSSize(width: 1060, height: 732))
             window.orderBack(nil)
@@ -64,7 +64,6 @@ import Testing
         func close() {
             CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, .commonModes)
             settings.removePersistentDomain(forName: suite)
-            window.contentView = nil
             window.close()
         }
 

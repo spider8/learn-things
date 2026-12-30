@@ -2,6 +2,7 @@ import AppKit
 import LearnCore
 import LearnUI
 import SwiftUI
+import TestWindows
 import Testing
 
 /// Quanto o app para a cada ⌘+ num capítulo aberto. `COURSE=rust ROUTE=chapter:ownership,chapter:x`.
@@ -21,10 +22,10 @@ import Testing
         launch.test = "nenhum"
         let host = entry.open(.pt, nil, launch, .none(entry.id))
         let letter = Letter()
-        let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 1060, height: 732), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        let window = OffscreenWindow(NSSize(width: 1060, height: 732))
         window.contentView = NSHostingView(rootView: Root(content: AnyView(CourseWindow(host.withoutServer)), letter: letter))
         window.orderBack(nil)
+        defer { window.close() }
         for place in entry.places(.pt) where only?.contains(place.route) ?? place.route.hasPrefix("chapter:") {
             letter.scale = 1
             host.open(route: place.route, anchor: nil)
@@ -41,7 +42,6 @@ import Testing
             }
             print("CUSTO \(place.route) \(all.joined(separator: " "))")
         }
-        window.contentView = nil
         window.close()
         withExtendedLifetime(host) {}
     }

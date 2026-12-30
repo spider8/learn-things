@@ -2,6 +2,7 @@ import AppKit
 import LearnCore
 import LearnUI
 import SwiftUI
+import TestWindows
 import Testing
 @testable import GoUI
 @testable import RustUI
@@ -42,10 +43,9 @@ import ShellCore
     @Test(.timeLimit(.minutes(5)), arguments: [CourseID.shell, .rust, .go], AppLanguage.allCases)
     func everyChoiceFits(_ course: CourseID, _ language: AppLanguage) async throws {
         final class Seen { var width: CGFloat = 0 }
-        let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: Self.card, height: 1200), styleMask: .borderless, backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        let window = OffscreenWindow(NSSize(width: Self.card, height: 1200), styleMask: .borderless)
         window.orderBack(nil)
-        defer { window.contentView = nil; window.close() }
+        defer { window.close() }
         for id in try #require(Self.courses[course]).0.ids {
             for choice in 1...5 {
                 let seen = Seen()
@@ -67,10 +67,9 @@ import ShellCore
     /// Sem isto, um seletor que deixasse de obedecer faria `everyChoiceFits` passar à toa.
     @Test func theChoiceReachesTheFigure() async throws {
         let host = NSHostingView(rootView: try drawing("glob-match", .shell, .pt).environment(\.figureChoice, 1))
-        let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 780, height: 900), styleMask: .borderless, backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        let window = OffscreenWindow(NSSize(width: 780, height: 900), styleMask: .borderless)
         window.orderBack(nil)
-        defer { window.contentView = nil; window.close() }
+        defer { window.close() }
         window.contentView = host
         for _ in 0..<5 {
             host.layoutSubtreeIfNeeded()

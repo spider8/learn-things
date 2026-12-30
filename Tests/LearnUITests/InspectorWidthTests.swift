@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 @testable import LearnUI
+import TestWindows
 import Testing
 
 /// O painel que o app fechou por falta de largura volta com ela; o que o aluno fechou, não.
@@ -13,11 +14,10 @@ import Testing
     @MainActor private final class Stage {
         let name = NSTemporaryDirectory() + "inspector-\(UUID().uuidString)"
         let defaults: UserDefaults
-        let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 1400, height: 400), styleMask: .borderless, backing: .buffered, defer: false)
+        let window = OffscreenWindow(NSSize(width: 1400, height: 400), styleMask: .borderless)
 
         @MainActor init() {
             defaults = UserDefaults(suiteName: name)!
-            window.isReleasedWhenClosed = false
             open()
         }
 

@@ -2,6 +2,7 @@ import AppKit
 import LearnCore
 import LearnUI
 import SwiftUI
+import TestWindows
 import Testing
 @testable import BrowserUI
 @testable import DatabaseUI
@@ -87,8 +88,7 @@ import Testing
         for language in AppLanguage.allCases {
             let host = entry.open(language, nil, launch, .none(entry.id))
             let root = AnyView(CourseWindow(host.withoutServer))
-            let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 1060, height: 732), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
-            window.isReleasedWhenClosed = false
+            let window = OffscreenWindow(NSSize(width: 1060, height: 732))
             window.orderBack(nil)
             func show(_ route: String, _ scale: CGFloat) async {
                 for _ in 0..<2 {
@@ -127,7 +127,6 @@ import Testing
                     if took > .seconds(3) { say("LENTA \(id) \(language.rawValue) \(place.route): \(took)") }
                 }
             }
-            window.contentView = nil
             window.close()
             withExtendedLifetime(host) {}
         }

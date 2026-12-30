@@ -2,6 +2,7 @@ import AppKit
 import LearnCore
 import LearnUI
 import SwiftUI
+import TestWindows
 import Testing
 @testable import SQLUI
 
@@ -40,13 +41,12 @@ extension CourseHost {
         var launch = LaunchOptions(defaults: UserDefaults())
         launch.test = "nenhum"
         let shown = Shown()
-        let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 1240, height: 800), styleMask: [.titled, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
+        let window = OffscreenWindow(NSSize(width: 1240, height: 800), styleMask: [.titled, .resizable, .fullSizeContentView])
         let view = NSHostingView(rootView: Root(shown: shown, settings: settings))
         view.sceneBridgingOptions = [.toolbars, .title]
         window.contentView = view
         window.orderBack(nil)
-        defer { window.contentView = nil; window.close() }
+        defer { window.close() }
 
         func splits() async throws -> [ObjectIdentifier] {
             for _ in 0..<20 {
