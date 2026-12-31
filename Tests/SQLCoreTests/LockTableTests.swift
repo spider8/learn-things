@@ -114,14 +114,14 @@ extension DatabaseTests {
             let name = try await one.exec("SELECT mode FROM pg_locks WHERE pid = pg_backend_pid() AND relation = 'c20.accounts'::regclass").rows
             #expect(name == [[held.catalogName]])
             for asked in TableLock.allCases {
-                #expect(await refuses(two, "LOCK TABLE c20.accounts IN \(asked.name) MODE NOWAIT") == asked.conflicts(with: held), "\(asked.name) com \(held.name)")
+                #expect(await refuses(two, "LOCK TABLE c20.accounts IN \(asked.name) MODE NOWAIT") == asked.conflicts(with: held), "\(asked.name) with \(held.name)")
             }
             _ = try await one.exec("ROLLBACK")
         }
         for held in RowLock.allCases {
             _ = try await one.exec("BEGIN; SELECT 1 FROM c20.accounts WHERE id = 1 \(held.name)")
             for asked in RowLock.allCases {
-                #expect(await refuses(two, "SELECT 1 FROM c20.accounts WHERE id = 1 \(asked.name) NOWAIT") == asked.conflicts(with: held), "\(asked.name) com \(held.name)")
+                #expect(await refuses(two, "SELECT 1 FROM c20.accounts WHERE id = 1 \(asked.name) NOWAIT") == asked.conflicts(with: held), "\(asked.name) with \(held.name)")
             }
             _ = try await one.exec("ROLLBACK")
         }

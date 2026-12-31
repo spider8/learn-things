@@ -23,7 +23,7 @@ struct LibPQTests {
     @Test func aLibraryWithoutTheFunctionsIsAnError() {
         do {
             _ = try LibPQ.load(URL(fileURLWithPath: "/usr/lib/libz.dylib"))
-            Issue.record("a libz não é a libpq")
+            Issue.record("libz is not libpq")
         } catch {
             #expect(error.reason.contains("PQconnectdbParams"))
         }

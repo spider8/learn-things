@@ -30,7 +30,7 @@ import Testing
         let translated = try #require(app.course.exercise(id: exercise.id))
         #expect(translated.prediction?.options.contains { $0.id == picked.id } == true)
         #expect(app.session(translated).choice == picked.id)
-        #expect(app.session(translated).answered == nil, "marcar não é responder")
+        #expect(app.session(translated).answered == nil, "marking is not answering")
     }
 
     private static let playgrounds: [CourseSpec] = [.go, .shell, .rust]
@@ -63,7 +63,7 @@ import Testing
         app.setLanguage(.pt)
         write("versão 2", in: app)
         app.setLanguage(.en)
-        #expect(text(app) == "versão 2", "o inglês só tinha a cópia da versão 1")
+        #expect(text(app) == "versão 2", "English only had the copy from version 1")
         // Writing on this side counts on the other too.
         write("version 3", in: app)
         app.setLanguage(.pt)
@@ -188,7 +188,7 @@ import Testing
             guard case .result(let result) = entry.outcome else { return nil }
             return result.message ?? result.error
         }
-        #expect(there == first, "a tradução é o que o laboratório diria em inglês")
+        #expect(there == first, "the translation is what the lab would say in English")
         withExtendedLifetime((app, english)) {}
     }
 }

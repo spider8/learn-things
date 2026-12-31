@@ -70,7 +70,7 @@ extension DatabaseTests {
     private func expect(sql: String, code: String, _ run: () async throws -> PGResult) async {
         do {
             _ = try await run()
-            Issue.record("\(sql): não deu erro")
+            Issue.record("\(sql): gave no error")
         } catch let e as PGError {
             #expect(e.code == code, "\(sql): \(e.message)")
         } catch { Issue.record("\(sql): \(error)") }

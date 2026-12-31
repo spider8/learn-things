@@ -16,7 +16,7 @@ node tools/landing/landing.mjs check "$@"
 node tools/landing/landing.mjs build "$@" >/dev/null
 SOURCE=$(git rev-parse --short HEAD)
 [ -z "$(git status --porcelain docs/courses tools/landing docs/screenshots)" ] \
-  || { echo "docs/courses, tools/landing ou docs/screenshots com mudanças sem commit" >&2; exit 1; }
+  || { echo "docs/courses, tools/landing or docs/screenshots have uncommitted changes" >&2; exit 1; }
 
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
@@ -47,7 +47,7 @@ for course in "${courses[@]}"; do
   cp "build/landing/$repo/"* "$dir/"
   git -C "$dir" add -A
   if git -C "$dir" diff --cached --quiet; then
-    echo "   sem mudanças"
+    echo "   no changes"
   else
     if git -C "$dir" rev-parse -q --verify HEAD >/dev/null; then
       subject="Update the course page from learn-things $SOURCE"

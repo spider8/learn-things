@@ -42,7 +42,7 @@ private func exercise(_ engine: PocketEngine) async throws {
     let overview = try #require(await engine.overview())
     #expect(overview.schema.map(\.name) == ["customer", "customer_name"])
     #expect(overview.pageCount > 10)
-    #expect(overview.freeCount > 0, "o DELETE devolve páginas à lista de livres")
+    #expect(overview.freeCount > 0, "DELETE gives pages back to the free list")
 
     let bytes = try #require(await engine.bytes())
     #expect(bytes.count == overview.pageCount * 4096)
@@ -77,7 +77,7 @@ private func exercise(_ engine: PocketEngine) async throws {
     _ = try await run(engine, "PRAGMA journal_mode = WAL")
     let created = try await run(engine, "CREATE TABLE t (id INTEGER PRIMARY KEY)")
     let pages = created.events.filter { $0.kind == "wal-write" }.map(\.page)
-    #expect(pages.first == .some(nil), "a primeira gravação é o cabeçalho do log")
+    #expect(pages.first == .some(nil), "the first write is the log header")
     #expect(Set(pages.dropFirst()) == [1, 2])
 }
 
@@ -158,7 +158,7 @@ private func exercise(_ engine: PocketEngine) async throws {
     #expect(duplicate.sqlError == true)
     let large = try await run(engine, "INSERT INTO t VALUES (3, '\(String(repeating: "x", count: 5000))')", language: .pt)
     #expect(large.error == "a linha não cabe numa página")
-    #expect(await engine.bytes() == before, "o comando que falhou no meio não deixa a linha 2")
+    #expect(await engine.bytes() == before, "the statement that failed halfway does not leave row 2")
     #expect(await engine.counts() == ["t": 1])
 
     let missing = try await run(engine, "SELECT * FROM nada", language: .pt)
@@ -220,7 +220,7 @@ func affinityConvertsAndStrictRefuses(mine: Bool) async throws {
     let engine = PocketEngine(sources: sources)
     let broken = minePieces(.en) { $0.id == "record" ? "export function encodeRecord( {" : $0.solution }
     guard case .compileFailed(let error) = await engine.open(bytes: nil, mine: broken, language: .en) else {
-        Issue.record("abriu sem acusar a peça quebrada")
+        Issue.record("opened without reporting the broken piece")
         return
     }
     #expect(error.file == "record")
@@ -257,7 +257,7 @@ func affinityConvertsAndStrictRefuses(mine: Bool) async throws {
     #expect(await outcome == .stopped)
     #expect(ContinuousClock.now - asked < .seconds(5))
     #expect(await engine.bytes() == before)
-    #expect(await engine.exec("SELECT * FROM t", language: .pt, stop: stop) == .stopped, "parado antes de começar")
+    #expect(await engine.exec("SELECT * FROM t", language: .pt, stop: stop) == .stopped, "stopped before starting")
     #expect(try await run(engine, "SELECT * FROM t").total == 200)
     #expect(try await run(engine, ".fill t 20").ok)
 }

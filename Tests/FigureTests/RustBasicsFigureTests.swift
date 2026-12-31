@@ -330,7 +330,7 @@ extension RunOutcome {
                 case .visible(let short, let full):
                     for path in [short, full] {
                         let outcome = await rustc(program(calling: path, from: viewer))
-                        #expect(outcome.process != nil, "\(path) de \(viewer): \(outcome.firstError ?? "")")
+                        #expect(outcome.process != nil, "\(path) from \(viewer): \(outcome.firstError ?? "")")
                     }
                 case .blocked(let blocked):
                     let outcome = await rustc(program(calling: (["crate"] + item.path).joined(separator: "::"), from: viewer))

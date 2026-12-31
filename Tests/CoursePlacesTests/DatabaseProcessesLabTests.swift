@@ -23,7 +23,7 @@ struct DatabaseProcessesLabTests {
 
         await lab.sync()
         #expect(lab.failure == nil)
-        #expect(lab.refused == nil, "as soluções carregam como peças do aluno")
+        #expect(lab.refused == nil, "the solutions load as the learner's pieces")
         #expect(lab.scenarioID == "writers")
         #expect(lab.step == 3, "\(lab.records.map(\.output.shown)) total \(lab.total)")
         #expect(lab.records.last?.output.error == "Error: database is locked")

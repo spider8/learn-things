@@ -43,7 +43,7 @@ import Testing
                     try await Task.sleep(for: .milliseconds(15))
                 }
                 let wide = try #require(window.contentView.flatMap(tallest)?.documentView).frame.width
-                #expect(wide <= Self.width + 0.5, "\(chapter.id), letra \(scale)×: a página pede \(wide) pt")
+                #expect(wide <= Self.width + 0.5, "\(chapter.id), letter \(scale)×: the page asks for \(wide) pt")
             }
         }
     }

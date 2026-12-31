@@ -45,7 +45,7 @@ struct TypeScriptCompleterTests {
         #expect(peek.signature == "peek(k?: number): string")
         #expect(peek.doc == "Espia um caractere SEM consumir.")
         #expect(peek.insertion == "peek()" && peek.caret == 5)
-        #expect(found.items[2].insertion == "eof()" && found.items[2].caret == 5, "sem parâmetros, o cursor passa dos parênteses")
+        #expect(found.items[2].insertion == "eof()" && found.items[2].caret == 5, "with no parameters, the cursor goes past the parentheses")
         #expect(found.items[0].insertion == "src")
     }
 
@@ -54,9 +54,9 @@ struct TypeScriptCompleterTests {
         func typed(_ word: String) -> [String] { names(code.replacingOccurrences(of: "%", with: word)) }
         #expect(typed("ma") == ["match"])
         #expect(typed("P") == ["peek"])
-        #expect(typed("e") == ["eof", "peek"], "primeiro quem começa, depois quem contém")
+        #expect(typed("e") == ["eof", "peek"], "first the ones that start with it, then the ones that contain it")
         #expect(typed("zz").isEmpty)
-        #expect(typed("src").isEmpty, "já escrito: o Enter volta a ser do editor")
+        #expect(typed("src").isEmpty, "already typed: Enter belongs to the editor again")
         #expect(try #require(list("let s: Scanner;\ns.ma|")).range == NSRange(location: 18, length: 2))
     }
 
@@ -152,7 +152,7 @@ struct TypeScriptCompleterTests {
     @Test func innerNamesWin() {
         #expect(names("let s: Scanner; function f(s: Token) { s.| }").contains("start"))
         #expect(names("let s: Scanner; function f(s: Token) {} s.|").contains("peek"))
-        #expect(names("class Scanner { mine() {} } let s: Scanner; s.|") == ["mine"], "a classe do aluno vence a do curso")
+        #expect(names("class Scanner { mine() {} } let s: Scanner; s.|") == ["mine"], "the learner's class wins over the course's")
     }
 
     @Test func genericSignaturesShowTheRealType() throws {

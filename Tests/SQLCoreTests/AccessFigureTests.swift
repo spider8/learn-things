@@ -46,7 +46,7 @@ extension DatabaseTests {
                             #expect(node["Node Type"] as? String == path.rawValue)
                             // The figure was measured with the ordinary sample, which is further
                             // off at small fractions.
-                            #expect(abs(found - expected) <= expected * (point.share < 5 ? 0.12 : 0.05), "\(column) \(path) \(point.share)%: \(found), e a figura diz \(expected)")
+                            #expect(abs(found - expected) <= expected * (point.share < 5 ? 0.12 : 0.05), "\(column) \(path) \(point.share)%: \(found), and the figure says \(expected)")
                         }
                     }
                 }
@@ -66,7 +66,7 @@ extension DatabaseTests {
                 #expect((index["Actual Rows"] as? NSNumber)?.intValue == reading.kept)
                 #expect(index["Index Searches"] as? Int == reading.searches)
                 // A connection's first read also goes through the metapage.
-                #expect(abs(Self.pages(index) - reading.pages) <= 3, "\(reading.columns): \(Self.pages(index)) páginas")
+                #expect(abs(Self.pages(index) - reading.pages) <= 3, "\(reading.columns): \(Self.pages(index)) pages")
             }
         }
     }

@@ -132,7 +132,7 @@ import LearnCore
             (try ServerState(c), try ScriptRunner.run(c, "BEGIN; CREATE ROLE leftover; COMMIT; ALTER SYSTEM SET work_mem = '5MB'; VACUUM products; SET lock_timeout = '3s';", nestsTx: true))
         }
         #expect(run.error == nil && run.kept)
-        #expect(try await c.perform { c in try c.execNow("SHOW lock_timeout").result.rows } == [["0"]], "o SET ficou na sessão")
+        #expect(try await c.perform { c in try c.execNow("SHOW lock_timeout").result.rows } == [["0"]], "the SET stayed in the session")
         #expect(try await c.perform { c in try ServerState(c) } != before)
         try Self.shared.renewGradingCopy(restoring: before)
         let after = try Self.grader(fresh: false)
@@ -178,7 +178,7 @@ import LearnCore
         let plan = try #require(run.plan)
         #expect(plan.root.displayName == root)
         let read = plan.root.flattened.map(\.node).last?.actualRows ?? 0
-        #expect(read > 0, "mediu depois de o comando já ter rodado")
+        #expect(read > 0, "measured after the statement had already run")
         let left = try await c.perform { c in try c.execNow("SELECT count(*) FROM order_items WHERE order_id = 1").result.rows[0][0] }
         #expect(left != "0")
     }
@@ -218,7 +218,7 @@ import LearnCore
         }
         #expect(run.error == nil, "\(run.error?.message ?? "")")
         let bytes = run.statements.compactMap { st in st.result.flatMap { $0.rows.first?.count == 3 ? Int($0.rows[0][1] ?? "") : nil } }
-        #expect(bytes.count == 2 && bytes[0] > bytes[1], "o checkpoint tem de custar WAL: \(bytes)")
+        #expect(bytes.count == 2 && bytes[0] > bytes[1], "the checkpoint must cost WAL: \(bytes)")
     }
 
     @Test func errorsCarrySQLStateAndPosition() async throws {
@@ -285,6 +285,6 @@ import LearnCore
         for item in checks where item.ex.check == .plan {
             if let f = try await grade(try Self.grader(fresh: true), item) { failures.append(f) }
         }
-        #expect(failures.isEmpty, "\(failures.count) falhas:\n\(failures.sorted().joined(separator: "\n"))")
+        #expect(failures.isEmpty, "\(failures.count) failures:\n\(failures.sorted().joined(separator: "\n"))")
     }
 }

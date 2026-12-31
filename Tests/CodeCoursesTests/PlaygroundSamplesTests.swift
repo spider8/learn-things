@@ -40,9 +40,9 @@ import ShellCore
         for language in AppLanguage.allCases {
             let samples = playground.load(language, nil)
             #expect(!samples.isEmpty, "\(language)")
-            #expect(samples.count == (try playground.files(language)).count, "\(language): arquivo do índice que não carrega")
-            #expect(Set(samples.map(\.title)).count == samples.count, "\(language): títulos repetidos")
-            #expect(playground.starter(language) == samples.first?.code, "\(language): código inicial")
+            #expect(samples.count == (try playground.files(language)).count, "\(language): index file that does not load")
+            #expect(Set(samples.map(\.title)).count == samples.count, "\(language): repeated titles")
+            #expect(playground.starter(language) == samples.first?.code, "\(language): starting code")
             for sample in samples {
                 #expect(!sample.title.isEmpty && !sample.code.isEmpty, "\(language): \(sample.title)")
             }

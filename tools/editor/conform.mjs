@@ -135,7 +135,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const c of list) c.chunks = chunks(ctx, c);
   const skipped = list.length;
   list = list.filter(c => c.chunks !== null);
-  if (skipped !== list.length) console.log(`${skipped - list.length} casos com ponto sem mudança antes ficaram de fora`);
+  if (skipped !== list.length) console.log(`${skipped - list.length} cases with a dot and no change before it were left out`);
   const vim = runVim(list);
   // The three buffers have to give the same result: each case also runs with lines and with the gap.
   if (args.includes('--buffers')) {
@@ -164,7 +164,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       if (n <= 3) console.log(`✗ ${c.keys}  em ${JSON.stringify(c.lines)} @${c.row},${c.col}\n    vim:  ${show(vim[i])}\n    nosso: ${show(mine)}`);
     }
   });
-  console.log(`\n${list.length} casos, ${bad} divergências (${((Date.now() - started) / 1000).toFixed(1)} s)`);
+  console.log(`\n${list.length} cases, ${bad} differences (${((Date.now() - started) / 1000).toFixed(1)} s)`);
   if (byKeys.size) console.log('por comando:', [...byKeys].map(([k, n]) => `${k}:${n}`).join('  '));
   if (write && !bad) writeCases(list, vim);
   if (bad) process.exitCode = 1;
@@ -203,5 +203,5 @@ function writeCases(list, vim) {
     + 'var VIM_CASES: [string, string[], number, number, string, string[], number, number, string, boolean][] = [\n'
     + rows.map(r => JSON.stringify(r)).join(',\n') + ',\n];\n';
   writeFileSync(join(root, 'js', 'vimcases.ts'), body);
-  console.log(`gravados ${rows.length} casos em Resources/editor/js/vimcases.ts`);
+  console.log(`wrote ${rows.length} cases to Resources/editor/js/vimcases.ts`);
 }

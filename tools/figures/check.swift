@@ -86,19 +86,19 @@ func check(_ svg: String) throws -> [String] {
     var found: [String] = []
     let frame = CGRect(x: view[0], y: view[1], width: view[2], height: view[3])
     for (i, label) in labels.enumerated() {
-        if !frame.insetBy(dx: 1, dy: 1).contains(label.box) { found.append("fora da figura: \(label.text) (até \(Int(label.box.maxX)) de \(Int(frame.maxX)))") }
+        if !frame.insetBy(dx: 1, dy: 1).contains(label.box) { found.append("outside the figure: \(label.text) (up to \(Int(label.box.maxX)) of \(Int(frame.maxX)))") }
         if let own = label.own,
            label.box.minX < own.minX + 3 || label.box.maxX > own.maxX - 3 {
-            found.append("passa da caixa: \(label.text) (\(Int(label.box.width)) em \(Int(own.width)))")
+            found.append("past the box: \(label.text) (\(Int(label.box.width)) in \(Int(own.width)))")
         }
         let core = label.box.insetBy(dx: 0, dy: 1)
         // A stroke painted before the text's box passes behind it.
         for stroke in strokes[label.behind...] where zip(stroke, stroke.dropFirst()).contains(where: { crosses($0, $1, core) }) {
-            found.append("linha por cima: \(label.text)")
+            found.append("line on top: \(label.text)")
             break
         }
         for rect in rects where !rect.contains(label.anchor) && rect.insetBy(dx: 1, dy: 1).intersects(core) { found.append("entra numa caixa vizinha: \(label.text)"); break }
-        for other in labels[(i + 1)...] where other.box.insetBy(dx: 1, dy: 1).intersects(core) { found.append("um sobre o outro: \(label.text) / \(other.text)") }
+        for other in labels[(i + 1)...] where other.box.insetBy(dx: 1, dy: 1).intersects(core) { found.append("one over the other: \(label.text) / \(other.text)") }
     }
     return found
 }
@@ -117,7 +117,7 @@ for path in CommandLine.arguments.dropFirst() {
     for (i, svg) in figures.enumerated() {
         let found = try check(svg)
         total += found.count
-        if !found.isEmpty { print("\(path) · figura \(i + 1)\n  " + found.joined(separator: "\n  ")) }
+        if !found.isEmpty { print("\(path) · figure \(i + 1)\n  " + found.joined(separator: "\n  ")) }
     }
     print("\(path): \(figures.count) figuras")
 }

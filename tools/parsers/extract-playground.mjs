@@ -29,14 +29,14 @@ const WEB_WORDING = [
     'O serviço de linguagem do TypeScript, que roda dentro de editores como o VS Code, analisa'],  ['Rode os testes (Ctrl ou ⌘ + Enter)', 'Rode os testes (⌘↩)'],
 ];
 const html = WEB_WORDING.reduce((text, [web, native]) => {
-  if (!text.includes(web)) throw new Error(`trecho não encontrado no original: ${web}`);
+  if (!text.includes(web)) throw new Error(`passage not found in the original: ${web}`);
   return text.replace(web, native);
 }, source);
 
 function script(id) {
   const re = new RegExp(`<script[^>]*id="${id}"[^>]*>([\\s\\S]*?)</script>`);
   const m = re.exec(html);
-  if (!m) throw new Error(`script #${id} não encontrado`);
+  if (!m) throw new Error(`script #${id} not found`);
   return m[1];
 }
 
@@ -75,12 +75,12 @@ const exercises = EXERCISES.map((ex) => {
   copy.tests = ex.tests.map((t) => ('out' in t ? { ...t, outShort: fmt(t.out, false), outPretty: fmt(t.out, true) } : t));
   if (typeof ex.marks === 'function') {
     const field = /v\.(\w+)/.exec(ex.marks.toString());
-    if (!field) throw new Error(`marks de ${ex.id} não segue o formato v.campo`);
+    if (!field) throw new Error(`marks of ${ex.id} does not follow the v.field format`);
     copy.marksField = field[1];
     delete copy.marks;
   }
   for (const [k, v] of Object.entries(copy)) {
-    if (typeof v === 'function') throw new Error(`${ex.id}.${k} é função e não vira JSON`);
+    if (typeof v === 'function') throw new Error(`${ex.id}.${k} is a function and does not become JSON`);
   }
   return copy;
 });
@@ -90,7 +90,7 @@ const json = JSON.stringify({ modules: MODULES, reference: REF, exercises }, nul
 const back = JSON.parse(json);
 for (const [i, ex] of exercises.entries()) {
   if (JSON.stringify(ex.tests.map((t) => t.out)) !== JSON.stringify(back.exercises[i].tests.map((t) => t.out))) {
-    throw new Error(`testes de ${ex.id} mudam no JSON`);
+    throw new Error(`tests of ${ex.id} change in the JSON`);
   }
 }
 writeFileSync(join(out, 'pt/exercises.json'), json);
@@ -99,7 +99,7 @@ writeFileSync(join(out, 'pt/exercises.json'), json);
 // between PICK and codeBlock; they run on their own because they are just data.
 const guideStart = html.indexOf('const PICK = [');
 const guideEnd = html.indexOf('const codeBlock', guideStart);
-if (guideStart < 0 || guideEnd < 0) throw new Error('tabelas do guia da biblioteca não encontradas');
+if (guideStart < 0 || guideEnd < 0) throw new Error('library guide tables not found');
 const lib = {};
 vm.createContext(lib);
 vm.runInContext(html.slice(guideStart, guideEnd) + '\n;this.out = { PICK, MISTAKES, SC, TSMAP };', lib);
@@ -113,4 +113,4 @@ const library = {
 writeFileSync(join(out, 'pt/library.json'), JSON.stringify(library, null, 1));
 
 const tests = exercises.reduce((n, ex) => n + ex.tests.length, 0);
-console.log(`${exercises.length} exercícios, ${tests} testes, ${MODULES.length} módulos; biblioteca: ${SC.length} métodos, ${MISTAKES.length} erros comuns`);
+console.log(`${exercises.length} exercises, ${tests} tests, ${MODULES.length} modules; library: ${SC.length} methods, ${MISTAKES.length} common mistakes`);

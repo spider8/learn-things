@@ -26,7 +26,7 @@ import Testing
         defer { withExtendedLifetime(host) {} }
         host.open(route: "welcome", anchor: nil)
         let start = host.location
-        #expect(host.screenMenu == nil, "\(host.course): a Visão geral não tem exercício")
+        #expect(host.screenMenu == nil, "\(host.course): the Overview has no exercise")
 
         let isPage: (String) -> Bool = { $0.hasPrefix("chapter:") || $0.hasPrefix("reading:") }
         let isExercise: (String) -> Bool = { $0.hasPrefix("exercise:") || $0.hasPrefix("checkpoint:") }
@@ -37,7 +37,7 @@ import Testing
         Self.press(.previous, in: host, library: library)
         Self.press(.next, in: host, library: library)
         #expect(count.went == (host.stepsThroughHistory ? 1 : 0))
-        #expect(host.location == start, "\(host.course): a seta saiu da Visão geral")
+        #expect(host.location == start, "\(host.course): the arrow left the Overview")
 
         let routes = CoursePlacesTests.courses[index].entry.places(.pt).map(\.route)
         let pages = routes.filter(isPage), exercises = routes.filter(isExercise)
@@ -45,13 +45,13 @@ import Testing
         for route in [pages[1], exercises[2], pages[pages.count - 2], exercises[1], pages[1]] {
             host.open(route: route, anchor: nil)
             #expect(host.location == route)
-            let menu = try #require(host.screenMenu, "\(host.course): \(route) sem menu")
+            let menu = try #require(host.screenMenu, "\(host.course): \(route) has no menu")
             #expect(menu.items.contains { $0.shortcut == .run } == isExercise(route), "\(host.course): \(route)")
             Self.press(.next, in: host)
             let next = try #require(host.location)
-            #expect(next != route, "\(host.course): ⌘] não saiu de \(route)")
+            #expect(next != route, "\(host.course): ⌘] did not leave \(route)")
             Self.press(.previous, in: host)
-            #expect(host.location == route, "\(host.course): ⌘[ depois de ⌘] em \(route)")
+            #expect(host.location == route, "\(host.course): ⌘[ after ⌘] at \(route)")
             // ⌘[ and ⌘] are two fixed items of the app: a second owner of the key would bring back
             // the old item.
             let menus = [menu] + host.courseMenus(Self.noHistory)

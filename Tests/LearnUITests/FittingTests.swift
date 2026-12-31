@@ -28,14 +28,14 @@ struct FittingTests {
         #expect(glued("local n=$(wc -l notas.txt)") == "local n=·$·(wc -·l notas.txt)")
         #expect(glued("awk '{ n[$1]++ }'") == "awk '{ n[$·1]·+·+ }'")
         for path in ["fotos/natal", "Content-Length", "image/png"] {
-            #expect(glued(path) == path, "um caminho e uma palavra composta se leem bem partidos")
+            #expect(glued(path) == path, "a path and a compound word read well when split")
         }
-        #expect(glued("go run main.go") == "go run main.go", "onde o macOS não quebra, não vai cola")
+        #expect(glued("go run main.go") == "go run main.go", "where macOS does not break, no glue goes in")
         #expect(glued("./servidor") == ".·/·servidor" && glued("rwxr-xr-x") == "rwxr-xr-x")
         let long = "${variavel_de_nome_comprido:-valor}"
         #expect(glued(long) == long.replacingOccurrences(of: "${", with: "$·{"), "o longo quebra onde der")
         #expect("e \"${!a[@]}\", com $( ) ou $1".keepingExpressionsWhole == "e \"$\u{2060}{!\u{2060}a[@]}\", com $\u{2060}(\u{00A0}) ou $1")
-        #expect(MarkdownText.joined("go run main.go") == "go run main.go", "entre palavras a quebra não atrapalha")
+        #expect(MarkdownText.joined("go run main.go") == "go run main.go", "between words the break does no harm")
         #expect(MarkdownText.joined("let total = prices.iter().sum()") == "let total = prices.iter().sum()", "o longo quebra onde der")
         func text(_ markdown: String, joinsCode: Bool = true) -> String { String(MarkdownText.attributed(markdown, size: 13, joinsCode: joinsCode).characters) }
         #expect(text("divide `a / 24` e **soma** `b + 1`") == "divide a\u{00A0}/\u{2060}\u{00A0}24 e soma b\u{00A0}+\u{2060}\u{00A0}1")
@@ -92,7 +92,7 @@ struct FittingTests {
             #expect(splits(LineGlue.code(joined)).isEmpty, "\(code)")
             loose += splits(joined).count
         }
-        if course == "shell" { #expect(loose > 0, "sem a cola algum tem de quebrar, ou o teste não vê nada") }
+        if course == "shell" { #expect(loose > 0, "without the glue some must break, or the test sees nothing") }
     }
 
     /// The Shell's `${` broke between the `$` and the brace at the minimum window width, and later
@@ -116,8 +116,8 @@ struct FittingTests {
                 while let joiner = loose.range(of: "\u{2060}") { loose.removeSubrange(joiner) }
                 loosely += Self.splits(loose).pieces.count
             }
-            #expect(loosely > 0, "\(language)/\(chapter): sem a cola algum tem de quebrar, ou o teste não vê nada")
-            if chapter != "expansoes" { #expect(atSpaces > 0, "\(language)/\(chapter): a quebra tem de poder cair no espaço de dentro") }
+            #expect(loosely > 0, "\(language)/\(chapter): without the glue some must break, or the test sees nothing")
+            if chapter != "expansoes" { #expect(atSpaces > 0, "\(language)/\(chapter): the break must be able to land on the inner space") }
         }
     }
 
@@ -128,7 +128,7 @@ struct FittingTests {
         let selection = try #require(bench.all(NSView.self).first?.subviews.first { $0.responds(to: #selector(NSResponder.selectAll)) })
         #expect(selection.tryToPerform(#selector(NSResponder.selectAll), with: nil))
         #expect((selection as? any NSServicesMenuRequestor)?.writeSelection?(to: board, types: [.string, .rtf]) == true)
-        #expect(board.string(forType: .string)?.contains("$\u{2060}(") == true, "o SwiftUI copia o que desenhou; se deixou de copiar, o `CleanCopy` sobra")
+        #expect(board.string(forType: .string)?.contains("$\u{2060}(") == true, "SwiftUI copies what it drew; if it stopped copying, `CleanCopy` is not needed")
 
         final class Copier: NSObject { @objc func copy(_ sender: Any?) {} }
         let cleaner = CleanCopy(board), target = Copier(), menu = NSMenu()
@@ -182,7 +182,7 @@ struct FittingTests {
             let host = NSHostingView(rootView: text.textRenderer(LineProbe(lines: lines)).frame(width: CGFloat(width), alignment: .leading).fixedSize(horizontal: false, vertical: true))
             host.frame = NSRect(origin: .zero, size: host.fittingSize)
             if let image = host.bitmapImageRepForCachingDisplay(in: host.bounds) { host.cacheDisplay(in: host.bounds, to: image) }
-            #expect(lines.pieces.count == pieces.count, "o desenho não passou pela sonda")
+            #expect(lines.pieces.count == pieces.count, "the drawing did not go through the probe")
             split.formUnion(lines.pieces.filter { $0.value.count > 1 }.map { pieces[$0.key] })
             if lines.codes.contains(where: { $0.value.count > 1 }) { over += 1 }
         }

@@ -62,7 +62,7 @@ import Testing
                             }
                         }
                         let page = try #require(scrolls(host).first?.documentView).frame.width
-                        #expect(page <= width + 0.5, "\(schema), \(tab), \(width) pt a \(scale)×: a página pede \(page) pt")
+                        #expect(page <= width + 0.5, "\(schema), \(tab), \(width) pt at \(scale)×: the page asks for \(page) pt")
                         if let folder, let image = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
                             host.cacheDisplay(in: host.bounds, to: image)
                             try image.representation(using: .png, properties: [:])?.write(to: folder.appending(path: "schema-\(schema)-\(tab)-\(language.rawValue)-\(Int(width))-\(scale).png"))
@@ -94,9 +94,9 @@ import Testing
                     try await Task.sleep(for: .milliseconds(40))
                 }
                 let controls = controls(host)
-                #expect(controls.count == 3, "a transação, o Explicar e o Executar")
+                #expect(controls.count == 3, "the transaction, Explain and Run")
                 for control in controls {
-                    #expect(control.minX >= -6000.5 && control.maxX <= -5539.5, "\(language), \(scale)×: um botão vai de \(control.minX + 6000) a \(control.maxX + 6000)")
+                    #expect(control.minX >= -6000.5 && control.maxX <= -5539.5, "\(language), \(scale)×: a button goes from \(control.minX + 6000) to \(control.maxX + 6000)")
                 }
                 if let folder, let image = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
                     host.cacheDisplay(in: host.bounds, to: image)

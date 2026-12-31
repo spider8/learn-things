@@ -22,7 +22,7 @@ import Testing
     @Test func examplesAsTheyCameAreNoLoss() throws {
         for spec in [CourseSpec.go, .shell, .rust] {
             let app = try model(spec)
-            #expect(app.playground.holdsOnlyAnExample, "\(spec.id): código inicial")
+            #expect(app.playground.holdsOnlyAnExample, "\(spec.id): starting code")
             app.playground.open("")
             #expect(app.playground.holdsOnlyAnExample, "\(spec.id): vazio")
             for chapter in app.course.chapters {
@@ -32,11 +32,11 @@ import Testing
                 }
                 if let sample = chapter.sample {
                     app.playground.open(sample)
-                    #expect(app.playground.holdsOnlyAnExample, "\(spec.id): exemplo de \(chapter.id)")
+                    #expect(app.playground.holdsOnlyAnExample, "\(spec.id): example from \(chapter.id)")
                 }
             }
             app.playground.open("o meu código")
-            #expect(!app.playground.holdsOnlyAnExample, "\(spec.id): código do aluno")
+            #expect(!app.playground.holdsOnlyAnExample, "\(spec.id): learner's code")
             app.playground.reset()
         }
     }

@@ -1391,7 +1391,7 @@ extension DatabaseTests {
     /// the first of each exercise, to prove the grader rejects in both languages.
     @Test(arguments: AppLanguage.allCases) func plausibleWrongAnswersAreRejected(_ lang: AppLanguage) async throws {
         let book = try ExerciseBook.load(from: ResourceLocator.content(lang))
-        #expect(Set(book.exercises.map(\.id)) == Set(WrongAnswers.playground.keys), "todo exercício tem respostas erradas, e só eles")
+        #expect(Set(book.exercises.map(\.id)) == Set(WrongAnswers.playground.keys), "every exercise has wrong answers, and only exercises do")
         var accepted: [String] = []
         for ex in book.exercises {
             let wrongs = WrongAnswers.playground[ex.id] ?? []
@@ -1406,7 +1406,7 @@ extension DatabaseTests {
                 if all { accepted.append("\(ex.id) #\(n + 1)") }
             }
         }
-        #expect(accepted.isEmpty, "respostas erradas que passaram em todos os testes: \(accepted)")
+        #expect(accepted.isEmpty, "wrong answers that passed every test: \(accepted)")
     }
 
     @Test(arguments: AppLanguage.allCases) func plausibleWrongGuideAnswersAreRejected(_ lang: AppLanguage) async throws {
@@ -1426,8 +1426,8 @@ extension DatabaseTests {
                 }
             }
         }
-        #expect(seen == Set(WrongAnswers.guide.keys), "exercícios do guia que não existem: \(Set(WrongAnswers.guide.keys).subtracting(seen))")
-        #expect(accepted.isEmpty, "respostas erradas aceitas: \(accepted)")
+        #expect(seen == Set(WrongAnswers.guide.keys), "guide exercises that do not exist: \(Set(WrongAnswers.guide.keys).subtracting(seen))")
+        #expect(accepted.isEmpty, "wrong answers accepted: \(accepted)")
     }
 
     /// What each exercise declares in tools/sql/checks: wrong answers that the extra cases have to
@@ -1457,7 +1457,7 @@ extension DatabaseTests {
             }
         }
         #expect(!examples.isEmpty)
-        #expect(problems.isEmpty, "correções que não cumprem os próprios exemplos:\n\(problems.joined(separator: "\n"))")
+        #expect(problems.isEmpty, "gradings that do not meet their own examples:\n\(problems.joined(separator: "\n"))")
     }
 
     /// A case that measures the answer says in one sentence what was missing, with the measured
@@ -1517,7 +1517,7 @@ extension DatabaseTests {
         let loose = guide.chapters.flatMap(\.exercises)
             .filter { $0.check == .error && $0.expectOn == nil && $0.expectIn.isEmpty && $0.cases.isEmpty }
             .map(\.id)
-        #expect(loose.isEmpty, "só conferem o código do erro: \(loose)")
+        #expect(loose.isEmpty, "they only check the error code: \(loose)")
     }
 
     /// In the guide exercises the grading compares with the solution in a single scenario. The
@@ -1553,7 +1553,7 @@ extension DatabaseTests {
                 if v.ok { accepted.append("\(item.ex.id) [\(item.ex.check.rawValue)] tentativa \(n + 1)") }
             }
         }
-        #expect(accepted.isEmpty, "\(accepted.count) correções aceitam uma resposta vazia:\n\(accepted.sorted().joined(separator: "\n"))")
+        #expect(accepted.isEmpty, "\(accepted.count) gradings accept an empty answer:\n\(accepted.sorted().joined(separator: "\n"))")
     }
 }
 

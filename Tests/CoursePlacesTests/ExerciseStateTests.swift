@@ -59,7 +59,7 @@ import Testing
         app.progress.update(exercise.id) { $0.passed = 1; $0.total = 3 }
         #expect(session.savedRun?.passed == 1 && session.savedRun?.total == 3)
         session.resetToStarter()
-        #expect(session.savedRun == nil, "o código inicial não é o que rodou")
+        #expect(session.savedRun == nil, "the starting code is not what ran")
 
         let tcp = try tcp()
         defer { withExtendedLifetime(tcp) {} }
@@ -67,7 +67,7 @@ import Testing
         tcp.progress.update(piece.id) { $0.code = piece.solution; $0.passingCode = nil; $0.passed = 2; $0.total = 5 }
         #expect(CheckpointSession(checkpoint: piece, app: tcp).savedRun?.passed == 2)
         tcp.progress.update(piece.id) { $0.passingCode = piece.solution }
-        #expect(CheckpointSession(checkpoint: piece, app: tcp).savedRun?.passed == 5, "este código já passou em tudo")
+        #expect(CheckpointSession(checkpoint: piece, app: tcp).savedRun?.passed == 5, "this code has already passed everything")
     }
 
     /// On the last exercise, whatever was left behind; on Welcome, the chapter that was left unread.
@@ -92,7 +92,7 @@ import Testing
         app.progress.toggleRead(chapters[1].id)
         #expect(app.nextReading == chapters[1])
         app.progress.update(target.id) { $0.code = "x" }
-        #expect(app.nextReading == nil, "quem já mexeu no exercício continua nele")
+        #expect(app.nextReading == nil, "whoever already touched the exercise stays on it")
     }
 
     /// With no warnings in the new run, their row leaves the list, and the panel goes back to the first test.
@@ -132,7 +132,7 @@ import Testing
         session.resetToStarter()
         #expect(session.codeState == .solvedBefore)
         #expect(app.status(piece) == .mineEarlier)
-        #expect(app.status(piece).isMine, "o laboratório segue com a versão que passou")
+        #expect(app.status(piece).isMine, "the lab goes on with the version that passed")
         #expect(app.progress.progress(piece.id).solved)
     }
 
@@ -143,7 +143,7 @@ import Testing
         let lastPiece = try #require(app.parts[0].book.checkpoints.last)
         let nextReading = try #require(app.parts[1].readings.first)
         let steps = try #require(CourseSteps(app.path, at: Checkpoint.route(lastPiece.id)))
-        #expect(steps.next?.key == Reading.route(nextReading.id), "a leitura da parte seguinte não pode ser pulada")
+        #expect(steps.next?.key == Reading.route(nextReading.id), "the next part's reading cannot be skipped")
         app.open(step: Reading.route(nextReading.id))
         #expect(app.route == .reading(nextReading.id))
     }
@@ -182,7 +182,7 @@ import Testing
         for _ in 0..<20 { try await Task.sleep(for: .milliseconds(50)); window.contentView?.layoutSubtreeIfNeeded() }
         func scrolls(_ view: NSView) -> [NSScrollView] { (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(scrolls) }
         let found = scrolls(try #require(window.contentView))
-        #expect(found.count == 1, "a lista virou um menu; sobra a dos passos")
+        #expect(found.count == 1, "the list became a menu; the one of steps is left")
         let steps = try #require(found.first), content = try #require(steps.documentView)
         #expect(steps.documentVisibleRect.minY <= max(0, content.frame.height - steps.documentVisibleRect.height) + 1)
     }
@@ -216,7 +216,7 @@ import Testing
         again.endReview()
         #expect(again.code == "salvo")
         again.beginReview(run())
-        #expect(again.code == exercise.starter, "com o resultado, a próxima revisão começa do zero")
+        #expect(again.code == exercise.starter, "with the result, the next review starts from zero")
     }
 
     private func parsers() throws -> ParsersUI.CourseModel {
@@ -270,7 +270,7 @@ import Testing
         end()
         #expect(code() == "salvo" && saved().review == nil)
         begin(run())
-        #expect(code() == starter, "com o resultado, a próxima revisão começa do zero")
+        #expect(code() == starter, "with the result, the next review starts from zero")
         end()
     }
 
@@ -299,7 +299,7 @@ import Testing
 
         let known = try answer(second, right: true)
         known.answerAgain()
-        #expect(known.progress.solved && !known.sawAnswer, "responder de novo o que já acertou não muda nada")
+        #expect(known.progress.solved && !known.sawAnswer, "answering again what was already right changes nothing")
         #expect(log.entry(.shell, second.id)?.help == StudyHelp.none)
         withExtendedLifetime(app) {}
     }

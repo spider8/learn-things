@@ -47,7 +47,7 @@ extension DatabaseTests {
         // Reading the state already gives LOGIN back: without it not even the app could get in.
         if !sql.contains("NOLOGIN") { #expect(try Self.state() != course) }
         try Self.shared.renewGradingCopy(restoring: course)
-        #expect(try Self.state() == course, "a cópia deixou sobra")
+        #expect(try Self.state() == course, "the copy left something behind")
 
         let own = try Self.shared.connect("teste")
         #expect(try await own.perform { c in try ScriptRunner.run(c, sql, mode: .raw).error } == nil)

@@ -26,7 +26,7 @@ import Testing
         let demos = try Self.demos(language)
         #expect(Set(demos.map(\.id)).count == demos.count)
         for demo in demos where demo.id != "pick-chips" {
-            #expect(DemoView.name(of: demo, language: language) != demo.id, "\(demo.id) sem nome na lista de figuras")
+            #expect(DemoView.name(of: demo, language: language) != demo.id, "\(demo.id) has no name in the list of figures")
         }
     }
 

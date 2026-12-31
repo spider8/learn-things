@@ -62,6 +62,6 @@ func figureExamplesMatchTheEngine(index: Int) async throws {
         range.end.map { .chars(TextPos(range.start.row, range.start.col), TextPos($0.row, $0.col)) } ?? .lines(range.first ?? -1, range.last ?? -1)
     }
     #expect(taken == example.taken, "\(example.keys): trecho")
-    if let taken = example.taken { #expect(extract(taken, from: example.before) == example.register, "\(example.keys): o trecho não é o registrador") }
-    if let added = example.added { #expect(extract(added, from: example.after) == example.register, "\(example.keys): a colagem não é o registrador") }
+    if let taken = example.taken { #expect(extract(taken, from: example.before) == example.register, "\(example.keys): the snippet is not the register") }
+    if let added = example.added { #expect(extract(added, from: example.after) == example.register, "\(example.keys): the paste is not the register") }
 }

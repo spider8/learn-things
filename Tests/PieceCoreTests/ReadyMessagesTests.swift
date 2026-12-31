@@ -11,7 +11,7 @@ struct ReadyMessagesTests {
         let thrown = source.matches(of: /throw new \w*Error\((['`].*)\);/).map { Self.sample(String($0.1)) }
         #expect(!thrown.isEmpty)
         for message in thrown {
-            #expect(ReadyMessages.text(message, in: .pt) != message, "sem tradução: \(message)")
+            #expect(ReadyMessages.text(message, in: .pt) != message, "no translation: \(message)")
             #expect(ReadyMessages.text(message, in: .en) == message)
         }
     }

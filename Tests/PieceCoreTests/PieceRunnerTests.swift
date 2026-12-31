@@ -89,7 +89,7 @@ private func run(_ code: String, language: AppLanguage = .en) async throws -> [T
     )
     let checkpoint = try #require(try Counter.book(.en).checkpoints.first)
     guard case .ran(let results) = await runner.test(checkpoint, code: slow, language: .en) else {
-        Issue.record("os testes não rodaram")
+        Issue.record("the tests did not run")
         return
     }
     #expect(results.map(\.outcome) == [.passed, .passed])
@@ -199,7 +199,7 @@ func missingPieceSaysWhatIsMissing(language: AppLanguage) async throws {
     let code = Counter.reference.replacingOccurrences(of: "return this.n;", with: #"return (this.n ? "\ud83d|\\ud83d|😀" : 0) as any;"#)
     let checkpoint = try #require(try Counter.book(.en).checkpoints.first)
     guard case .ran(let results) = await Counter.runner.test(checkpoint, code: code, language: .en) else {
-        Issue.record("os testes não rodaram")
+        Issue.record("the tests did not run")
         return
     }
     #expect(results.map(\.name) == ["Starts at zero", "Counts"])
@@ -213,7 +213,7 @@ private func run(_ tests: String, with code: String) async throws -> [TestResult
     let book = try CheckpointBook.load(folder: root, part: "one", badge: "Piece", reference: Counter.reference, language: .en)
     let checkpoint = try #require(book.checkpoints.first)
     guard case .ran(let results) = await Counter.runner.test(checkpoint, code: code, language: .en) else {
-        Issue.record("os testes não rodaram")
+        Issue.record("the tests did not run")
         return []
     }
     return results

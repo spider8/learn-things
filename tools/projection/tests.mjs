@@ -40,7 +40,7 @@ function render(id, lang) {
 const check = process.argv.includes('--check');
 let stale = 0;
 for (const { id, dir } of checkpoints()) {
-  if (!cases[id]) throw new Error(`cases.mjs não tem o checkpoint ${id}`);
+  if (!cases[id]) throw new Error(`cases.mjs has no checkpoint ${id}`);
   for (const lang of ['en', 'pt']) {
     const file = join(dir(lang), 'tests.ts');
     const text = render(id, lang);
@@ -52,4 +52,4 @@ for (const { id, dir } of checkpoints()) {
   }
 }
 if (stale) process.exit(1);
-console.log(check ? 'os testes batem com cases.mjs' : 'testes escritos');
+console.log(check ? 'the tests match cases.mjs' : 'tests written');

@@ -42,7 +42,7 @@ func theGrowingFigureSplitsLikeInsertRow(_ story: TreeStory) async throws {
     var tree = ToyTree()
     for (row, dump) in zip(story.rows, dumps) {
         _ = tree.insert(row)
-        #expect(tree.pages == dump.tree, "linha \(row)")
+        #expect(tree.pages == dump.tree, "row \(row)")
     }
     #expect(story.frames.last!.tree == tree)
 }
@@ -55,7 +55,7 @@ func theGrowingFigureSplitsLikeInsertRow(_ story: TreeStory) async throws {
     #expect(TreeStory.shrinking[0].tree == tree)
     for (row, dump) in zip(removed, dumps) {
         _ = tree.remove(row)
-        #expect(tree.pages == dump.tree, "linha \(row)")
+        #expect(tree.pages == dump.tree, "row \(row)")
         #expect(tree.free.count == dump.free)
     }
     #expect(TreeStory.shrinking.last!.tree == tree)

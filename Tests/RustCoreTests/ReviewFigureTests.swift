@@ -50,7 +50,7 @@ import Testing
         for sample in Evaluation.Sample.allCases {
             let run = Evaluation(sample, .pt), last = run.steps.last!
             #expect(last.read == run.tokens.count && last.frames.count == 1)
-            #expect(last.nodes == Set(run.depth.keys), "todo nó tem lugar na árvore")
+            #expect(last.nodes == Set(run.depth.keys), "every node has a place in the tree")
         }
     }
 

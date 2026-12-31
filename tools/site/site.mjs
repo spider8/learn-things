@@ -144,7 +144,7 @@ function sharedSections(lang) {
   const md = readFileSync(join(root, file), 'utf8');
   const start = md.indexOf(from);
   const end = md.indexOf(to);
-  if (start < 0 || end < start) throw new Error(`${file}: não achei "${from}" … "${to}"`);
+  if (start < 0 || end < start) throw new Error(`${file}: could not find "${from}" … "${to}"`);
   return markdown(rewriteLinks(md.slice(start, end), '.'));
 }
 
@@ -314,7 +314,7 @@ function build() {
   write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`);
   write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
   write('.nojekyll', '');
-  console.log(`build/site: ${urls.length} páginas, ${assets.size} imagens`);
+  console.log(`build/site: ${urls.length} pages, ${assets.size} images`);
 }
 
 build();

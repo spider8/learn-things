@@ -21,9 +21,9 @@ for (const [lang, challenge] of Object.entries(data)) {
     const want = step.choices[step.answer];
     if (ref !== want || vim.lines[step.row - 1] !== want) {
       wrong++;
-      console.log(`ERRO ${lang} ${step.keys}: quer ${JSON.stringify(want)}, referência ${JSON.stringify(ref)}, Vim ${JSON.stringify(vim.lines[step.row - 1])}`);
+      console.log(`ERROR ${lang} ${step.keys}: wants ${JSON.stringify(want)}, reference ${JSON.stringify(ref)}, Vim ${JSON.stringify(vim.lines[step.row - 1])}`);
     }
   }
 }
-console.log(wrong ? `${wrong} passos errados` : 'desafio confere com o Vim nos dois idiomas');
+console.log(wrong ? `${wrong} wrong steps` : 'the challenge matches Vim in both languages');
 process.exit(wrong ? 1 : 0);

@@ -411,7 +411,7 @@ import Testing
         let b = try bench()
         try b.type("s.")
         let frame = b.completion.panel.frame
-        #expect((320...560).contains(frame.width) && b.completion.panel.content.doc.stringValue == "Consome p se ele casa.", "sem as crases")
+        #expect((320...560).contains(frame.width) && b.completion.panel.content.doc.stringValue == "Consome p se ele casa.", "without the backticks")
         try b.type("↓")
         #expect(b.completion.panel.frame.width == frame.width && b.completion.panel.frame.minX == frame.minX)
         #expect(b.completion.panel.content.doc.isHidden && b.completion.panel.frame.height < frame.height)

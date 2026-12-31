@@ -100,7 +100,7 @@ private struct Dice: RandomNumberGenerator {
         let answers = try await Self.answers(all.map { "printf '%s\\n' \(Self.quoted($0.line)) | grep -oE \(Self.quoted($0.pattern))" })
         for (example, answer) in zip(all, answers) {
             let sketch = RegexSketch(example.pattern), chars = Array(example.line)
-            #expect(sketch.steps(example.line) != nil, "passa do limite de passos: \(example)")
+            #expect(sketch.steps(example.line) != nil, "goes over the step limit: \(example)")
             #expect(answer == Self.answer(sketch.matches(example.line).filter { !$0.isEmpty }.map { String(chars[$0]) }, 0), "\(example)")
         }
     }

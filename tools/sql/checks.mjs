@@ -26,19 +26,19 @@ export function loadChecks() {
   for (const file of readdirSync(directory).filter((f) => f.endsWith('.json')).sort()) {
     for (const [id, check] of Object.entries(JSON.parse(readFileSync(join(directory, file), 'utf8')))) {
       const fail = (why) => { throw new Error(`${file}, ${id}: ${why}`); };
-      if (`${id.split('-')[0]}.json` !== file) fail('está no arquivo de outro capítulo');
+      if (`${id.split('-')[0]}.json` !== file) fail('is in another chapter\'s file');
       for (const k of Object.keys(check)) if (!FIELDS.includes(k)) fail(`campo desconhecido: ${k}`);
-      for (const k of Object.keys(check.set ?? {})) if (!SETTABLE.includes(k)) fail(`set não troca ${k}`);
+      for (const k of Object.keys(check.set ?? {})) if (!SETTABLE.includes(k)) fail(`set does not change ${k}`);
       for (const c of check.cases ?? []) {
         if (!c.pt?.trim() || !c.en?.trim()) fail('todo caso tem pt e en');
-        if (/[.\s]$/.test(c.pt) || /[.\s]$/.test(c.en)) fail('o título do caso não termina em ponto');
-        if (!c.setup && !c.verify) fail('caso sem setup nem verify');
+        if (/[.\s]$/.test(c.pt) || /[.\s]$/.test(c.en)) fail('the case title does not end in a period');
+        if (!c.setup && !c.verify) fail('case with neither setup nor verify');
         for (const r of c.says ?? []) {
           if (!r.pt?.trim() || !r.en?.trim()) fail('todo says tem pt e en');
           const names = (t) => [...t.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join();
           if (names(r.pt) !== names(r.en)) fail('says cita colunas diferentes em pt e en');
           for (const name of [r.column, ...names(r.pt).split(',')].filter(Boolean)) {
-            if (!c.verify?.includes(name)) fail(`says cita ${name}, que o verify não devolve`);
+            if (!c.verify?.includes(name)) fail(`says cites ${name}, which verify does not return`);
           }
         }
       }

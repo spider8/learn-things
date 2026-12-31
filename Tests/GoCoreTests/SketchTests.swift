@@ -500,7 +500,7 @@ import Testing
             sizes.append(map.groups.count)
         }
         #expect(sizes == Array(repeating: 1, count: 8) + Array(repeating: 2, count: 6) + [4, 4])
-        #expect(Set(places.map { $0?.group }).count == 3, "a primeira chave muda de grupo a cada crescimento")
+        #expect(Set(places.map { $0?.group }).count == 3, "the first key changes group at every growth")
         for item in stock { #expect(map.search(item.key).value == item.value && map.search(item.key).found != nil, "\(item.key)") }
         for key in asked.prefix(3) { #expect(map.search(key).matches.count == 1, "\(key)") }
         // One absent key has the tag of another key, and the full comparison discards it; the other
@@ -636,7 +636,7 @@ import Testing
         }
         let output = try go(["build", "-gcflags=-e", "."], ["figura.go": source], mayFail: true)
         let compiler = Set(output.compactMap { $0.firstMatch(of: /figura\.go:(\d+):/).flatMap { names[Int($0.1)!] } })
-        #expect(compiler == refused, "só o compilador recusa: \(compiler.subtracting(refused)); só o desenho: \(refused.subtracting(compiler))")
+        #expect(compiler == refused, "only the compiler refuses: \(compiler.subtracting(refused)); only the drawing: \(refused.subtracting(compiler))")
     }
 
     @Test func iotaCountsLikeTheCompiler() throws {

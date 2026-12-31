@@ -55,7 +55,7 @@ import Testing
         func push() {
             var burst: [Sent] = []
             while let segment = tape.push() { burst.append(Sent(seq: segment.seq, syn: segment.syn, payload: segment.payload, fin: segment.fin)) }
-            #expect(burst.count <= 1, "a figura mostra um segmento por push")
+            #expect(burst.count <= 1, "the figure shows one segment per push")
             mine.append(burst)
         }
         push()

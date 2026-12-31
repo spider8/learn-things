@@ -48,7 +48,7 @@ extension DatabaseTests {
 
                     let value = history.versions.first { history.verdict($0).visible }?.value
                     #expect(seen[0] == ["\(history.snapshot.xmin + base)", "\(history.snapshot.xmax + base)", value], "\(history)")
-                    #expect(later == [[value]], "a foto não muda depois: \(history)")
+                    #expect(later == [[value]], "the snapshot does not change later: \(history)")
                 }
             }
         }

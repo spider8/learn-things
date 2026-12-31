@@ -66,9 +66,9 @@ private func file(_ language: AppLanguage, _ path: String) throws -> String {
         #expect(a.view == b.view, "\(a.id)")
         #expect(a.hints.count == b.hints.count, "\(a.id): dicas")
         #expect(a.reading?.rules.count == b.reading?.rules.count, "\(a.id): regras")
-        #expect(a.summary.components(separatedBy: "\n\n").count == b.summary.components(separatedBy: "\n\n").count, "\(a.id): parágrafos do enunciado")
-        #expect(withoutComments(a.starter) == withoutComments(b.starter), "\(a.id): o código inicial difere além dos comentários")
-        #expect(withoutComments(a.solution) == withoutComments(b.solution), "\(a.id): a solução difere além dos comentários")
+        #expect(a.summary.components(separatedBy: "\n\n").count == b.summary.components(separatedBy: "\n\n").count, "\(a.id): paragraphs of the statement")
+        #expect(withoutComments(a.starter) == withoutComments(b.starter), "\(a.id): the starting code differs beyond the comments")
+        #expect(withoutComments(a.solution) == withoutComments(b.solution), "\(a.id): the solution differs beyond the comments")
     }
 }
 
@@ -79,29 +79,29 @@ func everyTestExistsInBothLanguages(id: String) async throws {
     let namesPT = await runner.pieces.testNames(b, language: .pt)
     #expect(!namesEN.isEmpty)
     #expect(namesEN.count == namesPT.count)
-    #expect(Set(namesEN).count == namesEN.count, "nomes de teste repetidos em inglês")
+    #expect(Set(namesEN).count == namesEN.count, "repeated test names in English")
 }
 
 @Test func screenTextsMatchAcrossLanguages() throws {
     let challengesEN = try Challenge.loadAll(from: resources, language: .en)
     let challengesPT = try Challenge.loadAll(from: resources, language: .pt)
     #expect(challengesEN.map(\.id) == challengesPT.map(\.id))
-    #expect(challengesEN.map(\.deadline) == challengesPT.map(\.deadline), "o prazo é do motor, não do idioma")
+    #expect(challengesEN.map(\.deadline) == challengesPT.map(\.deadline), "the deadline belongs to the engine, not to the language")
     #expect(try Set(ScenarioText.loadAll(from: resources, language: .en).keys) == Set(ScenarioText.loadAll(from: resources, language: .pt).keys))
     for language in AppLanguage.allCases {
         let texts = try ScreenTexts.load(from: resources, language: language)
-        #expect(texts.challenges.guide.components(separatedBy: "\n\n").count == 3, "\(language.rawValue): parágrafos do guia dos desafios")
+        #expect(texts.challenges.guide.components(separatedBy: "\n\n").count == 3, "\(language.rawValue): paragraphs of the challenges guide")
     }
     let chapterIDs = try Reading.loadAll(from: resources, language: .en).map(\.id)
     for (a, b) in zip(en.checkpoints, pt.checkpoints) {
-        #expect(a.role != nil && b.role != nil, "\(a.id): papel no mapa da pilha")
-        #expect(a.chapter == b.chapter, "\(a.id): capítulo")
-        #expect(a.chapter.map(chapterIDs.contains) == true, "\(a.id): capítulo \(a.chapter ?? "nenhum")")
+        #expect(a.role != nil && b.role != nil, "\(a.id): role in the stack map")
+        #expect(a.chapter == b.chapter, "\(a.id): chapter")
+        #expect(a.chapter.map(chapterIDs.contains) == true, "\(a.id): chapter \(a.chapter ?? "none")")
     }
     for part in [Part.bits, .driver, .wire, .beyond] {
         let known = part == .beyond ? chapterIDs : try chapters(.en).map(\.id)
         for (a, b) in zip(pieces(part, .en), pieces(part, .pt)) {
-            #expect(a.chapter == b.chapter && a.chapter.map(known.contains) == true, "\(a.id): capítulo")
+            #expect(a.chapter == b.chapter && a.chapter.map(known.contains) == true, "\(a.id): chapter")
         }
     }
 }
@@ -139,8 +139,8 @@ func everyTestExistsInBothLanguages(id: String) async throws {
     for (x, y) in zip(a, b) {
         let headings = { (text: String) in text.split(separator: "\n").filter { $0.hasPrefix("## ") }.count }
         let blocks = { (text: String) in text.components(separatedBy: "```").count }
-        #expect(headings(x.text) == headings(y.text), "\(x.id): seções")
-        #expect(blocks(x.text) == blocks(y.text), "\(x.id): blocos de código")
+        #expect(headings(x.text) == headings(y.text), "\(x.id): sections")
+        #expect(blocks(x.text) == blocks(y.text), "\(x.id): code blocks")
     }
 }
 
@@ -149,7 +149,7 @@ func everyTestExistsInBothLanguages(id: String) async throws {
         for code in [a.solution, b.solution] {
             #expect(!code.contains("// en:") && !code.contains("// pt:"), "\(a.id)")
         }
-        #expect(a.solution.firstMatch(of: portuguese) == nil, "\(a.id): solução em inglês com português")
+        #expect(a.solution.firstMatch(of: portuguese) == nil, "\(a.id): English solution with Portuguese in it")
     }
     #expect(pt.checkpoint(id: "sender")!.solution.contains("// Janela zero vale 1"))
     #expect(en.checkpoint(id: "sender")!.solution.contains("// Zero window counts as 1"))
@@ -237,10 +237,10 @@ func everyTestExistsInBothLanguages(id: String) async throws {
                 let (a, b) = (String(match.output.1), String(match.output.2))
                 let codeless = { (s: String) in s.replacing(/\\\([^)]*\)/, with: "").replacing(/`[^`]*`/, with: "") }
                 if let hit = codeless(a).firstMatch(of: portuguese) {
-                    Issue.record("\(name): \"\(hit.output.0)\" no inglês de \"\(a)\"")
+                    Issue.record("\(name): \"\(hit.output.0)\" in the English of \"\(a)\"")
                 }
                 if let hit = codeless(b).firstMatch(of: english) {
-                    Issue.record("\(name): \"\(hit.output.0)\" no português de \"\(b)\"")
+                    Issue.record("\(name): \"\(hit.output.0)\" in the Portuguese of \"\(b)\"")
                 }
             }
         }

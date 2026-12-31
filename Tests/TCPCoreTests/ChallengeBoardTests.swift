@@ -73,7 +73,7 @@ struct ChallengeBoardTests {
         let second = try course()
         #expect(second.board.won(challenge))
         await second.board.refresh()
-        #expect(second.board.outcome(challenge) == nil, "nada mudou, nada roda de novo")
+        #expect(second.board.outcome(challenge) == nil, "nothing changed, nothing runs again")
 
         second.progress.update("sender") { $0.passingCode = second.sender.solution + "\n// outra" }
         #expect(!second.board.won(challenge))

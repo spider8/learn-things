@@ -118,7 +118,7 @@ func widthsDownFigureMatchesTheEngine(lang: AppLanguage) async throws {
         let line = try #require(sketch.result.blocks.first { $0.id == "0" }).y
         #expect(abs(second - empty) >= min(room, 9), "\(hollow)")
         #expect(abs(first - empty) >= room, "\(hollow)")
-        #expect(abs(second - line) >= 4.5, "\(hollow): a linha corta o nome")
+        #expect(abs(second - line) >= 4.5, "\(hollow): the line cuts through the name")
     }
     for gap in stride(from: -30.0, through: 0, by: 1) {
         let centers = MarginSketch(bottom: gap, top: 0).nameCenters(room: room)

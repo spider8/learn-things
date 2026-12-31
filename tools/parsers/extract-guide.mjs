@@ -28,7 +28,7 @@ const WEB_WORDING = [
   ['executadas nesta página', 'executadas no próprio app'],
 ];
 const html = WEB_WORDING.reduce((text, [web, native]) => {
-  if (!text.includes(web)) throw new Error(`trecho não encontrado no original: ${web}`);
+  if (!text.includes(web)) throw new Error(`passage not found in the original: ${web}`);
   return text.replace(web, native);
 }, source);
 
@@ -172,7 +172,7 @@ function figure(fig, chapter) {
   const svg = find(fig, (n) => n.tag === 'svg');
   if (fig.attrs.id || !svg || svg.attrs.id) {
     const id = fig.attrs.id || svg?.attrs.id;
-    if (!id) throw new Error(`figura sem id nem svg em ${chapter}`);
+    if (!id) throw new Error(`figure with neither id nor svg in ${chapter}`);
     const block = { type: 'demo', id, ...base };
     if (!fig.attrs.id) block.svg = staticSVG(svg);
     return block;
@@ -272,7 +272,7 @@ function chapter(section) {
     } else if (el.tag === 'figure') {
       push(figure(el, id));
     } else {
-      throw new Error(`não sei extrair <${el.tag} class="${cls.join(' ')}"> em ${id}`);
+      throw new Error(`do not know how to extract <${el.tag} class="${cls.join(' ')}"> in ${id}`);
     }
   }
   return out;
@@ -312,7 +312,7 @@ const STYLE = {
   'd-axis': { stroke: C.ink2, 'stroke-width': 1.4 },
 };
 const VARS = { '--accent-ink': C.accentInk, '--err': C.err, '--accent': C.accent, '--ink': C.ink, '--ink-2': C.ink2, '--muted': C.muted, '--nt': C.nt, '--rule': C.rule, '--rule-strong': C.ruleStrong, '--surface': C.surface };
-const resolveVars = (v) => String(v).replace(/var\((--[a-z0-9-]+)\)/g, (_, name) => VARS[name] ?? (() => { throw new Error(`variável ${name}`); })());
+const resolveVars = (v) => String(v).replace(/var\((--[a-z0-9-]+)\)/g, (_, name) => VARS[name] ?? (() => { throw new Error(`variable ${name}`); })());
 
 function staticSVG(svg) {
   const markers = {};
@@ -327,7 +327,7 @@ function staticSVG(svg) {
     const attrs = {};
     for (const c of classes(n)) {
       if (STYLE[c]) Object.assign(attrs, STYLE[c]);
-      else if (!['svg-wide', 'w520', 'w900', 'is-sel'].includes(c)) throw new Error(`classe de SVG sem estilo: ${c}`);
+      else if (!['svg-wide', 'w520', 'w900', 'is-sel'].includes(c)) throw new Error(`SVG class with no style: ${c}`);
     }
     for (const [k, v] of Object.entries(n.attrs)) {
       if (['class', 'role', 'aria-label', 'pointer-events', 'data-cls', 'id'].includes(k)) continue;
@@ -408,10 +408,10 @@ writeFileSync(join(course, 'pt/guide.json'), JSON.stringify({ chapters, rdCode }
 // The diagrams' engine (lexer, parsers and traces) doesn't touch the DOM: it runs as is in
 // JavaScriptCore.
 const engine = /<script>\s*(\/\* Motor do guia[\s\S]*?)<\/script>/.exec(html);
-if (!engine) throw new Error('script do motor não encontrado');
+if (!engine) throw new Error('engine script not found');
 writeJs('guide-engine.js', engine[1]);
 
 const kinds = {};
 for (const ch of chapters) for (const b of ch.blocks) kinds[b.type] = (kinds[b.type] ?? 0) + 1;
-console.log(`${chapters.length} capítulos:`, Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(', '));
+console.log(`${chapters.length} chapters:`, Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(', '));
 console.log('demos:', chapters.flatMap((c) => c.blocks.filter((b) => b.type === 'demo').map((b) => `${c.id}/${b.id}`)).join(' '));

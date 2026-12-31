@@ -48,7 +48,7 @@ function solution(number) {
   const reference = ENGINE.map(f => read('js/' + f)).find(text => new RegExp(`/\\* -+ Checkpoint ${number} -+ \\*/\\n`).test(text)) ?? '';
   const marks = [...reference.matchAll(/\/\* -+ Checkpoint (\d+) -+ \*\/\n/g)];
   const i = marks.findIndex(m => Number(m[1]) === number);
-  if (i < 0) throw new Error('a referência não tem o Checkpoint ' + number);
+  if (i < 0) throw new Error('the reference has no Checkpoint ' + number);
   const end = i + 1 < marks.length ? marks[i + 1].index : reference.length;
   return reference.slice(marks[i].index + marks[i][0].length, end).trim() + '\n';
 }
@@ -69,7 +69,7 @@ function suite(label, code) {
   try {
     vm.runInContext(wrapUser(strip(code), vm.runInContext('Object.keys(__reference)', ctx)), ctx, { filename: `user/${folder.at(-1)}.ts`, timeout: 2000 });
   } catch (e) {
-    console.log(`${label}: não carrega: ${e.message}`);
+    console.log(`${label}: does not load: ${e.message}`);
     return [];
   }
   const runs = [];
@@ -83,12 +83,12 @@ function suite(label, code) {
     }
   }
   const passed = runs.filter(r => r.passed).length;
-  console.log(`${label}: ${passed} de ${runs.length} testes passam`);
+  console.log(`${label}: ${passed} of ${runs.length} tests pass`);
   for (const r of runs) {
     const failed = r.steps.find(s => !s.ok);
     let why = '';
     if (r.timeout) why = '  (prazo: ' + r.timeout + ')';
-    else if (failed) why = '  ' + failed.label + (failed.error ? ' → ' + failed.error + (failed.at ? ` [linha ${failed.at.line}]` : '') : ` → ${failed.actual}, esperado ${failed.expected}`);
+    else if (failed) why = '  ' + failed.label + (failed.error ? ' → ' + failed.error + (failed.at ? ` [line ${failed.at.line}]` : '') : ` → ${failed.actual}, expected ${failed.expected}`);
     console.log(`  ${r.passed ? '✓' : '✗'} ${r.name}${r.passed ? '' : why}`);
     if (verbose) for (const s of r.steps) console.log(`      ${s.ok ? '·' : '✗'} ${s.kind === 'do' ? '' : 'confere '}${s.label}${s.kind === 'expect' ? ' = ' + s.actual : ''}${s.snap !== undefined ? '  foto ' + JSON.stringify(s.snap) + ' ref ' + JSON.stringify(s.ref) : ''}`);
   }
@@ -98,15 +98,15 @@ function suite(label, code) {
 if (custom) {
   suite('arquivo', readFileSync(custom, 'utf8'));
 } else {
-  const ref = suite('solução', solution(meta.number));
-  const starter = suite('código inicial', read(lang, ...folder, 'starter.ts'));
+  const ref = suite('solution', solution(meta.number));
+  const starter = suite('starting code', read(lang, ...folder, 'starter.ts'));
   const bad = ref.filter(r => !r.passed).length;
   if (bad) {
-    console.log(`\nERRO: a solução falha em ${bad} teste(s).`);
+    console.log(`\nERROR: the solution fails ${bad} test(s).`);
     process.exit(1);
   }
   if (starter.every(r => r.passed)) {
-    console.log('\nERRO: o código inicial já passa em tudo.');
+    console.log('\nERROR: the starting code already passes everything.');
     process.exit(1);
   }
 }

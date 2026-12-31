@@ -61,11 +61,11 @@ extension CourseHost {
         for entry in ScreenTests.courses {
             shown.host = entry.open(.pt, nil, launch, .none(entry.id)).withoutServer
             #expect(try await splits() == first, "\(entry.id.rawValue) trocou o split view")
-            #expect(Self.inspector(in: view)?.isCollapsed == false, "\(entry.id.rawValue) abriu sem o painel")
+            #expect(Self.inspector(in: view)?.isCollapsed == false, "\(entry.id.rawValue) opened without the panel")
             shown.host = nil
             #expect(try await splits() == first, "as Boas-vindas trocaram o split view")
-            #expect(Self.inspector(in: view)?.isCollapsed != false, "as Boas-vindas não têm painel")
-            #expect(settings.bool(forKey: SettingsKey.showInspector), "a escolha do aluno vale no próximo curso")
+            #expect(Self.inspector(in: view)?.isCollapsed != false, "Welcome has no panel")
+            #expect(settings.bool(forKey: SettingsKey.showInspector), "the learner's choice holds in the next course")
         }
     }
 

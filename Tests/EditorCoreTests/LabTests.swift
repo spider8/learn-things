@@ -34,7 +34,7 @@ func challengeAnswersAreWhatTheEditorDoes(language: AppLanguage) async throws {
     var keys = ""
     for step in challenge.steps {
         keys += step.keys
-        #expect(step.choices.count == 3 && Set(step.choices).count == 3, "\(step.keys): três respostas diferentes")
+        #expect(step.choices.count == 3 && Set(step.choices).count == 3, "\(step.keys): three different answers")
         #expect(step.choices.indices.contains(step.answer))
         #expect(!step.why.isEmpty)
         let answer = await referenceAnswer(text: challenge.text, keys: keys, step: step)
@@ -174,7 +174,7 @@ private func drawnRows(_ text: String, _ script: String) async throws -> [String
         guard ctx.exception == nil else { return nil }
         return ctx.evaluateScript("document.getElementById('screen').kids.map(k => k.textContent.trimEnd())")?.toArray() as? [String]
     }
-    return try #require(rows, "a página parou")
+    return try #require(rows, "the page stopped")
 }
 
 /// Outside the window the page has no size, and it scrolled until the cursor fit in ten columns and

@@ -127,9 +127,9 @@ import Testing
             let (at, count, text) = edits[i - 1]
             if count > 0 { sketch.delete(at, at + count) } else { sketch.insert(at, text) }
         }
-        #expect(shot.added == sketch.added, "edição \(i)")
-        #expect(shot.pieces.map { "\($0.source) \($0.start) \($0.start + $0.length)" } == sketch.pieces.map { "\($0.added ? "added" : "original") \($0.start) \($0.end)" }, "edição \(i)")
-        #expect(Set(sketch.pieces.map(\.id)).count == sketch.pieces.count, "ids repetidos na edição \(i)")
+        #expect(shot.added == sketch.added, "edit \(i)")
+        #expect(shot.pieces.map { "\($0.source) \($0.start) \($0.start + $0.length)" } == sketch.pieces.map { "\($0.added ? "added" : "original") \($0.start) \($0.end)" }, "edit \(i)")
+        #expect(Set(sketch.pieces.map(\.id)).count == sketch.pieces.count, "repeated ids in edit \(i)")
         if i < 4 { #expect(sketch == PieceSketch.moments[i]) }
     }
     #expect(PieceSketch.moments.map(\.text) == ["um dois tres", "um e dois tres", "um e mais dois tres", "um e mais tres"])
@@ -320,7 +320,7 @@ private struct SplitMix: RandomNumberGenerator {
     }
     let before = (0..<7).map(tree.leftOf)
     tree.add(2, to: 2)
-    #expect((0..<7).filter { tree.leftOf($0) != before[$0] } == [3], "só a raiz muda")
+    #expect((0..<7).filter { tree.leftOf($0) != before[$0] } == [3], "only the root changes")
     #expect(tree.leftOf(3).letters == 39)
     #expect(tree.ancestors(2) == [2, 1, 3])
 }
@@ -350,7 +350,7 @@ private struct SplitMix: RandomNumberGenerator {
         let rope = RopeSketch(changing: leaf)
         let old = rope.reached(from: RopeSketch.before), new = rope.reached(from: RopeSketch.after)
         #expect(old.count == 7 && new.count == 7 && old.intersection(new).count == 4)
-        #expect(rope.text(from: RopeSketch.before) == "um dois tres quatro", "a versão de antes não muda")
+        #expect(rope.text(from: RopeSketch.before) == "um dois tres quatro", "the earlier version does not change")
         for case .branch(let left, _, let weight) in rope.parts { #expect(rope.text(from: left).count == weight) }
         #expect(rope.text(from: RopeSketch.after).count == 19 + 7)
     }

@@ -37,7 +37,7 @@ func miniEditorPressesKeysLikeTheEngine(lines: [String]) async throws {
         if i % 25 == 0 { mini = MiniEditor(lines, height: 4) }
         mini.press(keys[i])
         #expect(mini.lines == shot.lines && mini.cursor == TextPos(shot.row, shot.col) && mini.top == shot.top && mini.rows == shot.rows, "tecla \(i): \(keys[i])")
-        #expect(mini.want == (shot.want == -1 ? MiniEditor.endOfLine : shot.want), "want depois da tecla \(i): \(keys[i])")
+        #expect(mini.want == (shot.want == -1 ? MiniEditor.endOfLine : shot.want), "want after key \(i): \(keys[i])")
     }
 }
 
@@ -173,7 +173,7 @@ func miniEditorPressesKeysLikeTheEngine(lines: [String]) async throws {
     """, as: [Shot].self)
     for (moment, shot) in zip(tape, shots) {
         let drawn = Shot(lines: [moment.line, EditorMoment.second], col: moment.column, want: moment.want, mode: moment.inserting ? "insert" : "normal", pending: moment.pending, register: moment.register, search: moment.search, change: moment.change, undo: moment.undo, redo: moment.redo)
-        #expect(drawn == shot, "depois de \(moment.key)")
+        #expect(drawn == shot, "after \(moment.key)")
     }
 }
 

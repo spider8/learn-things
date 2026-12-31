@@ -50,9 +50,9 @@ private func withoutComments(_ code: String) -> String {
         #expect(a.chapter == b.chapter, "\(a.id)")
         #expect(a.hints.count == b.hints.count, "\(a.id): dicas")
         #expect(a.reading?.rules.count == b.reading?.rules.count, "\(a.id): regras")
-        #expect(a.summary.components(separatedBy: "\n\n").count == b.summary.components(separatedBy: "\n\n").count, "\(a.id): parágrafos do enunciado")
-        #expect(withoutComments(a.starter) == withoutComments(b.starter), "\(a.id): o código inicial difere além dos comentários")
-        #expect(withoutComments(a.solution) == withoutComments(b.solution), "\(a.id): a solução difere além dos comentários")
+        #expect(a.summary.components(separatedBy: "\n\n").count == b.summary.components(separatedBy: "\n\n").count, "\(a.id): paragraphs of the statement")
+        #expect(withoutComments(a.starter) == withoutComments(b.starter), "\(a.id): the starting code differs beyond the comments")
+        #expect(withoutComments(a.solution) == withoutComments(b.solution), "\(a.id): the solution differs beyond the comments")
     }
 }
 
@@ -63,8 +63,8 @@ private func withoutComments(_ code: String) -> String {
             let ids = try Reading.loadAll(from: resources, part: part, language: language).map(\.id)
             for checkpoint in book.checkpoints {
                 #expect(checkpoint.part == part.rawValue, "\(checkpoint.id)")
-                #expect(checkpoint.role != nil, "\(checkpoint.id) [\(language.rawValue)]: sem papel")
-                #expect(checkpoint.chapter.map(ids.contains) == true, "\(checkpoint.id) [\(language.rawValue)]: capítulo \(checkpoint.chapter ?? "nenhum")")
+                #expect(checkpoint.role != nil, "\(checkpoint.id) [\(language.rawValue)]: no role")
+                #expect(checkpoint.chapter.map(ids.contains) == true, "\(checkpoint.id) [\(language.rawValue)]: chapter \(checkpoint.chapter ?? "none")")
             }
         }
     }
@@ -77,8 +77,8 @@ func everyTestExistsInBothLanguages(id: String) async throws {
     let namesPT = await engine.pieces.testNames(b, language: .pt)
     #expect(!namesEN.isEmpty)
     #expect(namesEN.count == namesPT.count)
-    #expect(Set(namesEN).count == namesEN.count, "nomes de teste repetidos em inglês")
-    #expect(Set(namesPT).count == namesPT.count, "nomes de teste repetidos em português")
+    #expect(Set(namesEN).count == namesEN.count, "repeated test names in English")
+    #expect(Set(namesPT).count == namesPT.count, "repeated test names in Portuguese")
 }
 
 @Test func chaptersMatchAcrossLanguages() throws {
@@ -88,8 +88,8 @@ func everyTestExistsInBothLanguages(id: String) async throws {
     for (x, y) in zip(a, b) {
         let headings = { (text: String) in text.split(separator: "\n").filter { $0.hasPrefix("## ") }.count }
         let blocks = { (text: String) in text.components(separatedBy: "```").count }
-        #expect(headings(x.text) == headings(y.text), "\(x.id): seções")
-        #expect(blocks(x.text) == blocks(y.text), "\(x.id): blocos de código")
+        #expect(headings(x.text) == headings(y.text), "\(x.id): sections")
+        #expect(blocks(x.text) == blocks(y.text), "\(x.id): code blocks")
     }
 }
 
@@ -98,7 +98,7 @@ func everyTestExistsInBothLanguages(id: String) async throws {
         for code in [a.solution, b.solution] {
             #expect(!code.contains("// en:") && !code.contains("// pt:"), "\(a.id)")
         }
-        #expect(a.solution.firstMatch(of: portuguese) == nil, "\(a.id): solução em inglês com português")
+        #expect(a.solution.firstMatch(of: portuguese) == nil, "\(a.id): English solution with Portuguese in it")
     }
 }
 
@@ -162,7 +162,7 @@ func searchFindsChaptersAndCheckpoints(language: AppLanguage) {
         #expect(a.answer == b.answer, "\(a.id)")
         #expect(a.options.count == 3 && b.options.count == 3, "\(a.id)")
         #expect(a.options.indices.contains(a.answer), "\(a.id)")
-        #expect(a.order == b.order && a.order.sorted() == Array(a.options.indices), "\(a.id): ordem das opções")
+        #expect(a.order == b.order && a.order.sorted() == Array(a.options.indices), "\(a.id): order of the options")
         #expect(a.tryThis.count == b.tryThis.count && !a.tryThis.isEmpty, "\(a.id)")
         for text in [a.question, a.why, a.name, b.question, b.why, b.name] { #expect(!text.isEmpty, "\(a.id)") }
     }

@@ -47,9 +47,9 @@ struct LabPiecesTests {
 
         // The starter code compiles and fails: the lab keeps the version that passed.
         try await run(piece.starter, in: session)
-        #expect(!session.allPassed, "\(piece.id): o código inicial passou nos testes")
+        #expect(!session.allPassed, "\(piece.id): the starting code passed the tests")
         #expect(course.progress.progress(piece.id).code == piece.starter)
-        #expect(labCode(piece.id, lab()) == piece.solution, "\(piece.id): o laboratório pegou o código que falha")
+        #expect(labCode(piece.id, lab()) == piece.solution, "\(piece.id): the lab took the code that fails")
         #expect(course.progress.progress(piece.id).solved)
 
         // Another version that passes replaces the previous one.
@@ -105,13 +105,13 @@ struct LabPiecesTests {
             $0.passingCode = nil
         }
         #expect(model.progress.progress(passes.id).needsPassingCheck)
-        #expect(Self.labCode(passes.id, model.minePieces) == nil, "sem conferir, nada entra")
+        #expect(Self.labCode(passes.id, model.minePieces) == nil, "without checking, nothing goes in")
 
         #expect(await model.confirmSolvedPieces())
         #expect(Self.labCode(passes.id, model.minePieces) == passes.solution)
         #expect(Self.labCode(fails.id, model.minePieces) == nil)
-        #expect(model.progress.progress(fails.id).solved, "a peça continua resolvida no progresso")
-        #expect(await model.confirmSolvedPieces() == false, "a que passou não roda de novo")
+        #expect(model.progress.progress(fails.id).solved, "the piece stays solved in the progress")
+        #expect(await model.confirmSolvedPieces() == false, "the one that passed does not run again")
     }
 
     /// Solving in Portuguese and opening Challenges in English: the screen said no piece had passed.

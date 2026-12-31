@@ -8,7 +8,7 @@ import Testing
 /// - pageSize: below 4096, makes pages that hold very little, like the ones in the figures.
 func runPieces<T: Decodable & Sendable>(_ script: String, pageSize: Int = 4096, as type: T.Type) async throws -> T {
     let kernel = sources.kernel.replacing("var PAGE_SIZE = 4096;", with: "var PAGE_SIZE = \(pageSize);")
-    try #require(pageSize == 4096 || kernel != sources.kernel, "o kernel mudou de tamanho de página")
+    try #require(pageSize == 4096 || kernel != sources.kernel, "the kernel changed its page size")
     let output = await engine.pieces.perform { () -> String? in
         guard let ctx = JSContext(virtualMachine: JSVirtualMachine()) else { return nil }
         for (name, source) in [("kernel-\(pageSize)", kernel), ("pieces", sources.pieces)] {

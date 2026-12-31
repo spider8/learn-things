@@ -38,6 +38,6 @@ struct DatabaseLabCheckTests {
         await lab.run("SELECT a FROM t WHERE id > 18 ORDER BY id")
         await lab.run("SELECT nope FROM t")
         await lab.checkWithSQLite()
-        #expect(ours(lab)?.query == "SELECT a FROM t WHERE id > 18 ORDER BY id", "um comando que falhou não conta")
+        #expect(ours(lab)?.query == "SELECT a FROM t WHERE id > 18 ORDER BY id", "a statement that failed does not count")
     }
 }

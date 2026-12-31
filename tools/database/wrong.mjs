@@ -43,7 +43,7 @@ function folder(id) {
   for (const part of [[], ['tree'], ['query'], ['crash'], ['closer']]) {
     if (existsSync(join(root, 'en', ...part, 'checkpoints', id))) return [...part, 'checkpoints', id];
   }
-  throw new Error(`o checkpoint ${id} não existe`);
+  throw new Error(`checkpoint ${id} does not exist`);
 }
 
 /* The same cut as check.mjs and the app, in the part's reference file. */
@@ -51,7 +51,7 @@ function solution(number) {
   const reference = files.map(f => read('js/' + f)).find(text => new RegExp(`/\\* -+ Checkpoint ${number} -+ \\*/\\n`).test(text)) ?? '';
   const marks = [...reference.matchAll(/\/\* -+ Checkpoint (\d+) -+ \*\/\n/g)];
   const i = marks.findIndex(m => Number(m[1]) === number);
-  if (i < 0) throw new Error('a referência não tem o Checkpoint ' + number);
+  if (i < 0) throw new Error('the reference has no Checkpoint ' + number);
   const end = i + 1 < marks.length ? marks[i + 1].index : reference.length;
   return reference.slice(marks[i].index + marks[i][0].length, end).trim() + '\n';
 }
@@ -70,7 +70,7 @@ function firstFailure(lang, place, meta, code) {
   try {
     vm.runInContext(wrapUser(strip(code), vm.runInContext('Object.keys(__reference)', ctx)), ctx, { filename: `user/${place.at(-1)}.ts`, timeout: 2000 });
   } catch (e) {
-    return `não carrega: ${e.message}`;
+    return `does not load: ${e.message}`;
   }
   const names = JSON.parse(ctx.__tests.names());
   for (let i = 0; i < names.length; i++) {
@@ -98,7 +98,7 @@ for (const answer of answers) {
   const found = code.split(answer.find).length - 1;
   if (found !== 1) {
     problems++;
-    console.log(`✗ ${answer.checkpoint}: ${answer.mistake}\n    o trecho aparece ${found} vez(es) na solução, e não 1: ${JSON.stringify(answer.find)}`);
+    console.log(`✗ ${answer.checkpoint}: ${answer.mistake}\n    the snippet appears ${found} time(s) in the solution, not 1: ${JSON.stringify(answer.find)}`);
     continue;
   }
   const wrong = code.replace(answer.find, () => answer.replace);
@@ -106,13 +106,13 @@ for (const answer of answers) {
   const missed = caught.filter(([, name]) => name === null).map(([lang]) => lang);
   if (missed.length > 0) {
     problems++;
-    console.log(`✗ ${answer.checkpoint}: ${answer.mistake}\n    passa em todos os testes (${missed.join(', ')})`);
+    console.log(`✗ ${answer.checkpoint}: ${answer.mistake}\n    passes every test (${missed.join(', ')})`);
   } else if (verbose) {
     console.log(`✓ ${answer.checkpoint}: ${answer.mistake}\n    ${caught.map(([lang, name]) => `${lang}: ${name}`).join('\n    ')}`);
   }
 }
 
 console.log(problems === 0
-  ? `${checked} respostas erradas, todas pegas pelos testes (${languages.join(", ")}).`
-  : `\n${problems} de ${checked} com problema.`);
+  ? `${checked} wrong answers, all caught by the tests (${languages.join(", ")}).`
+  : `\n${problems} of ${checked} with a problem.`);
 process.exit(problems === 0 ? 0 : 1);

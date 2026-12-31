@@ -25,7 +25,7 @@ private func play(_ scenario: ProcessScenario, in session: ProcessSession, label
         let record = await session.run(step)
         #expect(record.output.shown == step.expect ?? [],
                 "\(label) passo \(i + 1) (\(step.who.rawValue)): \(step.sql) → \(record.output.shown)")
-        #expect(record.state?.header != nil, "\(label) passo \(i + 1): o cabeçalho do -shm não é válido")
+        #expect(record.state?.header != nil, "\(label) step \(i + 1): the -shm header is not valid")
         records.append(record)
     }
     return records
@@ -50,7 +50,7 @@ func processScenarioPrintsWhatItSays(id: String, language: AppLanguage) async th
         #expect(a.steps.map(\.who) == b.steps.map(\.who), "\(a.id)")
         #expect(a.steps.map(\.sql) == b.steps.map(\.sql), "\(a.id)")
         #expect(a.steps.map(\.expect) == b.steps.map(\.expect), "\(a.id)")
-        #expect(a.steps.allSatisfy { !$0.note.isEmpty } && b.steps.allSatisfy { !$0.note.isEmpty }, "\(a.id): passo sem nota")
+        #expect(a.steps.allSatisfy { !$0.note.isEmpty } && b.steps.allSatisfy { !$0.note.isEmpty }, "\(a.id): step with no note")
     }
 }
 
@@ -65,7 +65,7 @@ func processScenarioPrintsWhatItSays(id: String, language: AppLanguage) async th
     #expect(reading.marks[slot] == reading.header?.frames)
     #expect(reading.locks.first { $0.byte == 123 + slot }?.ours == .shared)
     #expect(reading.locks.first { $0.byte == 128 }?.ours == .shared)
-    #expect(reading.locks.first { $0.byte == 128 }?.theirs == .shared, "o sqlite3 também segura o DMS")
+    #expect(reading.locks.first { $0.byte == 128 }?.theirs == .shared, "sqlite3 also holds the DMS")
 
     let stopped = try #require(records[5].state)
     #expect(stopped.backfill == reading.header?.frames, "o checkpoint parou na marca deste banco")
@@ -73,7 +73,7 @@ func processScenarioPrintsWhatItSays(id: String, language: AppLanguage) async th
 
     let done = try #require(records[8].state)
     #expect(done.backfill == done.header?.frames)
-    #expect(done.locks.allSatisfy { $0.byte == 128 || $0.ours == nil }, "sem transação, este banco só segura o DMS")
+    #expect(done.locks.allSatisfy { $0.byte == 128 || $0.ours == nil }, "with no transaction, this database only holds the DMS")
     await session.close()
 }
 
@@ -86,7 +86,7 @@ func processScenarioPrintsWhatItSays(id: String, language: AppLanguage) async th
     #expect(writing.engine.writing)
     #expect(writing.locks.first { $0.byte == 120 }?.ours == .exclusive)
     let theirs = try #require(records[5].state)
-    #expect(theirs.locks.first { $0.byte == 120 }?.theirs == .exclusive, "BEGIN IMMEDIATE do sqlite3 segura WRITE")
+    #expect(theirs.locks.first { $0.byte == 120 }?.theirs == .exclusive, "sqlite3's BEGIN IMMEDIATE holds WRITE")
     #expect(theirs.locks.first { $0.byte == 120 }?.ours == nil)
     await session.close()
 }
@@ -157,7 +157,7 @@ func processScenariosRunWithMyPieces(id: String) async throws {
     return { frames: B.header.frames, page: B.read(2)[0], database: db.read(PAGE_SIZE, 1)[0] };
     """, as: Shot.self)
     #expect(shot.frames == 1 && shot.database == 1)
-    #expect(shot.page == 9, "B viu o cabeçalho com um quadro e não achou a página 2 no índice")
+    #expect(shot.page == 9, "B saw the header with one frame and did not find page 2 in the index")
 }
 
 /// An unclosed quote never even reaches sqlite3, which keeps responding; after `.quit` it doesn't

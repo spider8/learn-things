@@ -50,7 +50,7 @@ import LearnCore
                 differences += Self.compare(s.blocks, t.blocks, at: s.id)
             }
         }
-        #expect(differences.isEmpty, "\(differences.count) diferenças:\n\(differences.prefix(40).joined(separator: "\n"))")
+        #expect(differences.isEmpty, "\(differences.count) differences:\n\(differences.prefix(40).joined(separator: "\n"))")
     }
 
     @Test func exercisesAndLabsHaveTheSameShape() throws {
@@ -86,9 +86,9 @@ import LearnCore
         let en = try ConcurrencyContent.load(from: ResourceLocator.content(.en)).scenarios
         #expect(pt.map(\.id) == en.map(\.id))
         for (a, b) in zip(pt, en) {
-            #expect(a.watch == b.watch, "\(a.id): linha observada")
-            #expect(a.chapter == b.chapter, "\(a.id): capítulo")
-            #expect(a.steps.map(\.side) == b.steps.map(\.side), "\(a.id): sessões")
+            #expect(a.watch == b.watch, "\(a.id): watched row")
+            #expect(a.chapter == b.chapter, "\(a.id): chapter")
+            #expect(a.steps.map(\.side) == b.steps.map(\.side), "\(a.id): sessions")
             #expect(a.steps.map(\.sql) == b.steps.map(\.sql), "\(a.id): SQL")
             #expect(a.steps.map { $0.note == nil } == b.steps.map { $0.note == nil }, "\(a.id): notas")
         }
@@ -96,9 +96,9 @@ import LearnCore
             let dir = ResourceLocator.content(lang)
             let guide = try Guide.load(from: dir)
             for s in try ConcurrencyContent.load(from: dir).scenarios {
-                #expect(Set(s.outcomes.keys) == Set(IsolationLevel.allCases), "\(lang) \(s.id): um desfecho por nível")
-                #expect(guide.chapter(id: s.chapter) != nil, "\(lang) \(s.id): capítulo \(s.chapter) não existe")
-                #expect(s.watch.start?.count == s.watch.ids.count, "\(lang) \(s.id): um valor de partida por linha")
+                #expect(Set(s.outcomes.keys) == Set(IsolationLevel.allCases), "\(lang) \(s.id): one outcome per level")
+                #expect(guide.chapter(id: s.chapter) != nil, "\(lang) \(s.id): chapter \(s.chapter) does not exist")
+                #expect(s.watch.start?.count == s.watch.ids.count, "\(lang) \(s.id): one starting value per row")
             }
         }
     }
@@ -108,9 +108,9 @@ import LearnCore
         let pt = try ConcurrencyContent.load(from: ResourceLocator.content(.pt)).free
         let en = try ConcurrencyContent.load(from: ResourceLocator.content(.en)).free
         for (lang, free) in [(AppLanguage.pt, pt), (.en, en)] {
-            #expect(!free.title.isEmpty && !free.summary.isEmpty, "\(lang): título e resumo")
-            #expect(Set(free.outcomes.keys) == Set(IsolationLevel.allCases), "\(lang): um desfecho por nível")
-            #expect(free.help.hasPrefix("<p>") && free.help.hasSuffix("</p>"), "\(lang): ajuda em parágrafos")
+            #expect(!free.title.isEmpty && !free.summary.isEmpty, "\(lang): title and summary")
+            #expect(Set(free.outcomes.keys) == Set(IsolationLevel.allCases), "\(lang): one outcome per level")
+            #expect(free.help.hasPrefix("<p>") && free.help.hasSuffix("</p>"), "\(lang): help in paragraphs")
         }
         for tag in ["<p>", "<b>", "<code>"] {
             #expect(pt.help.components(separatedBy: tag).count == en.help.components(separatedBy: tag).count, "ajuda: \(tag)")

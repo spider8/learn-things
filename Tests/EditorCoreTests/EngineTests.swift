@@ -54,7 +54,7 @@ private func vimMismatches(kind: String) async throws -> (total: Int, wrong: [St
 func referenceMatchesVimOnEveryBuffer(kind: String) async throws {
     let (total, wrong) = try await vimMismatches(kind: kind)
     #expect(total > 1500)
-    #expect(wrong.isEmpty, "\(wrong.count) casos diferem do Vim: \(wrong.prefix(5))")
+    #expect(wrong.isEmpty, "\(wrong.count) cases differ from Vim: \(wrong.prefix(5))")
 }
 
 @Test(arguments: AppLanguage.allCases)
@@ -66,7 +66,7 @@ func pageBuildsWithTheReference(language: AppLanguage) async throws {
     #expect(page.html.contains("<title>pocket &lt;txt&gt;</title>"))
     #expect(!page.html.contains("/*SCRIPT*/") && !page.html.contains("/*STYLE*/"))
     let scripts = page.html.components(separatedBy: "</script>").count - 1
-    #expect(scripts == page.html.components(separatedBy: "<script").count - 1, "um </script> do texto fechou o script antes da hora")
+    #expect(scripts == page.html.components(separatedBy: "<script").count - 1, "a </script> in the text closed the script too early")
 }
 
 /// With the solutions in place of the pieces, the page loads them all and doesn't use the reference instead.
@@ -76,7 +76,7 @@ func pageTakesEveryStudentPiece(language: AppLanguage) async throws {
     #expect(page.refused == nil, "\(String(describing: page.refused))")
     #expect(!page.html.contains("var __pieces = __reference;"))
     for piece in allCheckpoints(language).flatMap(\.pieces) {
-        #expect(page.html.contains("__pieces.\(piece) = \(piece);"), "\(piece) não foi trocada pela do aluno")
+        #expect(page.html.contains("__pieces.\(piece) = \(piece);"), "\(piece) was not replaced by the learner's")
     }
 }
 

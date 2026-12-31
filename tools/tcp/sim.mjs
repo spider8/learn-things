@@ -25,9 +25,9 @@ for (const name of all) {
   const ipOf = Object.fromEntries(out.topology.nodes.flatMap(n => n.ifaces.map(i => [i.mac, i.ip])));
   const retx = out.frames.filter(f => f.tcp?.retransmit && ipOf[f.src] === f.ip.src).length;
   const drops = out.events.filter(e => e.kind === 'drop').length;
-  console.log(`${name}: ${out.status} em ${out.endedAt} ms, ${out.events.length} eventos, ${retx} retransmissões, ${drops} perdas`);
+  console.log(`${name}: ${out.status} in ${out.endedAt} ms, ${out.events.length} events, ${retx} retransmissions, ${drops} losses`);
   for (const f of out.flows) {
-    console.log(`  ${f.client} → ${f.dst}: ${f.delivered}/${f.bytes} B${f.intact ? ', íntegros' : ''}${f.expectFailure ? ' (falha esperada)' : ''}`);
+    console.log(`  ${f.client} → ${f.dst}: ${f.delivered}/${f.bytes} B${f.intact ? ', intact' : ''}${f.expectFailure ? ' (expected failure)' : ''}`);
   }
   for (const f of out.flows.filter(f => f.http)) {
     console.log('  ' + JSON.stringify(f.http.response.slice(0, 400)));

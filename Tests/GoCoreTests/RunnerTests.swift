@@ -159,7 +159,7 @@ func TestZero(t *testing.T) {
     @Test(.enabled(if: toolchain != nil)) func passingTests() async throws {
         let outcome = await runner!.test(sample(tests: doubleTests), code: "package main\n\nfunc Dobro(n int) int { return n * 2 }\n")
         guard case .ran(let results, _) = outcome else {
-            Issue.record("não rodou: \(outcome)")
+            Issue.record("did not run: \(outcome)")
             return
         }
         #expect(results.map(\.outcome) == [.passed, .passed])
@@ -178,7 +178,7 @@ func TestZero(t *testing.T) {
         }
         """)
         guard case .ran(let results, _) = outcome else {
-            Issue.record("não rodou: \(outcome)")
+            Issue.record("did not run: \(outcome)")
             return
         }
         let first = try #require(results.first)
@@ -210,7 +210,7 @@ func TestZero(t *testing.T) {
         let outcome = await GoRunner(toolchain: toolchain!, language: .en)
             .test(exercise, code: "package main\n\nfunc Double(n int) int { return n * 3 }\n")
         guard case .ran(let results, _) = outcome else {
-            Issue.record("não rodou: \(outcome)")
+            Issue.record("did not run: \(outcome)")
             return
         }
         let first = try #require(results.first)
@@ -253,7 +253,7 @@ func TestZero(t *testing.T) {
         }
         """)
         guard case .ran(let results, _) = outcome else {
-            Issue.record("não rodou: \(outcome)")
+            Issue.record("did not run: \(outcome)")
             return
         }
         let first = try #require(results.first)
@@ -278,7 +278,7 @@ func TestZero(t *testing.T) {
         }
         """)
         guard case .ran(let results, _) = outcome else {
-            Issue.record("não rodou: \(outcome)")
+            Issue.record("did not run: \(outcome)")
             return
         }
         #expect(results.allSatisfy { $0.outcome == .timedOut })
@@ -297,7 +297,7 @@ func TestZero(t *testing.T) {
         }
         """)
         guard case .ran(let results, _) = outcome else {
-            Issue.record("não rodou: \(outcome)")
+            Issue.record("did not run: \(outcome)")
             return
         }
         #expect(results.allSatisfy { $0.outcome == .printedTooMuch && $0.output.hasPrefix("oi\n") })
@@ -316,7 +316,7 @@ func TestZero(t *testing.T) {
         let lock = try #require(lines.firstIndex { $0.contains(".mu.Lock()") }) + 1
         let outcome = await GoRunner(toolchain: toolchain!, language: language).test(exercise, code: code, course: course)
         guard case .ran(let results, _) = outcome else {
-            Issue.record("não rodou: \(outcome)")
+            Issue.record("did not run: \(outcome)")
             return
         }
         for result in results {
@@ -377,7 +377,7 @@ func TestZero(t *testing.T) {
         }
         """
         guard case .ran(let results, _) = await runner!.test(sample(tests: tests, race: true), code: code) else {
-            Issue.record("não rodou")
+            Issue.record("did not run")
             return
         }
         let result = try #require(results.first)
@@ -393,7 +393,7 @@ func TestZero(t *testing.T) {
         let code = exercise.solution.replacing("\ta.mu.Lock()\n\tdefer a.mu.Unlock()\n\treturn", with: "\treturn")
         let line = try #require(code.components(separatedBy: "\n").firstIndex { $0.contains("return a.counts") }) + 1
         guard case .ran(let results, _) = await runner!.test(exercise, code: code) else {
-            Issue.record("não rodou")
+            Issue.record("did not run")
             return
         }
         let race = try #require(results.first { $0.message?.hasPrefix("Corrida de dados") == true })
@@ -428,13 +428,13 @@ func TestZero(t *testing.T) {
         let runner = GoRunner(toolchain: toolchain!, language: language)
         let copied = exercise.solution.replacing(/\(c \*/, with: "(c ")
         guard case .ran(_, let warnings) = await runner.test(exercise, code: copied, course: course) else {
-            Issue.record("não rodou")
+            Issue.record("did not run")
             return
         }
         #expect(warnings.contains { $0.message.contains("passes lock by value") && $0.level == .warning }, "\(warnings.map(\.message))")
-        #expect(!warnings.contains { $0.message.contains(GoRunner.module) }, "o nome do módulo do app apareceu: \(warnings.map(\.message))")
+        #expect(!warnings.contains { $0.message.contains(GoRunner.module) }, "the name of the app's module showed up: \(warnings.map(\.message))")
         guard case .ran(_, let none) = await runner.test(exercise, code: exercise.solution, course: course) else {
-            Issue.record("não rodou")
+            Issue.record("did not run")
             return
         }
         #expect(none.isEmpty, "\(none.map(\.message))")
@@ -452,7 +452,7 @@ func TestZero(t *testing.T) {
         }
         """)
         guard case .ran(let results, _) = outcome else {
-            Issue.record("não rodou: \(outcome)")
+            Issue.record("did not run: \(outcome)")
             return
         }
         #expect(results.allSatisfy { !$0.passed })

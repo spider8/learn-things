@@ -13,7 +13,7 @@ import { engine, read, root, strip } from './engine.mjs';
 
 const [html5libDir, wptDir] = process.argv.slice(2).filter(a => !a.startsWith('--'));
 if (!html5libDir || !wptDir) {
-  console.error('uso: node tools/browser/suites.mjs <html5lib-tests> <wpt> [--write]');
+  console.error('usage: node tools/browser/suites.mjs <html5lib-tests> <wpt> [--write]');
   process.exit(2);
 }
 const write = process.argv.includes('--write');
@@ -33,24 +33,24 @@ const COURSE_NAMES = new Set(['amp', 'lt', 'gt', 'quot', 'nbsp', 'copy', 'apos',
 
 // Why a case is left out, or null if it is within the subset.
 function outsideTokenizer(t, input) {
-  if (t.doubleEscaped) return 'código de escape duplo';
+  if (t.doubleEscaped) return 'double escape code';
   if (input.includes('\0')) return 'caractere NUL';
   for (const m of input.matchAll(/&([A-Za-z0-9]+)/g)) {
     for (let n = 1; n <= m[1].length; n++) {
       const name = m[1].slice(0, n);
-      if (FULL_NAMES.has(name) && !COURSE_NAMES.has(name)) return 'referência fora da tabela do curso';
+      if (FULL_NAMES.has(name) && !COURSE_NAMES.has(name)) return 'reference outside the course\'s table';
     }
   }
   for (const m of input.matchAll(/&#([xX][0-9a-fA-F]+|[0-9]+)/g)) {
     const code = /^[xX]/.test(m[1]) ? parseInt(m[1].slice(1), 16) : parseInt(m[1], 10);
-    if (code >= 0x80 && code <= 0x9f) return 'referência numérica da tabela do Windows-1252';
+    if (code >= 0x80 && code <= 0x9f) return 'numeric reference from the Windows-1252 table';
   }
   // The specification gained processing instructions in 2026; WebKit still turns them into a bogus
   // comment, and the course follows WebKit.
-  if (input.includes('<?')) return 'instrução de processamento';
+  if (input.includes('<?')) return 'processing instruction';
   // JSON.parse puts numeric keys first, and the attribute order is lost.
-  if (t.output.some(o => o[0] === 'StartTag' && Object.keys(o[2]).some(k => /^\d+$/.test(k)))) return 'atributo de nome numérico';
-  if (t.output.some(o => o[0] === 'DOCTYPE' && (o[2] !== null || o[3] !== null))) return 'doctype com PUBLIC ou SYSTEM';
+  if (t.output.some(o => o[0] === 'StartTag' && Object.keys(o[2]).some(k => /^\d+$/.test(k)))) return 'attribute with a numeric name';
+  if (t.output.some(o => o[0] === 'DOCTYPE' && (o[2] !== null || o[3] !== null))) return 'doctype with PUBLIC or SYSTEM';
   return null;
 }
 
@@ -148,12 +148,12 @@ function datTests(text) {
 
 function outsideTree(t, input) {
   if (t.flags.has('document-fragment')) return 'fragmento';
-  if (t.flags.has('script-on')) return 'com script ligado';
+  if (t.flags.has('script-on')) return 'with scripting on';
   const why = outsideTokenizer({ output: [] }, input);
   if (why) return why;
-  if (/^\| *<!DOCTYPE [^>]*"/m.test(t.document.join('\n'))) return 'doctype com PUBLIC ou SYSTEM';
+  if (/^\| *<!DOCTYPE [^>]*"/m.test(t.document.join('\n'))) return 'doctype with PUBLIC or SYSTEM';
   for (const token of P.tokenize(input)) {
-    if ((token.type === 'start' || token.type === 'end') && !TREE_TAGS.has(token.name)) return 'tag fora do curso';
+    if ((token.type === 'start' || token.type === 'end') && !TREE_TAGS.has(token.name)) return 'tag outside the course';
   }
   return null;
 }
@@ -198,15 +198,15 @@ function outsideURL(c) {
     if (text === null) continue;
     const clean = text.replace(/^[\u0000-\u0020]+/, '');
     const scheme = SCHEME.exec(clean);
-    if (scheme && !/^https?$/i.test(scheme[1])) return 'esquema que não é http nem https';
+    if (scheme && !/^https?$/i.test(scheme[1])) return 'scheme that is neither http nor https';
     const authority = authorityOf(text);
     if (authority === null) continue;
-    if (authority.includes('@')) return 'usuário e senha';
-    if (!/^[A-Za-z0-9.-]*(:\d*)?$/.test(authority)) return 'host fora do curso';
+    if (authority.includes('@')) return 'user and password';
+    if (!/^[A-Za-z0-9.-]*(:\d*)?$/.test(authority)) return 'host outside the course';
     const host = authority.replace(/:\d*$/, '');
-    if (/(^|\.)(0x[0-9a-f]*|\d+)\.?$/i.test(host)) return 'host de IPv4';
+    if (/(^|\.)(0x[0-9a-f]*|\d+)\.?$/i.test(host)) return 'IPv4 host';
   }
-  if (c.base === null && !SCHEME.test(c.input.replace(/^[\u0000-\u0020]+/, ''))) return 'relativa sem base';
+  if (c.base === null && !SCHEME.test(c.input.replace(/^[\u0000-\u0020]+/, ''))) return 'relative with no base';
   return null;
 }
 
@@ -242,7 +242,7 @@ const rows = cases => cases
 const unique = ({ cases, skipped }) => ({ cases: [...new Map(cases.map(c => [JSON.stringify(c), c])).values()], skipped });
 const suites = [
   ['tokenizador', unique(tokenizerCases()), 'tokenSuiteDifferences'],
-  ['árvore', unique(treeCases()), 'treeSuiteDifferences'],
+  ['tree', unique(treeCases()), 'treeSuiteDifferences'],
   ['URL', unique(urlCases()), 'urlSuiteDifferences'],
 ];
 let failed = 0;
@@ -256,7 +256,7 @@ for (const [name, { cases, skipped }, check] of suites) {
 
 if (write) {
   if (failed) {
-    console.error('\na referência difere de alguma suíte: nada gravado');
+    console.error('\nthe reference differs from some suite: nothing written');
     process.exit(1);
   }
   const license = (dir, file) => readFileSync(join(dir, file), 'utf8').trim().replace(/\*\//g, '* /');
@@ -301,5 +301,5 @@ var URL_CASES: [string, string | null, string | null][] = [
 ${rows(urls)},
 ];
 `);
-  console.log('\ngravados js/html5lib.ts e js/urlcases.ts');
+  console.log('\nwrote js/html5lib.ts and js/urlcases.ts');
 }

@@ -34,7 +34,7 @@ private enum HTTPTestError: Error {
 private func piece(_ id: String, _ change: (String) -> String) throws -> SourceFile {
     let checkpoint = try #require(books[.en]?.checkpoint(id: id))
     let code = change(checkpoint.solution)
-    try #require(code != checkpoint.solution, "a solução de \(id) mudou: ajuste o teste")
+    try #require(code != checkpoint.solution, "the solution of \(id) changed: adjust the test")
     return SourceFile(name: id, code: code)
 }
 

@@ -21,7 +21,7 @@ func checkpointsLoadInOrder(language: AppLanguage) {
     let exported = Set(try #require(await engine.pieces.perform { try? engine.pieces.exportedNames() }))
     for checkpoint in allCheckpoints(.en) {
         for piece in checkpoint.pieces {
-            #expect(exported.contains(piece), "\(checkpoint.id): \(piece) não está em __reference")
+            #expect(exported.contains(piece), "\(checkpoint.id): \(piece) is not in __reference")
         }
     }
 }
@@ -30,10 +30,10 @@ func checkpointsLoadInOrder(language: AppLanguage) {
 func solutionPassesEveryTestInBothLanguages(id: String) async throws {
     for language in AppLanguage.allCases {
         let checkpoint = try #require(checkpoint(id, language))
-        let runs = try #require(await results(checkpoint, checkpoint.solution, language: language), "\(id) [\(language.rawValue)] não rodou")
+        let runs = try #require(await results(checkpoint, checkpoint.solution, language: language), "\(id) [\(language.rawValue)] did not run")
         #expect(runs.count >= 6, "\(id) [\(language.rawValue)]")
         for run in runs where !run.passed {
-            Issue.record("\(id) [\(language.rawValue)]: \(run.name) falhou com a solução: \(String(describing: run.firstFailure))")
+            Issue.record("\(id) [\(language.rawValue)]: \(run.name) failed with the solution: \(String(describing: run.firstFailure))")
         }
     }
 }
@@ -43,7 +43,7 @@ func solutionPassesEveryTestInBothLanguages(id: String) async throws {
 func emptyFilePassesNoTest(id: String) async throws {
     for language in AppLanguage.allCases {
         let checkpoint = try #require(checkpoint(id, language))
-        let runs = try #require(await results(checkpoint, "", language: language), "\(id) [\(language.rawValue)] não rodou")
+        let runs = try #require(await results(checkpoint, "", language: language), "\(id) [\(language.rawValue)] did not run")
         #expect(runs.filter(\.passed).map(\.name) == [], "\(id) [\(language.rawValue)]")
     }
 }
@@ -54,9 +54,9 @@ func emptyFilePassesNoTest(id: String) async throws {
 func starterFailsOnAnExpectationInBothLanguages(id: String) async throws {
     for language in AppLanguage.allCases {
         let checkpoint = try #require(checkpoint(id, language))
-        let runs = try #require(await results(checkpoint, checkpoint.starter, language: language), "\(id) [\(language.rawValue)] não rodou")
+        let runs = try #require(await results(checkpoint, checkpoint.starter, language: language), "\(id) [\(language.rawValue)] did not run")
         let failed = runs.filter { !$0.passed }
-        #expect(failed.count == runs.count, "\(id) [\(language.rawValue)]: o código inicial passa em algum teste")
+        #expect(failed.count == runs.count, "\(id) [\(language.rawValue)]: the starting code passes some test")
         for run in failed {
             #expect(run.outcome == .failed, "\(id) [\(language.rawValue)]: \(run.name)")
             let step = try #require(run.firstFailure)
@@ -72,23 +72,23 @@ func picturesHaveTheShapeTheScreenDraws(id: String) async throws {
     guard let view = checkpoint.view else { return }
     let runs = try #require(await results(checkpoint, checkpoint.solution, language: .en))
     let snaps = runs.flatMap(\.steps).compactMap(\.snap)
-    #expect(!snaps.isEmpty, "\(id): nenhum passo com foto")
+    #expect(!snaps.isEmpty, "\(id): no step with a snapshot")
     for snap in snaps {
         switch view {
         case "page":
             for key in ["start", "header", "pointers", "free", "cells"] {
-                #expect(snap[key]?.int != nil, "\(id): falta \(key)")
+                #expect(snap[key]?.int != nil, "\(id): \(key) is missing")
             }
             let total = ["start", "header", "pointers", "free", "cells"].compactMap { snap[$0]?.int }.reduce(0, +)
-            #expect(total == 4096, "\(id): as áreas somam \(total)")
+            #expect(total == 4096, "\(id): the areas add up to \(total)")
         case "tree":
-            let levels = try #require(snap["levels"]?.array, "\(id): falta levels")
+            let levels = try #require(snap["levels"]?.array, "\(id): levels is missing")
             #expect(!levels.isEmpty)
             for node in levels.flatMap({ $0.array ?? [] }) {
-                #expect(node["page"]?.int != nil && node["leaf"]?.bool != nil && node["keys"]?.array != nil, "\(id): nó \(node)")
+                #expect(node["page"]?.int != nil && node["leaf"]?.bool != nil && node["keys"]?.array != nil, "\(id): node \(node)")
             }
         default:
-            Issue.record("\(id): figura desconhecida \(view)")
+            Issue.record("\(id): unknown figure \(view)")
         }
     }
 }
@@ -102,7 +102,7 @@ func picturesHaveTheShapeTheScreenDraws(id: String) async throws {
     #expect(looping != checkpoint.solution)
     let runs = try #require(await results(checkpoint, looping, language: .en))
     #expect(runs.contains { $0.outcome == .timedOut })
-    #expect(runs.contains { $0.passed }, "os testes que não leem varint seguem passando")
+    #expect(runs.contains { $0.passed }, "the tests that do not read varints still pass")
 }
 
 struct WrongAnswer: Decodable, CustomTestStringConvertible, Sendable {
@@ -121,7 +121,7 @@ private let wrongAnswers: [WrongAnswer] = {
 
 @Test func everyCheckpointHasWrongAnswers() {
     for id in allIDs {
-        #expect(wrongAnswers.filter { $0.checkpoint == id }.count >= 3, "\(id): menos de 3 respostas erradas")
+        #expect(wrongAnswers.filter { $0.checkpoint == id }.count >= 3, "\(id): fewer than 3 wrong answers")
     }
 }
 

@@ -47,7 +47,7 @@ func aTornFileIsExplainedInTheLanguageOfTheScreen(language: AppLanguage) async t
     #expect(await engine.open(bytes: nil, mine: [MinePiece(file: SourceFile(name: "record", code: broken), names: record.pieces)], language: .pt) == .opened)
     _ = await engine.exec("CREATE TABLE t (id INTEGER PRIMARY KEY, a TEXT)", language: .pt)
     guard case .result(let result) = await engine.exec("SELECT * FROM t", language: .pt) else {
-        Issue.record("o comando não rodou")
+        Issue.record("the statement did not run")
         return
     }
     #expect(result.error == "RangeError: o trecho não cabe no destino: a posição mais o tamanho passam do fim")

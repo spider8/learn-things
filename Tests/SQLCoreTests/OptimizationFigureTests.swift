@@ -49,7 +49,7 @@ extension DatabaseTests {
                 ] {
                     let plan = try #require(try await Self.explain(rows, sql)["Plan"] as? [String: Any]), scan = try #require((plan["Plans"] as? [[String: Any]])?.first)
                     let found = Self.pages(plan), expected = page.pages(form)
-                    #expect(abs(found - expected) <= max(2, expected / 50), "\(form) em \(page.depth): \(found) páginas, e a figura diz \(expected)")
+                    #expect(abs(found - expected) <= max(2, expected / 50), "\(form) at \(page.depth): \(found) pages, and the figure says \(expected)")
                     #expect((scan["Actual Rows"] as? Double ?? 0) + Double(scan["Rows Removed by Filter"] as? Int ?? 0) == Double(page.rows(form)))
                 }
             }

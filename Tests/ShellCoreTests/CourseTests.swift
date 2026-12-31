@@ -67,14 +67,14 @@ extension Exercise: CustomTestStringConvertible {
         let runner = ShellRunner(language: exercise.language)
         let outcome = await runner.test(exercise, code: exercise.solution, data: courses[exercise.language]!.dataFiles)
         guard case .ran(let results, _) = outcome else {
-            Issue.record("\(exercise.tag): a solução não rodou: \(outcome)")
+            Issue.record("\(exercise.tag): the solution did not run: \(outcome)")
             return
         }
         for result in results where !result.passed {
             Issue.record("\(exercise.tag) · \(result.test.name): \(result.outcome) \(result.mismatches) \(result.process?.stderr ?? "")")
         }
         for result in results where result.test.stderr == nil && result.test.status.accepts(0) {
-            #expect(result.process?.stderr.isEmpty ?? true, "\(exercise.tag) · \(result.test.name): saída de erro \(result.process?.stderr ?? "")")
+            #expect(result.process?.stderr.isEmpty ?? true, "\(exercise.tag) · \(result.test.name): error output \(result.process?.stderr ?? "")")
         }
     }
 
@@ -86,25 +86,25 @@ extension Exercise: CustomTestStringConvertible {
         let outcome = await runner.test(exercise, code: exercise.starter, data: courses[exercise.language]!.dataFiles)
         switch outcome {
         case .compileFailed(let errors):
-            #expect(exercise.kind == .fix, "\(exercise.tag): só um Conserte começa com erro de sintaxe")
+            #expect(exercise.kind == .fix, "\(exercise.tag): only a Fix it starts with a syntax error")
             #expect(errors.first.flatMap { ShellLanguage().glossary(for: $0, in: exercise.language) } != nil,
                     "\(exercise.tag): sem explicação para \(errors.first?.message ?? "")")
         case .ran(let results, _):
-            #expect(results.contains { !$0.passed }, "\(exercise.tag): o script inicial já passa em tudo")
-            #expect(exercise.kind != .refactor, "\(exercise.tag): o script inicial não usa o que é proibido")
+            #expect(results.contains { !$0.passed }, "\(exercise.tag): the starting script already passes everything")
+            #expect(exercise.kind != .refactor, "\(exercise.tag): the starting script does not use what is forbidden")
         case .rejected:
-            #expect(exercise.kind == .refactor, "\(exercise.tag): só um exercício de refatorar começa com palavra proibida")
+            #expect(exercise.kind == .refactor, "\(exercise.tag): only a refactoring exercise starts with a forbidden word")
             let passes = await runner.test(exercise, code: exercise.starter, data: courses[exercise.language]!.dataFiles,
                                            enforcing: false)
             if case .ran(let results, _) = passes {
-                #expect(results.allSatisfy { $0.passed }, "\(exercise.tag): o script a refatorar já devia funcionar")
+                #expect(results.allSatisfy { $0.passed }, "\(exercise.tag): the script to refactor should already work")
             } else {
-                Issue.record("\(exercise.tag): o script a refatorar não rodou: \(passes)")
+                Issue.record("\(exercise.tag): the script to refactor did not run: \(passes)")
             }
         case .failed(let message):
             Issue.record("\(exercise.tag): \(message)")
         }
-        #expect(ShellLanguage().violations(of: exercise, in: exercise.solution).isEmpty, "\(exercise.tag): a solução usa o que é proibido")
+        #expect(ShellLanguage().violations(of: exercise, in: exercise.solution).isEmpty, "\(exercise.tag): the solution uses what is forbidden")
     }
 
     /// Wrong but plausible answers, in `WrongAnswers/<idioma>/<exercício>/`, can't pass. Both
@@ -117,18 +117,18 @@ extension Exercise: CustomTestStringConvertible {
         let other = folder.appendingPathComponent(language == .pt ? "en" : "pt")
         var checked = 0
         for id in try FileManager.default.contentsOfDirectory(atPath: dir.path) where !id.hasPrefix(".") {
-            let exercise = try #require(courses[language]!.exercise(id: id), "WrongAnswers/\(language.rawValue)/\(id) sem exercício")
+            let exercise = try #require(courses[language]!.exercise(id: id), "WrongAnswers/\(language.rawValue)/\(id) has no exercise")
             let files = try FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent(id).path).filter { $0.hasSuffix(".sh") }
             let mirror = (try? FileManager.default.contentsOfDirectory(atPath: other.appendingPathComponent(id).path)) ?? []
-            #expect(Set(files) == Set(mirror.filter { $0.hasSuffix(".sh") }), "\(id): as respostas erradas dos dois idiomas não batem")
+            #expect(Set(files) == Set(mirror.filter { $0.hasSuffix(".sh") }), "\(id): the wrong answers of the two languages do not match")
             for file in files {
                 let code = try String(contentsOf: dir.appendingPathComponent(id).appendingPathComponent(file), encoding: .utf8)
                 let outcome = await runner.test(exercise, code: code, data: courses[language]!.dataFiles)
                 switch outcome {
                 case .ran(let results, _):
-                    #expect(results.contains { !$0.passed }, "\(language.rawValue)/\(id)/\(file) passou em todos os testes")
+                    #expect(results.contains { !$0.passed }, "\(language.rawValue)/\(id)/\(file) passed every test")
                 case .compileFailed(let errors):
-                    Issue.record("\(language.rawValue)/\(id)/\(file) tem erro de sintaxe, não testa nada: \(errors.map(\.message))")
+                    Issue.record("\(language.rawValue)/\(id)/\(file) has a syntax error, so it tests nothing: \(errors.map(\.message))")
                 case .rejected, .failed:
                     break
                 }
@@ -164,7 +164,7 @@ extension Exercise: CustomTestStringConvertible {
         let course = try #require(courses[language])
         let exercise = try #require(course.exercise(id: answer.id))
         guard case .ran(let results, _) = await ShellRunner(language: language).test(exercise, code: answer.code, data: course.dataFiles) else {
-            Issue.record("\(exercise.tag) não rodou")
+            Issue.record("\(exercise.tag) did not run")
             return
         }
         for result in results { #expect(result.passed, "\(exercise.tag) · \(result.test.name): \(result.mismatches)") }
@@ -220,13 +220,13 @@ func predictionMatchesBash(_ exercise: Exercise) async throws {
     let expect = try #require(exercise.prediction?.expect)
     let outcome = await ShellRunner(language: exercise.language)
         .run(exercise.starter, fileName: exercise.fileName, files: courses[exercise.language]!.dataFiles.filter { exercise.data.contains($0.key) })
-    let process = try #require(outcome.process, "\(exercise.tag) não rodou: \(outcome.errors.map(\.message))")
+    let process = try #require(outcome.process, "\(exercise.tag) did not run: \(outcome.errors.map(\.message))")
     #expect(process.stdout == expect.output, "\(exercise.tag) imprimiu \(process.stdout.debugDescription)")
-    #expect(process.status == (expect.status ?? 0), "\(exercise.tag) terminou com \(process.status)")
+    #expect(process.status == (expect.status ?? 0), "\(exercise.tag) ended with \(process.status)")
     if let text = expect.stderr {
-        #expect(process.stderr.contains(text), "\(exercise.tag): saída de erro \(process.stderr)")
+        #expect(process.stderr.contains(text), "\(exercise.tag): error output \(process.stderr)")
     } else {
-        #expect(process.stderr.isEmpty, "\(exercise.tag): saída de erro \(process.stderr)")
+        #expect(process.stderr.isEmpty, "\(exercise.tag): error output \(process.stderr)")
     }
 }
 
@@ -239,8 +239,8 @@ func answerPositionsVary(_ language: AppLanguage) {
     #expect(positions.count == questions.count)
     for slot in 0..<(questions.map(\.options.count).min() ?? 0) {
         let count = positions.filter { $0 == slot }.count
-        #expect(count > 0, "\(language.rawValue): a opção \(slot + 1) nunca é a certa")
-        #expect(count * 3 <= positions.count, "\(language.rawValue): a opção \(slot + 1) é a certa em \(count) de \(positions.count)")
+        #expect(count > 0, "\(language.rawValue): option \(slot + 1) is never the right one")
+        #expect(count * 3 <= positions.count, "\(language.rawValue): option \(slot + 1) is the right one in \(count) of \(positions.count)")
     }
 }
 
@@ -259,30 +259,30 @@ func answerPositionsVary(_ language: AppLanguage) {
                 let name = "\(language.rawValue)/\(chapter.id), exemplo \(index + 1)"
                 let outcome = await runner.run(example.source, fileName: ShellLanguage().exampleFile, files: files)
                 guard let process = outcome.process else {
-                    Issue.record("\(name) não rodou: \(outcome.errors.map(\.rendered).joined(separator: "\n"))")
+                    Issue.record("\(name) did not run: \(outcome.errors.map(\.rendered).joined(separator: "\n"))")
                     continue
                 }
-                #expect(!process.timedOut, "\(name) passou do tempo")
+                #expect(!process.timedOut, "\(name) ran out of time")
                 if example.fails {
                     #expect(process.status != 0, "\(name) devia falhar")
                 } else {
-                    #expect(process.status == 0, "\(name) terminou com \(process.status): \(process.stderr)")
+                    #expect(process.status == 0, "\(name) ended with \(process.status): \(process.stderr)")
                 }
                 if let trace = CodeExample.tags(example.info).first(where: { $0.hasPrefix("rastro:") })?.dropFirst(7) {
                     #expect(process.stderr.contains(trace), "\(name): esperava \(trace), veio \(process.stderr)")
                     #expect(process.stderr.split(separator: "\n").allSatisfy { $0.hasPrefix("+") }, "\(name): \(process.stderr)")
-                    #expect(example.expectedError == nil, "\(name): o rastro não é um erro")
+                    #expect(example.expectedError == nil, "\(name): the trace is not an error")
                 } else if let text = example.expectedError {
                     #expect(process.stderr.contains(text), "\(name): esperava \(text), veio \(process.stderr)")
                 } else if !example.fails {
-                    #expect(process.stderr.isEmpty, "\(name): saída de erro \(process.stderr)")
+                    #expect(process.stderr.isEmpty, "\(name): error output \(process.stderr)")
                 }
                 if let trace = example.pipeline {
                     let stages = await runner.stages(trace, files: files)
                     // What the start of the block prints doesn't go into the stages, and so it is
                     // the end of the output.
                     let last = stages.last?.process?.stdout ?? ""
-                    #expect(process.stdout.hasSuffix(last) && last.isEmpty == process.stdout.isEmpty, "\(name): a última etapa não bate com o exemplo")
+                    #expect(process.stdout.hasSuffix(last) && last.isEmpty == process.stdout.isEmpty, "\(name): the last stage does not match the example")
                 }
                 ran += 1
             }

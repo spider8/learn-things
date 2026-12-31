@@ -60,7 +60,7 @@ import ShellCore
                     host.layoutSubtreeIfNeeded()
                     try await Task.sleep(for: .milliseconds(10))
                 }
-                #expect(seen.width > 0 && seen.width <= Self.card + 0.5, "\(id), opção \(choice): pede \(seen.width) pt")
+                #expect(seen.width > 0 && seen.width <= Self.card + 0.5, "\(id), option \(choice): asks for \(seen.width) pt")
             }
         }
     }

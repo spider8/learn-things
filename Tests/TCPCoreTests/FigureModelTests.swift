@@ -25,7 +25,7 @@ private let allowed: [TCPState: Set<TCPState>] = [
             var next = machine
             next.perform(action)
             for side in ConnectionStates.Side.allCases where next.state(side) != machine.state(side) {
-                #expect(allowed[machine.state(side)]!.contains(next.state(side)), "\(machine.state(side)) → \(next.state(side)) com \(action)")
+                #expect(allowed[machine.state(side)]!.contains(next.state(side)), "\(machine.state(side)) → \(next.state(side)) with \(action)")
             }
             open.append(next)
         }

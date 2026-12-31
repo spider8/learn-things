@@ -42,7 +42,7 @@ struct PocketLabTests {
         #expect(!second.hasData)
         let third = try course(storage: storage).lab
         await third.loadIfNeeded()
-        #expect(!third.hasData, "o banco apagado não volta")
+        #expect(!third.hasData, "the deleted database does not come back")
     }
 
     /// The checkpoint 16 example: B is refused once, and the balance ends with both additions.
@@ -108,7 +108,7 @@ struct PocketLabTests {
         #expect(await engine.open(bytes: nil, mine: mine, language: .pt) == .opened)
         for sql in ["CREATE TABLE t (id INTEGER PRIMARY KEY, a TEXT)", ".fill t 10"] { _ = await engine.exec(sql, language: .pt) }
         guard case .result(let result) = await engine.exec("SELECT * FROM t WHERE id = 5", language: .pt) else {
-            Issue.record("o comando não rodou")
+            Issue.record("the statement did not run")
             return
         }
         #expect(Set(result.touched) == [1, 2])

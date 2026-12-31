@@ -42,7 +42,7 @@ struct SQLReturnTests {
         try await Task.sleep(for: .seconds(1))
         #expect(changes.withLock { $0 } == 0, "a volta mexeu no estado: \(db.status)")
         try await ready()
-        #expect(try await db.run(QueryTicket(), in: .editor) { try $0.execNow("SHOW work_mem").result.rows } == [["77MB"]], "a sessão do Editor continua")
+        #expect(try await db.run(QueryTicket(), in: .editor) { try $0.execNow("SHOW work_mem").result.rows } == [["77MB"]], "the Editor session goes on")
 
         try await leave()
         server.stop()

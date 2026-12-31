@@ -236,7 +236,7 @@ class Reassembler {
 @Test func syntaxErrorStopsBeforeRunning() async {
     let file = SourceFile(name: "reassembler", code: "class Reassembler {\n  insert( {\n}\n")
     guard case .compileFailed(let error) = await runner.run(scenario: "perda", files: [file]) else {
-        Issue.record("esperava erro de compilação")
+        Issue.record("expected a compile error")
         return
     }
     #expect(error.file == "reassembler")
@@ -247,7 +247,7 @@ class Reassembler {
 @Test func topLevelExceptionIsReportedWithItsLine() async {
     let file = SourceFile(name: "reassembler", code: "const a = 1;\nnaoExiste();\n")
     guard case .compileFailed(let error) = await runner.run(scenario: "perda", files: [file]) else {
-        Issue.record("esperava erro ao carregar")
+        Issue.record("expected an error on load")
         return
     }
     #expect(error.message.hasPrefix("ReferenceError"))

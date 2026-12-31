@@ -27,7 +27,7 @@ func checkpointsLoadInOrder(language: AppLanguage) {
     let exported = Set(try #require(await engine.pieces.perform { try? engine.pieces.exportedNames() }))
     for checkpoint in allCheckpoints(.en) {
         for piece in checkpoint.pieces {
-            #expect(exported.contains(piece), "\(checkpoint.id): \(piece) não está em __reference")
+            #expect(exported.contains(piece), "\(checkpoint.id): \(piece) is not in __reference")
         }
     }
 }
@@ -36,10 +36,10 @@ func checkpointsLoadInOrder(language: AppLanguage) {
 func solutionPassesEveryTestInBothLanguages(id: String) async throws {
     for language in AppLanguage.allCases {
         let checkpoint = try #require(checkpoint(id, language))
-        let runs = try #require(await results(checkpoint, checkpoint.solution, language: language), "\(id) [\(language.rawValue)] não rodou")
+        let runs = try #require(await results(checkpoint, checkpoint.solution, language: language), "\(id) [\(language.rawValue)] did not run")
         #expect(runs.count >= 6, "\(id) [\(language.rawValue)]")
         for run in runs where !run.passed {
-            Issue.record("\(id) [\(language.rawValue)]: \(run.name) falhou com a solução: \(String(describing: run.firstFailure))")
+            Issue.record("\(id) [\(language.rawValue)]: \(run.name) failed with the solution: \(String(describing: run.firstFailure))")
         }
     }
 }
@@ -50,9 +50,9 @@ func solutionPassesEveryTestInBothLanguages(id: String) async throws {
 func starterFailsOnAnExpectationInBothLanguages(id: String) async throws {
     for language in AppLanguage.allCases {
         let checkpoint = try #require(checkpoint(id, language))
-        let runs = try #require(await results(checkpoint, checkpoint.starter, language: language), "\(id) [\(language.rawValue)] não rodou")
+        let runs = try #require(await results(checkpoint, checkpoint.starter, language: language), "\(id) [\(language.rawValue)] did not run")
         let failed = runs.filter { !$0.passed }
-        #expect(failed.count >= runs.count - 1, "\(id) [\(language.rawValue)]: o código inicial passa em testes demais")
+        #expect(failed.count >= runs.count - 1, "\(id) [\(language.rawValue)]: the starting code passes too many tests")
         for run in failed {
             #expect(run.outcome == .failed, "\(id) [\(language.rawValue)]: \(run.name)")
             let step = try #require(run.firstFailure)
@@ -72,14 +72,14 @@ func picturesHaveAShapeTheScreenDraws(id: String) async throws {
         let snaps = runs.flatMap(\.steps).flatMap { [$0.snap, $0.ref] }.compactMap { $0 }
         for snap in snaps where snap != .null {
             let shapes = [GapShot(snap) != nil, PiecesShot(snap) != nil, ScreenShot(snap) != nil]
-            #expect(shapes.filter { $0 }.count == 1, "\(id): foto sem forma conhecida \(snap)")
+            #expect(shapes.filter { $0 }.count == 1, "\(id): snapshot with no known shape \(snap)")
         }
         switch checkpoint.view {
-        case "gap": #expect(snaps.contains { GapShot($0) != nil }, "\(id): nenhuma foto do gap buffer")
-        case "pieces": #expect(snaps.contains { PiecesShot($0) != nil }, "\(id): nenhuma foto da piece table")
-        case "screen": #expect(snaps.contains { ScreenShot($0) != nil }, "\(id): nenhuma foto da tela")
+        case "gap": #expect(snaps.contains { GapShot($0) != nil }, "\(id): no snapshot of the gap buffer")
+        case "pieces": #expect(snaps.contains { PiecesShot($0) != nil }, "\(id): no snapshot of the piece table")
+        case "screen": #expect(snaps.contains { ScreenShot($0) != nil }, "\(id): no snapshot of the screen")
         case nil: break
-        case let other: Issue.record("\(id): figura desconhecida \(other ?? "")")
+        case let other: Issue.record("\(id): unknown figure \(other ?? "")")
         }
     }
 }
@@ -91,7 +91,7 @@ func picturesHaveAShapeTheScreenDraws(id: String) async throws {
     #expect(looping != checkpoint.solution)
     let runs = try #require(await results(checkpoint, looping, language: .en))
     #expect(runs.contains { $0.outcome == .timedOut })
-    #expect(runs.contains { $0.passed }, "os testes que não chamam rowOf seguem passando")
+    #expect(runs.contains { $0.passed }, "the tests that do not call rowOf still pass")
 }
 
 struct WrongAnswer: Decodable, CustomTestStringConvertible, Sendable {
@@ -110,7 +110,7 @@ private let wrongAnswers: [WrongAnswer] = {
 
 @Test func everyCheckpointHasWrongAnswers() {
     for id in allIDs {
-        #expect(wrongAnswers.filter { $0.checkpoint == id }.count >= 3, "\(id): menos de 3 respostas erradas")
+        #expect(wrongAnswers.filter { $0.checkpoint == id }.count >= 3, "\(id): fewer than 3 wrong answers")
     }
 }
 

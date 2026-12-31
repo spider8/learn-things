@@ -177,7 +177,7 @@ extension DatabaseTests {
                 let left = try await c.exec("SELECT v FROM \(Self.table) ORDER BY id").rows
                 #expect(left == [["10"], ["20"]], "gravou: \(script)")
                 let after = try await c.perform { try Self.settings($0) }
-                #expect(after == before, "deixou a sessão mudada: \(script)")
+                #expect(after == before, "left the session changed: \(script)")
             }
         }
         #expect(levels.count == 6, "\(levels.joined(separator: "\n"))")
@@ -273,7 +273,7 @@ extension DatabaseTests {
         let shared = try Self.grader(fresh: true)
         for item in answers where item.ex.check != .plan { try await grade(item, on: shared) }
         for item in answers where item.ex.check == .plan { try await grade(item, on: Self.grader(fresh: true)) }
-        #expect(failures.isEmpty, "\(failures.count) falhas:\n\(failures.joined(separator: "\n"))")
+        #expect(failures.isEmpty, "\(failures.count) failures:\n\(failures.joined(separator: "\n"))")
     }
 
     /// What the check reports doesn't belong to the answer.

@@ -28,12 +28,12 @@ function report(label, result) {
     return;
   }
   const passed = result.runs.filter(r => r.passed).length;
-  console.log(`  ${label}: ${passed} de ${result.runs.length}`);
+  console.log(`  ${label}: ${passed} of ${result.runs.length}`);
   for (const r of result.runs) {
     const failed = r.steps.find(s => !s.ok);
     let why = '';
     if (r.timeout) why = '  (prazo: ' + r.timeout + ')';
-    else if (failed) why = `  [${failed.kind}] ${failed.label}` + (failed.error ? ' → ' + failed.error : ` → ${failed.actual}, esperado ${failed.expected}`);
+    else if (failed) why = `  [${failed.kind}] ${failed.label}` + (failed.error ? ' → ' + failed.error : ` → ${failed.actual}, expected ${failed.expected}`);
     const slow = r.ms > 300 ? `  (${r.ms} ms)` : '';
     if (verbose || !r.passed || slow) console.log(`    ${r.passed ? '✓' : '✗'} ${r.name}${r.passed ? '' : why}${slow}`);
     if (verbose) for (const s of r.steps) console.log(`        ${s.ok ? '·' : '✗'} ${s.kind === 'do' ? '' : '= '}${s.label}${s.kind === 'expect' ? ' → ' + s.actual : ''}`);
@@ -51,20 +51,20 @@ for (const { part, id, meta, dir: folder } of checkpoints()) {
       continue;
     }
     const ref = suite(dir, lang, meta, solution(meta.number));
-    report('solução', ref);
+    report('solution', ref);
     const start = suite(dir, lang, meta, readFileSync(join(dir, 'starter.ts'), 'utf8'));
-    report('código inicial', start);
+    report('starting code', start);
     const bad = [];
-    if (ref.error || ref.runs.some(r => !r.passed)) bad.push('a solução falha');
-    if (ref.runs.length < 6) bad.push(`só ${ref.runs.length} testes`);
+    if (ref.error || ref.runs.some(r => !r.passed)) bad.push('the solution fails');
+    if (ref.runs.length < 6) bad.push(`only ${ref.runs.length} tests`);
     const failed = start.runs.filter(r => !r.passed);
-    if (start.error) bad.push('o código inicial não carrega');
-    else if (failed.length < start.runs.length - 1) bad.push('o código inicial passa em testes demais');
+    if (start.error) bad.push('the starting code does not load');
+    else if (failed.length < start.runs.length - 1) bad.push('the starting code passes too many tests');
     for (const r of failed) {
       const step = r.steps.find(s => !s.ok);
-      if (r.timeout || !step || step.kind !== 'expect') bad.push(`código inicial: "${r.name}" não falha numa conferência`);
+      if (r.timeout || !step || step.kind !== 'expect') bad.push(`starting code: "${r.name}" does not fail on a check`);
     }
-    for (const b of bad) console.log('  ERRO: ' + b);
+    for (const b of bad) console.log('  ERROR: ' + b);
     problems += bad.length;
   }
 }

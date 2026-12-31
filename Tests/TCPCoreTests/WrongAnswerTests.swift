@@ -413,14 +413,14 @@ private let wrongAnswers: [WrongAnswer] = [
 func wrongAnswerIsRejected(_ wrong: WrongAnswer, language: AppLanguage) async throws {
     let checkpoint = try #require(checkpoint(wrong.checkpoint, language))
     let code = checkpoint.solution.replacingOccurrences(of: wrong.find, with: wrong.replace)
-    try #require(code != checkpoint.solution, "a solução mudou: ajuste o trecho de \"\(wrong.mistake)\"")
+    try #require(code != checkpoint.solution, "the solution changed: adjust the snippet of \"\(wrong.mistake)\"")
     switch await runner.pieces.test(checkpoint, code: code, language: language) {
     case .ran(let runs):
-        #expect(runs.contains { !$0.passed }, "passou em todos os testes")
+        #expect(runs.contains { !$0.passed }, "passed every test")
     case .compileFailed(let error):
-        Issue.record("a variação não compila: \(error.message)")
+        Issue.record("the variation does not compile: \(error.message)")
     case .failed(let message):
-        Issue.record("os testes não rodaram: \(message)")
+        Issue.record("the tests did not run: \(message)")
     }
 }
 
@@ -429,7 +429,7 @@ func wrongAnswerIsRejected(_ wrong: WrongAnswer, language: AppLanguage) async th
 func anEmptyFilePassesNothing(language: AppLanguage) async throws {
     for checkpoint in books[language]!.flatMap(\.checkpoints) {
         guard case .ran(let runs) = await runner.pieces.test(checkpoint, code: "// \n", language: language) else {
-            Issue.record("\(checkpoint.id): os testes não rodaram")
+            Issue.record("\(checkpoint.id): the tests did not run")
             continue
         }
         #expect(runs.filter(\.passed).map(\.name) == [], "\(checkpoint.id)")
@@ -441,9 +441,9 @@ func anEmptyFilePassesNothing(language: AppLanguage) async throws {
 func aTypoIsNotARefusal(language: AppLanguage) async throws {
     let line = try #require(checkpoint("requestline", language))
     let typo = line.solution.replacingOccurrences(of: "const parts", with: "const pieces")
-    try #require(typo != line.solution, "a solução mudou: ajuste o trecho")
+    try #require(typo != line.solution, "the solution changed: adjust the snippet")
     guard case .ran(let runs) = await runner.pieces.test(line, code: typo, language: language) else {
-        Issue.record("os testes não rodaram")
+        Issue.record("the tests did not run")
         return
     }
     #expect(runs.allSatisfy { !$0.passed })
@@ -453,7 +453,7 @@ func aTypoIsNotARefusal(language: AppLanguage) async throws {
     // Rejecting with a TypeError is still accepted.
     let typed = line.solution.replacingOccurrences(of: "new Error(", with: "new TypeError(")
     guard case .ran(let kept) = await runner.pieces.test(line, code: typed, language: language) else {
-        Issue.record("os testes não rodaram")
+        Issue.record("the tests did not run")
         return
     }
     #expect(kept.allSatisfy { $0.passed })

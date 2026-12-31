@@ -11,7 +11,7 @@ import LearnCore
         #expect(experiments.count >= 16)
         #expect(Set(experiments.map(\.id)).count == experiments.count, "ids repetidos")
         for exp in experiments {
-            #expect(!exp.title.isEmpty && !exp.summary.isEmpty, "\(exp.id): título ou resumo vazio")
+            #expect(!exp.title.isEmpty && !exp.summary.isEmpty, "\(exp.id): empty title or summary")
             #expect(exp.workspace.files.first?.name == "main.rs", "\(exp.id)")
             #expect(exp.workspace.activeFile == "main.rs", "\(exp.id)")
         }
@@ -29,7 +29,7 @@ import LearnCore
         #expect(pt.map(\.id) == en.map(\.id))
         for (a, b) in zip(pt, en) {
             #expect(a.category == b.category, "\(a.id): categoria")
-            #expect(a.expectPanic == b.expectPanic, "\(a.id): pânico")
+            #expect(a.expectPanic == b.expectPanic, "\(a.id): panic")
             #expect(a.workspace.engine == b.workspace.engine, "\(a.id): motor")
             #expect(a.workspace.profile == b.workspace.profile, "\(a.id): perfil")
             #expect(a.workspace.stdin.isEmpty == b.workspace.stdin.isEmpty, "\(a.id): stdin")

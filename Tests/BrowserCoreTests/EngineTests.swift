@@ -57,7 +57,7 @@ private func judge(patch: String = "") async throws -> Report {
     #expect(report.pages >= 6)
     #expect(report.compared["styles", default: 0] > 1000)
     #expect(report.compared["hits", default: 0] == report.pages * 40)
-    #expect(report.differences.isEmpty, "\(report.differences.count) diferenças: \(report.differences.prefix(5))")
+    #expect(report.differences.isEmpty, "\(report.differences.count) differences: \(report.differences.prefix(5))")
 }
 
 /// The judge isn't just for show: a tokenizer that shouts the text makes the pages diverge.
@@ -137,7 +137,7 @@ private func suites() async throws -> Suites {
     #expect(report.tokens > 1500)
     #expect(report.trees > 300)
     #expect(report.urls > 150)
-    #expect(report.differences.isEmpty, "\(report.differences.count) diferenças: \(report.differences.prefix(5))")
+    #expect(report.differences.isEmpty, "\(report.differences.count) differences: \(report.differences.prefix(5))")
 }
 
 /// The tokenizer statement says how many html5lib cases the last test runs: the number has to keep
@@ -146,14 +146,14 @@ private func suites() async throws -> Suites {
 func tokenizerSummaryCountsTheHtml5libCases(language: AppLanguage) async throws {
     let report = try await suites()
     let summary = try #require(checkpoint("tokenizer", language)).summary
-    #expect(summary.contains("\(report.tokens)"), "o enunciado em \(language) não diz \(report.tokens)")
+    #expect(summary.contains("\(report.tokens)"), "the statement in \(language) does not say \(report.tokens)")
 }
 
 @Test(arguments: AppLanguage.allCases)
 func treeSummaryCountsTheHtml5libTrees(language: AppLanguage) async throws {
     let report = try await suites()
     let summary = try #require(checkpoint("tree", language)).summary
-    #expect(summary.contains("\(report.trees)"), "o enunciado em \(language) não diz \(report.trees)")
+    #expect(summary.contains("\(report.trees)"), "the statement in \(language) does not say \(report.trees)")
 }
 
 /// `expandShorthand` is given to the learner: a shorthand with an invalid part is worth nothing,

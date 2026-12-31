@@ -13,7 +13,7 @@ import Testing
     #expect(await engine.open(bytes: nil, mine: [], language: .en) == .opened)
     for row in SchemaRow.example {
         guard case .result(let result) = await engine.exec(row.sql, language: .en) else {
-            Issue.record("\(row.sql) não rodou")
+            Issue.record("\(row.sql) did not run")
             return
         }
         #expect(result.ok)

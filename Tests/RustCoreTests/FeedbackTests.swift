@@ -9,7 +9,7 @@ import Testing
         let exercise = try #require(courses[language]!.exercise(id: id))
         let outcome = await RustRunner(toolchain: toolchain!, language: language).test(exercise, code: code)
         guard case .ran(let results, let warnings) = outcome else {
-            Issue.record("\(id) não rodou: \(outcome)")
+            Issue.record("\(id) did not run: \(outcome)")
             return ([], [])
         }
         return (results, warnings)

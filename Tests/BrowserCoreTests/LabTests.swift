@@ -245,7 +245,7 @@ private func trees(_ html: String, spoil: String = "") async throws -> Trees {
     let subjects = ["style a b", "box a", "inline a", "text 1", "text nodes", "word 1", "word count",
                     "break before word 1", "hit at 1,2", "tree differs at line 1", "no element at 1"]
     for subject in subjects {
-        #expect(diff(subject).title(.pt) != subject, "sem tradução: \(subject)")
+        #expect(diff(subject).title(.pt) != subject, "no translation: \(subject)")
     }
 }
 

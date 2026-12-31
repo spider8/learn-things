@@ -76,7 +76,7 @@ private let environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": "/tm
                 }
             }
             for try await lost in group {
-                #expect(lost.isEmpty, "saída incompleta: \(lost.debugDescription)")
+                #expect(lost.isEmpty, "incomplete output: \(lost.debugDescription)")
             }
         }
     }

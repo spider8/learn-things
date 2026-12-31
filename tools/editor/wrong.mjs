@@ -22,7 +22,7 @@ let problems = 0;
 for (const id of byId.keys()) {
   const count = wrongs.filter(w => w.checkpoint === id).length;
   if (count < 3) {
-    console.log(`ERRO: ${id} tem ${count} respostas erradas, precisa de 3`);
+    console.log(`ERROR: ${id} has ${count} wrong answers, needs 3`);
     problems++;
   }
 }
@@ -30,27 +30,27 @@ for (const wrong of wrongs) {
   if (only && wrong.checkpoint !== only) continue;
   const c = byId.get(wrong.checkpoint);
   if (!c) {
-    console.log(`ERRO: o checkpoint ${wrong.checkpoint} não existe`);
+    console.log(`ERROR: checkpoint ${wrong.checkpoint} does not exist`);
     problems++;
     continue;
   }
   const code = solution(c.meta.number);
   if (code.split(wrong.find).length !== 2) {
-    console.log(`ERRO: ${wrong.checkpoint}: "${wrong.find}" precisa aparecer uma vez só na solução`);
+    console.log(`ERROR: ${wrong.checkpoint}: "${wrong.find}" has to appear exactly once in the solution`);
     problems++;
     continue;
   }
   const changed = code.replace(wrong.find, () => wrong.replace);
   for (const lang of ['en', 'pt']) {
     const result = suite(c.dir(lang), lang, c.meta, changed);
-    const caught = result.error ? 'não carrega' : result.runs.find(r => !r.passed)?.name;
+    const caught = result.error ? 'does not load' : result.runs.find(r => !r.passed)?.name;
     if (!caught) {
-      console.log(`ERRO: ${wrong.checkpoint} [${lang}]: "${wrong.mistake}" passa em tudo`);
+      console.log(`ERROR: ${wrong.checkpoint} [${lang}]: "${wrong.mistake}" passes everything`);
       problems++;
     } else if (verbose && lang === 'en') {
       console.log(`ok ${wrong.checkpoint}: ${wrong.mistake} → ${caught}`);
     }
   }
 }
-console.log(problems ? `\n${problems} problema(s)` : `${wrongs.length} respostas erradas, todas pegas`);
+console.log(problems ? `\n${problems} problema(s)` : `${wrongs.length} wrong answers, all caught`);
 if (problems) process.exit(1);

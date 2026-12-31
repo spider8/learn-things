@@ -14,7 +14,7 @@ import Testing
 
     static func output(_ code: String) async throws -> String {
         let outcome = try await run(code)
-        let process = try #require(outcome.process, "não compilou: \(outcome.errors.map(\.message))\n\(code)")
+        let process = try #require(outcome.process, "did not compile: \(outcome.errors.map(\.message))\n\(code)")
         #expect(process.status == 0, "\(process.stderr)\n\(code)")
         return process.stdout.trimmingCharacters(in: .newlines)
     }
@@ -31,7 +31,7 @@ import Testing
                     #expect(process.status == 0, "\(program.source)\n\(process.stderr)")
                 }
             } else {
-                let failure = try #require(program.failure, "não compilou: \(outcome.errors.map(\.message))\n\(program.source)")
+                let failure = try #require(program.failure, "did not compile: \(outcome.errors.map(\.message))\n\(program.source)")
                 #expect(outcome.errors.first?.message.contains(failure) == true, "\(outcome.errors.map(\.message))\n\(program.source)")
             }
         }

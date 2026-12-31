@@ -208,7 +208,7 @@ func requestFeedConsumesLikeThePieces(cuts: [Int]) async throws {
                 if part.isBody { seen += here }
                 at += part.bytes.utf8.count
             }
-            #expect(seen == got, "\(tape) com \(got)")
+            #expect(seen == got, "\(tape) with \(got)")
         }
         #expect(tape.arrived(got: 12, whole: true) == tape.wire.utf8.count)
     }

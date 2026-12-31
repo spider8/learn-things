@@ -192,9 +192,9 @@ const KEEP_OPTION_ORDER = new Set(['c05-q1']);
 function placeCorrectOption(id, options) {
   if (KEEP_OPTION_ORDER.has(id)) return options;
   const m = /^c(\d+)-q(\d+)$/.exec(id);
-  if (!m) throw new Error(`pergunta com id fora do padrão: ${id}`);
+  if (!m) throw new Error(`question with a nonstandard id: ${id}`);
   const correct = options.filter((o) => o.correct);
-  if (correct.length !== 1) throw new Error(`${id}: esperava uma alternativa certa, achei ${correct.length}`);
+  if (correct.length !== 1) throw new Error(`${id}: expected one right option, found ${correct.length}`);
   const others = options.filter((o) => !o.correct);
   others.splice((Number(m[1]) + Number(m[2])) % options.length, 0, correct[0]);
   return others;
@@ -257,7 +257,7 @@ function blocks(container, chapter) {
       const cap = find(el, (n) => n.tag === 'figcaption');
       if (svg) push({ type: 'figure', svg: staticSVG(svg), label: svg.attrs['aria-label'] ?? null, caption: cap ? prose(inner(cap)) : null });
       else if (find(el, (n) => n.tag === 'table')) push(table(find(el, (n) => n.tag === 'table')));
-      else throw new Error(`figura sem svg em ${chapter}`);
+      else throw new Error(`figure with no svg in ${chapter}`);
     } else if (el.tag === 'aside' && cls.includes('callout')) {
       const kind = (cls.find((c) => c.startsWith('callout-')) || 'callout-note').slice(8);
       push({
@@ -280,7 +280,7 @@ function blocks(container, chapter) {
     } else if (el.tag === 'hr' || el.tag === 'br') {
       continue;
     } else {
-      throw new Error(`elemento sem bloco em ${chapter}: <${el.tag} class="${cls.join(' ')}">`);
+      throw new Error(`element with no block in ${chapter}: <${el.tag} class="${cls.join(' ')}">`);
     }
   }
   return out;
@@ -315,7 +315,7 @@ const VARS = {
   '--accent': C.accent, '--accent-soft': C.accentSoft, '--warm': C.warm, '--warm-soft': C.warmSoft,
   '--good': C.good, '--good-soft': C.goodSoft, '--bad': C.bad, '--bad-soft': C.badSoft,
 };
-const resolveVars = (v) => String(v).replace(/var\((--[a-z0-9-]+)\)/g, (_, name) => VARS[name] ?? (() => { throw new Error(`variável ${name}`); })());
+const resolveVars = (v) => String(v).replace(/var\((--[a-z0-9-]+)\)/g, (_, name) => VARS[name] ?? (() => { throw new Error(`variable ${name}`); })());
 
 function staticSVG(svg) {
   const styled = (n, inherited) => {
@@ -323,7 +323,7 @@ function staticSVG(svg) {
     const attrs = {};
     for (const c of classes(n)) {
       if (STYLE[c]) Object.assign(attrs, STYLE[c]);
-      else throw new Error(`classe de SVG sem estilo: ${c}`);
+      else throw new Error(`SVG class with no style: ${c}`);
     }
     for (const [k, v] of Object.entries(n.attrs)) {
       if (['class', 'role', 'aria-label', 'pointer-events', 'id'].includes(k)) continue;
@@ -378,7 +378,7 @@ function ending(n) {
         case 'Q': px = num(); py = num(); x = num(); y = num(); break;
         case 'c': { num(); num(); const cx = x + num(), cy = y + num(); px = cx; py = cy; x += num(); y += num(); break; }
         case 'q': { const cx = x + num(), cy = y + num(); px = cx; py = cy; x += num(); y += num(); break; }
-        default: throw new Error(`comando de path ${cmd}`);
+        default: throw new Error(`path command ${cmd}`);
       }
     }
     return { x, y, angle: Math.atan2(y - py, x - px) };
@@ -402,7 +402,7 @@ function arrowhead(n, style) {
 
 const dataJSON = (html, id) => {
   const m = new RegExp(`<script type="application/json" id="${id}">([\\s\\S]*?)</script>`).exec(html);
-  if (!m) throw new Error(`#${id} não encontrado`);
+  if (!m) throw new Error(`#${id} not found`);
   return JSON.parse(m[1]);
 };
 
@@ -422,13 +422,13 @@ const chapters = GUIDE.chapters.map((c) => ({
   part: partOf[c.id],
   sections: c.sections.map((s) => {
     const node = sectionsById.get(s.id);
-    if (!node) throw new Error(`seção ${s.id} não encontrada`);
+    if (!node) throw new Error(`section ${s.id} not found`);
     return { id: s.id, title: s.title, blocks: blocks(node, c.id) };
   }),
 }));
 
 const strayChecks = [...checks.keys()].filter((id) => !usedChecks.has(id));
-if (strayChecks.length) throw new Error(`tools/sql/checks cita exercícios que não existem: ${strayChecks.join(', ')}`);
+if (strayChecks.length) throw new Error(`tools/sql/checks cites exercises that do not exist: ${strayChecks.join(', ')}`);
 
 const parts = GUIDE.parts.map((p) => ({ roman: p.roman, title: p.title, chapters: p.chapters }));
 writeFileSync(join(root, 'Resources/sql/pt/guide.json'), JSON.stringify({ parts, chapters }));
@@ -437,7 +437,7 @@ writeFileSync(join(root, 'Resources/sql/pt/guide.json'), JSON.stringify({ parts,
 const wholeTag = (command, sql) => {
   if (!/^(ALTER|CREATE|DROP|REFRESH|LOCK)$/.test(command ?? '')) return command;
   const tag = /^\s*((?:ALTER|DROP|LOCK) (?:TABLE|INDEX)|CREATE (?:TABLE|INDEX)|REFRESH MATERIALIZED VIEW)\b/i.exec(sql);
-  if (!tag) throw new Error(`resposta gravada sem o nome inteiro do comando: ${sql}`);
+  if (!tag) throw new Error(`recorded answer without the full command name: ${sql}`);
   return tag[1].toUpperCase();
 };
 for (const lab of Object.values(GUIDE.labs)) for (const step of lab.steps) step.command = wholeTag(step.command, step.sql);
@@ -505,8 +505,8 @@ writeFileSync(join(root, 'Resources/sql/database.json'), JSON.stringify({
 const kinds = {};
 const count = (bs) => { for (const b of bs) { kinds[b.type] = (kinds[b.type] ?? 0) + 1; if (b.blocks) count(b.blocks); if (b.explain) count(b.explain); } };
 for (const ch of chapters) for (const s of ch.sections) count(s.blocks);
-console.log(`${chapters.length} capítulos, ${chapters.reduce((n, c) => n + c.sections.length, 0)} seções:`, Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(', '));
-console.log(`${exercises.length} exercícios em ${MODULES.length} módulos; ${Object.keys(GUIDE.labs).length} labs; ${Object.keys(setups).length} setups de capítulo`);
+console.log(`${chapters.length} chapters, ${chapters.reduce((n, c) => n + c.sections.length, 0)} sections:`, Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(', '));
+console.log(`${exercises.length} exercises in ${MODULES.length} modules; ${Object.keys(GUIDE.labs).length} labs; ${Object.keys(setups).length} chapter setups`);
 
 // The English comes from the stored translations, on top of the structure that was just written.
 const english = spawnSync(process.execPath, [join(root, 'tools/sql/i18n.mjs'), 'build'], { stdio: 'inherit' });

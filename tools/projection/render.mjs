@@ -103,13 +103,13 @@ const CASES = {
 
 if (process.argv[1].endsWith('render.mjs')) {
   const [dir, lang = 'pt', theme = 'light'] = process.argv.slice(2);
-  if (!dir) throw new Error('diga a pasta de saída');
+  if (!dir) throw new Error('say the output folder');
   mkdirSync(dir, { recursive: true });
   const ctx = engine();
   for (const [name, changes] of Object.entries(CASES)) {
     const drawing = frame(ctx, scene(changes), lang === 'pt', theme === 'dark');
     const bad = drawing.shapes.find(shape => shape.points.flat().some(value => typeof value !== 'number'));
-    if (bad) console.log(`${name}: coordenada inválida em`, JSON.stringify(bad).slice(0, 160));
+    if (bad) console.log(`${name}: invalid coordinate in`, JSON.stringify(bad).slice(0, 160));
     writeFileSync(join(dir, name + '.svg'), svg(drawing));
     writeFileSync(join(dir, name + '.txt'), drawing.trace.map(s => `## ${s.title}\n` + s.rows.map(r => `${r.focus ? '*' : ' '} ${r.label}: ${r.value}`).join('\n')).join('\n\n') + '\n');
   }

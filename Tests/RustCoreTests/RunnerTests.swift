@@ -101,7 +101,7 @@ import LearnCore
         }
         """)
         guard case .ran(let results, _) = outcome else {
-            Issue.record("não rodou: \(outcome)")
+            Issue.record("did not run: \(outcome)")
             return
         }
         #expect(results.allSatisfy { $0.outcome == .timedOut })
@@ -120,7 +120,7 @@ import LearnCore
         }
         """)
         guard case .ran(let results, _) = outcome else {
-            Issue.record("não rodou: \(outcome)")
+            Issue.record("did not run: \(outcome)")
             return
         }
         #expect(results.allSatisfy { $0.outcome == .printedTooMuch && $0.output.contains("oi\noi\n") })
@@ -168,7 +168,7 @@ import LearnCore
         }
         """)
         guard case .ran(let results, _) = outcome else {
-            Issue.record("não rodou: \(outcome)")
+            Issue.record("did not run: \(outcome)")
             return
         }
         let first = try #require(results.first)
@@ -191,7 +191,7 @@ import LearnCore
         }
         """)
         guard case .ran(let results, _) = outcome else {
-            Issue.record("não rodou: \(outcome)")
+            Issue.record("did not run: \(outcome)")
             return
         }
         let first = try #require(results.first)
@@ -392,20 +392,20 @@ import LearnCore
         workspace.files.append(PlaygroundFile(name: "outro.rs", content: "pub fn oi() {\n    let x = 1\n    println!(\"{x}\");\n}\n"))
         workspace.activeFile = "outro.rs"
         guard case .unreadable(let outcome) = await runner!.format(workspace) else {
-            Issue.record("o rustfmt leu um arquivo sem ponto e vírgula")
+            Issue.record("rustfmt read a file with a semicolon missing")
             return
         }
         #expect(outcome.errors.first?.line(in: "outro.rs") == 2)
         #expect(outcome.errors.first?.message.contains("expected `;`") == true)
         workspace = .single("fn main() { let x = 1\nprintln!(\"{x}\");")
         guard case .unreadable(let unclosed) = await runner!.format(workspace) else {
-            Issue.record("o rustfmt leu um arquivo sem a chave")
+            Issue.record("rustfmt read a file with the brace missing")
             return
         }
         #expect(unclosed.errors.contains { $0.message.contains("unclosed delimiter") && $0.line(in: "main.rs") != nil })
         // A type error is none of its business.
         guard case .formatted = await runner!.format(.single("fn main() { let x: i32 = \"a\"; }")) else {
-            Issue.record("o rustfmt recusou um erro de tipos")
+            Issue.record("rustfmt refused a type error")
             return
         }
     }
@@ -434,14 +434,14 @@ import LearnCore
         for exp in experiments {
             if exp.workspace.engine == .cargo, toolchain?.cargo == nil { continue }
             let outcome = await runner.runProject(exp.workspace, test: false)
-            #expect(outcome.ran, "\(language.rawValue)/\(exp.id) não compilou: \(outcome.errors.map(\.rendered).joined(separator: "\n"))")
+            #expect(outcome.ran, "\(language.rawValue)/\(exp.id) did not compile: \(outcome.errors.map(\.rendered).joined(separator: "\n"))")
             #expect(outcome.warnings.isEmpty, "\(language.rawValue)/\(exp.id) teve avisos: \(outcome.warnings.map(\.message))")
-            let process = try #require(outcome.process, "\(language.rawValue)/\(exp.id) sem processo")
+            let process = try #require(outcome.process, "\(language.rawValue)/\(exp.id) has no process")
             if exp.expectPanic {
-                #expect(outcome.panic != nil, "\(language.rawValue)/\(exp.id) devia entrar em pânico")
+                #expect(outcome.panic != nil, "\(language.rawValue)/\(exp.id) should have panicked")
             } else {
-                #expect(process.status == 0 && !process.timedOut, "\(language.rawValue)/\(exp.id) terminou com \(process.status): \(process.stderr)")
-                #expect(!process.stdout.isEmpty, "\(language.rawValue)/\(exp.id) não imprimiu nada")
+                #expect(process.status == 0 && !process.timedOut, "\(language.rawValue)/\(exp.id) ended with \(process.status): \(process.stderr)")
+                #expect(!process.stdout.isEmpty, "\(language.rawValue)/\(exp.id) printed nothing")
             }
             if exp.workspace.engine == .cargo {
                 let tested = await runner.runProject(exp.workspace, test: true)

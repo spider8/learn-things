@@ -19,7 +19,7 @@ import Testing
         for capture in Capture.allCases {
             #expect(try await RustProbe.lines(program(capture, capture.call)) == ["\(capture.bytes)"])
             if let stricter = Capture.Call(rawValue: capture.call.rawValue - 1) {
-                #expect(try await RustProbe.error(program(capture, stricter)).code != nil, "\(capture) não é \(stricter.name)")
+                #expect(try await RustProbe.error(program(capture, stricter)).code != nil, "\(capture) is not \(stricter.name)")
             }
         }
     }

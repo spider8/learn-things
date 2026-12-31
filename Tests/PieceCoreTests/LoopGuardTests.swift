@@ -45,7 +45,7 @@ private func evaluate(_ code: String, limit: Int = 60_000) throws -> String {
 ])
 func guardedCodeDoesTheSame(code: String) async throws {
     let js = await guarded("(() => {" + code + "\n})()")
-    #expect(js != "(() => {" + code + "\n})()" || code.contains(" in {"), "nenhum laço ganhou prazo")
+    #expect(js != "(() => {" + code + "\n})()" || code.contains(" in {"), "no loop got a deadline")
     #expect(js.split(separator: "\n", omittingEmptySubsequences: false).count == code.split(separator: "\n", omittingEmptySubsequences: false).count + 1)
     let plain = try evaluate(code)
     #expect(!plain.contains("Error"), "\(plain)")

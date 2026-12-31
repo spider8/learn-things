@@ -127,7 +127,7 @@ extension DatabaseTests {
                     let promotion = DaySpan(Double(start), Double(start + 31)), shelf = DaySpan(Double(start), Double(start + 184))
                     func range(_ span: DaySpan) -> String { "'[\(CourseDay.iso(Int(span.start))) 00:00-03, \(CourseDay.iso(Int(span.end!))) 00:00-03)'" }
                     let price = try await state("INSERT INTO price_hist VALUES (\(history.product), 1, \(range(promotion)))")
-                    #expect((price == nil) == history.conflicts(promotion).isEmpty, "preço em \(start): \(price ?? "entrou")")
+                    #expect((price == nil) == history.conflicts(promotion).isEmpty, "price at \(start): \(price ?? "went in")")
                     let window = try await state("INSERT INTO figura_showcase VALUES (\(history.product), \(range(shelf)))")
                     #expect((window == nil) == (history.uncovered(shelf) == nil), "vitrine em \(start): \(window ?? "entrou")")
                 }

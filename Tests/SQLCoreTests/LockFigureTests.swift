@@ -50,7 +50,7 @@ extension DatabaseTests {
                 if try await blockers(of: name) != [] { return }
                 try await Task.sleep(for: .milliseconds(10))
             }
-            Issue.record("\(name) não parou nem terminou: \(sql)")
+            Issue.record("\(name) neither stopped nor finished: \(sql)")
         }
 
         func blockers(of name: String) async throws -> [String] {
@@ -170,7 +170,7 @@ extension DatabaseTests {
             try await Task.sleep(for: .milliseconds(150))
             for worker in JobQueueStory.workers {
                 let waits = try await s.blockers(of: worker) != []
-                if case .waits = moment.hands[worker] { #expect(waits, "\(worker) devia esperar") } else { #expect(!waits, "\(worker) não devia esperar") }
+                if case .waits = moment.hands[worker] { #expect(waits, "\(worker) devia esperar") } else { #expect(!waits, "\(worker) should not wait") }
                 if case .works(let job) = moment.hands[worker] { #expect(try await s.running[worker]!.value == [["\(job)"]]) }
             }
             let done = try await s.watcher.exec("SELECT id, worker FROM jobs WHERE status <> 'pendente' ORDER BY id").rows

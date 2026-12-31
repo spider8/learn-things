@@ -31,9 +31,9 @@ import ShellCore
     @Test(arguments: CodeCourse.all)
     func everyExerciseHasWhatItNeeds(_ course: CodeCourse) throws {
         for exercise in course.graded {
-            #expect(!exercise.tests.isEmpty, "\(exercise.tag) sem testes")
-            #expect(!exercise.hints.isEmpty, "\(exercise.tag) sem dicas")
-            #expect(exercise.tests.allSatisfy { !$0.title.isEmpty }, "\(exercise.tag): teste sem nome")
+            #expect(!exercise.tests.isEmpty, "\(exercise.tag) has no tests")
+            #expect(!exercise.hints.isEmpty, "\(exercise.tag) has no hints")
+            #expect(exercise.tests.allSatisfy { !$0.title.isEmpty }, "\(exercise.tag): test with no name")
         }
         for exercise in course.exercises {
             if !course.starterPrefixes.isEmpty {
@@ -42,13 +42,13 @@ import ShellCore
             }
             let data = course[exercise.language].dataFiles
             for name in exercise.data {
-                #expect(data[name] != nil, "\(exercise.tag): o arquivo de dados \(name) não existe")
+                #expect(data[name] != nil, "\(exercise.tag): the data file \(name) does not exist")
             }
         }
         for exercise in course.predictions {
             let prediction = try #require(exercise.prediction)
-            #expect(prediction.options.count >= 3, "\(exercise.tag): poucas opções")
-            #expect(Set(prediction.options.map(\.id)).count == prediction.options.count, "\(exercise.tag): opções repetidas")
+            #expect(prediction.options.count >= 3, "\(exercise.tag): too few options")
+            #expect(Set(prediction.options.map(\.id)).count == prediction.options.count, "\(exercise.tag): repeated options")
             let expect = prediction.expect
             #expect([expect.error != nil, expect.output != nil, expect.panics == true].filter { $0 }.count == 1,
                     "\(exercise.tag): a expectativa diz uma coisa só")
@@ -60,7 +60,7 @@ import ShellCore
         let ids = course[language].exercises.map(\.id)
         #expect(Set(ids).count == ids.count)
         let files = course[language].exercises.map(\.fileName)
-        #expect(Set(files).count == files.count, "dois exercícios com o mesmo arquivo")
+        #expect(Set(files).count == files.count, "two exercises with the same file")
         #expect(files.allSatisfy { $0.hasSuffix("." + course.engine.format.fileExtension) })
     }
 
@@ -108,7 +108,7 @@ import ShellCore
                 // reader has to scroll the drawing sideways.
                 for step in (try? MemoryDiagram(example.display))?.steps ?? [] {
                     for block in step.heap {
-                        #expect(block.cells.count <= 18, "\(chapter.id): o bloco \(block.id) tem \(block.cells.count) células")
+                        #expect(block.cells.count <= 18, "\(chapter.id): block \(block.id) has \(block.cells.count) cells")
                     }
                 }
                 parsed += 1
@@ -126,7 +126,7 @@ import ShellCore
                 switch example.language {
                 case "cola":
                     let rows = try CheatSheet(example.display).rows
-                    #expect(rows.allSatisfy { $0.explanation != nil }, "\(chapter.id): comando colado na explicação")
+                    #expect(rows.allSatisfy { $0.explanation != nil }, "\(chapter.id): command stuck to the explanation")
                     return "cola \(rows.map(\.commands.count))"
                 case "pastas":
                     return "pastas \(try FolderTree(example.display).entries.map { "\($0.depth) \($0.isFolder) \($0.note != nil)" })"
@@ -147,7 +147,7 @@ import ShellCore
         for chapter in course[language].chapters {
             #expect(chapter.text.firstMatch(of: /## (Cola|Cheat sheet)\n+```(?!cola\n)/) == nil, "\(chapter.id): cola em texto")
             for example in course.engine.examples(in: chapter.text) where example.mode == .display {
-                #expect(example.display.firstMatch(of: /[\u{2500}-\u{257F}]/) == nil, "\(chapter.id): traços de desenho")
+                #expect(example.display.firstMatch(of: /[\u{2500}-\u{257F}]/) == nil, "\(chapter.id): drawing strokes")
             }
         }
     }
@@ -161,7 +161,7 @@ import ShellCore
     func missing(_ code: String, _ outcome: TestResult.Outcome) -> [String]? {
         let run = SuiteOutcome.ran([TestResult(index: 0, test: test, outcome: outcome)], warnings: [])
         guard case .rejected(let missing, let passed) = ShellLanguage().requiring(exercise, in: code, run) else { return nil }
-        #expect(missing.allSatisfy { $0.line == nil } && passed.count == 1, "os testes que passaram vão junto")
+        #expect(missing.allSatisfy { $0.line == nil } && passed.count == 1, "the tests that passed go along")
         return missing.map(\.word)
     }
     #expect(missing("set -e\necho", .passed) == nil)

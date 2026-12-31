@@ -119,7 +119,7 @@ import Testing
             readers.append(reader)
         }
         let log = writer.ints("PRAGMA wal_checkpoint").count == 1 ? [writer.column("PRAGMA wal_checkpoint", 1), writer.column("PRAGMA wal_checkpoint", 2)].flatMap { $0 }.compactMap(Int.init) : []
-        #expect(log.count == 2 && log[1] == log[0] - 5, "o checkpoint para no quadro do primeiro leitor")
+        #expect(log.count == 2 && log[1] == log[0] - 5, "the checkpoint stops at the first reader's frame")
         #expect(readers.map { $0.ints("SELECT count(*) FROM t") } == (1...6).map { [$0] })
     }
 }

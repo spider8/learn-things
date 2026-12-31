@@ -65,7 +65,7 @@ private func json(_ value: some Encodable) throws -> String { String(decoding: t
             ed.send('%');
             return ed.cursor.col;
             """, as: Int.self)
-            #expect((BracketWalk(line, from: start).pair ?? start) == to, "\(line) a partir de \(start)")
+            #expect((BracketWalk(line, from: start).pair ?? start) == to, "\(line) starting at \(start)")
         }
     }
     #expect(BracketWalk(BracketWalk.nested, from: 1).steps.map(\.open) == [1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 0])
@@ -92,7 +92,7 @@ func objectFigureTakesWhatThePieceTakes(line: String) async throws {
                 let name = "\(op)\(key) em \(cursor) de \(line)"
                 #expect(sketch.range?.lowerBound == run.from && sketch.range?.upperBound == run.to, "\(name)")
                 #expect(sketch.range.map { String(sketch.line[$0]) } == run.register, "\(name): registrador")
-                #expect(String(sketch.line(after: op)) == run.line, "\(name): linha")
+                #expect(String(sketch.line(after: op)) == run.line, "\(name): line")
                 #expect(sketch.landing(after: op) == run.col, "\(name): cursor")
             }
         }
@@ -105,7 +105,7 @@ func bothSizesOfAnObjectSayWhereItIs(line: String) {
     for cursor in 0..<line.count {
         for mark in ["\"", "("] {
             let inner = ObjectSketch("i" + mark, in: line, cursor: cursor), around = ObjectSketch("a" + mark, in: line, cursor: cursor)
-            #expect(inner.isAhead == around.isAhead, "\(mark) em \(cursor) de \(line)")
+            #expect(inner.isAhead == around.isAhead, "\(mark) at \(cursor) of \(line)")
         }
     }
 }
@@ -127,12 +127,12 @@ func bothSizesOfAnObjectSayWhereItIs(line: String) {
         return got ? { to: got.to, ok: got.ok } : { to: from, ok: false };
         """, as: Plain.self)
         guard case .chars(let start, let end) = exception.plain else {
-            #expect(!plain.ok, "\(edit.keys) não tinha para onde ir")
+            #expect(!plain.ok, "\(edit.keys) had nowhere to go")
             continue
         }
         let forward = (plain.to.row, plain.to.col) > (edit.cursor.row, edit.cursor.col)
-        #expect(Spot(forward ? start : end) == Spot(edit.cursor), "\(edit.keys): parte do cursor")
-        #expect(Spot(forward ? end : start) == plain.to, "\(edit.keys): vai até \(plain.to)")
+        #expect(Spot(forward ? start : end) == Spot(edit.cursor), "\(edit.keys): starts at the cursor")
+        #expect(Spot(forward ? end : start) == plain.to, "\(edit.keys): goes up to \(plain.to)")
     }
 }
 

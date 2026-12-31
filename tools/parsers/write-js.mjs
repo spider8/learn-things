@@ -36,10 +36,10 @@ if (process.argv[2] === '--diff') {
   const out = join(tools, 'bilingual', name + '.patch');
   try {
     execFileSync('diff', ['-u', '--label', 'a/' + name, '--label', 'b/' + name, join(scratch, name), join(course, 'js', name)]);
-    console.log(`${name}: igual ao original, nenhum patch`);
+    console.log(`${name}: same as the original, no patch`);
   } catch (e) {
     if (e.status !== 1) throw e;
     writeFileSync(out, e.stdout);
-    console.log(`gravado ${out}`);
+    console.log(`wrote ${out}`);
   }
 }

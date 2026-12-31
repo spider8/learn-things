@@ -30,9 +30,9 @@ extension DatabaseTests {
         switch query.reading {
         // Read and sent to the server: what it can refuse is the nonexistent column or the column count.
         case .combined: #expect(failure == nil || failure!.contains("42601") == false || failure!.contains("number of columns"), "\(term): \(failure ?? "")")
-        case .unread: #expect(failure == nil, "\(term): a figura disse que não sabe, e é \(failure ?? "")")
+        case .unread: #expect(failure == nil, "\(term): the figure said it does not know, and it is \(failure ?? "")")
         case .parsed: #expect(failure == nil || failure!.contains("2BP01"), "\(term): \(failure ?? "")")
-        case .syntaxError(let near): #expect(failure?.contains(near) == true, "\(term): a figura diz perto de \(near), e o servidor \(failure ?? "aceitou")")
+        case .syntaxError(let near): #expect(failure?.contains(near) == true, "\(term): the figure says near \(near), and the server \(failure ?? "accepted it")")
         }
     }
 

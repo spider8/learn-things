@@ -21,7 +21,7 @@ private func close(_ a: [Double], _ b: [Double], _ tolerance: Double = tolerance
 
 private func mistaken(_ id: String, _ find: String, _ replace: String) throws -> [MinePiece] {
     let checkpoint = try #require(checkpoint(id, .en))
-    #expect(checkpoint.solution.contains(find), "\(id): a solução não tem \(find)")
+    #expect(checkpoint.solution.contains(find), "\(id): the solution does not have \(find)")
     return [MinePiece(file: SourceFile(name: id, code: checkpoint.solution.replacingOccurrences(of: find, with: replace)), names: checkpoint.pieces)]
 }
 
@@ -70,7 +70,7 @@ private func mistaken(_ id: String, _ find: String, _ replace: String) throws ->
             (() => { const b = cameraBasis(\(azimuth), \(elevation)); const v = [b.right, b.up, b.forward];
               return v.flatMap(a => v.map(c => dot(a, c))); })()
             """)
-        #expect(close(grams, [1, 0, 0, 0, 1, 0, 0, 0, 1]), "azimute \(azimuth), elevação \(elevation)")
+        #expect(close(grams, [1, 0, 0, 0, 1, 0, 0, 0, 1]), "azimuth \(azimuth), elevation \(elevation)")
     }
     // From above, right is still a real direction: the basis doesn't degenerate.
     #expect(close(try await numbers("cameraBasis(0, 90).right"), [1, 0, 0]))
@@ -87,7 +87,7 @@ private func mistaken(_ id: String, _ find: String, _ replace: String) throws ->
     }
     let front = try await facesDrawn(45), back = try await facesDrawn(225)
     #expect(front.count == 3 && back.count == 3)
-    #expect(front.intersection(back) == [1], "só a tampa aparece dos dois lados")
+    #expect(front.intersection(back) == [1], "only the lid shows on both sides")
 
     // The distances between points in camera space are those of the world, for any camera.
     let world = try await numbers("lengthOf(subtract([70, -20, 35], [-10, 40, 5]))")
@@ -139,7 +139,7 @@ private func mistaken(_ id: String, _ find: String, _ replace: String) throws ->
         #expect(!frame.shapes.isEmpty)
         let svg = frame.svg
         #expect(!svg.lowercased().contains("nan") && !svg.contains("inf"))
-        #expect(XMLParser(data: Data(svg.utf8)).parse(), "o SVG não é um XML válido")
+        #expect(XMLParser(data: Data(svg.utf8)).parse(), "the SVG is not valid XML")
     }
 }
 
@@ -166,7 +166,7 @@ private func mistaken(_ id: String, _ find: String, _ replace: String) throws ->
     let thrown = try mistaken("light", "const size = lengthOf(v);", "const size = lengthOf(v); throw new Error('boom');")
     do {
         _ = try await engine.frame(.board, mine: thrown, language: .en)
-        Issue.record("a peça lançou e o quadro saiu assim mesmo")
+        Issue.record("the piece threw and the frame came out anyway")
     } catch {
         #expect(String(describing: error).contains("boom"))
     }
@@ -193,7 +193,7 @@ func theWarningNamesThePiece(id: String, find: String, replace: String, reason: 
     scene.camera.perspective = true
     do {
         _ = try await engine.frame(scene, mine: mine, language: .pt)
-        Issue.record("a peça quebrou e o quadro saiu assim mesmo")
+        Issue.record("the piece broke and the frame came out anyway")
     } catch {
         let words = String(describing: error)
         #expect(words.contains(piece.title), "\(words)")
@@ -249,7 +249,7 @@ func theWarningNamesThePiece(id: String, find: String, replace: String, reason: 
         #expect(drawing.looksLike(reference))
         #expect(reference.shapes(missingFrom: drawing).isEmpty)
     }
-    #expect(differed, "sem diferença de arredondamento, o teste não prova nada")
+    #expect(differed, "with no rounding difference, the test proves nothing")
     let reference = try await engine.frame(scene, mine: [], language: .en)
     scene.camera.azimuth += 0.1
     #expect(try await !engine.frame(scene, mine: [], language: .en).looksLike(reference))
@@ -347,7 +347,7 @@ func everyStepAndStageDraws(language: AppLanguage) async throws {
             scene.globe.stage = stage
             scene.globe.t = 0.3
             let frame = try await engine.frame(scene, mine: [], language: language, dark: dark)
-            #expect(frame.shapes.count > 5 && !frame.trace.isEmpty, "estágio \(stage)")
+            #expect(frame.shapes.count > 5 && !frame.trace.isEmpty, "stage \(stage)")
         }
     }
 }

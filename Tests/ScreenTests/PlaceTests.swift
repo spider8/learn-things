@@ -141,14 +141,14 @@ import Testing
                     stage.follow(line.row)
                     try await act()
                     try await stage.settle(wait)
-                    let last = try #require(stage.frames.last, "\(route), \(what): a linha \(line.row) sumiu")
+                    let last = try #require(stage.frames.last, "\(route), \(what): line \(line.row) disappeared")
                     #expect(off(last.line, from: line) < 2, "\(route), \(what): \(line.row) estava em \(line.y) e parou em \(last.line.y)")
                     // The lazy stack takes a few passes; the other pages, none.
                     if course != "sql" {
                         let far = stage.frames.map { off($0.line, from: line) }.max() ?? 0
-                        #expect(far < 2, "\(route), \(what): \(line.row) passou a \(far) pontos do lugar, com \(stage.frames.map(\.top)) no alto")
+                        #expect(far < 2, "\(route), \(what): \(line.row) went \(far) points past its place, with \(stage.frames.map(\.top)) at the top")
                         let blinks = stage.frames.filter { !$0.passed.isSubset(of: last.passed) || $0.passed.count + 1 < last.passed.count }
-                        #expect(blinks.isEmpty, "\(route), \(what): o sumário passou por \(blinks.map(\.passed.count)) títulos, e são \(last.passed.count)")
+                        #expect(blinks.isEmpty, "\(route), \(what): the table of contents went through \(blinks.map(\.passed.count)) headings, and there are \(last.passed.count)")
                     }
                     stage.follow(nil)
                 }
@@ -178,7 +178,7 @@ import Testing
                     try await stage.settle(300)
                     stage.shown.scale = 1
                     try await stage.settle(600)
-                    #expect(off(start, from: line) < 2, "\(route): \(line.row) em \(start.y) logo depois do ⌘+")
+                    #expect(off(start, from: line) < 2, "\(route): \(line.row) at \(start.y) right after ⌘+")
                     let back = try #require(stage.rows.first { $0.row == line.row })
                     #expect(end.y + end.height > 0 && abs(back.y - line.y) < 60, "\(route): rolou no meio e \(line.row) voltou em \(back.y), e estava em \(line.y)")
                     stage.scroll(by: back.y - line.y)

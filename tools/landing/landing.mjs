@@ -48,7 +48,7 @@ function fill(template, values) {
   return template
     .replace(/\{\{#(\w+)\}\}\n?([\s\S]*?)\{\{\/\1\}\}\n?/g, (_, key, body) => (values[key] ? body : ''))
     .replace(/\{\{(\w+)\}\}/g, (_, key) => {
-      if (!(key in values)) throw new Error(`template: {{${key}}} sem valor`);
+      if (!(key in values)) throw new Error(`template: {{${key}}} has no value`);
       return values[key];
     });
 }
@@ -79,7 +79,7 @@ export function render(id, lang, courses = COURSES.map(loadCourse)) {
   });
   const notice = lang === 'en'
     ? `<!-- Generated from ${HOME}/tree/main/docs/courses/${id}. Edit it there; this file is overwritten. -->`
-    : `<!-- Gerado a partir de ${HOME}/tree/main/docs/courses/${id}. Edite lá; este arquivo é sobrescrito. -->`;
+    : `<!-- Generated from ${HOME}/tree/main/docs/courses/${id}. Edit there; this file is overwritten. -->`;
   return `${notice}\n\n${absolutize(body, id)}\n\n${tail.trimEnd()}\n`;
 }
 
@@ -95,20 +95,20 @@ export function check(id) {
     return [`course.json: ${e.message}`];
   }
   for (const key of ['repo', 'title', 'tagline', 'description', 'topics', 'shots']) {
-    if (course[key] === undefined || course[key] === '') problems.push(`course.json: falta ${key}`);
+    if (course[key] === undefined || course[key] === '') problems.push(`course.json: missing ${key}`);
   }
   for (const key of ['title', 'tagline']) {
-    for (const lang of ['en', 'pt']) if (!course[key]?.[lang]) problems.push(`course.json: falta ${key}.${lang}`);
+    for (const lang of ['en', 'pt']) if (!course[key]?.[lang]) problems.push(`course.json: missing ${key}.${lang}`);
   }
-  if ((course.description ?? '').length > 350) problems.push('course.json: description passa de 350 caracteres');
-  if (!Array.isArray(course.topics) || course.topics.length > 20) problems.push('course.json: topics precisa ser uma lista de até 20');
-  for (const t of course.topics ?? []) if (!/^[a-z0-9][a-z0-9-]{0,49}$/.test(t)) problems.push(`course.json: tópico inválido "${t}"`);
+  if ((course.description ?? '').length > 350) problems.push('course.json: description is over 350 characters');
+  if (!Array.isArray(course.topics) || course.topics.length > 20) problems.push('course.json: topics has to be a list of up to 20');
+  for (const t of course.topics ?? []) if (!/^[a-z0-9][a-z0-9-]{0,49}$/.test(t)) problems.push(`course.json: invalid topic "${t}"`);
 
   const shape = {};
   for (const [lang, file] of Object.entries(LANGS)) {
     const path = join(dir, file);
     if (!existsSync(path)) {
-      problems.push(`${file}: não existe`);
+      problems.push(`${file}: does not exist`);
       continue;
     }
     const md = readFileSync(path, 'utf8');
@@ -118,10 +118,10 @@ export function check(id) {
     for (const m of md.matchAll(/!?\[[^\]]*\]\(([^)\s]+)\)|<img[^>]*\ssrc="([^"]+)"/g)) {
       const target = (m[1] ?? m[2]).split('#')[0];
       if (!target || /^[a-z]+:/i.test(target)) continue;
-      if (!existsSync(join(dir, target))) problems.push(`${file}: link para ${target}, que não existe`);
+      if (!existsSync(join(dir, target))) problems.push(`${file}: link to ${target}, which does not exist`);
     }
     const otherLangShots = lang === 'en' ? /screenshots\/pt-BR\// : /screenshots\/(?!pt-BR\/)[^)"]*\.png/;
-    for (const img of images) if (otherLangShots.test(img)) problems.push(`${file}: captura do outro idioma: ${img}`);
+    for (const img of images) if (otherLangShots.test(img)) problems.push(`${file}: screenshot in the other language: ${img}`);
   }
   if (shape.en && shape.pt) {
     for (const key of ['headings', 'images', 'fences']) {
@@ -129,9 +129,9 @@ export function check(id) {
     }
   }
   for (const shot of course.shots ?? []) {
-    if (!/^[a-z0-9-]+$/.test(shot.name ?? '')) problems.push(`shots: nome inválido "${shot.name}"`);
+    if (!/^[a-z0-9-]+$/.test(shot.name ?? '')) problems.push(`shots: invalid name "${shot.name}"`);
     if (!Array.isArray(shot.args) || shot.args[0] !== '-route' || !String(shot.args[1] ?? '').startsWith(`${id}`)) {
-      problems.push(`shots.${shot.name}: args precisa começar com -route ${id}…`);
+      problems.push(`shots.${shot.name}: args has to start with -route ${id}…`);
     }
   }
   return problems;

@@ -63,8 +63,8 @@ extension Exercise {
         let positions = prediction.compactMap { p in p.options.firstIndex { $0.id == p.answer } }
         let counts = Dictionary(grouping: positions, by: \.self).mapValues(\.count)
         let fewest = prediction.map(\.options.count).min() ?? 0
-        #expect(Set(counts.keys).isSuperset(of: 0..<fewest), "\(language): posições certas \(counts)")
-        #expect(counts.values.allSatisfy { $0 * 3 <= positions.count }, "\(language): posições certas \(counts)")
+        #expect(Set(counts.keys).isSuperset(of: 0..<fewest), "\(language): right positions \(counts)")
+        #expect(counts.values.allSatisfy { $0 * 3 <= positions.count }, "\(language): right positions \(counts)")
     }
 
     /// The reason for a forbidden or required word shows up as a standalone sentence on the refusal card.
@@ -100,7 +100,7 @@ extension Exercise {
         let runner = RustRunner(toolchain: toolchain!)
         let outcome = await runner.test(exercise, code: exercise.solution)
         guard case .ran(let results, let warnings) = outcome else {
-            Issue.record("\(exercise.tag): a solução não rodou: \(outcome)")
+            Issue.record("\(exercise.tag): the solution did not run: \(outcome)")
             return
         }
         // A warning in the solution shown, or in the test file, teaches nothing.
@@ -117,7 +117,7 @@ extension Exercise {
         let outcome = await runner.test(exercise, code: exercise.starter)
         switch outcome {
         case .compileFailed(let errors):
-            #expect(exercise.kind == .fix, "\(exercise.tag): o código inicial de um exercício de escrever deve compilar")
+            #expect(exercise.kind == .fix, "\(exercise.tag): the starting code of a writing exercise must compile")
             // The code cited in the concept is the first error, and a hint that says "O E0xxx diz…"
             // talks about an error the starting code produces (other hints may cite the error of a
             // wrong fix).
@@ -130,13 +130,13 @@ extension Exercise {
                 let match = hint.firstMatch(of: /O (E0\d{3}) diz/)?.1 ?? hint.firstMatch(of: /(E0\d{3}) says/)?.1
                 if let match {
                     let cited = String(match)
-                    #expect(codes.contains(cited), "\(exercise.tag): uma dica cita \(cited), o rustc deu \(codes)")
+                    #expect(codes.contains(cited), "\(exercise.tag): a hint cites \(cited), rustc gave \(codes)")
                 }
             }
         case .ran(let results, _):
-            #expect(results.contains { !$0.passed }, "\(exercise.tag): o código inicial já passa em tudo")
+            #expect(results.contains { !$0.passed }, "\(exercise.tag): the starting code already passes everything")
         case .rejected:
-            #expect(exercise.kind == .refactor, "\(exercise.tag): só um exercício de refatorar começa com palavra proibida")
+            #expect(exercise.kind == .refactor, "\(exercise.tag): only a refactoring exercise starts with a forbidden word")
         case .failed(let message):
             Issue.record("\(exercise.tag): \(message)")
         }
@@ -152,18 +152,18 @@ extension Exercise {
         var checked = 0
         let dir = folder.appendingPathComponent(language.rawValue)
         for id in try FileManager.default.contentsOfDirectory(atPath: dir.path) {
-            let exercise = try #require(courses[language]!.exercise(id: id), "WrongAnswers/\(language.rawValue)/\(id) sem exercício")
+            let exercise = try #require(courses[language]!.exercise(id: id), "WrongAnswers/\(language.rawValue)/\(id) has no exercise")
             let other = language == .pt ? AppLanguage.en : .pt
             let mirror = try FileManager.default.contentsOfDirectory(atPath: folder.appendingPathComponent("\(other.rawValue)/\(id)").path)
             let files = try FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent(id).path).filter { $0.hasSuffix(".rs") }
-            #expect(Set(files) == Set(mirror.filter { $0.hasSuffix(".rs") }), "\(id): as respostas erradas dos dois idiomas diferem")
+            #expect(Set(files) == Set(mirror.filter { $0.hasSuffix(".rs") }), "\(id): the wrong answers of the two languages differ")
             for file in files {
                 let code = try String(contentsOf: dir.appendingPathComponent("\(id)/\(file)"), encoding: .utf8)
                 let outcome = await runner.test(exercise, code: code)
                 switch outcome {
                 case .ran(let results, _):
                     let allPassed = results.allSatisfy(\.passed)
-                    #expect(!allPassed, "\(language.rawValue)/\(id)/\(file) passou em todos os testes")
+                    #expect(!allPassed, "\(language.rawValue)/\(id)/\(file) passed every test")
                 case .compileFailed(let errors):
                     #expect(exercise.kind == .fix, "\(language.rawValue)/\(id)/\(file) nem compila: \(errors.map(\.message))")
                 case .rejected:
@@ -190,10 +190,10 @@ extension Exercise {
             Set(try FileManager.default.subpathsOfDirectory(atPath: url.path).filter { $0.hasSuffix(".rs") })
         }
         let answers = try files(dir)
-        #expect(try !answers.isEmpty && answers == files(other), "as respostas certas dos dois idiomas diferem")
+        #expect(try !answers.isEmpty && answers == files(other), "the right answers of the two languages differ")
         for file in answers.sorted() {
             let id = (file as NSString).deletingLastPathComponent
-            let exercise = try #require(courses[language]!.exercise(id: id), "RightAnswers/\(language.rawValue)/\(id) sem exercício")
+            let exercise = try #require(courses[language]!.exercise(id: id), "RightAnswers/\(language.rawValue)/\(id) has no exercise")
             let code = try String(contentsOf: dir.appendingPathComponent(file), encoding: .utf8)
             let outcome = await runner.test(exercise, code: code)
             guard case .ran(let results, _) = outcome, results.allSatisfy(\.passed) else {
@@ -214,9 +214,9 @@ extension Exercise {
             #expect(outcome.errors.first?.code == code,
                     "\(exercise.tag): esperava \(code), veio \(outcome.errors.map { $0.code ?? $0.message })")
         } else {
-            let process = try #require(outcome.process, "\(exercise.tag) não compilou: \(outcome.errors.map(\.message))")
+            let process = try #require(outcome.process, "\(exercise.tag) did not compile: \(outcome.errors.map(\.message))")
             if expect.panics == true {
-                #expect(outcome.panic != nil, "\(exercise.tag) devia entrar em pânico")
+                #expect(outcome.panic != nil, "\(exercise.tag) should have panicked")
             } else {
                 #expect(process.stdout == expect.output, "\(exercise.tag) imprimiu \(process.stdout.debugDescription)")
                 #expect(process.status == 0)
@@ -248,20 +248,20 @@ func errorCode(in text: String) -> String? {
             let name = "\(language.rawValue)/\(chapter), exemplo \(index)"
             switch example.mode {
             case .compileFail:
-                #expect(!outcome.ran, "\(name) devia não compilar")
+                #expect(!outcome.ran, "\(name) should not compile")
                 if let code = example.expectedError {
                     #expect(outcome.errors.first?.code == code,
                             "\(name): esperava \(code), veio \(outcome.errors.map { $0.code ?? $0.message })")
                 }
             case .run:
                 guard let process = outcome.process else {
-                    Issue.record("\(name) não compilou: \(outcome.errors.map(\.rendered).joined(separator: "\n"))")
+                    Issue.record("\(name) did not compile: \(outcome.errors.map(\.rendered).joined(separator: "\n"))")
                     continue
                 }
                 if example.panics {
-                    #expect(outcome.panic != nil, "\(name) devia entrar em pânico")
+                    #expect(outcome.panic != nil, "\(name) should have panicked")
                 } else {
-                    #expect(process.status == 0 && !process.timedOut, "\(name) terminou com \(process.status): \(process.stderr)")
+                    #expect(process.status == 0 && !process.timedOut, "\(name) ended with \(process.status): \(process.stderr)")
                 }
                 #expect(outcome.warnings.isEmpty != example.warns, "\(name): avisos \(outcome.warnings.map(\.message))")
             case .display:

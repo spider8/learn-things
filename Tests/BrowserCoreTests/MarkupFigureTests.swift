@@ -105,7 +105,7 @@ func pipelineFigureFollowsThePieceTheEngineSees(piece: HelloPiece) async throws 
         for lang in AppLanguage.allCases {
             let stages = piece.stops(lang).map(\.stage)
             #expect(stages.map(\.rawValue) == stages.map(\.rawValue).sorted() && Set(stages).count == stages.count)
-            #expect(HelloStage.allCases.filter { piece.exists(at: $0) }.allSatisfy(stages.contains), "\(piece): uma etapa em que ele existe ficou sem parada")
+            #expect(HelloStage.allCases.filter { piece.exists(at: $0) }.allSatisfy(stages.contains), "\(piece): a stage where it exists had no stop")
         }
     }
 }
@@ -152,7 +152,7 @@ func readingsCountTheHomePageRight(language: AppLanguage) async throws {
     let table = try reading("markup", "url-to-pixel", language)
     let rows = table.split(separator: "\n").filter { $0.hasPrefix("| ") }.joined(separator: "\n")
     for number in [characters, "\(count.tokens)", "\(count.elements)", "\(count.rules)", "\(count.selectors)", "\(count.boxes)", "\(count.pieces)", "\(count.lines)", "\(count.items)"] {
-        #expect(rows.contains(number), "a tabela não tem \(number)")
+        #expect(rows.contains(number), "the table does not have \(number)")
     }
     let product = "\(count.elements) × \(count.selectors) = \(grouped(count.elements * count.selectors))"
     #expect(table.contains(product))

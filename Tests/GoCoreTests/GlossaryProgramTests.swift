@@ -220,7 +220,7 @@ import Testing
                                 hints: [], starter: "", solution: "", testSource: tests, tests: GoLanguage.parseTests(tests), forbidden: [],
                                 prediction: nil, data: [], options: [:])
         guard case .ran(let results, _) = await GoRunner(toolchain: toolchain!, language: language).test(exercise, code: code, course: course) else {
-            Issue.record("não rodou")
+            Issue.record("did not run")
             return
         }
         #expect(results.map(\.obtained) == ["nil", "\"a rede caiu\"", "&Meu{texto:\"falhou\"}", "(*Meu)(nil)"])

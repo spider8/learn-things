@@ -8,7 +8,7 @@ cd "$(dirname "$0")/../.."
 REPO=spider8/learn-things
 
 [ -z "$(git status --porcelain docs/courses docs/screenshots tools README.md README.pt-BR.md)" ] \
-  || { echo "docs/courses, docs/screenshots, tools ou os READMEs com mudanças sem commit" >&2; exit 1; }
+  || { echo "docs/courses, docs/screenshots, tools or the READMEs have uncommitted changes" >&2; exit 1; }
 node tools/site/site.mjs
 SOURCE=$(git rev-parse --short HEAD)
 

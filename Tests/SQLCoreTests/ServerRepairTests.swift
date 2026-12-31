@@ -197,8 +197,8 @@ extension DatabaseTests {
         let db = DatabaseService(info: small.info, language: .pt, server: { try PostgresServer(root: folder, port: 54320) })
         await db.start()
         #expect(db.hasFailed && db.canReset)
-        #expect("\(db.status)".contains("pg_control"), "o motivo é o desta partida, não o de uma linha velha do log: \(db.status)")
-        #expect(FileManager.default.fileExists(atPath: data.appendingPathComponent("PG_VERSION").path), "abrir não apaga")
+        #expect("\(db.status)".contains("pg_control"), "the reason is this start's, not that of an old log line: \(db.status)")
+        #expect(FileManager.default.fileExists(atPath: data.appendingPathComponent("PG_VERSION").path), "opening does not delete")
 
         await db.resetStore()
         #expect(db.isReady, "\(db.status)")

@@ -36,7 +36,7 @@ private let markupPieces = ["<", ">", "/", "!", "-", "--", "=", "\"", "'", " ", 
         if got != item.tokens { wrong.append("\(item.input.debugDescription): \(got), e não \(item.tokens)") }
     }
     #expect(cases.count > 4000)
-    #expect(wrong.isEmpty, "\(wrong.count) de \(cases.count)\n\(wrong.prefix(12).joined(separator: "\n"))")
+    #expect(wrong.isEmpty, "\(wrong.count) of \(cases.count)\n\(wrong.prefix(12).joined(separator: "\n"))")
 }
 
 @Test func stackFigureBuildsTheEnginesTree() async throws {
@@ -52,7 +52,7 @@ private let markupPieces = ["<", ">", "/", "!", "-", "--", "=", "\"", "'", " ", 
         if got != item.tree { wrong.append("\(item.input.debugDescription)\n\(got.joined(separator: "\n"))\ne não\n\(item.tree.joined(separator: "\n"))") }
     }
     #expect(cases.count > 3000)
-    #expect(wrong.isEmpty, "\(wrong.count) de \(cases.count)\n\(wrong.prefix(5).joined(separator: "\n\n"))")
+    #expect(wrong.isEmpty, "\(wrong.count) of \(cases.count)\n\(wrong.prefix(5).joined(separator: "\n\n"))")
 }
 
 /// Each element on the stack is inside the one below it: the reading says so, and the figure shows
@@ -85,7 +85,7 @@ func strictFigureStopsWhereXMLStops(mistake: StrictPages.Mistake, language: AppL
     #expect(parser.parse() == (StrictPages.stop(mistake) == nil))
     if let stop = StrictPages.stop(mistake), let column = reader.column {
         let before = pieces[..<stop].joined().utf8.count, end = before + pieces[stop].utf8.count
-        #expect((before...(end + 1)).contains(column), "coluna \(column), e não de \(before) a \(end)")
+        #expect((before...(end + 1)).contains(column), "column \(column), not from \(before) to \(end)")
     }
     let items = try await reference("""
         const list = find(P.buildTree(P.tokenize(\(js(pieces.joined())))), 'ul');

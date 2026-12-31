@@ -211,7 +211,7 @@ extension PlaceTests {
                         try await stage.settle(300)
                         stage.setSidebar(sidebar)
                         try await stage.settle(200)
-                        #expect(stage.window.frame.width == width && stage.panel?.isCollapsed == !panel, "a janela medida não é a pedida")
+                        #expect(stage.window.frame.width == width && stage.panel?.isCollapsed == !panel, "the window measured is not the one requested")
                         #expect(stage.overflow == [], "\(entry.id.rawValue) \(place.route) a \(Int(width)), painel \(panel), \(language.rawValue)")
                     }
                 }
@@ -229,7 +229,7 @@ extension PlaceTests {
                 for route in [routes[0], routes[1]] {
                     stage.show(entry, route)
                     try await stage.settle(600)
-                    let place = try #require(stage.dividerPlace, "\(entry.id.rawValue) \(route) sem a divisória comum")
+                    let place = try #require(stage.dividerPlace, "\(entry.id.rawValue) \(route) without the common divider")
                     #expect(place.hasSuffix("%"))
                     if let left { #expect(place == left, "\(entry.id.rawValue) \(route)") }
                     guard route == routes[0] else { continue }
@@ -237,7 +237,7 @@ extension PlaceTests {
                     _ = entry.id.rawValue.count.isMultiple(of: 2) ? stage.divider?.accessibilityPerformIncrement?() : stage.divider?.accessibilityPerformDecrement?()
                     try await stage.settle(200)
                     left = stage.dividerPlace
-                    #expect(left != place, "\(entry.id.rawValue) \(route) não se moveu")
+                    #expect(left != place, "\(entry.id.rawValue) \(route) did not move")
                 }
             }
         }
@@ -269,7 +269,7 @@ extension PlaceTests {
                 try await stage.settle(900)
                 stage.onFrame = nil
                 #expect(offsets.count == 1, "\(entry.id.rawValue): a lista passou por \(offsets)")
-                #expect(stage.listed.contains { $0.contains(open[entry.id]!) }, "\(entry.id.rawValue): \(open[entry.id]!) fora da vista em \(stage.listed)")
+                #expect(stage.listed.contains { $0.contains(open[entry.id]!) }, "\(entry.id.rawValue): \(open[entry.id]!) out of view in \(stage.listed)")
             }
         }
 
@@ -289,7 +289,7 @@ extension PlaceTests {
                 try await stage.settle()
                 stage.show(entry)
                 try await stage.settle()
-                #expect(stage.list !== list && stage.list?.numberOfRows == many, "\(entry.id.rawValue): de \(many) linhas para \(stage.list?.numberOfRows ?? 0)")
+                #expect(stage.list !== list && stage.list?.numberOfRows == many, "\(entry.id.rawValue): from \(many) rows to \(stage.list?.numberOfRows ?? 0)")
             }
         }
 

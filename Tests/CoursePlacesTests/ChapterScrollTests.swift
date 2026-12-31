@@ -169,7 +169,7 @@ import Testing
         for size in [narrow, wide, narrow, wide, narrow, wide] {
             resize(size)
             try await settle(1500)
-            #expect(try onScreen().contains("c22-10#0"), "o fim do capítulo saiu da tela em \(size.width)")
+            #expect(try onScreen().contains("c22-10#0"), "the end of the chapter left the screen at \(size.width)")
             #expect(["c22-10#0", "para-ir-alem"].contains(app.study.readingPlaces["c22"].row))
         }
         let example = "c22-x3"
@@ -197,7 +197,7 @@ import Testing
             }
             try await settle(2500)
             #expect(app.study.readingPlaces["c22"].row == example)
-            #expect(try onScreen().contains(example), "a leitura saiu do exemplo em \(size.width)")
+            #expect(try onScreen().contains(example), "the reading moved off the example at \(size.width)")
         }
     }
 
@@ -317,7 +317,7 @@ import Testing
             act()
             try await settle()
             let now = try top()
-            #expect(now == row, "\(what): no alto está \(now), e estava \(row)")
+            #expect(now == row, "\(what): \(now) is at the top, and it was \(row)")
         }
 
         try await settle()
@@ -356,7 +356,7 @@ import Testing
         // The jump beats whatever was holding the page.
         open(sections[2])
         try await settle(2500)
-        #expect(try top() == section, "o salto não levou à seção")
+        #expect(try top() == section, "the jump did not reach the section")
     }
 
     /// `open` opens the first or second chapter, at a section or not.
@@ -392,27 +392,27 @@ import Testing
         open(1, section)
         try await settle()
         let target = try y()
-        #expect(target > 100, "abriu na seção pedida junto com o capítulo")
+        #expect(target > 100, "opened at the requested section together with the chapter")
 
         open(0, nil)
         try await settle()
-        #expect(abs(try y() - 900) < 2, "voltou ao ponto de leitura")
+        #expect(abs(try y() - 900) < 2, "went back to the reading point")
         try move(to: 1000)
         window.setContentSize(NSSize(width: 900, height: 660))
         try await settle(400)
-        #expect(abs(try y() - 1000) < 2, "não volta ao ponto em que abriu")
+        #expect(abs(try y() - 1000) < 2, "does not go back to where it opened")
 
         open(1, sections[1])
         try await settle()
         #expect(try y() < target)
         open(1, section)
         try await settle()
-        #expect(abs(try y() - target) < 2, "o sumário leva à mesma seção")
+        #expect(abs(try y() - target) < 2, "the table of contents leads to the same section")
         try move(to: target - 150)
         try await settle(300)
         window.setContentSize(NSSize(width: 900, height: 700))
         try await settle(400)
-        #expect(abs(try y() - target + 150) < 2, "um relayout não devolve a página à seção")
+        #expect(abs(try y() - target + 150) < 2, "a relayout does not send the page back to the section")
     }
 }
 

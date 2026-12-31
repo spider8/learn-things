@@ -158,7 +158,7 @@ extension DatabaseTests {
             CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, .commonModes)
             // While it is still the other chapter's page, the line doesn't exist.
             let seen = tops.drop { $0 == .infinity }
-            #expect(!seen.isEmpty && seen.allSatisfy { 0..<80 ~= $0 }, "volta \(turn): a figura passou por \(tops)")
+            #expect(!seen.isEmpty && seen.allSatisfy { 0..<80 ~= $0 }, "turn \(turn): the figure went through \(tops)")
         }
     }
 
@@ -180,17 +180,17 @@ extension DatabaseTests {
             lab.step()
             try await screen.wait(10) { lab.canStep || lab.isFinished }
             try await screen.wait(0.8)
-            let step = try #require(screen.frame(of: "t\(lab.cursor)"), "o passo t\(lab.cursor) não está na tela")
+            let step = try #require(screen.frame(of: "t\(lab.cursor)"), "step t\(lab.cursor) is not on screen")
             // The bottom bar covers the last 50 pt; the title bar, the first ones.
             let place = "t\(lab.cursor) em \(step)"
             #expect(step.minY > 50 && step.maxY < 690, "\(place)")
         }
         try screen.photo("concorrencia-fim")
         #expect(lab.cursor > 5)
-        #expect(try title() > start + 20, "a página não rolou, e o resto não prova nada")
+        #expect(try title() > start + 20, "the page did not scroll, and the rest proves nothing")
         lab.reset()
         try await screen.wait(1)
-        #expect(try abs(title() - start) < 2, "Recomeçar não voltou ao começo")
+        #expect(try abs(title() - start) < 2, "Start over did not go back to the start")
         // Another scenario, with the page at the end again.
         let scroll = try #require(screen.window.contentView.flatMap(Self.pageScroll))
         scroll.contentView.scroll(to: NSPoint(x: 0, y: 400))
@@ -198,7 +198,7 @@ extension DatabaseTests {
         #expect(try title() > start + 20)
         lab.scenario = try #require(lab.scenarios.last { $0 != lab.scenario })
         try await screen.wait(1)
-        #expect(try abs(title() - start) < 2, "outro roteiro não abriu no começo")
+        #expect(try abs(title() - start) < 2, "another script did not open at the start")
         await lab.finish()
         try Self.shared.reset()
     }
@@ -220,7 +220,7 @@ extension DatabaseTests {
             // Here the window grows to the screen's minimum height; in the app it doesn't grow, and
             // the screen spills out on both sides.
             let height = screen.window.contentLayoutRect.height
-            #expect(height == size.height, "\(name): a tela pede \(height) pt numa janela de \(size.height)")
+            #expect(height == size.height, "\(name): the screen asks for \(height) pt in a window of \(size.height)")
         }
         for rescue in [StoreDatabase.Rescue.settings, .loginTrigger, .store] {
             let db = DatabaseService(ready: Self.shared, language: .pt)

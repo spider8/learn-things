@@ -18,32 +18,32 @@ const only = args.find(arg => !arg.startsWith('-'));
 const byId = new Map(checkpoints().map(checkpoint => [checkpoint.id, checkpoint]));
 let problems = 0;
 const fail = message => {
-  console.log('ERRO: ' + message);
+  console.log('ERROR: ' + message);
   problems++;
 };
 
 for (const id of byId.keys()) {
   const count = wrongs.filter(wrong => wrong.checkpoint === id).length;
-  if (count < 3) fail(`${id} tem ${count} respostas erradas, precisa de 3`);
+  if (count < 3) fail(`${id} has ${count} wrong answers, needs 3`);
 }
 for (const wrong of wrongs) {
   if (only && wrong.checkpoint !== only) continue;
   const checkpoint = byId.get(wrong.checkpoint);
   if (!checkpoint) {
-    fail(`o checkpoint ${wrong.checkpoint} não existe`);
+    fail(`checkpoint ${wrong.checkpoint} does not exist`);
     continue;
   }
   for (const lang of ['en', 'pt']) {
     const code = solution(checkpoint.meta.number, lang);
     if (code.split(wrong.find).length !== 2) {
-      fail(`${wrong.checkpoint} [${lang}]: "${wrong.find}" precisa aparecer uma vez só na solução`);
+      fail(`${wrong.checkpoint} [${lang}]: "${wrong.find}" has to appear exactly once in the solution`);
       continue;
     }
     const result = suite(checkpoint.dir(lang), lang, checkpoint.meta, code.replace(wrong.find, () => wrong.replace));
-    const caught = result.error ? 'não carrega' : result.runs.find(run => !run.passed)?.name;
-    if (!caught) fail(`${wrong.checkpoint} [${lang}]: "${wrong.mistake}" passa em tudo`);
+    const caught = result.error ? 'does not load' : result.runs.find(run => !run.passed)?.name;
+    if (!caught) fail(`${wrong.checkpoint} [${lang}]: "${wrong.mistake}" passes everything`);
     else if (verbose && lang === 'pt') console.log(`ok ${wrong.checkpoint}: ${wrong.mistake} → ${caught}`);
   }
 }
-console.log(problems ? `\n${problems} problema(s)` : `${wrongs.length} respostas erradas, todas pegas`);
+console.log(problems ? `\n${problems} problema(s)` : `${wrongs.length} wrong answers, all caught`);
 if (problems) process.exit(1);

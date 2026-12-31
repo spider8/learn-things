@@ -27,7 +27,7 @@ func affinityFigureStoresWhatSQLiteStores(affinity: Affinity) throws {
             continue
         }
         #expect(result.ok, "\(comparison.id): \(result.error ?? "")")
-        #expect(result.rows?.count == (comparison.result ? 1 : 0), "\(comparison.id), no banco de bolso")
+        #expect(result.rows?.count == (comparison.result ? 1 : 0), "\(comparison.id), in the pocket database")
     }
 }
 

@@ -383,7 +383,7 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 5e-4, _ locati
     for center in stride(from: -180.0, through: 180, by: 5) {
         for (longitude, latitude) in GlobeRig.places.map({ ($0.longitude, $0.latitude) }) where latitude == 0 {
             let flat = FigureMath.equator(longitude, center: center).cosc, orbit = GlobeRig.seen(GlobeRig.world(longitude, 0), OrbitView(azimuth: center, elevation: 0)).cosc
-            for language in AppLanguage.allCases { #expect(GlobeRig.side(flat, language) == GlobeRig.side(orbit, language), "\(longitude) de \(center)") }
+            for language in AppLanguage.allCases { #expect(GlobeRig.side(flat, language) == GlobeRig.side(orbit, language), "\(longitude) of \(center)") }
         }
     }
 }

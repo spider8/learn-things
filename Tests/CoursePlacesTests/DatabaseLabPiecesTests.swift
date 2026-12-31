@@ -22,7 +22,7 @@ struct DatabaseLabPiecesTests {
         await lab.loadIfNeeded()
         let opened = lab.generation
         await lab.loadIfNeeded()
-        #expect(lab.generation == opened, "nada mudou, e o motor não deve reabrir")
+        #expect(lab.generation == opened, "nothing changed, and the engine must not reopen")
 
         // Changing the recovery code without passing the tests doesn't reach the lab: it keeps the
         // last version that passed.
@@ -30,12 +30,12 @@ struct DatabaseLabPiecesTests {
         let edited = recovery.solution + "\n// mexi\n"
         model.progress.update(recovery.id) { $0.code = edited }
         await lab.loadIfNeeded()
-        #expect(lab.generation == opened, "uma edição que ainda não passou reabriu o motor")
+        #expect(lab.generation == opened, "an edit that has not passed yet reopened the engine")
 
         // It passed again: the new version goes into the next screen.
         model.progress.update(recovery.id) { $0.record(run: edited, passed: 3, total: 3, allPassed: true) }
         await lab.loadIfNeeded()
-        #expect(lab.generation == opened + 1, "a peça mudou e o motor seguiu com a antiga")
+        #expect(lab.generation == opened + 1, "the piece changed and the engine went on with the old one")
         await lab.loadIfNeeded()
         #expect(lab.generation == opened + 1)
     }

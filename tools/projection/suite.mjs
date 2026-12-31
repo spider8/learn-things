@@ -28,7 +28,7 @@ const harness = strip(read('..', 'shared', 'js', 'harness.ts'));
 export function solution(number, lang) {
   const marks = [...pieces.matchAll(/\/\* -+ Checkpoint (\d+) -+ \*\/\n/g)];
   const i = marks.findIndex(mark => Number(mark[1]) === number);
-  if (i < 0) throw new Error('a referência não tem o Checkpoint ' + number);
+  if (i < 0) throw new Error('the reference has no Checkpoint ' + number);
   const end = i + 1 < marks.length ? marks[i + 1].index : pieces.length;
   const other = lang === 'en' ? 'pt' : 'en';
   return pieces
@@ -55,7 +55,7 @@ export function suite(dir, lang, meta, code) {
   try {
     vm.runInContext(wrapUser(strip(code), vm.runInContext('Object.keys(__reference)', ctx)), ctx, { filename: 'user/x.ts', timeout: 2000 });
   } catch (e) {
-    return { error: 'não carrega: ' + e.message, runs: [] };
+    return { error: 'does not load: ' + e.message, runs: [] };
   }
   const names = JSON.parse(ctx.__tests.names());
   const runs = names.map((name, index) => {

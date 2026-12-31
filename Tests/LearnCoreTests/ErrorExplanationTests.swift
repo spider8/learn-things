@@ -155,7 +155,7 @@ struct ExplainAvailabilityTests {
         #expect(files.count > 100)
         for file in files {
             let text = try String(contentsOf: file, encoding: .utf8)
-            #expect(!text.contains(forbidden), "\(file.lastPathComponent) usa o modelo da nuvem")
+            #expect(!text.contains(forbidden), "\(file.lastPathComponent) uses the cloud model")
         }
     }
 }

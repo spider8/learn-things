@@ -37,7 +37,7 @@ import Testing
                 }
             }
         }
-        #expect(wrong == 0, "\(wrong) de \(cases.count)")
+        #expect(wrong == 0, "\(wrong) of \(cases.count)")
     }
 
     /// Where the engine doesn't do what the Vim from those cases does.
@@ -83,7 +83,7 @@ import Testing
                 }
             }
         }
-        #expect(wrong == 0, "\(wrong) de \(cases.count)")
+        #expect(wrong == 0, "\(wrong) of \(cases.count)")
     }
 
     private func offset(_ lines: [String], _ line: Int, _ column: Int) -> Int {

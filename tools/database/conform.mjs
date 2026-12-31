@@ -122,7 +122,7 @@ function compare(label, ctx, db, queries) {
   for (const q of queries) {
     const a = ours(db, q);
     const b = sqlite(file, q);
-    check(`${label}: ${q} (${a.length} linhas)`, same(a, b), `nosso ${a.length}, SQLite ${b.length}: ${JSON.stringify(a.slice(0, 2))} × ${JSON.stringify(b.slice(0, 2))}`);
+    check(`${label}: ${q} (${a.length} rows)`, same(a, b), `nosso ${a.length}, SQLite ${b.length}: ${JSON.stringify(a.slice(0, 2))} × ${JSON.stringify(b.slice(0, 2))}`);
   }
   return file;
 }
@@ -147,7 +147,7 @@ function randomValue(type, random) {
 /* ---------- Scenarios ---------- */
 
 function scenarioMixed() {
-  console.log('Cenário 1: chave inteira, dois índices, inserções e remoções embaralhadas');
+  console.log('Scenario 1: integer key, two indexes, shuffled inserts and deletes');
   const ctx = engine();
   const db = new ctx.Database(new ctx.Disk(), 16);
   db.exec('CREATE TABLE cliente (id INTEGER PRIMARY KEY, nome TEXT, saldo REAL, idade INTEGER) STRICT');
@@ -183,7 +183,7 @@ function scenarioMixed() {
 }
 
 function scenarioWide() {
-  console.log('Cenário 2: linhas largas, árvore funda, sem chave declarada');
+  console.log('Scenario 2: wide rows, deep tree, no declared key');
   const ctx = engine();
   const db = new ctx.Database(new ctx.Disk(), 6);
   db.exec('CREATE TABLE nota (texto TEXT, n INTEGER)');
@@ -203,11 +203,11 @@ function scenarioWide() {
   compare('wide-refilled', ctx, db, ['SELECT * FROM nota']);
   const pager = db.connection('A').pager;
   const free = ctx.getU32(pager.page(1).data, ctx.Header.FREELIST_COUNT);
-  check(`wide: a lista de livres devolveu páginas (${free} livres, ${pager.pageCount} no arquivo)`, free < pager.pageCount);
+  check(`wide: the free list gave pages back (${free} free, ${pager.pageCount} in the file)`, free < pager.pageCount);
 }
 
 function scenarioAppend() {
-  console.log('Cenário 3: só acrescentar, em ordem, com o .fill');
+  console.log('Scenario 3: append only, in order, with .fill');
   const ctx = engine();
   const db = new ctx.Database(new ctx.Disk(), 16);
   db.exec('CREATE TABLE evento (id INTEGER PRIMARY KEY, tipo TEXT, valor REAL)');
@@ -224,7 +224,7 @@ function scenarioAppend() {
 
 /* The other way around: SQLite changes the file and our database reads it. */
 function scenarioRoundTrip(previous) {
-  console.log('Cenário 4: o SQLite escreve, o banco de bolso lê');
+  console.log('Scenario 4: SQLite writes, the pocket database reads');
   const ctx = engine();
   const file = join(work, 'roundtrip.db');
   writeFileSync(file, Buffer.from(previous.disk.bytes()));
@@ -235,7 +235,7 @@ function scenarioRoundTrip(previous) {
     'CREATE TABLE extra (a INTEGER PRIMARY KEY, b TEXT) STRICT',
     "INSERT INTO extra VALUES (1, 'um'), (2, 'dois')",
   ].join(';')]);
-  check('roundtrip: integrity_check depois do SQLite', integrity(file) === 'ok');
+  check('roundtrip: integrity_check after SQLite', integrity(file) === 'ok');
   const db = new ctx.Database(ctx.Disk.fromBytes(new Uint8Array(readFileSync(file))), 16);
   for (const q of ['SELECT * FROM cliente', "SELECT id FROM cliente WHERE nome = 'mudou'", 'SELECT * FROM extra']) {
     check(`roundtrip: ${q}`, same(ours(db, q), sqlite(file, q)));
@@ -246,7 +246,7 @@ function scenarioRoundTrip(previous) {
 }
 
 function scenarioErrors() {
-  console.log('Cenário 5: o que o banco recusa');
+  console.log('Scenario 5: what the database refuses');
   const ctx = engine();
   const db = new ctx.Database(new ctx.Disk(), 16);
   db.exec('CREATE TABLE t (id INTEGER PRIMARY KEY, n INTEGER, s TEXT) STRICT');
@@ -254,7 +254,7 @@ function scenarioErrors() {
   const refuses = (q, text) => {
     try {
       db.exec(q);
-      check(`recusa ${q}`, false, 'passou');
+      check(`refuses ${q}`, false, 'it went through');
     } catch (e) {
       check(`recusa ${q}: ${e.message}`, e.message.includes(text), e.message);
     }
@@ -274,7 +274,7 @@ function scenarioErrors() {
    single-table ones (apart from the simplifications the reading mentions), the plan is the same
    too. */
 function scenarioQueries() {
-  console.log('Cenário 6: consultas da parte 3, linhas e planos');
+  console.log('Scenario 6: the queries of part 3, rows and plans');
   const ctx = engine();
   const db = new ctx.Database(new ctx.Disk(), 16);
   const random = rng(7);
@@ -336,18 +336,18 @@ function scenarioQueries() {
   for (const [q, planToo] of queries) {
     const ours = db.exec(q);
     const theirs = sqliteRows(file, q);
-    check(`queries: ${q} (${ours.rows.length} linhas)`, sameRows(ours.rows, theirs, /ORDER BY/.test(q)),
+    check(`queries: ${q} (${ours.rows.length} rows)`, sameRows(ours.rows, theirs, /ORDER BY/.test(q)),
       `nosso ${ours.rows.length}: ${JSON.stringify(ours.rows.slice(0, 2))} × SQLite ${theirs.length}: ${JSON.stringify(theirs.slice(0, 2))}`);
     if (planToo) {
       const plan = sqlitePlan(file, q);
-      check(`queries: plano de ${q}`, JSON.stringify(plan) === JSON.stringify(ours.plan), `nosso ${JSON.stringify(ours.plan)} × SQLite ${JSON.stringify(plan)}`);
+      check(`queries: plan of ${q}`, JSON.stringify(plan) === JSON.stringify(ours.plan), `nosso ${JSON.stringify(ours.plan)} × SQLite ${JSON.stringify(plan)}`);
     }
   }
 }
 
 /* Part 4: SQLite recovers the -wal we write; we recover what SQLite writes. */
 function scenarioWAL() {
-  console.log('Cenário 7: o WAL nos dois sentidos');
+  console.log('Scenario 7: the WAL in both directions');
   const ctx = engine();
   const db = new ctx.Database(new ctx.Disk(), 16);
   db.exec('CREATE TABLE acct (id INTEGER PRIMARY KEY, owner TEXT, balance INTEGER)');
@@ -364,8 +364,8 @@ function scenarioWAL() {
   const file = join(work, 'ours-wal.db');
   writeFileSync(file, Buffer.from(db.disk.bytes()));
   writeFileSync(file + '-wal', Buffer.from(db.wal.file.bytes()));
-  check(`wal: o banco não mudou (${db.wal.frames} quadros no WAL)`, db.wal.frames > 0);
-  check('wal: integrity_check com o nosso -wal', integrity(file) === 'ok');
+  check(`wal: the database did not change (${db.wal.frames} frames in the WAL)`, db.wal.frames > 0);
+  check('wal: integrity_check with our -wal', integrity(file) === 'ok');
   for (const q of ['SELECT * FROM acct', 'SELECT sum(balance), count(*) FROM acct']) {
     check(`wal: ${q}`, sameRows(db.exec(q).rows, sqliteRows(file, q), false));
   }
@@ -377,16 +377,16 @@ function scenarioWAL() {
     'DELETE FROM z WHERE id % 3 = 0', "UPDATE z SET v = 'mudou' WHERE id % 11 = 0"]);
   const recovered = new ctx.Database(ctx.Disk.fromBytes(new Uint8Array(readFileSync(theirs))), 16,
     ctx.WalFile.fromBytes(new Uint8Array(readFileSync(theirs + '-wal'))));
-  check(`wal: recuperamos o -wal do SQLite (${recovered.wal.frames} quadros, little-endian)`, recovered.mode === 'wal' && !recovered.wal.bigEndian);
+  check(`wal: we recovered SQLite's -wal (${recovered.wal.frames} frames, little-endian)`, recovered.mode === 'wal' && !recovered.wal.bigEndian);
   for (const q of ['SELECT * FROM z', "SELECT id FROM z WHERE v = 'mudou'"]) {
-    check(`wal: ${q} depois de recuperar`, sameRows(recovered.exec(q).rows, sqliteRows(theirs, q), false));
+    check(`wal: ${q} after recovering`, sameRows(recovered.exec(q).rows, sqliteRows(theirs, q), false));
   }
 }
 
 /* Part 5: ALTER TABLE edits the schema text the way SQLite does, letter by letter, and the old,
    shorter rows read the DEFAULT in both databases. */
 function scenarioAlter() {
-  console.log('Cenário 8: ALTER TABLE nos dois sentidos');
+  console.log('Scenario 8: ALTER TABLE in both directions');
   const ctx = engine();
   const db = new ctx.Database(new ctx.Disk(), 16);
   const random = rng(11);
@@ -424,7 +424,7 @@ function scenarioAlter() {
   check(`alter: schema cookie ${cookie(file)} nos dois`, cookie(file) === cookie(theirs), `nosso ${cookie(file)}, SQLite ${cookie(theirs)}`);
   for (const q of ['SELECT * FROM client', 'SELECT id, vip FROM client WHERE vip = 0 AND id < 40', "SELECT id FROM client WHERE town = 'ana 7'"]) {
     const a = db.exec(q).rows;
-    check(`alter: ${q} (${a.length} linhas)`, sameRows(a, sqliteRows(file, q), false) && sameRows(a, sqliteRows(theirs, q), false));
+    check(`alter: ${q} (${a.length} rows)`, sameRows(a, sqliteRows(file, q), false) && sameRows(a, sqliteRows(theirs, q), false));
   }
 
   // SQLite adds the column and we read the short rows; then we change its file. The file starts out
@@ -440,14 +440,14 @@ function scenarioAlter() {
     "INSERT INTO t VALUES (900, 'late', 1, 0.5, 'y')",
   ].join(';')]);
   const mine = new ctx.Database(ctx.Disk.fromBytes(new Uint8Array(readFileSync(back))), 16);
-  check('alter: lemos as linhas curtas que o SQLite deixou', sameRows(mine.exec('SELECT * FROM t').rows, sqliteRows(back, 'SELECT * FROM t'), false));
+  check('alter: we read the short rows SQLite left', sameRows(mine.exec('SELECT * FROM t').rows, sqliteRows(back, 'SELECT * FROM t'), false));
   mine.exec('ALTER TABLE t DROP COLUMN a');
   mine.exec('ALTER TABLE t RENAME COLUMN d TO label');
   mine.exec('CREATE INDEX t_label ON t(label)');
   writeFileSync(back, Buffer.from(mine.disk.bytes()));
-  check('alter: integrity_check do arquivo do SQLite depois dos nossos ALTER', integrity(back) === 'ok', integrity(back));
+  check('alter: integrity_check of the SQLite file after our ALTERs', integrity(back) === 'ok', integrity(back));
   for (const q of ['SELECT * FROM t', "SELECT id FROM t WHERE label = 'x' AND id < 30"]) {
-    check(`alter: ${q} depois dos nossos ALTER`, sameRows(mine.exec(q).rows, sqliteRows(back, q), false));
+    check(`alter: ${q} after our ALTERs`, sameRows(mine.exec(q).rows, sqliteRows(back, q), false));
   }
 
   // What both refuse, with the same message.
@@ -472,7 +472,7 @@ function scenarioAlter() {
    file: the commands one refuses the other refuses, with the same message, and at the end the
    tables have the same values, of the same class (-quote tells '42' from 42). */
 function scenarioTypes() {
-  console.log('Cenário 9: afinidade de tipo, tabelas STRICT e comparações');
+  console.log('Scenario 9: type affinity, STRICT tables and comparisons');
   const ctx = engine();
   const db = new ctx.Database(new ctx.Disk(), 16);
   const file = join(work, 'types.db');
@@ -520,7 +520,7 @@ function scenarioTypes() {
   check('types: integrity_check', integrity(file) === 'ok');
   const ourFile = join(work, 'types-ours.db');
   writeFileSync(ourFile, Buffer.from(db.disk.bytes()));
-  check('types: integrity_check do nosso arquivo', integrity(ourFile) === 'ok');
+  check('types: integrity_check of our file', integrity(ourFile) === 'ok');
   for (const q of [
     'SELECT * FROM loose ORDER BY id',
     'SELECT * FROM tight ORDER BY id',
@@ -542,12 +542,12 @@ function scenarioTypes() {
     const ours = db.exec(q).rows;
     const theirs = sqliteRows(file, q);
     const differ = ours.findIndex((row, i) => JSON.stringify(row) !== JSON.stringify(theirs[i]));
-    check(`types: ${q} (${ours.length} linhas)`, ours.length === theirs.length && differ < 0,
-      `${ours.length} × ${theirs.length} linhas; a primeira diferente: nosso ${JSON.stringify(ours[differ])} × SQLite ${JSON.stringify(theirs[differ])}`);
+    check(`types: ${q} (${ours.length} rows)`, ours.length === theirs.length && differ < 0,
+      `${ours.length} × ${theirs.length} rows; the first that differs: ours ${JSON.stringify(ours[differ])} × SQLite ${JSON.stringify(theirs[differ])}`);
   }
   for (const q of ["SELECT t FROM loose WHERE t = 42", "SELECT i FROM loose WHERE i > '40'", "SELECT * FROM loose WHERE id = '5'"]) {
     const plan = sqlitePlan(file, q);
-    check(`types: plano de ${q}`, JSON.stringify(plan) === JSON.stringify(db.exec(q).plan), `nosso ${JSON.stringify(db.exec(q).plan)} × SQLite ${JSON.stringify(plan)}`);
+    check(`types: plan of ${q}`, JSON.stringify(plan) === JSON.stringify(db.exec(q).plan), `nosso ${JSON.stringify(db.exec(q).plan)} × SQLite ${JSON.stringify(plan)}`);
   }
   // The other way around: a table SQLite created with types the pocket database wouldn't write.
   execFileSync('/usr/bin/sqlite3', [file, "CREATE TABLE theirs (k varchar( 8 ), v double, w); INSERT INTO theirs VALUES (1, '2', '3'), ('a', 4, X'')".replace(", X''", ", 'z'")]);
@@ -555,7 +555,7 @@ function scenarioTypes() {
   reopened.exec("INSERT INTO theirs VALUES (5, '6.5', '7')");
   const again = join(work, 'types-again.db');
   writeFileSync(again, Buffer.from(reopened.disk.bytes()));
-  check('types: integrity_check depois de gravar na tabela do SQLite', integrity(again) === 'ok');
+  check('types: integrity_check after writing to SQLite\'s table', integrity(again) === 'ok');
   check('types: SELECT * FROM theirs', JSON.stringify(reopened.exec('SELECT * FROM theirs').rows) === JSON.stringify(sqliteRows(again, 'SELECT * FROM theirs')),
     `nosso ${JSON.stringify(reopened.exec('SELECT * FROM theirs').rows)} × SQLite ${JSON.stringify(sqliteRows(again, 'SELECT * FROM theirs'))}`);
 }
@@ -564,7 +564,7 @@ function scenarioTypes() {
    the root with no cells, only with the right child. ALTER TABLE removes the row and puts another,
    and direct deleteRow empties the tree in every order. */
 function scenarioFirstPage() {
-  console.log('Cenário 10: o esquema que não cabe na página 1');
+  console.log('Scenario 10: the schema that does not fit on page 1');
   const ctx = engine();
   const long = (name, size) => {
     const head = `CREATE TABLE ${name} (id INTEGER PRIMARY KEY`;
@@ -604,14 +604,14 @@ function scenarioFirstPage() {
     const pager = new ctx.Pager(db.disk, 16);
     while (left.length > 0) {
       const [gone] = left.splice(Math.floor(random() * left.length), 1);
-      check(`first-page ${seed}: deleteRow ${gone}`, ctx.deleteRow(pager, 1, gone), 'a linha não foi achada');
+      check(`first-page ${seed}: deleteRow ${gone}`, ctx.deleteRow(pager, 1, gone), 'the row was not found');
       const walked = [];
       const cursor = new ctx.Cursor(pager, 1);
       for (let more = cursor.first(); more; more = cursor.next()) walked.push(cursor.rowid());
       check(`first-page ${seed}: sobram ${left}`, same(walked, left), `${walked} × ${left}`);
     }
     const root = pager.page(1);
-    check(`first-page ${seed}: a raiz vazia é uma folha`, root.isLeaf && root.cellCount === 0, `kind ${root.kind}`);
+    check(`first-page ${seed}: the empty root is a leaf`, root.isLeaf && root.cellCount === 0, `kind ${root.kind}`);
   }
 }
 
@@ -625,5 +625,5 @@ scenarioWAL();
 scenarioAlter();
 scenarioTypes();
 scenarioFirstPage();
-console.log(failures === 0 ? `Tudo confere com o SQLite (${work}).` : `${failures} falha(s). Arquivos em ${work}`);
+console.log(failures === 0 ? `Everything matches SQLite (${work}).` : `${failures} failure(s). Files in ${work}`);
 process.exit(failures === 0 ? 0 : 1);

@@ -80,10 +80,10 @@ func everyFigureIsUsedOnceInTheSameOrder(course: String) throws {
         let blocks = try fences(course, language)
         for block in blocks {
             guard let name = block.figure else { continue }
-            #expect(!block.body.isEmpty && !block.body.contains("\n"), "\(language.rawValue)/\(block.file): a legenda de \(name) tem uma linha")
+            #expect(!block.body.isEmpty && !block.body.contains("\n"), "\(language.rawValue)/\(block.file): the caption of \(name) has one line")
         }
         let used = blocks.compactMap(\.figure)
-        #expect(used.sorted() == figures.ids.sorted(), "\(language.rawValue): as figuras citadas são as desenhadas, uma vez cada")
+        #expect(used.sorted() == figures.ids.sorted(), "\(language.rawValue): the figures cited are the ones drawn, once each")
         orders.append(used)
     }
     #expect(orders[0] == orders[1])
@@ -96,8 +96,8 @@ func noFenceIsATypedDiagram(course: String) throws {
     for language in AppLanguage.allCases {
         for block in try fences(course, language) where block.figure == nil {
             let first = block.body.prefix(60)
-            #expect(!block.info.isEmpty, "\(language.rawValue)/\(block.file): bloco sem linguagem: \(first)")
-            #expect(block.body.firstMatch(of: /[\u{2500}-\u{257F}]/) == nil, "\(language.rawValue)/\(block.file): traços de desenho: \(first)")
+            #expect(!block.info.isEmpty, "\(language.rawValue)/\(block.file): block with no language: \(first)")
+            #expect(block.body.firstMatch(of: /[\u{2500}-\u{257F}]/) == nil, "\(language.rawValue)/\(block.file): drawing strokes: \(first)")
         }
     }
 }
@@ -109,7 +109,7 @@ func noFenceIsATypedDiagram(course: String) throws {
 func everyCodeFenceHasColor(course: String) throws {
     for language in AppLanguage.allCases {
         for block in try fences(course, language) where block.figure == nil && !["text", "console"].contains(block.info) {
-            #expect(!CodePalette.spans(block.body, language: block.info).isEmpty, "\(language.rawValue)/\(block.file): \(block.info) sem realce")
+            #expect(!CodePalette.spans(block.body, language: block.info).isEmpty, "\(language.rawValue)/\(block.file): \(block.info) with no highlighting")
         }
     }
 }

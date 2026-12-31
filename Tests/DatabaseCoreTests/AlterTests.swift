@@ -52,14 +52,14 @@ private let script = [
 
     let query = "SELECT id, full_name, vip FROM client WHERE id > 390 ORDER BY id"
     let ours = try await run(engine, query)
-    #expect(ours.rows?.first?.last == .number(0), "as linhas antigas leem o DEFAULT")
+    #expect(ours.rows?.first?.last == .number(0), "the old rows read the DEFAULT")
     #expect(ours.rows?.suffix(2).map { $0.last } == [.number(1), .number(0)])
     let bytes = try #require(await engine.bytes())
     let report = try await SQLiteCheck.run(bytes: bytes, tables: ["client"], query: query).get()
     #expect(report.isOK, "\(report.integrity)")
     #expect(report.counts == ["client": 402])
     guard case .rows(let theirs) = report.query else {
-        Issue.record("o sqlite3 não rodou a consulta: \(String(describing: report.query))")
+        Issue.record("sqlite3 did not run the query: \(String(describing: report.query))")
         return
     }
     #expect(SQLiteCheck.sameRows(ours.rows ?? [], theirs, ordered: true), "\(ours.rows ?? []) × \(theirs)")

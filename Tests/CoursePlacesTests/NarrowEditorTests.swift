@@ -24,7 +24,7 @@ import Testing
         var rows = 0
         layout.enumerateLineFragments(forGlyphRange: NSRange(location: 0, length: layout.numberOfGlyphs)) { _, _, _, _, _ in rows += 1 }
         let counted = code.split(separator: "\n").reduce(0) { $0 + CodeWrap.rows(of: $1, width: columns) }
-        #expect(abs(rows - counted) <= 1, "\(width) pt, \(columns) letras: \(rows) linhas na tela, \(counted) na conta")
+        #expect(abs(rows - counted) <= 1, "\(width) pt, \(columns) letters: \(rows) lines on screen, \(counted) in the math")
         #expect(rows <= 9)
     }
 }

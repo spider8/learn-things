@@ -48,7 +48,7 @@ private func opened() async -> PocketEngine {
     #expect(report.isOK, "\(report.integrity)")
     #expect(report.counts == (await engine.counts()))
     guard case .rows(let theirs) = report.query else {
-        Issue.record("o sqlite3 não rodou a consulta: \(String(describing: report.query))")
+        Issue.record("sqlite3 did not run the query: \(String(describing: report.query))")
         return
     }
     #expect(SQLiteCheck.sameRows(ours.rows ?? [], theirs, ordered: true), "\(ours.rows ?? []) × \(theirs)")
@@ -100,14 +100,14 @@ private func opened() async -> PocketEngine {
     #expect(try await run(engine, "CREATE TABLE t (id INTEGER PRIMARY KEY, v TEXT)").ok)
     #expect(try await run(engine, ".fill t 40").ok)
     let b = try await run(engine, "SELECT count(*) FROM t", on: "B")
-    #expect(!b.ok, "a conexão B só existe no modo WAL")
+    #expect(!b.ok, "connection B only exists in WAL mode")
 
     #expect(try await run(engine, "PRAGMA journal_mode = WAL").ok)
     #expect(try await run(engine, "BEGIN").ok)
     let deleted = try await run(engine, "DELETE FROM t WHERE id <= 10")
     #expect(deleted.openA == true)
     #expect(try await run(engine, "SELECT count(*) FROM t").rows == [[.number(30)]])
-    #expect(try await run(engine, "SELECT count(*) FROM t", on: "B").rows == [[.number(40)]], "B não vê o que A não confirmou")
+    #expect(try await run(engine, "SELECT count(*) FROM t", on: "B").rows == [[.number(40)]], "B does not see what A has not committed")
 
     let busy = try await run(engine, "INSERT INTO t VALUES (100, 'b')", on: "B")
     #expect(!busy.ok)

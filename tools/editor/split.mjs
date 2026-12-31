@@ -27,7 +27,7 @@ const CALL = new RegExp(String.raw`\bT\(\s*${STRING},\s*${STRING}\s*\)`, 'g');
 
 export function localize(source, lang) {
   const text = source.replace(CALL, (_, en, pt) => (lang === 'en' ? en : pt));
-  if (/\bT\(/.test(text)) throw new Error('T( que o script não entendeu: ' + text.slice(text.search(/\bT\(/)).slice(0, 80));
+  if (/\bT\(/.test(text)) throw new Error('T( the script did not understand: ' + text.slice(text.search(/\bT\(/)).slice(0, 80));
   const other = lang === 'en' ? 'pt' : 'en';
   return text
     .split('\n')
@@ -58,7 +58,7 @@ function parseCheckpoint(markdown, meta, file) {
   const title = lines.shift().replace(/^# /, '');
   const field = name => {
     const i = lines.findIndex(l => l.startsWith(name + ': '));
-    if (i < 0) throw new Error(`${file}: falta ${name}:`);
+    if (i < 0) throw new Error(`${file}: missing ${name}:`);
     return lines.splice(i, 1)[0].slice(name.length + 2);
   };
   const concept = field('concept');
@@ -66,7 +66,7 @@ function parseCheckpoint(markdown, meta, file) {
   const body = lines.join('\n');
   const at = heading => {
     const i = body.search(new RegExp('^## ' + heading, 'm'));
-    if (i < 0) throw new Error(`${file}: falta ## ${heading}`);
+    if (i < 0) throw new Error(`${file}: missing ## ${heading}`);
     return i;
   };
   const hintsAt = at('Hints'), readingAt = at('Reading: '), rulesAt = at('Rules');
@@ -95,7 +95,7 @@ function parseCheckpoint(markdown, meta, file) {
 function parseReading(markdown, file) {
   const lines = markdown.replace(/\s+$/, '').split('\n');
   const title = lines.shift().replace(/^# /, '');
-  if (!lines[0].startsWith('summary: ')) throw new Error(`${file}: falta summary:`);
+  if (!lines[0].startsWith('summary: ')) throw new Error(`${file}: missing summary:`);
   const summary = lines.shift().slice(9);
   return { title, summary, text: lines.join('\n').trim() + '\n' };
 }
@@ -149,4 +149,4 @@ for (const part of readdirSync(content)) {
   }
 }
 if (check && stale) process.exit(1);
-if (!check) console.log(stale ? `${stale} arquivos gravados` : 'tudo em dia');
+if (!check) console.log(stale ? `${stale} files written` : 'all up to date');

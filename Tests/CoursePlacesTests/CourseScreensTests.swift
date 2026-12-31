@@ -71,8 +71,8 @@ import Testing
         for name in sidebars {
             let text = try String(contentsOf: sources.appendingPathComponent(name + ".swift"), encoding: .utf8)
             #expect(text.contains("SidebarGroup("), "\(name)")
-            #expect(text.firstMatch(of: /[^A-Za-z.]Section[ (]/) == nil, "\(name): grupo sem o título legível")
-            if name != "LearnThings/LibraryView" { #expect(text.contains("ReadMark()"), "\(name): a marca de lido") }
+            #expect(text.firstMatch(of: /[^A-Za-z.]Section[ (]/) == nil, "\(name): group without a readable title")
+            if name != "LearnThings/LibraryView" { #expect(text.contains("ReadMark()"), "\(name): the read mark") }
         }
     }
 

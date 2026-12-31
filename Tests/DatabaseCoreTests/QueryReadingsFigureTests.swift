@@ -108,7 +108,7 @@ private func evaluate<T: Decodable & Sendable>(_ script: String, as type: T.Type
     _ = await pocket.open(bytes: nil, mine: [], language: .en)
     for sql in [QuerySketch.table, QuerySketch.index] {
         guard case .result(let result) = await pocket.exec(sql, language: .en), result.ok else {
-            Issue.record("não rodou: \(sql)")
+            Issue.record("did not run: \(sql)")
             return
         }
     }

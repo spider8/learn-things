@@ -12,7 +12,7 @@ import LearnCore
         #expect(!outcome.ran)
         #expect(outcome.errors.first?.line == 4)
         #expect(outcome.errors.first?.message.contains("unexpected token") == true)
-        #expect(outcome.errors.count == 1, "a segunda linha do bash, que repete o código, sai")
+        #expect(outcome.errors.count == 1, "bash's second line, which repeats the code, goes away")
     }
 
     @Test func runtimeErrorsPointAtTheLine() async {
@@ -56,7 +56,7 @@ import LearnCore
         let octal = "if (( $1 >= 70 )); then echo sim; else echo nao; fi"
         let failed = await result(octal, ProgramTest(args: ["08"], stdout: "nao\n"))
         #expect(!failed.passed)
-        #expect(failed.failure == nil, "o erro é do script, e não do app")
+        #expect(failed.failure == nil, "the error is the script's, not the app's")
         #expect(failed.message != nil)
         #expect(failed.diagnostics.map(\.line) == [1])
         #expect(await result(octal, ProgramTest(args: ["8"], stdout: "nao\n")).passed)
@@ -66,7 +66,7 @@ import LearnCore
         #expect(await result("grep x /dev/null", ProgramTest(stdout: "", status: .any)).passed)
         #expect(await !result("nada", ProgramTest(stdout: "", status: .any)).passed)
         #expect(await result("nada; true", ProgramTest(stdout: "", stderr: "not found")).passed)
-        #expect(await result("echo aviso >&2", ProgramTest(stdout: "")).passed, "só o que o bash acusa conta")
+        #expect(await result("echo aviso >&2", ProgramTest(stdout: "")).passed, "only what bash reports counts")
     }
 
     @Test func indentIsIgnoredOnlyWhenAsked() {
@@ -126,7 +126,7 @@ import LearnCore
         let course = courses[language]!
         let exercise = try #require(course.exercise(id: "ola"))
         guard case .ran(let results, _) = await ShellRunner(language: language).test(exercise, code: loop, course: course) else {
-            Issue.record("não rodou")
+            Issue.record("did not run")
             return
         }
         for result in results {

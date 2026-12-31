@@ -8,4 +8,4 @@ rm -rf "$HERE/out" && mkdir -p "$HERE/out"
 xcrun actool "$HERE/AppIcon.icon" --compile "$HERE/out" --platform macosx \
   --minimum-deployment-target 26.0 --app-icon AppIcon \
   --output-partial-info-plist "$HERE/out/partial.plist" >/dev/null
-[ -f "$HERE/out/Assets.car" ] || { echo "actool não gerou o Assets.car" >&2; exit 1; }
+[ -f "$HERE/out/Assets.car" ] || { echo "actool did not produce Assets.car" >&2; exit 1; }
