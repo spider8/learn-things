@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Networking: from the card's driver to HTTP, in a pocket network · Learn Things</title>
+<meta name="description" content="Build a network from scratch in TypeScript: a card driver, Ethernet to DNS in bytes, a TCP/IP stack, then an HTTP/1.1 server, on a simulated network.">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://spider8.github.io/learn-things/build-your-tcp/">
+<link rel="alternate" hreflang="en" href="https://spider8.github.io/learn-things/build-your-tcp/">
+<link rel="alternate" hreflang="pt-BR" href="https://spider8.github.io/learn-things/pt/build-your-tcp/">
+<link rel="alternate" hreflang="x-default" href="https://spider8.github.io/learn-things/build-your-tcp/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Learn Things">
+<meta property="og:title" content="Networking: from the card's driver to HTTP, in a pocket network · Learn Things">
+<meta property="og:description" content="Build a network from scratch in TypeScript: a card driver, Ethernet to DNS in bytes, a TCP/IP stack, then an HTTP/1.1 server, on a simulated network.">
+<meta property="og:url" content="https://spider8.github.io/learn-things/build-your-tcp/">
+<meta property="og:image" content="https://spider8.github.io/learn-things/img/tcp.png">
+<meta property="og:image:width" content="1440">
+<meta property="og:image:height" content="900">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/learn-things/icon.png">
+<link rel="apple-touch-icon" href="/learn-things/icon.png">
+<link rel="preload" as="image" href="/learn-things/img/tcp.avif" fetchpriority="high">
+<link rel="stylesheet" href="/learn-things/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Course","name":"Networking","description":"Build a network from scratch in TypeScript: a card driver, Ethernet to DNS in bytes, a TCP/IP stack, then an HTTP/1.1 server, on a simulated network.","inLanguage":"en","isAccessibleForFree":true,"url":"https://spider8.github.io/learn-things/build-your-tcp/","provider":{"@type":"Organization","name":"Learn Things","sameAs":"https://github.com/spider8/learn-things"}}</script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="/learn-things/"><img src="/learn-things/icon.png" alt="" width="28" height="28">Learn Things</a>
+<nav>
+<a href="https://spider8.github.io/learn-things/pt/build-your-tcp/" hreflang="pt-BR" lang="pt-BR">Português</a>
+<a href="https://github.com/spider8/learn-things">GitHub</a>
+<a class="button" href="https://github.com/spider8/learn-things/releases/latest">Download</a>
+</nav>
+</header>
+<main>
+<section class="course-head">
+<p class="crumb"><a href="/learn-things/">Learn Things</a> · One of the ten courses of Learn Things.</p>
+<h1>Networking</h1>
+<p class="tagline">from the card's driver to HTTP, in a pocket network</p>
+<p class="lead">You build, piece by piece, the network of a few computers: the driver of a card, the packets it carries, and a TCP/IP stack. You watch it run one event at a time: descriptor rings, interrupts, ARP, a router, packet loss, the sliding window, and retransmission. Then you write an HTTP/1.1 server on top of it, from the request line to chunked responses and connections that stay open.</p>
+<p class="actions"><a class="button big" href="https://github.com/spider8/learn-things/releases/latest">Download</a><a class="secondary" href="https://github.com/spider8/build-your-tcp">Course page on GitHub</a></p>
+</section>
+<article class="prose">
+<p><img src="/learn-things/img/tcp.avif" alt="Pocket Network in the Mid-stream loss scenario: ana, bia, r1 and web on the map, the event list below, and the state of ana's connection in the inspector" width="1440" height="900" fetchpriority="high"></p>
+<h2 id="whats-inside"><a href="#whats-inside">What's inside</a></h2>
+<ul>
+<li>
+<strong>25 checkpoints with 349 tests</strong>, in four parts. <strong>Build the Driver</strong> has 5 pieces and 56 tests: the ring shared with the card, starting the card, sending, receiving, and polling. <strong>Build the Packets</strong> has 7 pieces and 86 tests: the checksum, Ethernet and ARP, IPv4, ping, UDP, DNS, and the TCP segment. <strong>Build Your Stack</strong> has 6 pieces and 104 tests: the byte queue, the reassembler, the receiver, the sender, the network interface with ARP, and the router. <strong>Build HTTP</strong> has 7 pieces and 103 tests that turn the stack into a web server. You write every piece in TypeScript inside the app, and each one has a reading, hints, and the reference solution.</li>
+<li>
+<strong>6 optional pieces</strong>, with 71 tests: 4 in <strong>Bits and Bytes</strong>, a warm-up in hexadecimal and masks, and 2 in <strong>Beyond CS 144</strong>, the measured RTO and congestion control. They don't count toward the course's progress.</li>
+<li>
+<strong>Full Path:</strong> one exchange of <code>ana</code>'s computer, from the application to the cable and back, through every layer and the two rings the driver shares with the card, in 6 scenarios and with 4 faults you can switch on.</li>
+<li>
+<strong>Pocket Network:</strong> two computers on one LAN (<code>ana</code> and <code>bia</code>), a router (<code>r1</code>), a server (<code>web</code>), and an ISP that never answers. The engine runs everything on a virtual clock, frame by frame, in 5 lesson scenarios.</li>
+<li>
+<strong>My pieces:</strong> a switch swaps the reference pieces for yours, each in the last version that passed its tests. The network runs your code, and when it breaks, the app names the piece and the line.</li>
+<li>
+<strong>Sender &amp; Retransmission:</strong> the same connection from the sending side, with a sequence diagram, a tcptrace-style time × sequence chart, and the sender window.</li>
+<li>
+<strong>20 chapters:</strong> 2 in each of <strong>Bits and Bytes</strong>, <strong>The Card and the Driver</strong>, and <strong>Protocols in Bytes</strong>, 7 in <strong>Fundamentals</strong>, for the stack, and 7 in <strong>HTTP from Scratch</strong>, for the protocol. Their examples come from the scenarios you can open in the network.</li>
+<li>
+<strong>52 figures</strong>, 47 in the chapters and 5 in the checkpoints, most of them run by the course's own network: lose any block of a window, close both ends at once, cap a queue and watch the sawtooth, cut a request anywhere, follow a TLS handshake as an eavesdropper sees it.</li>
+<li>
+<strong>4 challenges:</strong> the whole stack under heavy loss, a slow reader, and two connections at once, each with a deadline on the virtual clock.</li>
+<li>
+<strong>HTTP Client:</strong> 7 ready-made requests and one you type yourself, sent from <code>ana</code> to <code>web</code> through the pocket network, with every byte of the answer on screen.</li>
+<li>
+<strong>English and Brazilian Portuguese:</strong> chapters, statements, hints, test names, and the comments in the starter code exist in both.</li>
+</ul>
+<h2 id="overview-and-the-stack-map"><a href="#overview-and-the-stack-map">Overview and the stack map</a></h2>
+<p>The course opens on the map of your stack, under a card that leads to the first chapter you haven't read or to the next piece. On the left are the layers that run on <code>ana</code> and <code>web</code>, from the application down to the network interface; in the middle, the router with <code>r1</code>'s routing table, and the links with their latency. Under the network interface are the two parts below it, the packets and the driver, with how many pieces you have solved. Each piece is marked as yours (it passes every test), started, or still the built-in one. Below the map, shortcuts lead to the chapters, the labs, and the optional pieces.</p>
+<p><img src="/learn-things/img/courses/tcp/overview.avif" alt="Overview: the stack map of ana and web, r1 in the middle, and the selected piece in the inspector" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>Clicking a piece opens it in the inspector: what you write, the chapter that explains it, its test score, where it runs (<code>ana</code>, <code>bia</code>, and <code>web</code>, or only <code>r1</code> for the router), and whether the network is running your version or the reference. From there, <strong>Start this piece</strong> (or <strong>Open checkpoint</strong>, once started) goes to the code and <strong>View in Pocket Network</strong> to a run.</p>
+<h2 id="the-card-and-the-driver"><a href="#the-card-and-the-driver">The card and the driver</a></h2>
+<p>The first required part is the lowest one. The network card is simulated: it owns no real hardware, runs on the same virtual clock as the rest of the course, and behaves like a virtio network card, with two rings in memory that it and the driver share. It hands slots back, raises interrupts, and refuses a driver that breaks the agreement.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Piece</th>
+<th>What it teaches</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>DescriptorRing</code></td>
+<td>a ring of slots that two sides share</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>startCard</code></td>
+<td>waking the card up and agreeing on what each side knows</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>FrameTransmitter</code></td>
+<td>handing frames over, and stopping before the ring overflows</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>FrameReceiver</code></td>
+<td>empty buffers in advance, and a length that may lie</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>ReceivePoller</code></td>
+<td>one interrupt for many frames</td>
+</tr>
+</tbody>
+</table>
+<h2 id="protocols-in-bytes"><a href="#protocols-in-bytes">Protocols in bytes</a></h2>
+<p>The second part writes and reads what goes in the frames, byte by byte:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Piece</th>
+<th>What it teaches</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>
+<code>internetChecksum</code>, <code>checksumHolds</code>, <code>tcpChecksum</code>
+</td>
+<td>the 16-bit sum, its carries, and the pseudo-header</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Ethernet and ARP</td>
+<td>the frame and the address question</td>
+</tr>
+<tr>
+<td>3</td>
+<td>The IPv4 packet</td>
+<td>20 bytes, a sum, and where the packet really ends</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Ping and traceroute</td>
+<td>ICMP: the question, the answer, and the errors along the way</td>
+</tr>
+<tr>
+<td>5</td>
+<td>UDP</td>
+<td>ports, a length, and a sum</td>
+</tr>
+<tr>
+<td>6</td>
+<td>DNS</td>
+<td>from a name to an address, with names that point back</td>
+</tr>
+<tr>
+<td>7</td>
+<td>The TCP segment</td>
+<td>your stack's messages, as they go on the cable</td>
+</tr>
+</tbody>
+</table>
+<p>Whoever has never read hexadecimal can start in <strong>Bits and Bytes</strong>: two chapters and four optional pieces about masks, fields smaller than a byte, and byte order. No part locks the next one, so you can start at any layer.</p>
+<h2 id="full-path"><a href="#full-path">Full Path</a></h2>
+<p>The same pieces, put together. A run shows <code>ana</code>'s layers from the application to the cable, and the player lights one at a time. Between the driver and the card are both rings, 4 slots to send and 8 to receive, with who owns each one, and whether interrupts are on. The frame of the step is drawn byte by byte, and the inspector lists its fields.</p>
+<p><img src="/learn-things/img/courses/tcp/full-path.avif" alt="Full Path in the middle of a burst: the driver rings the doorbell with frame 13 in the send ring, three received frames wait in the other, and interrupts are off" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>The scenarios are <strong>Ping</strong>, <strong>Traceroute</strong>, <strong>DNS</strong>, <strong>A page</strong>, <strong>A long page</strong>, whose frames do not fit in the send ring, and <strong>A burst</strong>, with more frames than there are empty buffers. The faults are interrupts that arrive late, a card that holds the sent buffers, a wrong length, and a bit flipped on the cable. With <strong>My pieces</strong>, everything from the driver to HTTP is the code you wrote.</p>
+<h2 id="build-your-stack"><a href="#build-your-stack">Build Your Stack</a></h2>
+<p>Each checkpoint has the statement with the contract, a TypeScript editor with syntax highlighting and suggestions after a dot, and the test list. <strong>Run Tests</strong> (⌘↩) runs them. A test is a list of steps ("do this, check that"), and when a step fails the app shows the expected value, the actual one, and the line in your file. When the code does not compile or a test fails, <strong>Explain</strong> asks the Mac's on-device model what went wrong.</p>
+<p><img src="/learn-things/img/courses/tcp/checkpoint.avif" alt="Reassembler checkpoint with its tests passing and the byte tape above the steps" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>In the Reassembler, the byte tape shows, step by step, what your piece wrote and buffered next to what the reference piece would. The inspector switches between the <strong>Reading</strong> (why the piece exists, and its rules) and the <strong>Prompt</strong>. Hints open one at a time, and the solution sits behind a confirmation. Once every test passes, <strong>See the Solution</strong> shows the reference piece, ready to copy or load into the editor.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Piece</th>
+<th>What it teaches</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>ByteStream</code></td>
+<td>a bounded byte queue</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>Reassembler</code></td>
+<td>out-of-order substrings become a stream</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>TCPReceiver</code></td>
+<td>32-bit sequence numbers, acks, and window</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>TCPSender</code></td>
+<td>window, timer, and retransmission</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>NetworkInterface</code></td>
+<td>ARP, from IP address to MAC address</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>Router</code></td>
+<td>longest-prefix match and TTL</td>
+</tr>
+</tbody>
+</table>
+<p>The numbering follows <a href="https://cs144.github.io/" rel="nofollow">Stanford's CS 144</a>, where the idea comes from. Checkpoint 4 of CS 144 measures the real Internet, which a simulated network has no room for.</p>
+<p>Two more pieces, in <strong>Beyond CS 144</strong>, are optional:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Piece</th>
+<th>What it teaches</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>RTTEstimator</code></td>
+<td>an RTO measured from the acks, with Karn's algorithm</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>CongestionControl</code></td>
+<td>slow start, congestion avoidance, and the response to loss</td>
+</tr>
+</tbody>
+</table>
+<p>The Pocket Network uses only the second one: with your <code>CongestionControl</code>, the <strong>Bottleneck</strong> scenario ends in 5.5 s of virtual time instead of 22.1 s. There, the headers carry no checksum and the RTO stays fixed; the checksums are in the Full Path.</p>
+<h2 id="pocket-network"><a href="#pocket-network">Pocket Network</a></h2>
+<p>Five scenarios, each with a lesson: <strong>Handshake</strong>, <strong>Mid-stream loss</strong>, <strong>Full window</strong>, <strong>Routing</strong>, and <strong>Bottleneck</strong>. The player moves one event at a time (⌘→ and ⌘←), and a sentence says what just happened. Frames travel along the links, and a lost one stops halfway with an ×.</p>
+<p><img src="/learn-things/img/courses/tcp/network-loss.avif" alt="Pocket Network at the step where the link drops segment 1001, with the lost frame's Ethernet, IPv4, and TCP headers in the inspector" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>The inspector opens the frame of the current step, or any frame you click, layer by layer: Ethernet, ARP or IPv4, and TCP, with the flags, the window, and sequence numbers either relative or as they go on the wire. Below it sit the open connections, sender and receiver side by side: bytes in flight, retransmissions, RTO, ack, window, and bytes delivered.</p>
+<p>With <strong>My pieces</strong>, the engine runs the code you wrote instead of the reference: for each piece that has passed all its tests, the last version that passed. Editing a piece never breaks the network halfway; the new code goes in once it passes again. If a piece throws an exception or returns something outside its contract, the run stops there and names the piece, with the line of the exception.</p>
+<h2 id="sender--retransmission"><a href="#sender--retransmission">Sender &amp; Retransmission</a></h2>
+<p>The same run, seen from the side sending the data. On the left, the sequence diagram between <code>ana</code> and <code>web</code>: the lost arrow stops mid-wire, and the time spent waiting for the timer collapses into a break (<code>≈ 1.0 s quiet</code>). On the right, the time × sequence chart plots sent segments, retransmissions, the ack staircase, and the window edge.</p>
+<p><img src="/learn-things/img/courses/tcp/sender.avif" alt="Sender &amp; Retransmission in the Mid-stream loss scenario, with the sequence diagram, the time × sequence chart, and the sender window" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>Below sit the sender window in sequence numbers (acked, in flight, room left, lost), the queue of segments waiting for an ack, and the timer: RTO, when it expires, retransmissions in a row, and the next seq. The inspector explains the current moment, such as a timer that expired and the RTO it doubled to.</p>
+<h2 id="fundamentals"><a href="#fundamentals">Fundamentals</a></h2>
+<p>Seven chapters, in order: <strong>Layers and envelopes</strong>, <strong>MAC, IP, and port</strong>, <strong>A full connection</strong>, <strong>Loss, window, and time</strong>, <strong>Congestion control</strong>, <strong>What a real TCP adds</strong>, and <strong>From the pocket network to the internet</strong>. Their examples come from the scenarios, and each chapter ends with a <strong>Try it</strong> that says which scenario to open and what to look for. <em>What a real TCP adds</em> compares your stack with the one in your computer: congestion control, checksums, MSS and Nagle, a measured RTO, TIME_WAIT, and header options. The last chapter looks at the path between the two ends: NAT, fragmentation, traceroute, DHCP, and DNS.</p>
+<h2 id="challenges"><a href="#challenges">Challenges</a></h2>
+<p>Checkpoint tests look at one piece at a time. A challenge runs the whole stack, with your pieces that pass their tests and the reference for the rest, and you win by delivering every byte intact and closing every connection before the deadline. A challenge only counts when it ran with at least one piece of yours.</p>
+<p><img src="/learn-things/img/courses/tcp/challenges.avif" alt="Challenges after a run with the reference solutions loaded as your pieces, each with its time against the deadline" width="1440" height="900" loading="lazy" decoding="async"></p>
+<table>
+<thead>
+<tr>
+<th>Challenge</th>
+<th>Scenario</th>
+<th>Deadline</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Burst</td>
+<td>
+<code>ana</code> sends 10,000 bytes and five segments in a row are dropped, only on their first pass</td>
+<td>8 s</td>
+</tr>
+<tr>
+<td>Slow reader</td>
+<td>
+<code>web</code> takes 800 bytes at a time and reads 100 every 100 ms, while <code>ana</code> sends 12,000</td>
+<td>20 s</td>
+</tr>
+<tr>
+<td>Rush hour</td>
+<td>
+<code>ana</code> and <code>bia</code> each send 20,000 bytes to the same port, with 15% loss</td>
+<td>4 s</td>
+</tr>
+<tr>
+<td>Lossy link</td>
+<td>64 KB over a link that drops one in five segments, data and acks</td>
+<td>100 s</td>
+</tr>
+</tbody>
+</table>
+<p>Each run is drawn against the deadline next to the reference's time, and <strong>View in network</strong> opens it frame by frame. Drops come from a hash of the frame number, not a random generator, so every run is the same and yours can be compared with the reference. Passing the unit tests and missing a deadline usually means a sender that waits longer than it should.</p>
+<h2 id="http-from-scratch"><a href="#http-from-scratch">HTTP from Scratch</a></h2>
+<p>The last required part puts an application on top of the stack. Seven chapters cover the protocol first: <strong>What HTTP is</strong>, <strong>A stream, not messages</strong>, <strong>Inside the request</strong>, <strong>Responses and status</strong>, <strong>Caching and cookies</strong>, <strong>Bytes, HTTP/2, and HTTP/3</strong>, and <strong>HTTPS: TLS under HTTP</strong>. Then seven checkpoints build the server, with the same editor and the same kind of tests:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Piece</th>
+<th>What it teaches</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>parseRequestLine</code></td>
+<td>the first line of a request, found in a byte stream</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>Headers</code></td>
+<td>name: value fields, one per line, up to the empty line</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>RequestParser</code></td>
+<td>a state machine that joins the line, the headers, and the body</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>ResponseWriter</code></td>
+<td>status line, headers, and body, in that order</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>ChunkedBody</code></td>
+<td>a body in chunks, without knowing its size up front</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>HTTPConnection</code></td>
+<td>one TCP connection, one request, a handler, and the response</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>PersistentConnection</code></td>
+<td>several requests on one connection, where the leftovers of one start the next</td>
+</tr>
+</tbody>
+</table>
+<p>The sequence is inspired by boot.dev's <a href="https://www.boot.dev/courses/learn-http-protocol-golang" rel="nofollow">Learn the HTTP Protocol in Go</a>, which builds an HTTP/1.1 server from scratch in Go; the course credits it in its first chapter and in the Help menu. There is no real socket here: the bytes the server reads come out of your <code>Reassembler</code>, and the bytes it writes leave through your <code>TCPSender</code>. A malformed request gets a 400, and a handler that breaks gets a 500. On the pocket network, <code>web</code> serves one request per connection; <code>PersistentConnection</code> runs in its own tests.</p>
+<p><img src="/learn-things/img/courses/tcp/http-client.avif" alt="HTTP Client after GET /stream/5: the request, the raw chunked response, and the five chunks and the trailer that ana read" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>The <strong>HTTP Client</strong> sends a request from <code>ana</code> and shows it next to the raw response, with CRLFs and non-ASCII bytes made visible, and below them what <code>ana</code> read: status, fields, the body as text, the chunks and trailers, or an image. The ready-made requests are a page (<code>GET /</code>), a POST echo, a 400 the application chooses (<code>GET /refuse</code>), a chunked stream with a trailer (<code>GET /stream/5</code>), a 150-byte PNG, a 6 KB page that loses a segment on the WAN, and a malformed request. The eighth is the one you type. <strong>My pieces</strong> works here too, the inspector says whose pieces served the answer, and <strong>View in network</strong> opens the same exchange in the Pocket Network.</p>
+<h2 id="how-its-checked"><a href="#how-its-checked">How it's checked</a></h2>
+<p>The <code>TCPCoreTests</code> target of Learn Things has 163 tests, many of them run once per language, that check:</p>
+<ul>
+<li>every checkpoint's reference solution passes all its tests, and its starter code fails on an expectation rather than an exception, the optional pieces included;</li>
+<li>282 plausible wrong answers, 4 to 22 per checkpoint, each fail at least one test in each language;</li>
+<li>an infinite loop times out only the test it runs in, and a syntax error or an exception points at the student's line;</li>
+<li>the scenarios and the four challenges run with the solutions loaded as student files, the reference wins every challenge, a sender that never resets its RTO misses the Lossy link deadline, and Bottleneck ends at the recorded times, with and without a congestion window;</li>
+<li>the full path reaches the same outcome in both languages in every scenario, each fault has the effect it announces, and a driver that breaks the agreement is stopped by the card;</li>
+<li>the numbers that the chapters and the figures quote come out of the network or of the figure's model;</li>
+<li>the reference server answers every HTTP Client request with the expected status, the student's pieces replace the reference ones inside the server, and the client's parser reports truncated bodies and broken chunks;</li>
+<li>both languages have the same checkpoints, tests, hints, rules, and chapters, the same starter and solution code apart from comments, no Portuguese in the English text, and no English in the Portuguese prose.</li>
+</ul>
+<div class="code"><pre>swift <span class="pl-c1">test</span> --filter TCPCoreTests</pre></div>
+<p>Three Node scripts in <code>tools/tcp/</code> run the same stack without the app. <code>check.mjs</code> runs a checkpoint's tests against the solution and the starter code (prefix the checkpoints of the other parts with <code>bits/</code>, <code>driver/</code>, <code>wire/</code>, <code>http/</code>, or <code>beyond/</code>), <code>sim.mjs</code> runs scenarios and summarizes each run, and <code>path.mjs</code> prints a full path event by event:</p>
+<div class="code"><pre>node tools/tcp/check.mjs sender -v</pre></div>
+<div class="code"><pre>node tools/tcp/sim.mjs perda desafio-rush</pre></div>
+<div class="code"><pre>node tools/tcp/path.mjs dns --faults flip</pre></div>
+<h2 id="how-its-built"><a href="#how-its-built">How it's built</a></h2>
+<p>The stack and the network run in JavaScriptCore. The reference pieces are in <a href="https://github.com/spider8/learn-things/blob/main/Resources/tcp/js/bits.ts"><code>Resources/tcp/js/bits.ts</code></a>, <a href="https://github.com/spider8/learn-things/blob/main/Resources/tcp/js/driver.ts"><code>driver.ts</code></a>, <a href="https://github.com/spider8/learn-things/blob/main/Resources/tcp/js/wire.ts"><code>wire.ts</code></a>, <a href="https://github.com/spider8/learn-things/blob/main/Resources/tcp/js/stack.ts"><code>stack.ts</code></a>, <a href="https://github.com/spider8/learn-things/blob/main/Resources/tcp/js/http.ts"><code>http.ts</code></a>, and <a href="https://github.com/spider8/learn-things/blob/main/Resources/tcp/js/beyond.ts"><code>beyond.ts</code></a>, and the engine with its hosts, links, virtual clock, and scenarios is <a href="https://github.com/spider8/learn-things/blob/main/Resources/tcp/js/net.ts"><code>net.ts</code></a>. The simulated card and the full path are in <a href="https://github.com/spider8/learn-things/blob/main/Resources/tcp/js/path.ts"><code>path.ts</code></a>. Your TypeScript has its types stripped by Sucrase before it runs, and a watchdog stops infinite loops. Statements, tests, readings, and screen texts live in <a href="https://github.com/spider8/learn-things/tree/main/Resources/tcp/en"><code>Resources/tcp/en</code></a> and <a href="https://github.com/spider8/learn-things/tree/main/Resources/tcp/pt"><code>Resources/tcp/pt</code></a>.</p>
+<p><a href="https://github.com/spider8/learn-things/tree/main/Sources/TCPCore"><code>Sources/TCPCore</code></a> runs the network and reads its results: playback, the sender trace, challenge verdicts, and the HTTP message parser. <a href="https://github.com/spider8/learn-things/tree/main/Sources/TCPUI"><code>Sources/TCPUI</code></a> has the screens: overview, Full Path, Pocket Network, Sender, Challenges, and HTTP Client. The checkpoint and reading screens are shared with the other build-it courses, in <a href="https://github.com/spider8/learn-things/tree/main/Sources/PieceUI"><code>Sources/PieceUI</code></a>.</p>
+
+</article>
+<section class="install" id="install">
+<h2>Install</h2>
+<ol><li>Download the zip from the <a href="https://github.com/spider8/learn-things/releases/latest">latest release</a> and open it.</li><li>Move <strong>Learn Things</strong> to Applications.</li><li>Open it. The app is signed but not notarized by Apple, so the first time macOS says it could not verify it. Close that message, open <strong>System Settings › Privacy &amp; Security</strong>, and click <strong>Open Anyway</strong> under Security. macOS asks for an administrator's name and password once.</li></ol>
+<p>Or, in Terminal, before the first launch:</p>
+<pre><code>xattr -dr com.apple.quarantine "/Applications/Learn Things.app"</code></pre>
+<p>Or build it from source with Swift 6.2: <a href="https://github.com/spider8/learn-things#build-and-run">instructions in the README</a>.</p>
+<p>What changed in each version: <a href="https://github.com/spider8/learn-things/blob/main/CHANGELOG.md">the changelog</a>.</p>
+</section>
+<section class="others">
+<h2>All courses</h2>
+<ul>
+<li><a href="/learn-things/learn-sql/">Learn SQL</a> <span>SQL from the relational model to indexes, plans and concurrency, on a real PostgreSQL</span></li>
+<li><a href="/learn-things/parsers/">Learn Tokenizers and Parsers</a> <span>a tokenizer written by hand, grammars and the main parsing techniques, from recursive descent to Earley, with 40 exercises to solve in TypeScript</span></li>
+<li><a href="/learn-things/learn-rust/">Learn Rust</a> <span>Rust with the compiler at your side, from ownership to async and unsafe</span></li>
+<li><a href="/learn-things/learn-go/">Learn Go</a> <span>Go from the first program to goroutines, mutexes and generics, graded by <code>go test</code></span></li>
+<li><a href="/learn-things/learn-shell/">Learn Shell</a> <span>shell scripts on the Mac's bash, from <code>printf</code> to <code>trap</code>, and guides to grep, sed and awk</span></li>
+<li><a href="/learn-things/build-your-database/">Build Your Database</a> <span>a relational database, from varints to B-trees, a query planner and a write-ahead log, in TypeScript, in SQLite's file format</span></li>
+<li><a href="/learn-things/build-your-editor/">Build Your Editor</a> <span>a Vim-like text editor, from the text buffer to operators, motions and text objects, in TypeScript, checked against Vim</span></li>
+<li><a href="/learn-things/build-your-browser/">Build Your Browser</a> <span>a browser engine, from the HTML tokenizer to the cascade, line breaking, painting and links, in TypeScript, checked against WebKit</span></li>
+<li><a href="/learn-things/build-your-3d-projection/">Build Your 3D Projection</a> <span>a small 3D engine, from a point on the panel to the isometric view, faces, light, a camera, perspective and clipping, in TypeScript, drawn as SVG</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<p>Learn Things is free software under the <a href="https://github.com/spider8/learn-things/blob/main/LICENSE">MIT license</a>. <a href="https://github.com/spider8/learn-things">Source on GitHub</a></p>
+</footer>
+</body>
+</html>
