@@ -149,7 +149,7 @@ O `Pin` na assinatura responde a um problema. Entre um `.await` e outro, o futur
 
 ## Concorrência assíncrona com Tokio
 
-Para rede, temporizadores e milhares de tarefas concorrentes em produção, o ecossistema usa o **Tokio**. Ele é uma crate, que não vem com o Rust, e por isso o exemplo abaixo não tem **Executar** aqui. Para rodá-lo, copie-o para o Rascunho, escolha **Cargo** no lugar de **rustc** e, na aba `Cargo.toml`, ponha `tokio = { version = "1", features = ["full"] }` debaixo da linha `[dependencies]`. Na primeira vez o Cargo baixa a crate, e precisa de internet; sem a dependência, o compilador responde E0433, *cannot find module or crate `tokio`*:
+Para rede, temporizadores e milhares de tarefas concorrentes em produção, o ecossistema usa o **Tokio**. Ele é uma crate, que não vem com o Rust, e por isso o exemplo abaixo não tem **Executar** aqui. Para rodá-lo, copie-o para o Rascunho, escolha **Cargo** no lugar de **rustc** e, na aba `Cargo.toml`, ponha `tokio = { version = "1", features = ["full"] }` debaixo da linha `[dependencies]`. Na primeira vez o Cargo baixa a crate, e precisa de internet; sem a dependência, o compilador responde E0433, *cannot find module or crate `tokio`*, e também E0752, *`main` function is not allowed to be `async`*, porque é o `#[tokio::main]` que transforma este `main` num comum:
 
 ```rust,ignore
 use tokio::time::{Duration, sleep};

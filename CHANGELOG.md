@@ -7,6 +7,11 @@ features and the last one for fixes.
 
 ## [Unreleased]
 
+### Fixed
+
+- Rust: the Tokio example names both errors the compiler gives without the dependency. E0752, about the
+  `async` main, was missing.
+
 ## [0.8.0] - 2026-12-31
 
 ### Added

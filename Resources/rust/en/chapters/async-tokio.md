@@ -149,7 +149,7 @@ The `Pin` in the signature answers a problem. Between one `.await` and the next,
 
 ## Async concurrency with Tokio
 
-For networking, timers and thousands of concurrent tasks in production, the ecosystem uses **Tokio**. It is a crate, which does not come with Rust, and that is why the example below has no **Run** here. To run it, copy it to the Playground, choose **Cargo** instead of **rustc** and, in the `Cargo.toml` tab, put `tokio = { version = "1", features = ["full"] }` under the `[dependencies]` line. The first time, Cargo downloads the crate, and needs a connection; without the dependency, the compiler answers E0433, *cannot find module or crate `tokio`*:
+For networking, timers and thousands of concurrent tasks in production, the ecosystem uses **Tokio**. It is a crate, which does not come with Rust, and that is why the example below has no **Run** here. To run it, copy it to the Playground, choose **Cargo** instead of **rustc** and, in the `Cargo.toml` tab, put `tokio = { version = "1", features = ["full"] }` under the `[dependencies]` line. The first time, Cargo downloads the crate, and needs a connection; without the dependency, the compiler answers E0433, *cannot find module or crate `tokio`*, and also E0752, *`main` function is not allowed to be `async`*, because it is `#[tokio::main]` that turns this `main` into an ordinary one:
 
 ```rust,ignore
 use tokio::time::{Duration, sleep};
