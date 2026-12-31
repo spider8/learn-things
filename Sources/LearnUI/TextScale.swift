@@ -17,6 +17,8 @@ public enum SettingsKey {
     /// `Bool`, ligado de início: o painel à direita de cada curso.
     public static let showInspector = "showInspector"
     public static let inspectorClosedForWidth = "inspectorClosedForWidth"
+    /// `Double`: a largura que o aluno deu ao painel. A da barra lateral, o macOS guarda.
+    public static let inspectorWidth = "inspectorWidth"
     /// `Bool`, desligado de início: Editar ▸ Modo vim.
     public static let vimMode = "vimMode"
     /// `Bool`, ligado de início: com o modo vim, a margem conta as linhas a partir do cursor.

@@ -21,6 +21,12 @@ import Testing
         }
     }
 
+    /// Os guias do SQL são HTML e têm o desenho deles: a cola do código tem de chegar aqui também.
+    @Test func aPathInAGuideStaysWhole() {
+        #expect(String(drawn("(o <code>/promo</code> não aparece)").characters) == "(o /\u{2060}promo não aparece)")
+        #expect(String(drawn("<code>COPY tabela FROM '/caminho'</code>").characters) == "COPY tabela FROM '/\u{2060}caminho'")
+    }
+
     @Test func onlyTheScriptLeavesTheBaseline() {
         let raised = drawn("e<sup>−kn/m</sup> e σ<sub>cond</sub>").runs.compactMap(\.baselineOffset)
         #expect(raised.count == 2 && raised[0] > 0 && raised[1] < 0)

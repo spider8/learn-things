@@ -420,7 +420,7 @@ function drawSolid(sketch: Sketch, state: SolidState): void {
     drawTopView(sketch, parts, camera, above);
     drawElevation(sketch, parts, camera, beside);
   }
-  if (step === 11) drawTriangles(sketch, parts, camera);
+  if (step === 11) drawTriangles(sketch, parts, camera, placeTriangles(world.map(corners => corners.map(vertex => lens.point(vertex)))));
 
   if (step === 7) traceBox(sketch, solids[0]);
   if (step === 8 && volume.pair) tracePaintOrder(sketch, parts, lens);
@@ -600,14 +600,19 @@ function drawSignal(sketch: Sketch, lens: Lens, time: number): void {
 const VIEW_BOX: Size = { width: 152, height: 162 };
 const [LEFT, RIGHT, HIGH, LOW] = [14, 474, 14, 226];
 
+/* O retângulo que cerca alguns pontos. */
+function boundsOf(points: Vec2[]): Rect {
+  const [xs, ys] = [0, 1].map(axis => points.map(point => point[axis]));
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+
 /* Onde ficam as miniaturas: uma em cada canto de baixo e, quando a câmera leva a caixa para cima de
    uma delas, as duas do outro lado. Uma caixa grande demais para as três posições fica com a que
    cobre menos dela. */
 function placeViews(points: (Vec2 | null)[]): [Vec2, Vec2] {
-  const seen = points.filter(point => point !== null);
-  const [xs, ys] = [0, 1].map(axis => seen.map(point => point[axis]));
   // A folga é o lugar dos números dos vértices.
-  const box: Rect = [Math.min(...xs) - 20, Math.min(...ys) - 20, Math.max(...xs) + 20, Math.max(...ys) + 20];
+  const [west, north, east, south] = boundsOf(points.filter(point => point !== null));
+  const box: Rect = [west - 20, north - 20, east + 20, south + 20];
   const covered = (corner: Vec2) => sharedArea(box, [corner[0], corner[1], corner[0] + VIEW_BOX.width, corner[1] + VIEW_BOX.height]);
   const options: [Vec2, Vec2][] = [
     [[LEFT, LOW], [RIGHT, LOW]],
@@ -638,20 +643,21 @@ function drawTopView(sketch: Sketch, parts: Part[], camera: CameraState, corner:
 
   drawViewFrame(sketch, corner);
   sketch.text([left + 8, top + 15], sketch.t('From above', 'De cima'), c.note);
-  for (const piece of parts) {
-    const [x, y] = piece.origin;
-    sketch.area(rectangle(x, y, piece.size[0], piece.size[1]).map(place), tint(piece.color, 1), c.ink, 1);
-  }
+  const outlines = parts.map(piece => rectangle(piece.origin[0], piece.origin[1], piece.size[0], piece.size[1]).map(place));
+  outlines.forEach((outline, i) => sketch.area(outline, tint(parts[i].color, 1), c.ink, 1));
   sketch.line([[middle[0] - 5, middle[1]], [middle[0] + 5, middle[1]]], c.bad, 1.5);
   sketch.line([[middle[0], middle[1] - 5], [middle[0], middle[1] + 5]], c.bad, 1.5);
   const eye = within(V.add(V.sub(middle, V.scale(flat(basis.forward), reach)), V.scale(flat(basis.right), camera.pan * scale)), left + 10, top + 30, left + 142, top + 152);
   // Olhando de cima a frente encolhe, e some quando a câmera olha direto para baixo.
-  sketch.arrow(eye, V.add(eye, V.scale(flat(basis.forward), 30)), c.ink, 2);
-  sketch.arrow(eye, V.add(eye, V.scale(flat(basis.right), 24)), c.x, 2);
+  const ahead = V.add(eye, V.scale(flat(basis.forward), 30));
+  const aside = V.add(eye, V.scale(flat(basis.right), 24));
+  sketch.arrow(eye, ahead, c.ink, 2);
+  sketch.arrow(eye, aside, c.x, 2);
   sketch.dot(eye, c.focus, 4.5);
   if (V.size(V.sub(eye, middle)) > 20) {
-    const away = V.add(eye, V.scale(V.unit(V.sub(eye, middle)), 14));
-    sketch.text(within(away, left + 18, top + 30, left + 134, top + 152), sketch.t('eye', 'olho'), c.glow, 1);
+    const name = sketch.t('eye', 'olho');
+    const taken = [around(eye, 5, 5), around(ahead, 5, 5), around(aside, 5, 5), ...outlines.map(boundsOf)];
+    sketch.text(freeSpot(eye, name, taken, [[eye, ahead], [eye, aside]], [left + 2, top + 22, left + 150, top + 160]), name, c.glow, 1);
   }
 }
 
@@ -680,25 +686,37 @@ function drawElevation(sketch: Sketch, parts: Part[], camera: CameraState, corne
   sketch.text([target[0] + 94, target[1] + 16], sketch.n(camera.elevation, 1) + '°', c.glow, 2);
 }
 
+/* O tamanho da vista de lado e o canto em que ela cobre menos das duas caixas: o de cima à esquerda, enquanto as
+   deixa à vista. A pergunta da etapa é o tamanho da caixa de longe. */
+const SIDE_BOX: Size = { width: 286, height: 138 };
+
+function placeTriangles(boxes: (Vec2 | null)[][]): Vec2 {
+  const seen = boxes.map(box => box.filter(point => point !== null)).filter(box => box.length > 0).map(boundsOf);
+  const [right, low] = [VIEW.width - 14 - SIDE_BOX.width, VIEW.height - 14 - SIDE_BOX.height];
+  const options: Vec2[] = [[14, 14], [right, 14], [14, low], [right, low]];
+  const costs = options.map(([x, y]) => seen.reduce((sum, box) => sum + sharedArea(box, [x, y, x + SIDE_BOX.width, y + SIDE_BOX.height]), 0));
+  return options[costs.indexOf(Math.min(...costs))];
+}
+
 /* Os triângulos semelhantes da perspectiva, vistos de lado: o olho, o plano de imagem e as duas
    caixas nas suas profundidades. Na ortográfica os raios andam paralelos. */
-function drawTriangles(sketch: Sketch, parts: Part[], camera: CameraState): void {
+function drawTriangles(sketch: Sketch, parts: Part[], camera: CameraState, [x, y]: Vec2): void {
   const c = sketch.colors;
   const basis = cameraBasis(camera.azimuth, camera.elevation);
   const eye = eyeOf(camera, basis);
   const depths = parts.map(piece => V.dot(V.sub(centerOf(piece), eye), basis.forward));
   const farthest = Math.max(...depths, 1);
-  const left = 38;
-  const axis = 88;
+  const left = x + 24;
+  const axis = y + 74;
   const scale = 236 / (farthest * 1.05);
   // As alturas são esticadas em relação às distâncias. Os triângulos continuam semelhantes, e a
   // diferença entre as duas imagens aparece.
   const tall = 34 / Math.max(...parts.map(piece => piece.size[2] / 2));
   const plane = left + 74;
 
-  sketch.area([[14, 14], [300, 14], [300, 152], [14, 152]], c.panel, c.grid, 1);
-  sketch.text([22, 30], sketch.t('From the side', 'De lado'), c.note);
-  sketch.line([[left, axis], [292, axis]], c.grid, 1, true);
+  sketch.area(rectangle(x, y, SIDE_BOX.width, SIDE_BOX.height).map(([u, v]): Vec2 => [u, v]), c.panel, c.grid, 1);
+  sketch.text([x + 8, y + 16], sketch.t('From the side', 'De lado'), c.note);
+  sketch.line([[left, axis], [x + 278, axis]], c.grid, 1, true);
   sketch.line([[plane, axis - 42], [plane, axis + 42]], c.note, 1.5);
   sketch.text([plane, axis + 53], sketch.t('screen', 'tela'), c.note, 1);
   if (camera.perspective) {

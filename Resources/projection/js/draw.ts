@@ -126,8 +126,8 @@ function sharedArea(a: Rect, b: Rect): number {
 }
 
 /* O melhor lugar para um nome perto de um ponto: o mais próximo que não cai em cima de outro nome, de um
-   ponto nem de um traço. `lines` são os traços, como sequências de pontos. */
-function freeSpot(at: Vec2, text: string, taken: Rect[], lines: Vec2[][]): Vec2 {
+   ponto nem de um traço. `lines` são os traços, como sequências de pontos; `frame`, onde o nome tem de caber. */
+function freeSpot(at: Vec2, text: string, taken: Rect[], lines: Vec2[][], frame: Rect = [4, 4, VIEW.width - 4, VIEW.height - 4]): Vec2 {
   let best: Vec2 = at;
   let least = Infinity;
   for (const reach of [15, 22, 31, 42, 56]) {
@@ -135,7 +135,7 @@ function freeSpot(at: Vec2, text: string, taken: Rect[], lines: Vec2[][]): Vec2 
       const [dx, dy] = V.polar(angle);
       const spot: Vec2 = [at[0] + dx * (reach + text.length * 3.6), at[1] + dy * reach];
       const rect = textRect(spot, text);
-      if (rect[0] < 4 || rect[1] < 4 || rect[2] > VIEW.width - 4 || rect[3] > VIEW.height - 4) continue;
+      if (rect[0] < frame[0] || rect[1] < frame[1] || rect[2] > frame[2] || rect[3] > frame[3]) continue;
       const over = taken.reduce((sum, other) => sum + sharedArea(rect, other), 0);
       const crossed = lines.filter(line => line.some((from, i) => i + 1 < line.length && crosses(from, line[i + 1], rect))).length;
       const cost = over * 4 + crossed * 45 + reach;

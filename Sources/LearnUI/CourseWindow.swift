@@ -22,7 +22,8 @@ public struct CourseWindow: View {
     @State private var pathWidth: CGFloat = 900
     /// A largura do painel quando fechou. Reaberto dentro de uma animação do AppKit, como numa troca pelo menu Curso, ele
     /// vem na largura ideal, e não na que o aluno lhe deu.
-    @State private var panelWidth = Theme.inspectorIdeal
+    @State private var panelWidth: CGFloat?
+    @AppStorage(SettingsKey.inspectorWidth) private var savedPanelWidth = Double(Theme.inspectorIdeal)
     @State private var now = Now()
     private let host: (any CourseHost)?
     private let home: (CoursePart) -> AnyView
@@ -35,6 +36,8 @@ public struct CourseWindow: View {
 
     public var body: some View {
         now.hasInspector = hasInspector
+        let opening = now.openingWidth ?? min(max(savedPanelWidth, Theme.inspectorMin), Theme.inspectorMax)
+        now.openingWidth = opening
         return NavigationSplitView {
             // A largura vai na raiz da coluna: aplicada só à lista, de dentro da pilha, ela era ignorada e numa primeira
             // abertura a barra lateral saía estreita, com os nomes cortados.
@@ -55,9 +58,16 @@ public struct CourseWindow: View {
         .inspector(isPresented: inspector) {
             view(.inspector)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { [now] in
-                    if now.hasInspector, $0 >= Theme.inspectorMin { now.panelWidth = $0 }
+                    guard now.hasInspector, $0 >= Theme.inspectorMin, $0 != now.panelWidth else { return }
+                    now.panelWidth = $0
+                    // Uma vez, quando o arrasto para, e não a cada ponto dele.
+                    now.saving?.cancel()
+                    now.saving = Task {
+                        try await Task.sleep(for: .milliseconds(300))
+                        if let width = now.panelWidth { savedPanelWidth = width }
+                    }
                 }
-                .inspectorColumnWidth(min: Theme.inspectorMin, ideal: panelWidth, max: Theme.inspectorMax)
+                .inspectorColumnWidth(min: Theme.inspectorMin, ideal: panelWidth ?? opening, max: Theme.inspectorMax)
                 .toolbar {
                     if hasInspector {
                         ToolbarSpacer(.flexible)
@@ -110,6 +120,9 @@ public struct CourseWindow: View {
 
     private final class Now {
         var hasInspector = false
-        var panelWidth = Theme.inspectorIdeal
+        var panelWidth: CGFloat?
+        /// A largura com que o app abriu, a mesma até o painel fechar.
+        var openingWidth: CGFloat?
+        var saving: Task<Void, any Error>?
     }
 }

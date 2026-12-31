@@ -49,11 +49,12 @@ import Testing
     /// Chamada a cada quadro, depois da entrega do Core Animation, que é na volta 2.000.000 do mesmo aviso.
     var onFrame: (() -> Void)?
 
-    init(_ width: CGFloat, _ height: CGFloat, panel: Bool = true, language: AppLanguage = .pt) {
+    /// `like`: outra janela, de quem esta lê os ajustes, como o app reaberto.
+    init(_ width: CGFloat, _ height: CGFloat, panel: Bool = true, language: AppLanguage = .pt, like other: WindowStage? = nil) {
         // Sem alguém lendo a tela, o SwiftUI não monta a árvore de acessibilidade, por onde os testes acham a divisória.
         _ = NSApplication.shared.perform(NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true as NSNumber, with: "AXEnhancedUserInterface")
         self.language = language
-        settings = UserDefaults(suiteName: suite)!
+        settings = other?.settings ?? UserDefaults(suiteName: suite)!
         settings.set(panel, forKey: SettingsKey.showInspector)
         let size = NSSize(width: width, height: height)
         window = OffscreenWindow(size, styleMask: [.titled, .resizable, .fullSizeContentView])
@@ -309,6 +310,11 @@ extension PlaceTests {
                 try await stage.settle(600)
                 #expect(stage.panel?.viewController.view.frame.width == width, "\(entry.id.rawValue)")
             }
+            let reopened = WindowStage(1440, 900, like: stage)
+            defer { reopened.close() }
+            reopened.show(Self.courses[0])
+            try await reopened.settle(600)
+            #expect(reopened.panel?.viewController.view.frame.width == 425, "o app reaberto")
         }
     }
 }

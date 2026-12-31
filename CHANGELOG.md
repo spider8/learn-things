@@ -57,8 +57,9 @@ features and the last one for fixes.
 - Rust, Go and Shell: the Playground's code follows the app's language while you haven't changed the
   other language's copy, and in Rust the file tabs scroll in a narrow window.
 - The window stays the way you left it. The divider between the editor and the results, the width of the panel
-  and the open groups of the sidebar no longer go back to the default when you change course or exercise. A
-  double-click on the divider takes it back.
+  and the open groups of the sidebar no longer go back to the default when you change course or exercise, and
+  the divider and the panel come back as they were when you open the app again. A double-click on the divider
+  takes it back.
 - A long title gets shorter before a button of the toolbar goes into the overflow menu.
 - *Reset Progress…* is on the right-click menu of the progress at the foot of the sidebar in every course,
   not only in Parsers.

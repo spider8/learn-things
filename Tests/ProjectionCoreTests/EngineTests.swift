@@ -531,6 +531,44 @@ func theSmallViewsStayClearOfTheBox(pan: Double) async throws {
     }
 }
 
+/// Na miniatura vista de cima, o nome do olho não cobre o ponto dele, nenhuma das duas setas nem a caixa.
+@Test(arguments: [0.0, 40, 80, 140, -40, -80, -140])
+func theEyeNameLeavesItsArrowsInSight(pan: Double) async throws {
+    for (azimuth, elevation) in [(45.0, 35.3), (0, 10), (120, 60), (200, 20), (300, 45)] {
+        var scene = LabScene()
+        scene.enter(10)
+        (scene.camera.pan, scene.camera.azimuth, scene.camera.elevation) = (pan, azimuth, elevation)
+        let shapes = try await engine.frame(scene, mine: [], language: .pt).shapes
+        let title = try #require(shapes.firstIndex { $0.text == "De cima" }), end = try #require(shapes.firstIndex { $0.text == "Elevação" })
+        let small = shapes[title..<end], name = try #require(small.first { $0.text == "olho" })
+        let frame = CGRect(x: shapes[title].points[0][0] - 8, y: shapes[title].points[0][1] - 15, width: 152, height: 162)
+        #expect(frame.contains(place(name)), "\(pan), \(azimuth)°")
+        for shape in small where shape.kind != .text {
+            for (from, to) in zip(shape.points, shape.points.dropFirst() + shape.points.prefix(1)) {
+                for t in stride(from: 0.0, through: 1, by: 0.05) {
+                    let at = CGPoint(x: from[0] + (to[0] - from[0]) * t, y: from[1] + (to[1] - from[1]) * t)
+                    #expect(!place(name).contains(at), "\(pan), \(azimuth)°: \(shape.kind) em \(at)")
+                }
+            }
+        }
+    }
+}
+
+/// A etapa 11 herda a câmera da 10. Com ela deslocada, a vista de lado ia para cima da caixa da pergunta.
+@Test(arguments: [0.0, 40, 82, 120, -40, -82, -120])
+func theSideViewLeavesTheFarBoxInSight(pan: Double) async throws {
+    var scene = LabScene()
+    scene.enter(10)
+    scene.camera.pan = pan
+    scene.enter(11)
+    let shapes = try await engine.frame(scene, mine: [], language: .pt).shapes
+    let title = try #require(shapes.first { $0.text == "De lado" })
+    let view = CGRect(x: title.points[0][0] - 8, y: title.points[0][1] - 16, width: 286, height: 138)
+    let corners = shapes.filter { $0.pick?.kind == .vertex }.map { CGPoint(x: $0.points[0][0], y: $0.points[0][1]) }
+    #expect(corners.count > 8)
+    #expect(corners.filter { view.contains($0) }.isEmpty, "deslocamento \(pan)")
+}
+
 /// Sem o recorte, as contas dizem que um canto atrás do olho foi dividido, e não chamam de visível
 /// a aresta inteira.
 @Test func theMathWarnsAboutACornerBehindTheEye() async throws {
