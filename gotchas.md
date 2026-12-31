@@ -166,6 +166,8 @@ is in `docs/gotchas/<course>.md`: read the one for the course you are about to w
   before each screenshot. Move the pointer off the window (`vmpal_mouse_move` to the screen edge):
   the row under it comes out highlighted. `-search` opens with the text selected; a right arrow
   through `vmpal_act` leaves just the cursor.
+- **`vmpal_send_files` answers before the copy ends.** Moving the folder right away left the app without its
+  `Info.plist`. Send one `.tgz` and wait until `tar tzf` reads it to the end.
 - **A lab screenshot without `-test starter` shows the VM's state.** The Pocket Browser reopened
   on the last page visited there (`worldwideweb.html`) and the en one came out different from the pt one. The labs'
   `-view` entries in `course.json` carry `-test starter`, which writes progress to a temporary
