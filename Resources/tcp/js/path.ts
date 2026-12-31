@@ -390,15 +390,20 @@ var __path = (() => {
       }
     }
 
+    private discard(layer: 'link' | 'ip' | 'transport', what: string, id: number): void {
+      this.world.counters.refused++;
+      this.world.log(layer, 'up', what, null, id, true);
+    }
+
     /* From the driver to the interface. */
     private frameIn(bytes: number[]): void {
       const { world, P } = this;
       const id = world.findFrame(bytes);
       const frame: RawFrame | null = P.parseEthernet(bytes);
-      if (!frame) return void world.log('link', 'up', t('discards the frame: too short', 'descarta o quadro: curto demais'), null, id, true);
+      if (!frame) return this.discard('link', t('discards the frame: too short', 'descarta o quadro: curto demais'), id);
       if (frame.type === ETHERTYPE_ARP) {
         const message: ARPMessage | null = P.parseARP(frame.payload);
-        if (!message) return void world.log('link', 'up', t('discards an ARP it cannot read', 'descarta um ARP que não entende'), null, id, true);
+        if (!message) return this.discard('link', t('discards an ARP it cannot read', 'descarta um ARP que não entende'), id);
         world.log('link', 'up', message.op === 'reply'
           ? t('learns the MAC of ', 'aprende o MAC de ') + message.senderIp
           : message.senderIp + t(' asks who has ', ' pergunta quem tem ') + message.targetIp, message.senderMac, id);
@@ -408,7 +413,7 @@ var __path = (() => {
       if (frame.type !== ETHERTYPE_IPV4) return;
       world.log('link', 'up', t('takes the packet out of the frame', 'tira o pacote do quadro'), t('from ', 'de ') + frame.src, id);
       const packet: RawPacket | null = P.parseIPv4(frame.payload);
-      if (!packet) return void world.log('ip', 'up', t('discards the packet: the header does not check', 'descarta o pacote: o cabeçalho não confere'), null, id, true);
+      if (!packet) return this.discard('ip', t('discards the packet: the header does not check', 'descarta o pacote: o cabeçalho não confere'), id);
       const payload = { protocol: packet.protocol, bytes: packet.payload } as unknown as TCPSegment;
       this.iface.recvFrame({ src: frame.src, dst: frame.dst, type: 'ipv4', payload: { src: packet.src, dst: packet.dst, ttl: packet.ttl, payload } });
       for (const datagram of this.iface.datagramsReceived().splice(0)) this.packetIn(datagram, id);
@@ -419,7 +424,7 @@ var __path = (() => {
       const { protocol, bytes } = datagram.payload as unknown as PathPayload;
       world.log('ip', 'up', t('the packet is for this computer', 'o pacote é para este computador'),
         t('from ', 'de ') + nameOf(datagram.src) + ', ' + datagram.src, id);
-      const refuse = (name: string) => void world.log('transport', 'up', t('discards the ', 'descarta o ') + name + t(': the checksum does not hold', ': o checksum não confere'), null, id, true);
+      const refuse = (name: string) => this.discard('transport', t('discards the ', 'descarta o ') + name + t(': the checksum does not hold', ': o checksum não confere'), id);
       if (protocol === PROTOCOL_ICMP) {
         const answer: number[] | null = P.answerPing(bytes);
         if (answer) {
