@@ -16,14 +16,14 @@ import Testing
 
     /// With `bar`, the window's toolbar covers the top of the page, as in the app: the lazy stack
     /// settles differently.
-    init(_ route: Route, size: NSSize = NSSize(width: 1060, height: 732), db: DatabaseService? = nil, bar: Bool = false, motion: Bool = false) throws {
+    init(_ route: Route, size: NSSize = NSSize(width: 1060, height: 732), db: DatabaseService? = nil, bar: Bool = false, motion: Bool = false, language: AppLanguage = .pt) throws {
         // Without this SwiftUI doesn't build the accessibility tree, and the screen has no text to read.
         _ = NSApplication.shared.perform(NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true as NSNumber, with: "AXEnhancedUserInterface")
-        app = try CourseModel(language: .pt, launchTest: "nenhum", study: .none(.sql), db: db ?? DatabaseService(ready: DatabaseTests.shared, language: .pt))
+        app = try CourseModel(language: language, launchTest: "nenhum", study: .none(.sql), db: db ?? DatabaseService(ready: DatabaseTests.shared, language: language))
         navigator = Navigator(start: route, goReplacesAnchor: true)
         window = OffscreenWindow(size, styleMask: bar ? [.titled, .resizable, .fullSizeContentView] : [.titled, .resizable])
         let host = NSHostingView(rootView: CourseWindow(SQLHost(app: app, navigator: navigator, startsServer: false)).defaultAppStorage(UserDefaults(suiteName: suite)!)
-            .environment(\.appLanguage, .pt).environment(\.accessibilityEnabled, true)
+            .environment(\.appLanguage, language).environment(\.locale, language.locale).environment(\.accessibilityEnabled, true)
             // Out of sight the window doesn't get the frames of an animation, and animated
             // scrolling doesn't move.
             .environment(\._accessibilityReduceMotion, !motion))
