@@ -86,7 +86,7 @@ course order.
 
 ## Search
 
-![Searching "buffer": checkpoints, readings and sections from Editor, SQL, Go and Database](docs/screenshots/search.png)
+![Searching "buffer": checkpoints, exercises, readings and sections from Editor, Rust, SQL, Go and Database](docs/screenshots/search.png)
 
 **Search…** (⌘K, in the **Course** menu) searches the ten courses at once: chapter and reading
 sections, exercise and checkpoint statements, quiz questions, the Parsers glossary and library,

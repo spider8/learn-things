@@ -40,7 +40,7 @@ The figures show what the text explains while it happens. You step through a pro
 
 In nine chapters, from *Ownership* to *Cumulative review*, still drawings show the stack and the heap at each step, before and after side by side: each function's frame, pointers as arrows, `len` and `cap`, the variable that lost ownership struck out as *moved*, and a block already given back marked *freed*, with a red dashed border.
 
-![The Vec section of the chapter Vec, String and HashMap: an example with Run, and a stack and heap drawing of len and cap before and after the fourth push](../../screenshots/courses/rust/memory.png)
+![The Vec section of the chapter Vec, String and HashMap: a figure after the fifth push, with len 5 and cap 8, the old block given back, the four items copied to the new one, and the writes each push cost](../../screenshots/courses/rust/memory.png)
 
 ## Exercises
 

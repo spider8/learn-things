@@ -159,7 +159,7 @@ The budgets are pages, not time: the same pieces read the same pages on any Mac.
 
 **A fifth of the table** goes beyond the course: the fixed rules of checkpoint 12 take the index and go over the budget on purpose, with the reference pieces too. To pass, your planner has to compare costs with the statistics the challenge gives it.
 
-![Challenges with the reference solutions: five passed, with pages read against each budget, and the plan of the join in the inspector](../../screenshots/courses/database/challenges.png)
+![Challenges with the reference solutions: pages read against each budget, the range over a fifth of the table going over its own on purpose, and the plan of the join in the inspector](../../screenshots/courses/database/challenges.png)
 
 ## Readings
 

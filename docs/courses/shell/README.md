@@ -36,7 +36,7 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 
 A chapter is a narrow column of text with code blocks in it. A block with **Run** goes to bash in a new temporary folder that holds the course's sample files, and the output, the error output and the exit status appear below it. **Open in Playground** copies the block to the Playground. The panel on the right lists the chapter's sections and its exercises.
 
-![The Recipes guide with Stages open on its first pipeline, which finds the five busiest IPs in access.log: what comes out after each command, from cut to head -5](../../screenshots/courses/shell/guide.png)
+![The Recipes guide with Stages open on the pipeline that finds the five most frequent words in poem.txt: what comes out after each command, from the first tr on](../../screenshots/courses/shell/guide.png)
 
 **Stages** runs the last pipeline of the block one prefix at a time: the first command alone, then the first two, and so on, so you see the data change shape at each `|`. The button appears only when the stages of the code that runs match the code on the page.
 

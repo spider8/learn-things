@@ -59,15 +59,17 @@ Later pieces use the earlier ones: `isoToScreen` calls `projectIso` and `subtrac
 
 The course opens on the map of your projector: the thirteen pieces in their five parts, each one marked as yours, started, or still the reference. Above the map, a card leads to the first chapter you haven't read or to the next piece; below it are the guided path, at the step where you stopped, the five parts, and the Pocket Projector. Picking a piece shows, in the inspector, what you write in it, its chapter, how many tests pass, and a button that opens its step in the guided path.
 
+![Overview: the map of the thirteen pieces in five parts, the cards that start the course above it, and the selected piece in the inspector](../../screenshots/courses/projection/overview.png)
+
 ## The guided path
 
 Every step goes in the same order: a problem you can see in the drawing, a guess, the controls to check it, the math with your own numbers, and only then the name of the technique and the function to write. **Write the piece** opens the checkpoint and **Read the explanation** its chapter.
 
 ![Step 5 of the guided path: the X arrow taking the point to P, the guess card waiting for an answer, and in the inspector the sum that takes the point to the screen](../../screenshots/courses/projection/path.png)
 
-The height you give the box in step 7 follows it into the light of step 9 and the camera of step 10. The miniature in the corner of the camera step shows the scene from above, with the eye and the direction it looks in.
+The height you give the box in step 7 follows it into the light of step 9 and the camera of step 10. Two miniatures in the corners of the camera step show the scene from above, with the eye and the direction it looks in, and from the side, with the elevation.
 
-![Step 10: the shaded box seen by the camera, the miniature from above, and the inspector with the eye, the three dot products and the directions of the camera](../../screenshots/courses/projection/camera.png)
+![Step 10: the shaded box seen by the camera, the miniatures from above and from the side, and the inspector with the eye, the three dot products and the directions of the camera](../../screenshots/courses/projection/camera.png)
 
 In step 11, two equal boxes sit at different depths. In the orthographic projection both measure the same on screen, because depth doesn't enter the math. Switch to **Perspective** and the inspector shows the division that shrinks the far one.
 
@@ -81,7 +83,7 @@ A checkpoint opens with its statement and the starter code in a TypeScript edito
 
 Each checkpoint has three hints, shown one at a time, and the solution sits behind a confirmation. The inspector switches between **Reading**, with the idea behind the piece and its rules in a few lines, and **Prompt**. When a test fails or the file doesn't compile, **Explain** asks the Mac's on-device model what went wrong. The cube in the toolbar opens the scene of that step.
 
-![The clipping checkpoint with the solution: all 10 tests pass, from the segment that is all in front to clipping before the division](../../screenshots/courses/projection/clipping.png)
+![The clipping checkpoint with the solution: all 13 tests pass, from the segment that is all in front to clipping before the division](../../screenshots/courses/projection/clipping.png)
 
 ## Pocket Projector
 

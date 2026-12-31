@@ -59,15 +59,17 @@ As peças de depois usam as de antes: `isoToScreen` chama `projectIso` e `subtra
 
 O curso abre no mapa do seu projetor: as treze peças nas cinco partes, cada uma marcada como sua, começada ou ainda a de referência. Acima do mapa, um cartão leva ao primeiro capítulo por ler ou à próxima peça; abaixo dele ficam o percurso guiado, na etapa em que você parou, as cinco partes e o Projetor de bolso. Escolher uma peça mostra, no painel da direita, o que você escreve nela, o capítulo, quantos testes passam e um botão que abre a etapa dela no percurso guiado.
 
+![Visão geral: o mapa das treze peças em cinco partes, os cartões que começam o curso acima dele e a peça escolhida no painel](../../screenshots/pt-BR/courses/projection/overview.png)
+
 ## O percurso guiado
 
 Toda etapa segue a mesma ordem: um problema que se vê no desenho, uma aposta, os controles para conferir, a conta com os seus números e só então o nome da técnica e a função a escrever. **Escrever a peça** abre o checkpoint, e **Ler a explicação**, o capítulo dele.
 
 ![Etapa 5 do percurso guiado: a seta X levando o ponto até P, o cartão de aposta à espera da resposta e, no painel, a soma que leva o ponto à tela](../../screenshots/pt-BR/courses/projection/path.png)
 
-A altura que você dá à caixa na etapa 7 acompanha a caixa na luz da etapa 9 e na câmera da etapa 10. A miniatura no canto da etapa da câmera mostra a cena de cima, com o olho e a direção para onde ele olha.
+A altura que você dá à caixa na etapa 7 acompanha a caixa na luz da etapa 9 e na câmera da etapa 10. Duas miniaturas nos cantos da etapa da câmera mostram a cena de cima, com o olho e a direção para onde ele olha, e de lado, com a elevação.
 
-![Etapa 10: a caixa com luz vista pela câmera, a miniatura de cima e o painel com o olho, os três produtos escalares e as direções da câmera](../../screenshots/pt-BR/courses/projection/camera.png)
+![Etapa 10: a caixa com luz vista pela câmera, as miniaturas de cima e de lado, e o painel com o olho, os três produtos escalares e as direções da câmera](../../screenshots/pt-BR/courses/projection/camera.png)
 
 Na etapa 11, duas caixas iguais ficam a profundidades diferentes. Na projeção ortográfica as duas medem o mesmo na tela, porque a profundidade não entra na conta. Mude para **Perspectiva**, e o painel mostra a divisão que encolhe a de longe.
 
@@ -81,7 +83,7 @@ O checkpoint abre com o enunciado e o código inicial num editor de TypeScript c
 
 Cada checkpoint tem três dicas, que aparecem uma de cada vez, e a solução fica atrás de uma confirmação. O painel da direita alterna entre **Leitura**, com a ideia por trás da peça e as regras dela em poucas linhas, e **Enunciado**. Quando um teste falha ou o arquivo não compila, **Explicar** pergunta ao modelo do próprio Mac o que deu errado. O cubo na barra de ferramentas abre a cena daquela etapa.
 
-![O checkpoint do recorte com a solução: os 10 testes passam, do segmento inteiro à frente ao recorte antes da divisão](../../screenshots/pt-BR/courses/projection/clipping.png)
+![O checkpoint do recorte com a solução: os 13 testes passam, do segmento inteiro à frente ao recorte antes da divisão](../../screenshots/pt-BR/courses/projection/clipping.png)
 
 ## Projetor de bolso
 

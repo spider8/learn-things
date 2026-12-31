@@ -37,7 +37,7 @@ Nada é baixado enquanto você estuda. O app chama o `go` do seu Mac com `GOTOOL
 
 Cada capítulo é uma leitura com blocos de código. Um bloco de Go tem **Executar**: o `go` compila e roda, e a saída aparece embaixo, com o tempo de compilação e de execução. Um bloco feito para falhar tem **Compilar** e mostra o erro, que é o assunto do parágrafo, apontando a linha dentro do bloco. Os blocos não precisam de `package` nem de `import`: o app escreve o cabeçalho na mesma linha do código, para os números de linha dos erros baterem com os que você vê, e acrescenta os imports que o código usa. **Abrir no Rascunho** copia qualquer bloco para o Rascunho como um programa completo e formatado.
 
-![O capítulo Ponteiros: um exemplo com & e *, e um desenho em que p aponta para x no quadro de main](../../screenshots/pt-BR/courses/go/memory-diagram.png)
+![O capítulo Ponteiros: um exemplo com & e *, e uma figura que o roda linha por linha, parada onde *p = 20 escreve em x pela seta](../../screenshots/pt-BR/courses/go/memory-diagram.png)
 
 As figuras mostram o que o texto explica enquanto acontece: aperte `append` até o array mudar de lugar, atribua a uma interface e veja as duas metades dela, siga um pânico pela pilha, envie para um canal cheio e veja quem espera, ordene dois incrementos até um se perder, feche o círculo de um deadlock, cancele um contexto. Os capítulos de funções, slices e ponteiros têm também desenhos parados da memória: o quadro de cada função na pilha, ponteiros como setas e slices como janelas sobre o mesmo array.
 
@@ -49,7 +49,7 @@ Cada exercício é um arquivo `.go` com enunciado, dicas que abrem uma de cada v
 
 Num **Faça compilar**, o arquivo já começa quebrado. Os testes só rodam depois que ele compila, e o painel lista os erros em ordem, cada um com **Ir para a linha** e, quando a mensagem é conhecida, uma explicação do que ela quer dizer. Quando só o `go vet` reclamou, o painel avisa que o código compila e que os testes esperam o vet.
 
-![Implemente: o exercício Ler uma porta com o código inicial, cinco testes falhando e o esperado e o obtido do primeiro](../../screenshots/pt-BR/courses/go/failing-tests.png)
+![Implemente: o exercício Ler uma porta com o código inicial, seis testes falhando e o esperado e o obtido do primeiro](../../screenshots/pt-BR/courses/go/failing-tests.png)
 
 Num **Implemente**, você escreve as funções até todos os testes passarem. Um teste que falha mostra o que ele conferiu, o valor esperado e o obtido; um pânico mostra a linha do seu arquivo; o que o seu código imprimiu fica junto do teste. **Explicar**, ao lado de um erro ou de um teste que falhou, pede ao modelo do próprio Mac uma explicação em palavras simples. Dez exercícios, nos capítulos de goroutines, mutexes e padrões de concorrência, compilam com o detector de corridas (`-race`), que aponta a linha em que duas goroutines tocam no mesmo dado sem trava.
 

@@ -104,7 +104,7 @@ O editor que você está construindo, numa página do WebKit dentro do app. Cliq
 
 ### Desafio final
 
-![O desafio final no passo 5 de 6, perguntando o que diz a linha 4 depois de jjci"nota<Esc>, com três respostas para escolher](../../screenshots/pt-BR/courses/editor/challenge.png)
+![O desafio final no passo 6 de 10, perguntando o que diz a linha 4 depois de jjci"nota<Esc>, com três respostas para escolher](../../screenshots/pt-BR/courses/editor/challenge.png)
 
 **Desafio final**, no menu "…", abre um texto curto e faz dez perguntas seguidas: trocar uma palavra com `2wcwazul<Esc>`, contar os pedaços que isso deixa na piece table, desfazer, refazer, duplicar a linha com `yyp`, trocar uma string com `ci"`, repetir isso com `.` noutra linha, apagar a última palavra com `daw`, colá-la de volta com `p`, e desfazer e repetir com `3.`. Você responde antes de as teclas chegarem ao editor, e depois vê o editor fazer.
 

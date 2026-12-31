@@ -28,6 +28,7 @@
   ],
   "requirement": { "en": "", "pt": "" },
   "shots": [
+    { "name": "overview", "args": ["-route", "projection/welcome"], "inspector": true },
     { "name": "path", "args": ["-route", "projection/welcome", "-view", "5", "-test", "starter"], "inspector": true },
     { "name": "checkpoint", "args": ["-route", "projection/checkpoint:iso", "-test", "starter"], "inspector": true },
     { "name": "clipping", "args": ["-route", "projection/checkpoint:clip", "-test", "solution"], "inspector": true },

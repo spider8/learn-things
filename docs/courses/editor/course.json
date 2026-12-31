@@ -18,6 +18,6 @@
     { "name": "overview", "args": ["-route", "editor/welcome"], "inspector": true },
     { "name": "gap", "args": ["-route", "editor/checkpoint:gap", "-test", "solution"], "inspector": true },
     { "name": "operators", "args": ["-route", "editor/checkpoint:operators", "-test", "starter"], "inspector": false },
-    { "name": "challenge", "args": ["-route", "editor/pocket", "-scenario", "challenge", "-step", "5"], "inspector": true }
+    { "name": "challenge", "args": ["-route", "editor/pocket", "-scenario", "challenge", "-step", "6"], "inspector": true }
   ]
 }

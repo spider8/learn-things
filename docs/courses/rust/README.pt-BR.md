@@ -40,7 +40,7 @@ As figuras mostram o que o texto explica enquanto acontece. Você percorre um pr
 
 Em nove capítulos, de *Ownership* a *Revisão cumulativa*, desenhos parados mostram a pilha e o heap a cada passo, o antes e o depois lado a lado: o quadro de cada função, os ponteiros como setas, `len` e `cap`, a variável que perdeu a posse riscada como *movido*, e o bloco já devolvido marcado como *liberado*, com borda vermelha tracejada.
 
-![A seção Vec do capítulo Vec, String e HashMap: um exemplo com Executar e um desenho da pilha e do heap com len e cap antes e depois do quarto push](../../screenshots/pt-BR/courses/rust/memory.png)
+![A seção Vec do capítulo Vec, String e HashMap: uma figura depois do quinto push, com len 5 e cap 8, o bloco antigo devolvido, os quatro itens copiados para o novo e as escritas que cada push custou](../../screenshots/pt-BR/courses/rust/memory.png)
 
 ## Exercícios
 

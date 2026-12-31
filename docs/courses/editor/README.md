@@ -104,7 +104,7 @@ The editor you are building, on a page of WebKit inside the app. Click it and ty
 
 ### Final challenge
 
-![The final challenge at step 5 of 6, asking what line 4 reads after jjci"note<Esc>, with three answers to choose from](../../screenshots/courses/editor/challenge.png)
+![The final challenge at step 6 of 10, asking what line 4 reads after jjci"note<Esc>, with three answers to choose from](../../screenshots/courses/editor/challenge.png)
 
 **Final Challenge**, in the "…" menu, opens a short text and asks ten questions in a row: change a word with `2wcwblue<Esc>`, count the pieces that leaves in the piece table, undo it, redo it, duplicate the line with `yyp`, change a string with `ci"`, repeat that with `.` on another line, delete the last word with `daw`, put it back with `p`, and undo that and repeat it with `3.`. You answer before the keys reach the editor, then watch the editor do it.
 

@@ -179,6 +179,12 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   `parsers/chapter:lr`, `rust/exercise:acesso-ocupado -test starter`, `go/exercise:saque -test solution` sem painel,
   `shell/chapter:arrays`, `database/pocket -scenario demo -test starter` sem painel, `editor/pocket -test solution`
   (com `ci"blue`, `5j0w` e `ciwblue` digitados), `browser/pocket` e `projection/pocket`, com `-test starter`.
+- **`open -g` fotografa a janela inativa:** a barra lateral sai cinza e o seletor perde o azul, mesmo com o
+  semáforo colorido, e o texto da foto está todo certo, então passa pela conferência. Antes de cada foto, traga a
+  cópia para a frente (`open "<cópia>.app"`, sem `-n`) e espere um segundo.
+- **Uma figura que anda é fotografada andada.** Parada no primeiro passo, ela parece vazia. `rust/chapter:colecoes`
+  leva cinco `push`; `go/chapter:ponteiros`, três passos (o `*p = 20`); `parsers/chapter:generalizados`, o último
+  passo. Nas duas primeiras, role até a figura caber inteira.
 - **`-route` leva o curso na frente:** `rust/chapter:ownership`, `sql/exercise:estoque-baixo`,
   `library` para as Boas-vindas. Sem o prefixo, o app abre no último curso.
 

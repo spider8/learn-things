@@ -37,7 +37,7 @@ Nothing is downloaded while you study. The app calls the `go` on your Mac with `
 
 Each chapter is a reading with code blocks. A Go block has **Run**: `go` compiles and runs it, and the output appears below, with the compile and run times. A block that is meant to fail has **Compile** and shows the error, which is what the paragraph is about, pointing at the line inside the block. Blocks don't need `package` or `import`: the app writes the header on the same line as the code, so the line numbers in errors match the ones you see, and adds the imports the code uses. **Open in Playground** copies any block into the Playground as a complete, formatted program.
 
-![The Pointers chapter: an example with & and *, and a drawing where p points to x in main's frame](../../screenshots/courses/go/memory-diagram.png)
+![The Pointers chapter: an example with & and *, and a figure that runs it line by line, stopped where *p = 20 writes to x through the arrow](../../screenshots/courses/go/memory-diagram.png)
 
 The figures show what the text explains while it happens: press `append` until the array moves, assign to an interface and watch its two halves, follow a panic down the stack, send into a full channel and see who waits, order two increments until one is lost, close the circle of a deadlock, cancel a context. The chapters on functions, slices and pointers also have still drawings of memory: each function's frame on the stack, pointers as arrows and slices as windows over the same array.
 
@@ -49,7 +49,7 @@ Each exercise is a `.go` file with a prompt, hints that open one at a time and t
 
 In a **Make it compile**, the file starts out broken. The tests don't run until it compiles, and the panel lists the errors in order, each with **Go to Line** and, when the message is a known one, an explanation of what it means. When only `go vet` complained, the panel says the code compiles and that the tests wait for vet.
 
-![Implement: the exercise Reading a port with the starter code, five tests failing, and the want and got of the first one](../../screenshots/courses/go/failing-tests.png)
+![Implement: the exercise Reading a port with the starter code, six tests failing, and the want and got of the first one](../../screenshots/courses/go/failing-tests.png)
 
 In an **Implement**, you write the functions until every test passes. A failed test shows what it checked, the value it wanted and the one it got; a panic shows the line in your file; what your code printed is kept with the test. **Explain** next to an error or a failed test asks the Mac's on-device model for a plain explanation. Ten exercises, in the chapters on goroutines, mutexes and concurrency patterns, build with the race detector (`-race`), which points at the line where two goroutines touch the same data without a lock.
 

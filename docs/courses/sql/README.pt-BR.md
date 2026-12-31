@@ -19,7 +19,7 @@ e os laboratórios mostram o planner e duas transações concorrentes por dentro
 
 Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app de macOS.
 
-![Capítulo 5, JOINs a fundo: a primeira seção com um exemplo executável, e as seções e os exercícios do capítulo no painel](../../screenshots/pt-BR/sql.png)
+![Capítulo 5, JOINs a fundo: a primeira seção, com uma figura do produto e do filtro, e as seções e os exercícios do capítulo no painel](../../screenshots/pt-BR/sql.png)
 
 ## O que tem dentro
 

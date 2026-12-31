@@ -19,7 +19,7 @@ Then you work through 32 exercises in TypeScript, from a clock time to the loop 
 
 Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS app.
 
-![The LR and LALR chapter: the course sidebar with chapters and exercise modules, the chapter's fact card and LR driver code, and the inspector with the page outline and the chapter's diagram](../../screenshots/parsers.png)
+![The LR and LALR chapter: the course sidebar with chapters and exercise modules, the chapter's fact card and LR driver code, and the inspector with the page outline, its two interactive figures and the exercise that goes with it](../../screenshots/parsers.png)
 
 ## What's inside
 
@@ -61,7 +61,7 @@ The Pratt chapter is the longest, with 45 sections: binding power, `nud` and `le
 
 The step-by-step diagrams have a player (start, previous, play, next) and a sentence explaining each step. Inputs have a length limit and every run has a time limit, so a pathological input can't freeze the window.
 
-![The Earley sets for S → S "+" S | n on the input n + n + n: the tokens between numbered positions, and the items of the selected set with their origin](../../screenshots/courses/parsers/earley.png)
+![The Earley sets for S → S "+" S | n on the input n + n + n, at the last step: the six sets side by side, each item with the set where it began, and the finished S begun at 0 that accepts the input](../../screenshots/courses/parsers/earley.png)
 
 ## Exercises
 
@@ -75,7 +75,7 @@ The step-by-step diagrams have a player (start, previous, play, next) and a sent
 | 6. Production techniques | Try and backtrack, Mini-language, Error recovery | 147 |
 | 7. Tables and automata | Maximal munch, Until nothing changes, A stack instead of calls, Closure and goto, Shift and reduce, Ask only once, “Predict, scan, complete” | 135 |
 
-![The Full JSON exercise solved: the TypeScript editor with the parser, the 63 tests passed below it, and the inspector with the task and the grammar as syntax diagrams](../../screenshots/courses/parsers/exercise.png)
+![The Full JSON exercise solved: the TypeScript editor with the parser, the 85 tests passed below it, and the inspector with the task and the grammar as syntax diagrams](../../screenshots/courses/parsers/exercise.png)
 
 - **Editor** with TypeScript highlighting, line numbers, the methods suggested after a dot, and the error line marked. **Test** (⌘↩) runs every test; with **Run on edit** on, they run again whenever the code changes.
 - **Tests** shows, for each input, whether the parser should accept it (and with what value) or reject it with a `ParseError` at a given position, next to what your parser did. **Failures only** filters the list, and a failed test opens in **Try it** or jumps to its line.

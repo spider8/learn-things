@@ -159,7 +159,7 @@ Os limites são páginas, e não tempo: as mesmas peças leem as mesmas páginas
 
 **Um quinto da tabela** vai além do curso: as regras fixas do checkpoint 12 usam o índice e passam do limite de propósito, também com as peças de referência. Para passar, o seu planner precisa comparar custos com as estatísticas que o desafio entrega.
 
-![Desafios com as soluções de referência: os cinco passaram, com as páginas lidas contra cada limite, e o plano da junção no inspetor](../../screenshots/pt-BR/courses/database/challenges.png)
+![Desafios com as soluções de referência: as páginas lidas contra cada limite, o intervalo de um quinto da tabela passando do seu de propósito, e o plano da junção no inspetor](../../screenshots/pt-BR/courses/database/challenges.png)
 
 ## Leituras
 

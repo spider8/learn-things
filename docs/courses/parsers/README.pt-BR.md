@@ -19,7 +19,7 @@ Depois você faz 32 exercícios em TypeScript, de um horário ao laço de um par
 
 Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app só de macOS.
 
-![O capítulo LR e LALR: a barra lateral do curso com os capítulos e os módulos de exercícios, a ficha do capítulo e o código do analisador LR, e o painel com o índice da página e o diagrama do capítulo](../../screenshots/pt-BR/parsers.png)
+![O capítulo LR e LALR: a barra lateral do curso com os capítulos e os módulos de exercícios, a ficha do capítulo e o código do analisador LR, e o painel com o índice da página, as duas figuras para mexer e o exercício do capítulo](../../screenshots/pt-BR/parsers.png)
 
 ## O que tem dentro
 
@@ -61,7 +61,7 @@ O capítulo de Pratt é o mais longo, com 45 seções: força de ligação, `nud
 
 Os diagramas passo a passo têm um reprodutor (início, passo anterior, reproduzir, próximo passo) e uma frase que explica cada passo. A entrada tem limite de tamanho e cada execução tem limite de tempo, para que uma entrada patológica não trave a janela.
 
-![Os conjuntos de Earley para S → S "+" S | n com a entrada n + n + n: os tokens entre as posições numeradas e os itens do conjunto escolhido, com a origem de cada um](../../screenshots/pt-BR/courses/parsers/earley.png)
+![Os conjuntos de Earley para S → S "+" S | n com a entrada n + n + n, no último passo: os seis conjuntos lado a lado, cada item com o conjunto em que começou, e o S completo iniciado em 0, que aceita a entrada](../../screenshots/pt-BR/courses/parsers/earley.png)
 
 ## Exercícios
 
@@ -75,7 +75,7 @@ Os diagramas passo a passo têm um reprodutor (início, passo anterior, reproduz
 | 6. Técnicas de produção | Tentativa e retorno, Mini-linguagem, Recuperação de erros | 147 |
 | 7. Tabelas e autômatos | O maior casamento, Até nada mudar, A pilha no lugar das chamadas, Fecho e desvio, Empilhar e reduzir, Perguntar uma vez só, “Prever, ler, completar” | 135 |
 
-![O exercício JSON completo resolvido: o editor de TypeScript com o parser, os 63 testes aprovados embaixo dele, e o painel com a tarefa e a gramática em diagramas de sintaxe](../../screenshots/pt-BR/courses/parsers/exercise.png)
+![O exercício JSON completo resolvido: o editor de TypeScript com o parser, os 85 testes aprovados embaixo dele, e o painel com a tarefa e a gramática em diagramas de sintaxe](../../screenshots/pt-BR/courses/parsers/exercise.png)
 
 - **Editor** com realce de TypeScript, números de linha, sugestão de métodos depois do ponto e a linha do erro marcada. **Testar** (⌘↩) roda todos os testes; com **Rodar ao editar** ligado, eles rodam de novo a cada mudança no código.
 - **Testes** mostra, para cada entrada, se o parser deve aceitá-la (e com que valor) ou rejeitá-la com um `ParseError` numa certa posição, ao lado do que o seu parser fez. **Só as falhas** filtra a lista, e um teste que falhou abre no **Experimentar** ou pula para a linha dele.

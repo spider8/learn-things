@@ -86,7 +86,7 @@ curso por curso, na ordem do curso.
 
 ## Busca
 
-![Buscando "buffer": checkpoints, leituras e seções do Editor de texto, Go, SQL e Banco de dados](docs/screenshots/pt-BR/search.png)
+![Buscando "buffer": checkpoints, exercícios, leituras e seções do Editor de texto, Go, Rust, SQL e Banco de dados](docs/screenshots/pt-BR/search.png)
 
 **Buscar…** (⌘K, no menu **Curso**) procura nos dez cursos de uma vez: seções de capítulos e
 leituras, enunciados de exercícios e checkpoints, perguntas de quiz, o glossário e a biblioteca

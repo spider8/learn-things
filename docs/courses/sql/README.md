@@ -19,7 +19,7 @@ and the labs show the planner and two concurrent transactions from the inside.
 
 Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS app.
 
-![Chapter 5, JOINs in depth: the first section with a runnable example, and the chapter's sections and exercises in the panel](../../screenshots/sql.png)
+![Chapter 5, JOINs in depth: the first section, with a figure of the product and the filter, and the chapter's sections and exercises in the panel](../../screenshots/sql.png)
 
 ## What's inside
 
