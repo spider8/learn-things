@@ -14,7 +14,7 @@ func guideHasEveryChapter(_ language: AppLanguage) {
     let guide = loadGuide(language)
     let ids = guide.chapters.map(\.id)
     #expect(ids == [
-        "conceito", "lexico", "gramaticas", "familias", "descida-recursiva", "ll1", "pratt", "lr", "lr-automato", "peg",
+        "conceito", "lexico", "tokenizador", "posicoes", "strings", "contexto", "gramaticas", "familias", "descida-recursiva", "ll1", "pratt", "lr", "lr-automato", "peg",
         "combinadores", "generalizados", "producao", "comparativo", "mundo-real", "glossario", "fontes",
     ])
     for chapter in guide.chapters {

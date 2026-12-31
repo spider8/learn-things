@@ -1,12 +1,12 @@
 {
   "repo": "parsers",
   "standalone": true,
-  "title": { "en": "Learn Parsers", "pt": "Parsers na prática" },
+  "title": { "en": "Learn Tokenizers and Parsers", "pt": "Tokenizers e Parsers na prática" },
   "tagline": {
-    "en": "grammars and the main parsing techniques, from recursive descent to Earley, with 32 exercises to solve in TypeScript",
-    "pt": "gramáticas e as principais técnicas de parsing, da descida recursiva ao Earley, com 32 exercícios para resolver em TypeScript"
+    "en": "a tokenizer written by hand, grammars and the main parsing techniques, from recursive descent to Earley, with 40 exercises to solve in TypeScript",
+    "pt": "um tokenizador escrito à mão, gramáticas e as principais técnicas de parsing, da descida recursiva ao Earley, com 40 exercícios para resolver em TypeScript"
   },
-  "description": "Learn how parsers work by writing them: recursive descent, Pratt, LR, PEG and Earley, with interactive diagrams and 32 TypeScript exercises. A macOS app.",
+  "description": "Learn how tokenizers and parsers work by writing them: recursive descent, Pratt, LR, PEG and Earley, with interactive diagrams and 40 TypeScript exercises. A macOS app.",
   "topics": [
     "macos",
     "swiftui",
@@ -14,6 +14,8 @@
     "parser",
     "parsing",
     "parsers",
+    "tokenizer",
+    "lexer",
     "compilers",
     "grammar",
     "ebnf",

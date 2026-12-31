@@ -5,13 +5,26 @@ import SwiftUI
 
 /// Sidebar structure. Chapters follow the Parsers Guide; exercises come from the recursive descent playground.
 enum Catalog {
-    static func fundamentals(for language: AppLanguage) -> NavSection {
+    static func tokens(for language: AppLanguage) -> NavSection {
         NavSection(
-            title: language.t("Fundamentals", "Fundamentos"),
+            title: language.t("From text to tokens", "Do texto aos tokens"),
             color: Color.adaptive(dark: 0xF5A04A, light: 0x9A5800),
             items: [
                 NavItem(route: .chapter("conceito"), title: language.t("What a parser does", "O que um parser faz"), symbol: "arrow.right"),
                 NavItem(route: .chapter("lexico"), title: language.t("The lexer", "O lexer"), symbol: "character.cursor.ibeam"),
+                NavItem(route: .chapter("tokenizador"), title: language.t("The tokenizer by hand", "O tokenizador à mão"), symbol: "scissors"),
+                NavItem(route: .chapter("posicoes"), title: language.t("Positions and comments", "Posições e comentários"), symbol: "ruler"),
+                NavItem(route: .chapter("strings"), title: language.t("Strings and escapes", "Textos e escapes"), symbol: "quote.opening"),
+                NavItem(route: .chapter("contexto"), title: language.t("Tokens and context", "Tokens e contexto"), symbol: "square.stack"),
+            ]
+        )
+    }
+
+    static func grammars(for language: AppLanguage) -> NavSection {
+        NavSection(
+            title: language.t("From tokens to tree", "Dos tokens à árvore"),
+            color: Color.adaptive(dark: 0xE8C547, light: 0x7A6200),
+            items: [
                 NavItem(route: .chapter("gramaticas"), title: language.t("Grammars", "Gramáticas"), symbol: "text.alignleft"),
                 NavItem(route: .chapter("familias"), title: language.t("Two families", "Duas famílias"), symbol: "arrow.triangle.branch"),
             ]
@@ -65,6 +78,10 @@ enum Catalog {
     static let practice: [String: [String]] = [
         "conceito": ["hora", "calculadora"],
         "lexico": ["lexer-maximo"],
+        "tokenizador": ["tok-posicoes", "tok-operadores"],
+        "posicoes": ["tok-trivia"],
+        "strings": ["tok-strings", "tok-erros"],
+        "contexto": ["tok-indent", "tok-interpolacao", "tok-parser"],
         "gramaticas": ["subtracao", "precedencia", "potencia"],
         "descida-recursiva": ["literais", "binario", "numero", "parenteses", "setas"],
         "ll1": ["comandos", "first-follow", "ll1-laco"],
@@ -80,7 +97,7 @@ enum Catalog {
     static let exercisesColor = TokenPalette.keyword
 
     static func readingSections(for language: AppLanguage) -> [NavSection] {
-        [fundamentals(for: language), techniques(for: language)]
+        [tokens(for: language), grammars(for: language), techniques(for: language)]
     }
 
     static func toolSections(for language: AppLanguage) -> [NavSection] {

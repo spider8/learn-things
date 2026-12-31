@@ -426,3 +426,10 @@ that keeps it from happening again. Also read the root `gotchas.md`, which appli
   hides the error.
 - **"Until nothing changes" needs an input with more passes than rules.** With the usual grammars, one
   pass per rule was enough. `S: A; A: B; B: S c |` asks for five, with four alternatives.
+- **A tokenizer figure and its exercise are two programs for one language.** `TokenizerFigureTests`
+  gives both the same random text, and compares tokens and error positions. Change a rule in one and
+  the other has to follow: `tok-operadores`, `tok-strings`, `tok-erros` and `tok-interpolacao`.
+- **A figure position is a UTF-16 unit, not a box.** The tape draws one box per character, and `TextCells`
+  turns a box into the position the exercises count, so an emoji takes two.
+- **The course title changed, its ids didn't.** `CourseID.parsers`, the routes, the `Parsers` support
+  folder and the repository keep the old name, because progress, notes and links are stored under them.

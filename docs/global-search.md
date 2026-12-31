@@ -15,7 +15,7 @@ The index is built in the app's language, from the same content the courses alre
 |---|---|---|
 | Rust, Go, Shell | a chapter section (`##`); an exercise or prediction (title and statement) | 520 sections, 353 exercises |
 | SQL | a guide section; a guide exercise or question; a practice exercise | 356 sections, 34 from practice, plus the guide items |
-| Parsers | a chapter section (the course glossary is a chapter, so it goes in too); an exercise; a section of the Scanner Library | 106 sections, 32 exercises |
+| Parsers | a chapter section (the course glossary is a chapter, so it goes in too); an exercise; a section of the Scanner Library | 123 sections, 40 exercises |
 | TCP | a reading, split into sections; a checkpoint (title and summary) | 7 + 7 readings, 6 + 7 checkpoints (TCP and HTTP) and 3 optional ones |
 
 The four piece-based courses that came later (Database, Text Editor, Browser and 3D Projection) go
