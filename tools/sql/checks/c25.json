@@ -13,7 +13,7 @@
   ],
   "accepts": [
    "CREATE FUNCTION sorted_products(p_column text, p_desc boolean) RETURNS SETOF products LANGUAGE plpgsql STABLE AS $$ BEGIN RETURN QUERY EXECUTE 'SELECT * FROM products ORDER BY ' || quote_ident(p_column) || CASE WHEN p_desc THEN ' DESC' ELSE '' END || ', id LIMIT 5'; END $$; SELECT id, name, price FROM sorted_products('price', true);",
-   "CREATE FUNCTION sorted_products(p_column text, p_desc boolean) RETURNS SETOF products LANGUAGE plpgsql STABLE AS $$ BEGIN IF p_column NOT IN ('id', 'name', 'price', 'estoque') THEN RAISE EXCEPTION 'coluna inválida: %', p_column; END IF; RETURN QUERY EXECUTE format('SELECT * FROM products ORDER BY %s %s, id LIMIT 5', p_column, CASE WHEN p_desc THEN 'DESC' ELSE 'ASC' END); END $$; SELECT id, name, price FROM sorted_products('price', true);"
+   "CREATE FUNCTION sorted_products(p_column text, p_desc boolean) RETURNS SETOF products LANGUAGE plpgsql STABLE AS $$ BEGIN IF p_column NOT IN ('id', 'name', 'price', 'stock') THEN RAISE EXCEPTION 'coluna inválida: %', p_column; END IF; RETURN QUERY EXECUTE format('SELECT * FROM products ORDER BY %s %s, id LIMIT 5', p_column, CASE WHEN p_desc THEN 'DESC' ELSE 'ASC' END); END $$; SELECT id, name, price FROM sorted_products('price', true);"
   ]
  },
  "c25-e15": {

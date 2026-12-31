@@ -17,6 +17,8 @@ features and the last one for fixes.
   back to the original.
 - The answers you had saved get the new names when you open a course, once. The file as it was stays
   beside it, in `progresso.before-english-names.json`.
+- The repository's documents are in English, with English file names. The app and the course pages
+  keep their two languages.
 
 ## [0.7.0] - 2026-12-31
 

@@ -12,7 +12,7 @@ public protocol ExplanationModel: Sendable {
 }
 
 /// O modelo do FoundationModels que roda no Mac. Só ele: o `SystemLanguageModel` não sai do
-/// aparelho, e nenhum outro modelo do framework é usado (docs/explique-meu-erro.md, Privacidade).
+/// aparelho, e nenhum outro modelo do framework é usado (docs/explain-my-error.md, Privacidade).
 public struct SystemExplanationModel: ExplanationModel {
     public init() {}
 

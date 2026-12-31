@@ -155,4 +155,4 @@ node tools/projection/render.mjs build/projection pt
 - [`Sources/ProjectionCore`](../../../Sources/ProjectionCore) roda as peças e confere cada quadro antes de ele chegar à tela; [`Sources/ProjectionUI`](../../../Sources/ProjectionUI) tem a Visão geral, o percurso guiado, o Projetor de bolso e o painel dele.
 - [`Sources/PieceCore`](../../../Sources/PieceCore) e [`Sources/PieceUI`](../../../Sources/PieceUI) são divididos com os cursos de TCP, Banco de dados, Editor de texto e Navegador: o TypeScript sem os tipos rodando no JavaScriptCore, com um prazo por teste, e a tela do checkpoint.
 - [`tools/projection`](../../../tools/projection): os scripts em Node acima. Os arquivos `tests.ts` são gerados a partir de `cases.mjs`.
-- [`docs/projecao-3d.md`](../../projecao-3d.md): as notas de projeto, com as convenções de matemática e o contrato de cada peça.
+- [`docs/3d-projection.md`](../../3d-projection.md): as notas de projeto, com as convenções de matemática e o contrato de cada peça.

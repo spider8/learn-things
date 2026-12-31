@@ -1,299 +1,313 @@
-# Gotchas do curso de Rust
+# Rust course gotchas
 
-O que custou tempo no curso de Rust (parte quando ele ainda era um app separado) e a regra que
-evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progresso são do
-`CodeUI` e do app.
+What cost time in the Rust course (some of it when it was still a separate app) and the rule that
+keeps it from happening again. Read the root `gotchas.md` too, because screens, editor and progress
+belong to `CodeUI` and to the app.
 
 ## rustc
 
-- **A sugestão do compilador nem sempre é a que o texto espera.** Para `printn!`, o rustc
-  sugere `print!`, não `println!`; o exemplo virou `prinltn!`. Para `const X = 10;`, o `help`
-  sugere `: i32`, e as funções do exercício usam `u32`: virou uma dica. Regra: antes de
-  escrever "o compilador sugere…" num capítulo, num enunciado ou numa dica, rode o exemplo no
-  rustc e leia a mensagem.
-- **A saída em JSON do libtest só existe no nightly.** O `RustRunner` lê a saída em texto: cada
-  teste roda num processo próprio (`--exact testes::nome --test-threads 1`), e ele procura
-  `---- testes::nome stdout ----`, `panicked at arquivo:linha:coluna` e as linhas `left:` e
-  `right:`. Os testes são escritos como `assert_eq!(obtido, esperado)` para `left` ser sempre
-  o valor do aluno.
-- **Os testes entram por `#[cfg(test)] mod testes;`, numa linha no fim do arquivo do aluno**, sem
-  aspas: um `#[path = "…"]` fechava o texto que o aluno deixou aberto e criava erros. As linhas
-  batem com as do editor, e `Diagnostic.within` traz para o fim do código dele o erro que cai na
-  linha acrescentada.
-- **O libtest guarda o que o `println!` escreve.** Um laço que imprime sem fim parece um que só não
-  termina. Quem passa do prazo roda de novo com `--nocapture` por 1 s.
-- **Notas que apontam para a biblioteca padrão trazem `/rustc/<hash do commit>/library/…`.**
-  O `Diagnostic.parseRustc` (RustCore) tira o prefixo; sobra `library/alloc/src/macros.rs`.
-- **Uma solução certa aparecia de vez em quando como "terminou de forma anormal (código 0)".**
-  Os pipes eram lidos com `readabilityHandler` e, quando o processo acabava, o resto com
-  `readDataToEndOfFile`. Um handler em curso já tinha tirado do pipe o último pedaço, o
-  `test ... ok`, sem guardá-lo ainda. Só acontecia na VM, mais lenta: no Mac o teste de
-  regressão passa até com o código antigo. Hoje o `ProcessRunner` (CodeCore) lê cada pipe até o
-  EOF e só monta o resultado depois das duas leituras; mexeu nele, rode várias soluções na VM.
-- **Os exemplos sem `fn main` são embrulhados num `fn main() {` na linha de cima**
-  (`RustLanguage`). As linhas do erro ficam uma à frente das do bloco. Como o bloco não mostra
-  números de linha, ficou assim; se um dia mostrar, ponha o `fn main() {` na mesma linha do
-  primeiro comando, como o Go faz.
+- **The compiler's suggestion is not always the one the text expects.** For `printn!`, rustc
+  suggests `print!`, not `println!`; the example became `prinltn!`. For `const X = 10;`, the `help`
+  suggests `: i32`, and the exercise's functions use `u32`: it became a hint. Rule: before writing
+  "the compiler suggests…" in a chapter, an instruction or a hint, run the example through rustc
+  and read the message.
+- **libtest's JSON output only exists on nightly.** `RustRunner` reads the text output: each
+  test runs in its own process (`--exact tests::name --test-threads 1`), and it looks for
+  `---- tests::name stdout ----`, `panicked at file:line:column` and the `left:` and `right:`
+  lines. Tests are written as `assert_eq!(actual, expected)` so that `left` is always the
+  learner's value.
+- **Tests come in through `#[cfg(test)] mod tests;`, on a line at the end of the learner's file**,
+  without quotes: a `#[path = "…"]` closed the string the learner had left open and created errors.
+  Line numbers match the editor's, and `Diagnostic.within` moves an error that lands on the added
+  line back to the end of the learner's code.
+- **libtest holds on to what `println!` writes.** A loop that prints forever looks like one that just
+  doesn't finish. Whatever exceeds the time limit runs again with `--nocapture` for 1 s.
+- **Notes that point into the standard library carry `/rustc/<commit hash>/library/…`.**
+  `Diagnostic.parseRustc` (RustCore) strips the prefix; `library/alloc/src/macros.rs` is left.
+- **A correct solution now and then showed up as "ended abnormally (code 0)".**
+  The pipes were read with `readabilityHandler` and, when the process ended, the rest with
+  `readDataToEndOfFile`. A handler still running had already taken the last chunk, the
+  `test ... ok`, out of the pipe without having stored it yet. It only happened in the VM, which is
+  slower: on the Mac the regression test passes even with the old code. Today `ProcessRunner`
+  (CodeCore) reads each pipe to EOF and only builds the result after both reads; if you touch it,
+  run several solutions in the VM.
+- **Examples without `fn main` are wrapped in an `fn main() {` on the line above**
+  (`RustLanguage`). The error's line numbers end up one ahead of the block's. Since the block shows
+  no line numbers, it stayed that way; if it ever shows them, put the `fn main() {` on the same line
+  as the first statement, as Go does.
 
-- **A explicação do `rustc --explain` usa links de referência** (`[shadowing]`, com o endereço no fim).
-  `Diagnostic.resolvingLinks` os troca por links comuns; sem isso apareciam os colchetes.
-- **O Clippy não roda o programa.** `RustRunner.clippy` devolve `process` nil mesmo quando dá certo; um
-  processo fingido fazia o Rascunho dizer "rodou em 0 ms".
-- **Um `f64` como chave de `HashMap` tem dois erros.** Com o tipo escrito (`HashMap<f64, i32>`), o `insert` e o
-  `get` dão E0599 ("its trait bounds were not satisfied"). Com o tipo inferido ou `HashMap::from`, é E0277.
-- **`abs(i32::MIN)` do C devolve o próprio `i32::MIN`** neste Mac, em depuração e em release, e o `man abs` o
-  chama de indefinido. Para um `safe fn` de exemplo, `fabs` serve: responde a qualquer `f64`.
-- **Um pânico dentro da biblioteca aponta para `/rustc/…/library/…`** (`iter().sum()` que estoura). A linha do
-  aluno só sai de um backtrace, com `-C debuginfo=line-tables-only`: `callersOfLibraryPanics` recompila só aí.
-- **O nome da versão errada de um exercício de escrever testes está no próprio teste**, na primeira linha do
-  `#[should_panic]`: `// Versão errada: …`. O `FeedbackTests` cobra um em cada.
-- **O `reserving:` de uma nota nunca é a nota.** A figura do HashMap devolvia o texto de medir quando o campo
-  ficava vazio, e o aluno o lia. Um campo digitável precisa de resposta para vazio, espaço, emoji e texto longo.
-- **Duas alças no mesmo lugar: só a de cima recebe o ponteiro.** Quem decide qual anda é o lado do arrasto
-  (`TextCut.drag`); limitar cada uma pela outra trava a figura na ponta.
-- **O `==` do Swift junta "ã" e "ã" escrito em dois sinais; o Rust compara bytes.** Texto digitado
-  numa figura que conta bytes passa por `precomposedStringWithCanonicalMapping`.
-- **Figura com exemplos de alturas diferentes usa `SameHeight`** (`FigureParts`), e não um `.id` solto: os
-  botões de passo ficam no lugar ao trocar de exemplo.
-- **O rustfmt diz o erro de sintaxe em texto solto.** O Formatar pede as mensagens ao rustc
-  (`RustRunner.format` devolve `.unreadable`), que as dá com a linha.
-- **A ordem dos campos na memória se mede, não se deduz.** Para `{ a: u8, b: u64, c: u8 }`, este rustc põe
-  `b` em 0 e os `u8` na ordem escrita, `a` em 8 e `c` em 9. O `RustBasicsFigureTests` confere as seis ordens
-  com `offset_of!`; se um rustc novo mudar, é ele que avisa.
-- **Um `;` a menos não esconde os erros seguintes**: o rustc se recupera e segue. Um `)` a menos esconde, e é
-  ele que serve para mostrar que a etapa seguinte não rodou (`compile-pipeline`).
-- **`dyn PartialOrd` não existe** (E0393: a trait recebe o próprio tipo como parâmetro). Um exemplo que compara
-  genérico com `dyn` precisa de outra trait.
+- **The `rustc --explain` text uses reference links** (`[shadowing]`, with the address at the end).
+  `Diagnostic.resolvingLinks` turns them into ordinary links; without that the brackets showed up.
+- **Clippy does not run the program.** `RustRunner.clippy` returns a nil `process` even on success; a
+  faked process made the Playground say "ran in 0 ms".
+- **An `f64` as a `HashMap` key gives two different errors.** With the type written out
+  (`HashMap<f64, i32>`), `insert` and `get` give E0599 ("its trait bounds were not satisfied"). With
+  the type inferred or `HashMap::from`, it is E0277.
+- **C's `abs(i32::MIN)` returns `i32::MIN` itself** on this Mac, in debug and release, and `man abs`
+  calls it undefined. For an example `safe fn`, `fabs` works: it answers for any `f64`.
+- **A panic inside the library points to `/rustc/…/library/…`** (an `iter().sum()` that overflows).
+  The learner's line only comes from a backtrace, with `-C debuginfo=line-tables-only`:
+  `callersOfLibraryPanics` recompiles only then.
+- **The name of the wrong version in a test-writing exercise is in the test itself**, on the first
+  line of the `#[should_panic]`: `// Wrong version: …`. `FeedbackTests` requires one on each.
+- **A note's `reserving:` is never the note.** The HashMap figure returned the measuring text when the
+  field was empty, and the learner read it. A field you can type in needs an answer for empty, space,
+  emoji and long text.
+- **Two handles in the same place: only the top one gets the pointer.** What decides which one moves
+  is the direction of the drag (`TextCut.drag`); limiting each by the other locks the figure at the
+  end.
+- **Swift's `==` treats "ã" and "ã" written as two code points as equal; Rust compares bytes.** Text
+  typed into a figure that counts bytes goes through `precomposedStringWithCanonicalMapping`.
+- **A figure with examples of different heights uses `SameHeight`** (`FigureParts`), not a loose
+  `.id`: the step buttons stay put when you switch examples.
+- **rustfmt reports a syntax error as loose text.** Format asks rustc for the messages
+  (`RustRunner.format` returns `.unreadable`), and rustc gives them with the line.
+- **The order of fields in memory is measured, not deduced.** For `{ a: u8, b: u64, c: u8 }`, this
+  rustc puts `b` at 0 and the `u8`s in the order written, `a` at 8 and `c` at 9.
+  `RustBasicsFigureTests` checks the six orders with `offset_of!`; if a new rustc changes it, that is
+  what will tell you.
+- **One missing `;` does not hide the errors after it**: rustc recovers and carries on. One missing
+  `)` does hide them, and it is the one to use to show that the next stage did not run
+  (`compile-pipeline`).
+- **`dyn PartialOrd` does not exist** (E0393: the trait takes its own type as a parameter). An example
+  comparing generics with `dyn` needs another trait.
 
-## Testes do pacote
+## Package tests
 
-- **`let x = await …` não pode ser global num arquivo de testes.** O Swift recusa ("'async'
-  call cannot occur in a global variable initializer"). A busca do rustc em
-  `Tests/RustCoreTests/CourseTests.swift` é síncrona, com `Process`, sobre
+- **`let x = await …` cannot be global in a test file.** Swift refuses ("'async' call cannot occur in
+  a global variable initializer"). The search for rustc in
+  `Tests/RustCoreTests/CourseTests.swift` is synchronous, with `Process`, over
   `RustToolchain.candidates()`.
-- **As respostas erradas são arquivos `.rs` dentro de `Tests/RustCoreTests/WrongAnswers`.** Sem
-  `exclude: ["WrongAnswers"]` no alvo de testes do `Package.swift`, o SwiftPM avisa de arquivos
-  sem destino a cada build.
-- **`swift test` compila também o app.** Uma mudança no `RustCore` que quebra a interface (um
-  parâmetro novo de idioma, por exemplo) impede de rodar qualquer teste até o `RustUI`, o
-  `CodeUI` e o `LearnThings` compilarem de novo.
-- **Os testes do Rust levam uns 75 s** com os dois idiomas (eram metade): cada solução, código
-  inicial, resposta errada e previsão é compilada pelo rustc uma vez por idioma. Para rodar só
-  eles: `swift test --filter RustCoreTests`.
+- **The wrong answers are `.rs` files inside `Tests/RustCoreTests/WrongAnswers`.** Without
+  `exclude: ["WrongAnswers"]` on the test target in `Package.swift`, SwiftPM warns about unhandled
+  files on every build.
+- **`swift test` also builds the app.** A change in `RustCore` that breaks the interface (a new
+  language parameter, for example) prevents any test from running until `RustUI`, `CodeUI` and
+  `LearnThings` compile again.
+- **The Rust tests take about 75 s** with both languages (they took half that): every solution,
+  starter code, wrong answer and prediction is compiled by rustc once per language. To run only
+  those: `swift test --filter RustCoreTests`.
 
 ## Interface
 
-- **Na janela mínima, o caminho da barra disputa espaço com os botões.** Com o nome do capítulo
-  inteiro no caminho do exercício ("3. Tipos, funções e expressões › Tempo de forno"), o
-  Testar ia para o menu de sobra (») em 1160 pt. O caminho do exercício mostra só
-  "Capítulo 3" (`CourseModel`, no `CodeUI`). Regra: confira a barra na largura mínima, com a barra
-  lateral e o painel abertos.
-- **Título e nome da função lado a lado espremiam o título em quatro linhas** no detalhe do
-  teste. O `TestPanel` usa `ViewThatFits(in: .horizontal)` com as duas formas, e `fixedSize()`
-  nas peças da forma lado a lado: sem ele, o `lineLimit(1)` da função trunca e a primeira forma
-  sempre "cabe".
-- **`anchorPreference` num pai apaga a dos filhos para a mesma chave**, em vez de somar. A linha
-  do desenho de memória marcava o próprio retângulo e sumia com o do ponto de dentro: nenhuma
-  seta tinha começo, e nada avisava. Num pai, use `transformAnchorPreference`, como faz o
-  `MemoryDiagramView`.
-- **Numa previsão, o programa não pode ficar num `VSplitView`**: ele divide a altura ao meio, e
-  nove linhas de código empurravam a explicação e a saída do rustc para baixo da dobra. O
-  programa não muda, então ganha a altura das suas linhas (`PredictPanel`).
-- **Um `fixedSize()` largo demais alarga a coluna inteira**, e o capítulo aparece cortado pela
-  esquerda na janela mínima, do título para baixo. Foi um texto de 31 células no heap do
-  capítulo 14. O desenho agora tem `ViewThatFits` com uma forma que rola de lado. Regra:
-  fotografe todos os capítulos na largura mínima depois de acrescentar desenhos; o teste dos
-  desenhos limita os blocos a 18 células.
-- **`-test` grava o progresso num arquivo temporário** (`LearnResources.testProgressURL`), por
-  isso cada foto feita com ele começa de zero exercícios resolvidos, e a barra lateral mostra
-  "0 de …" mesmo com progresso salvo. Não é perda de progresso.
-- **`lineLimit(3, reservesSpace: true)` não reserva nada para um texto vazio.** Ponha embaixo, escondido, o maior
-  texto que o lugar vai receber (`WrappedOutput`, na figura do `?`).
-- **O programa de uma figura também tem idioma.** As figuras em inglês mostravam `String::from("oi")`, porque só os
-  nomes passavam pelo `lang.t`. Textos entre aspas entram junto; o teste das figuras roda nos dois idiomas.
-- **Os arquivos de figuras deste curso dividem um módulo.** Um nome comum (`LinkArrow`, `CodeText`) pode já
-  existir em outro arquivo: procure antes de criar. O que várias figuras usam está em `BasicsKit.swift`.
+- **In the minimum window, the toolbar path competes with the buttons for space.** With the full
+  chapter name in the exercise path ("3. Types, functions and expressions › Oven time"), Test went
+  into the overflow menu (») at 1160 pt. The exercise path shows only "Chapter 3" (`CourseModel`, in
+  `CodeUI`). Rule: check the toolbar at the minimum width, with the sidebar and the inspector open.
+- **Title and function name side by side squeezed the title into four lines** in the test detail.
+  `TestPanel` uses `ViewThatFits(in: .horizontal)` with both forms, and `fixedSize()` on the pieces
+  of the side-by-side form: without it, the function's `lineLimit(1)` truncates and the first form
+  always "fits".
+- **`anchorPreference` on a parent wipes the children's for the same key**, instead of adding to it.
+  The row in the memory drawing marked its own rectangle and dropped the one for the dot inside: no
+  arrow had a start, and nothing warned. On a parent, use `transformAnchorPreference`, as
+  `MemoryDiagramView` does.
+- **In a prediction, the program cannot sit in a `VSplitView`**: it splits the height in half, and
+  nine lines of code pushed the explanation and rustc's output below the fold. The program does not
+  change, so it gets the height of its lines (`PredictPanel`).
+- **A `fixedSize()` that is too wide stretches the whole column**, and the chapter shows up cut off
+  on the left in the minimum window, from the title down. It was a 31-cell heap text in chapter 14.
+  The drawing now has `ViewThatFits` with a form that scrolls sideways. Rule: photograph every
+  chapter at the minimum width after adding drawings; the drawing test limits blocks to 18 cells.
+- **`-test` writes progress to a temporary file** (`LearnResources.testProgressURL`), so every
+  screenshot taken with it starts with zero solved exercises, and the sidebar shows "0 of …" even
+  with saved progress. No progress is lost.
+- **`lineLimit(3, reservesSpace: true)` reserves nothing for an empty text.** Put underneath, hidden,
+  the longest text the spot will receive (`WrappedOutput`, in the `?` figure).
+- **A figure's program has a language too.** The English figures showed `String::from("oi")`, because
+  only the names went through `lang.t`. Quoted strings go in as well; the figure test runs in both
+  languages.
+- **This course's figure files share a module.** A common name (`LinkArrow`, `CodeText`) may already
+  exist in another file: search before creating it. What several figures use is in
+  `BasicsKit.swift`.
 
-## Conteúdo
+## Content
 
-- **Um bloco `rust,ignore` não passa pelo compilador em lugar nenhum.** Os de Serde e de Tokio precisam da internet para
-  baixar as crates e nunca foram compilados aqui. Quem mudar um deles compila antes num projeto do `cargo` à parte.
-- **Conte bytes, não letras, antes de escrever um teste com acento.** `"céu".len()` é 4, e o
-  teste de "empate" com `"mar"` saiu errado na primeira versão.
-- **Um exercício cujo arquivo inicial não compila é Faça compilar**, mesmo que também peça
-  para escrever corpos. O teste `starterFails` exige isso.
-- **O leitor de capítulos só tem títulos `## `.** Um `###` aparecia como texto, com os
-  cerquilhas. O teste `headingsAreSecondLevel` recusa outros níveis.
-- **Um intervalo de exemplo também corta no meio de uma letra.** `&"olá mundo"[..3]` cai dentro
-  do `á` e entra em pânico: o teste dos exemplos pegou isso no próprio capítulo de slices.
-- **O erro de um `?` depende de o `parse` saber o tipo.** Com `let n: i32 = texto.parse()?;`
-  numa função de outro tipo de erro, o rustc infere o tipo pelo `?` e dá um E0271 confuso
-  ("type mismatch resolving `<i32 as FromStr>::Err`"). Com `texto.parse::<i32>()?`, o erro é o
-  E0277 claro ("`?` couldn't convert the error"). O teste `starterFails` confere o código que o
-  conceito e as dicas "O E0xxx diz…" citam.
-- **Proibir só `for` num Refatore deixa passar um `while`** com os mesmos índices e
-  acumuladores. Quando o assunto é "sem laço", proíba `for`, `while` e `loop`, e escreva uma
-  resposta errada com a fuga óbvia.
-- **Uma comparação de tamanho em bytes passa por testes sem acento.** A resposta errada com
-  `len()` em `mais-longo` passou até entrar um teste de empate entre `"lua"` e `"céu"`.
-- **O desenho de memória não mostra o nome dos blocos do heap**: só as setas da pilha. Um rótulo
-  como "Box para b" fala de um nome invisível; escreva o conteúdo (`Item(2, Box ↓)`).
-- **Diga o código do erro na abertura do bloco** (`rust,compile_fail,E0382`) sempre que o texto
-  citar o código: o teste confere com o rustc, e um exemplo que passou a dar outro erro não
-  passa despercebido.
-- **Um efeito que o enunciado exige precisa de um teste que o observe.** Em `executar-futuro`,
-  tirar o `wake_by_ref()` passava nos dois testes, porque o executor com `Waker::noop()` consulta
-  de novo sem esperar o aviso. O teste agora chama `poll` com um waker que conta os avisos. Para
-  cada exigência do enunciado, escreva a resposta errada que só deixa ela de fora.
-- **Teste o maior valor que o tipo aceita, e não um valor perto dele.** O Fibonacci calculava
-  um termo a mais e estourava no 93º, o maior que cabe em `u64`; o teste parava no 90º. O
-  banco debitava a origem e estourava no crédito com o destino em `i64::MAX`. Toda conta que
-  pode estourar entra na validação (`checked_add`) antes de mudar qualquer estado.
-- **`f64` com `.round()` erra metades exatas.** `29.0 / 200.0 * 100.0` é `14.499999999999998`.
-  Quando o enunciado fala de arredondar, diga o que acontece na metade e teste um empate.
-- **O que um `exportar` escreve tem de voltar pelo `importar`, para toda entrada aceita.** Um
-  título com `\n` partia a tarefa em duas linhas. O teste de ida e volta usa as entradas
-  estranhas (quebras, `|`, acentos), não só as comuns.
-- **Uma dica com código usa os nomes do arquivo inicial daquele idioma.** As dicas em inglês
-  citavam `files` e `amount`, e o arquivo inicial ainda tinha `arquivos` e `valor`; copiar dava
-  E0425. Faça a solução usar a expressão da dica, como ela está, para o `solutionPasses`
-  compilá-la no lugar certo.
-- **O `concept` entrega a resposta.** "Futuros são preguiçosos" resolvia a previsão. As telas do
-  `CodeUI` só o mostram depois de resolver, responder ou ver a solução
-  (`ExerciseProgress.showsConcept`); tela nova passa por essa regra. O título não tem essa proteção:
-  nomeie nele o assunto, não a conclusão.
-- **A ordem de um `HashMap` com duas chaves acerta metade das vezes.** Uma resposta errada sem
-  ordenar passava por sorte. Um teste de ordem usa umas oito chaves e nenhuma na ordem certa.
-- **"Sem `unwrap`" no enunciado só vale se algo cobrar.** O `forbidden` serve também em Faça
-  compilar e Escreva, desde que o arquivo inicial não tenha a palavra fora de comentários.
-- **Uma palavra proibida é conferida antes de compilar; uma obrigatória, depois dos testes.** Num
-  Faça compilar, `forbidden` com uma palavra do arquivo inicial esconde o erro do rustc que o
-  exercício ensina: tire a palavra do arquivo inicial (foi o `mut` de `sombreamento`).
-- **`required` com uma palavra que o arquivo inicial já tem não cobra nada.** A constante de
-  `forno` está lá, declarada, mesmo com 40 escrito nas funções. Dê à regra um `pattern` (expressão
-  regular sobre o código sem comentários nem textos) que só case com o uso, e ponha em
-  `RightAnswers` as respostas certas de outro jeito, para a regra não recusá-las.
-- **O `word` de uma regra é o que o aluno lê; o `pattern` é o que se procura.** Com `let` no `word`, o cartão
-  dizia que faltava `let` num código cheio deles. Dê ao `word` o nome da construção ("let com nome
-  repetido"). Numa palavra proibida, use código que vale nos dois idiomas (`[i]`, `x =>`): a paridade
-  compara o `word` das proibidas mesmo quando há `pattern`.
-- **Uma construção proibida tem mais de uma forma.** `_ =>` proibido deixava passar `outra =>`, que pega o
-  resto do mesmo jeito; `.len()` proibido deixava passar um índice contado com `.iter().count()`. E um
-  `unsafe {}` vazio cumpria a exigência de `unsafe`: o `pattern` pede a leitura dentro dele.
-- **A posição da resposta certa nas previsões varia** (`answerPositionsVary`). Para reordenar, mude a
-  ordem nos dois idiomas e mantenha os `id`, que é o que o progresso guarda.
-- **Uma alternativa de previsão não se explica sozinha.** "Não compila: E0308, a condição precisa ser `bool`"
-  era a única com motivo, e era a certa. Ou várias alternativas trazem motivo, ou nenhuma.
-- **"Use X" no enunciado precisa de `required`.** `limpar-fila` pedia `retain` e aceitava um laço com
-  `remove(i)`; `tuplas` pedia `dividir` e aceitava repetir a conta.
-- **"Sem alocar" se mede, não se proíbe por nome.** Com `to_string`, `to_owned` e `String` na
-  lista, `format!` passava em `sem-alocacao`, e `vec![]` em `sem-coletar`. O arquivo de testes
-  declara um `#[global_allocator]` que conta as alocações da thread, e um teste espera zero.
-- **Quando o enunciado não diz se algo entra na conta, os testes aceitam os dois.** O histórico do
-  `proj-banco` recusava quem registrava a abertura da conta. O teste agora mede quanto o histórico
-  cresceu depois de abrir as contas, e o enunciado diz que esse registro é opcional.
-- **O `reason` de uma regra é uma frase inteira, com maiúscula e ponto.** Ele aparece solto no
-  cartão da recusa. O `ruleReasonsAreSentences` confere, no Rust e no Go.
-- **A solução passa sem nenhum aviso.** O arquivo de testes de uma macro tinha um `use super::*`
-  sobrando, e todo aluno ganhava "1 aviso" de um arquivo que não escreveu. O `solutionPasses`
-  recusa avisos.
-- **Desenho de memória ao lado de código tem de ser daquele código.** Um desenho mostrava
-  `dados` no heap e o exemplo usava um array, que fica na pilha.
-- **Negrito e itálico na mesma linha confundem o `portugueseHasNoEnglish`.** Ele tira o `*itálico*` por pares de
-  asteriscos, e os do `**negrito**` desencontram os pares: a mensagem do rustc citada depois conta como inglês
-  esquecido. Separe os dois em parágrafos.
-- **Um `while n >= 0` com `n: u32` compila**, com o aviso `unused_comparisons`, e por isso não serve de arquivo
-  inicial de um Faça compilar. `contagem-ate-zero` parte de `while i`, que é E0308, e o `n >= 0` ficou nas dicas.
-- **Um teste de "o maior" precisa de um caso em que o maior é o ponto de partida.** Começar o máximo em `0` ou no
-  mínimo da faixa, com `>`, passa enquanto alguém fica acima dele. Teste a pontuação igual ao mínimo.
-- **`to_ascii_lowercase` passa por qualquer teste cujas maiúsculas são todas sem acento.** `"ação"` já vem em minúsculas:
-  quem pega o atalho é `"Água"`. Vale para o Go, com `c + 32`.
-- **Regravar um arquivo só se vê gravando duas vezes, a segunda com menos coisas.** Com um `salvar` só, acrescentar no
-  fim ou escrever por cima sem cortar o resto dá o mesmo arquivo.
+- **A `rust,ignore` block goes through no compiler anywhere.** The Serde and Tokio ones need the
+  internet to download the crates and were never compiled here. Whoever changes one of them compiles
+  it first in a separate `cargo` project.
+- **Count bytes, not letters, before writing a test with an accent.** `"céu".len()` is 4, and the
+  "tie" test with `"mar"` came out wrong in the first version.
+- **An exercise whose starter file does not compile is Make it compile**, even if it also asks you to
+  write function bodies. The `starterFails` test requires that.
+- **The chapter reader only has `## ` headings.** A `###` showed up as text, hashes and all. The
+  `headingsAreSecondLevel` test rejects other levels.
+- **A range in an example can also cut through a letter.** `&"olá mundo"[..3]` lands inside the `á`
+  and panics: the example test caught this in the slices chapter itself.
+- **The error from a `?` depends on `parse` knowing the type.** With `let n: i32 = text.parse()?;`
+  in a function with another error type, rustc infers the type from the `?` and gives a confusing
+  E0271 ("type mismatch resolving `<i32 as FromStr>::Err`"). With `text.parse::<i32>()?`, the error
+  is the clear E0277 ("`?` couldn't convert the error"). The `starterFails` test checks the code that
+  the concept and the "E0xxx says…" hints cite.
+- **Forbidding only `for` in a Refactor lets a `while` through** with the same indices and
+  accumulators. When the subject is "no loop", forbid `for`, `while` and `loop`, and write a wrong
+  answer with the obvious escape.
+- **A size comparison in bytes passes tests without accents.** The wrong answer with `len()` in
+  `mais-longo` passed until a tie test between `"lua"` and `"céu"` went in.
+- **The memory drawing does not show the names of the heap blocks**: only the arrows from the stack.
+  A label like "Box for b" talks about an invisible name; write the content (`Item(2, Box ↓)`).
+- **State the error code in the block's opening** (`rust,compile_fail,E0382`) whenever the text cites
+  the code: the test checks it against rustc, and an example that started giving a different error
+  does not go unnoticed.
+- **An effect the instructions require needs a test that observes it.** In `executar-futuro`, removing
+  the `wake_by_ref()` passed both tests, because the executor with `Waker::noop()` polls again without
+  waiting for the signal. The test now calls `poll` with a waker that counts the signals. For each
+  requirement in the instructions, write the wrong answer that leaves out only that one.
+- **Test the largest value the type accepts, not a value near it.** Fibonacci computed one term too
+  many and overflowed on the 93rd, the largest that fits in `u64`; the test stopped at the 90th. The
+  bank debited the source and overflowed on the credit with the destination at `i64::MAX`. Every
+  calculation that can overflow goes into the validation (`checked_add`) before changing any state.
+- **`f64` with `.round()` gets exact halves wrong.** `29.0 / 200.0 * 100.0` is `14.499999999999998`.
+  When the instructions talk about rounding, say what happens at the half and test a tie.
+- **What an `export` writes has to come back through `import`, for every accepted input.** A title
+  with `\n` split the task into two lines. The round-trip test uses the odd inputs (line breaks, `|`,
+  accents), not only the common ones.
+- **A hint with code uses the names from that language's starter file.** The English hints cited
+  `files` and `amount`, and the starter file still had `arquivos` and `valor`; copying gave E0425.
+  Make the solution use the hint's expression, as it is, so that `solutionPasses` compiles it in the
+  right place.
+- **The `concept` gives away the answer.** "Futures are lazy" solved the prediction. The `CodeUI`
+  screens only show it after you solve, answer or view the solution
+  (`ExerciseProgress.showsConcept`); a new screen goes through that rule. The title has no such
+  protection: name the subject in it, not the conclusion.
+- **The order of a `HashMap` with two keys comes out right half the time.** A wrong answer that did
+  not sort passed by luck. An ordering test uses about eight keys and none of them already in the
+  right order.
+- **"No `unwrap`" in the instructions only counts if something enforces it.** `forbidden` also works
+  in Make it compile and Write, as long as the starter file does not have the word outside comments.
+- **A forbidden word is checked before compiling; a required one, after the tests.** In a Make it
+  compile, `forbidden` with a word from the starter file hides the rustc error the exercise teaches:
+  remove the word from the starter file (it was the `mut` in `sombreamento`).
+- **`required` with a word the starter file already has enforces nothing.** The constant in `forno`
+  is there, declared, even with 40 written in the functions. Give the rule a `pattern` (a regular
+  expression over the code without comments or strings) that only matches the use, and put in
+  `RightAnswers` the answers that are right in another way, so the rule does not reject them.
+- **A rule's `word` is what the learner reads; the `pattern` is what is searched for.** With `let` in
+  `word`, the card said a `let` was missing in code full of them. Give `word` the name of the
+  construct ("a let with a repeated name"). For a forbidden word, use code that works in both
+  languages (`[i]`, `x =>`): parity compares the `word` of forbidden ones even when there is a
+  `pattern`.
+- **A forbidden construct has more than one form.** Forbidding `_ =>` let `outra =>` through, which
+  catches the rest the same way; forbidding `.len()` let through an index counted with
+  `.iter().count()`. And an empty `unsafe {}` met the requirement for `unsafe`: the `pattern` asks
+  for the read inside it.
+- **The position of the right answer in predictions varies** (`answerPositionsVary`). To reorder,
+  change the order in both languages and keep the `id`s, which are what progress stores.
+- **A prediction option must not explain itself.** "Does not compile: E0308, the condition must be
+  `bool`" was the only one with a reason, and it was the right one. Either several options carry a
+  reason, or none does.
+- **"Use X" in the instructions needs `required`.** `limpar-fila` asked for `retain` and accepted a
+  loop with `remove(i)`; `tuplas` asked for `divide` and accepted repeating the calculation.
+- **"Without allocating" is measured, not forbidden by name.** With `to_string`, `to_owned` and
+  `String` on the list, `format!` passed in `sem-alocacao`, and `vec![]` in `sem-coletar`. The test
+  file declares a `#[global_allocator]` that counts the thread's allocations, and a test expects
+  zero.
+- **When the instructions do not say whether something counts, the tests accept both.** The history
+  in `proj-banco` rejected whoever logged the opening of the account. The test now measures how much
+  the history grew after opening the accounts, and the instructions say that this entry is optional.
+- **A rule's `reason` is a full sentence, with a capital and a period.** It appears on its own on the
+  rejection card. `ruleReasonsAreSentences` checks it, in Rust and Go.
+- **The solution passes with no warnings at all.** A macro's test file had a leftover `use super::*`,
+  and every learner got "1 warning" from a file they did not write. `solutionPasses` rejects warnings.
+- **A memory drawing next to code has to be of that code.** A drawing showed `dados` on the heap and
+  the example used an array, which lives on the stack.
+- **Bold and italics on the same line confuse `portugueseHasNoEnglish`.** It strips `*italics*` by
+  pairs of asterisks, and the ones from `**bold**` throw the pairs off: the rustc message quoted
+  afterwards counts as forgotten English. Put the two in separate paragraphs.
+- **A `while n >= 0` with `n: u32` compiles**, with the `unused_comparisons` warning, and so does not
+  work as the starter file of a Make it compile. `contagem-ate-zero` starts from `while i`, which is
+  E0308, and the `n >= 0` stayed in the hints.
+- **A "largest" test needs a case where the largest is the starting point.** Starting the maximum at
+  `0` or at the bottom of the range, with `>`, passes as long as someone is above it. Test a score
+  equal to the minimum.
+- **`to_ascii_lowercase` passes any test whose capitals are all unaccented.** `"ação"` is already
+  lowercase: what catches the shortcut is `"Água"`. The same goes for Go, with `c + 32`.
+- **Rewriting a file only shows by saving twice, the second time with fewer things.** With a single
+  `save_config`, appending at the end or writing over without truncating the rest gives the same
+  file.
 
-## Dois idiomas
+## Two languages
 
-- **O curso existe duas vezes, com os mesmos ids** (`Resources/rust/en` e `Resources/rust/pt`).
-  Um capítulo, exemplo, teste, dica ou resposta de previsão a mais num só dos lados quebra o
-  `Tests/RustCoreTests/LanguageTests.swift`. Mudou um, mude o outro no mesmo commit; as marcas
-  dos blocos (`rust,compile_fail,E0382`, `memoria`, `pastas`) são as mesmas nos dois.
-- **O arquivo do aluno pode ter outro nome em inglês.** `exercise.json` aceita `"file"`
-  (`oven_time` para o id `forno`), e o módulo de testes é `tests` em inglês e `testes` em
-  português (`RustLanguage.testModule`). Os nomes dos testes mudam com o idioma; o corretor lê o
-  nome de cada um do próprio arquivo, então nada no Swift pode citar um nome de teste fixo.
-- **Uma previsão que imprime prosa tem saída esperada diferente em cada idioma**, e o teste
-  `answerMatchesTheCompiler` roda o rustc nas duas versões. Traduzir o texto do `println!` sem
-  traduzir o `expect` reprova o teste, que é o que se quer.
-- **As respostas erradas ficam em `Tests/RustCoreTests/WrongAnswers/<idioma>/<id>/`, com os
-  mesmos nomes de arquivo nos dois lados**; o teste confere o espelho.
-- **O detector de sobras de idioma tem falsos positivos conhecidos**: `from` em português (é o
-  nome da trait `From`) e palavras inglesas entre crases duplas ou em itálico de citação de
-  mensagem do rustc. Ele ignora código e citações; se acusar uma palavra legítima, ajuste a lista
-  de exceções (`Leftovers`, no `LanguageTests`) em vez de reescrever a frase.
-- **O rustc muda a redação das mensagens entre versões.** A 1.100 escreve *end byte index 2 is
-  not a char boundary* e *borrow of moved value*; citações antigas no texto ficaram erradas. O
-  texto cita a mensagem em inglês nos dois idiomas, porque é o que o aluno vê.
-- **Os projetos do Rascunho ficam em `Resources/rust/<idioma>/playground/<id>/`**, com os
-  arquivos de verdade e os mesmos ids nos dois idiomas; o `index.json` dá a ordem, e o primeiro
-  é o código com que o Rascunho abre. Só entram `.rs`, `Cargo.toml` e `stdin.txt`: qualquer
-  outro arquivo faz a lista inteira não carregar (`PlaygroundLibraryTests` pega). Todo
-  `Cargo.toml` é igual ao `PlaygroundWorkspace.defaultCargoToml`; se a edição do Rust mudar,
-  mude os 14 arquivos também.
-- **As explicações dos erros do rustc** ficam em `glossary.json`, com o código (`E0382`) como id.
-- **Trocar de idioma troca o arquivo de progresso** (`progresso.json` em português, o nome de
-  sempre; `progress-en.json` em inglês, os dois em
-  `~/Library/Application Support/LearnThings/rust/`). `ProgressStore.switchFile` (CodeUI) passa
-  por `ProgressFile.move`, que grava na hora o que estava pendente no arquivo antigo antes de
-  ler o novo: sem isso, o salvamento adiado escrevia o progresso de um idioma no arquivo do
-  outro.
-- **`-lang en|pt` vale só para aquela execução** (vem do domínio de argumentos do
-  `UserDefaults`, em `AppLanguage.resolve`); a escolha do menu fica em `appLanguage`. Com
-  `-test`, nada é gravado.
-- **Os menus do sistema (Editar, Janela) só trocam de idioma na abertura seguinte**: o AppKit lê
-  `AppleLanguages` uma vez, e `AppLanguage.save` grava o idioma lá. Os menus que o app declara
-  trocam na hora; `-lang` vale para os do sistema naquela execução.
-- **Na janela mínima, os títulos em inglês são mais longos**: o conceito ao lado do título do
-  exercício virava "c…". Agora ele some quando não cabe inteiro (`ViewThatFits`, no
-  `ExerciseView`). Confira a janela mínima em inglês depois de mexer em cabeçalhos.
+- **The course exists twice, with the same ids** (`Resources/rust/en` and `Resources/rust/pt`).
+  One extra chapter, example, test, hint or prediction answer on only one side breaks
+  `Tests/RustCoreTests/LanguageTests.swift`. If you change one, change the other in the same commit;
+  the block tags (`rust,compile_fail,E0382`, `memoria`, `pastas`) are the same in both.
+- **The learner's file can have an English name of its own.** `exercise.json` accepts `"file"`
+  (`oven_time` for the id `forno`), and the test module is `tests` in both languages
+  (`RustLanguage.testModule`). The grader reads each test's name from the file itself, so nothing in
+  Swift may cite a fixed test name.
+- **A prediction that prints prose has a different expected output in each language**, and the
+  `answerMatchesTheCompiler` test runs rustc on both versions. Translating the `println!` text
+  without translating the `expect` fails the test, which is what we want.
+- **The wrong answers are in `Tests/RustCoreTests/WrongAnswers/<language>/<id>/`, with the same file
+  names on both sides**; the test checks the mirror.
+- **The leftover-language detector has known false positives**: `from` in Portuguese (it is the name
+  of the `From` trait) and English words between double backticks or in the italics of a quoted rustc
+  message. It ignores code and quotations; if it flags a legitimate word, adjust the exception list
+  (`Leftovers`, in `LanguageTests`) instead of rewriting the sentence.
+- **rustc changes the wording of messages between versions.** 1.100 writes *end byte index 2 is not a
+  char boundary* and *borrow of moved value*; old quotations in the text became wrong. The text quotes
+  the message in English in both languages, because that is what the learner sees.
+- **The Playground projects are in `Resources/rust/<language>/playground/<id>/`**, with real files
+  and the same ids in both languages; `index.json` gives the order, and the first is the code the
+  Playground opens with. Only `.rs`, `Cargo.toml` and `stdin.txt` go in: any other file makes the
+  whole list fail to load (`PlaygroundLibraryTests` catches it). Every `Cargo.toml` is identical to
+  `PlaygroundWorkspace.defaultCargoToml`; if the Rust edition changes, change the 14 files too.
+- **The explanations of rustc's errors** are in `glossary.json`, with the code (`E0382`) as the id.
+- **Switching language switches the progress file** (`progresso.json` in Portuguese, the usual name;
+  `progress-en.json` in English, both in
+  `~/Library/Application Support/LearnThings/rust/`). `ProgressStore.switchFile` (CodeUI) goes
+  through `ProgressFile.move`, which writes right away what was pending in the old file before
+  reading the new one: without that, the deferred save wrote one language's progress into the
+  other's file.
+- **`-lang en|pt` applies only to that run** (it comes from the `UserDefaults` argument domain, in
+  `AppLanguage.resolve`); the menu choice is stored in `appLanguage`. With `-test`, nothing is saved.
+- **The system menus (Edit, Window) only change language on the next launch**: AppKit reads
+  `AppleLanguages` once, and `AppLanguage.save` writes the language there. The menus the app declares
+  change right away; `-lang` applies to the system ones in that run.
+- **In the minimum window, the English titles are longer**: the concept next to the exercise title
+  turned into "c…". Now it disappears when it does not fit whole (`ViewThatFits`, in
+  `ExerciseView`). Check the minimum window in English after touching headers.
 
-## Figuras e fatos conferidos
+## Figures and checked facts
 
-- **`drop(guarda)` antes do `.await` não deixa o futuro `Send`.** O compilador olha o bloco em que
-  a guarda foi declarada, não a última vez que ela foi usada: só um bloco próprio, fechado antes do
-  `.await`, resolve. O conselho de usar `drop` aparece em muito material e não compila.
-- **Contagem de `Rc`, tamanho de futuro, bandeira do `RefCell`: a figura afirma, o rustc confere.**
-  O dado mora num tipo `nonisolated` da figura, e o teste (`RustProbe`, em `RustCoreTests`) monta o
-  programa com os mesmos valores, roda e compara a saída. Mudou o exemplo da figura, rode o
-  `*FigureTests` do capítulo.
-- **O tamanho de um futuro e de uma closure é escolha do compilador**, sem promessa entre versões.
-  Se o teste da figura quebrar depois de um `rustup update`, corrija o número da figura.
-- **A lista de `Box` longa só estoura a pilha sem `-O`.** Com otimização o `drop` vira laço. O texto
-  diz "compilado sem otimização"; não tire.
-- **`fix` quer dizer "não compila"**: o teste do curso recusa um `fix` cujo começo compila. Um
-  exercício que compila e está errado é `write`.
+- **`drop(guard)` before the `.await` does not make the future `Send`.** The compiler looks at the
+  block the guard was declared in, not the last time it was used: only a block of its own, closed
+  before the `.await`, solves it. The advice to use `drop` appears in a lot of material and does not
+  compile.
+- **`Rc` count, future size, `RefCell` flag: the figure states, rustc checks.** The data lives in a
+  `nonisolated` type of the figure, and the test (`RustProbe`, in `RustCoreTests`) builds the program
+  with the same values, runs it and compares the output. If you change the figure's example, run the
+  chapter's `*FigureTests`.
+- **The size of a future and of a closure is the compiler's choice**, with no promise across versions.
+  If the figure's test breaks after a `rustup update`, fix the number in the figure.
+- **The long `Box` list only overflows the stack without `-O`.** With optimization the `drop` becomes
+  a loop. The text says "compiled without optimization"; do not remove it.
+- **`fix` means "does not compile"**: the course test rejects a `fix` whose starter compiles. An
+  exercise that compiles and is wrong is `write`.
 
-## VM do VMPal
+## VMPal VM
 
-- **Um aviso de outro app travado na VM faz o `screencapture -l` falhar** com "could not create
-  image from window", mesmo com o id certo da janela. Feche os avisos (um "Parsers quit
-  unexpectedly" de outra sessão, aqui) antes de fotografar.
-- **A tela da VM dorme e o `screencapture -l` falha** com o mesmo "could not create image",
-  depois de alguns minutos parada. Um `caffeinate` resolve, mas não com `&` dentro de um
-  `vmpal_exec`: ele morre quando o comando termina. Rode o próprio `/usr/bin/caffeinate -d -t
-  7200` como um job do `vmpal_exec`, com `waitSeconds` 0 e `timeoutSeconds` maior que o `-t`, e
-  confira com `pgrep -l caffeinate`. Se a tela já dormiu, mova o mouse com o `vmpal_act`.
-- **O `vmpal_send_files` abre uma janela do Finder** na Mesa da VM, por cima do app. Feche com
-  `osascript -e 'tell application "Finder" to close every window'` antes de fotografar.
-- **A VM tem as Command Line Tools**, que o rustc usa para ligar o executável. Instalar o Rust
-  nela é só o `rustup` com `-y`. Antes de instalar, dá para fotografar o estado "rustc não
-  encontrado" de verdade, sem `-toolchain missing`.
-- **Desenho de memória usa os nomes do exemplo ao lado.** Dois deles mostravam variáveis que nenhum
-  código do capítulo tinha. O teste confere a forma do bloco `memoria`, não os nomes: releia o
-  exemplo ao mexer no desenho.
-- **Erro de sintaxe quase nunca tem código.** O glossário escolhe a explicação pela mensagem
-  (`ErrorGlossary.patterns`), e `RustSyntaxGlossaryTests` provoca cada uma no rustc instalado: ao atualizar o
-  Rust, uma mensagem que mudou de palavras falha ali.
-- **O enunciado diz tudo o que o teste cobra.** Uma mensagem de erro comparada com `assert_eq!` recusa quem a
-  embrulhou com contexto; `contains` cobra o que o enunciado pede.
-- **Um limite se testa nos vizinhos dele, e não só longe.** O bônus até 10 tinha testes com 0, 3 e 255, e 9 virava 11 sem
-  ninguém ver.
+- **An alert from another crashed app in the VM makes `screencapture -l` fail** with "could not
+  create image from window", even with the right window id. Close the alerts (a "Parsers quit
+  unexpectedly" from another session, here) before taking screenshots.
+- **The VM's screen sleeps and `screencapture -l` fails** with the same "could not create image",
+  after a few idle minutes. A `caffeinate` fixes it, but not with `&` inside a `vmpal_exec`: it dies
+  when the command ends. Run `/usr/bin/caffeinate -d -t 7200` itself as a `vmpal_exec` job, with
+  `waitSeconds` 0 and `timeoutSeconds` greater than the `-t`, and check with `pgrep -l caffeinate`.
+  If the screen already went to sleep, move the mouse with `vmpal_act`.
+- **`vmpal_send_files` opens a Finder window** on the VM's Desktop, on top of the app. Close it with
+  `osascript -e 'tell application "Finder" to close every window'` before taking screenshots.
+- **The VM has the Command Line Tools**, which rustc uses to link the executable. Installing Rust on
+  it is just `rustup` with `-y`. Before installing, you can photograph the real "rustc not found"
+  state, without `-toolchain missing`.
+- **A memory drawing uses the names from the example next to it.** Two of them showed variables that
+  no code in the chapter had. The test checks the shape of the `memoria` block, not the names: reread
+  the example when you touch the drawing.
+- **A syntax error almost never has a code.** The glossary picks the explanation by the message
+  (`ErrorGlossary.patterns`), and `RustSyntaxGlossaryTests` provokes each one on the installed rustc:
+  when you update Rust, a message that changed its wording fails there.
+- **The instructions say everything the test demands.** An error message compared with `assert_eq!`
+  rejects whoever wrapped it with context; `contains` demands what the instructions ask for.
+- **A limit is tested at its neighbors, not only far from it.** The bonus of up to 10 had tests with
+  0, 3 and 255, and 9 became 11 without anyone noticing.

@@ -1,799 +1,799 @@
 # Gotchas
 
-O que custou tempo no app e a regra que evita repetir. O que é de um curso só está em
-`docs/gotchas/<curso>.md`: leia o do curso em que vai mexer.
+What cost time in the app, and the rule that keeps it from happening again. What belongs to a single course
+is in `docs/gotchas/<course>.md`: read the one for the course you are about to work on.
 
-## Módulos
+## Modules
 
-- **TCP, SQL e Parsers têm cada um o seu `CourseModel`, `ContentView`, `Route`.** Não
-  colidem porque são `internal`. Nos quatro `Route` (os três e o do `CodeUI`) a Visão geral do
-  curso é `.overview`, com a chave `"welcome"` de antes: é a gravada no progresso e a do
-  `-route`. As Boas-vindas são só as do app (`library`). O que for `public` no `LearnUI` ou no
-  `LearnCore` não pode ter o nome de algo que um curso declara: um `Color(hex:)` interno no `LearnUI` e outro em cada curso compilava, até o do
-  `LearnUI` virar público. Antes de tornar algo público, `grep` o nome nos seis módulos.
-- **O `Theme` e a `TokenPalette` são do `LearnUI`; cada curso os estende com o que tem de seu.**
-  No `LearnUI` fica só o valor igual em todos os cursos que o usam; `accent`, `track` e
-  `screenTitle` ficam nas extensões. Um membro com o mesmo nome no `LearnUI` e numa extensão
-  compila e o do curso vence sem aviso. Para mudar um valor num curso só, tire-o do `LearnUI` e
-  ponha-o na extensão de cada curso que o usa.
-- **O que o `RustUI`, o `GoUI` e o `ShellUI` usam do `CodeUI` é `package`, não `public`.** Uma
-  tela, um tipo ou um `init` novo do `CodeUI` que um curso precisa chamar pede `package` no tipo,
-  no `init` e no `body`; sem isso o erro aparece só no módulo do curso. `package` não é
-  `public`: nada disso vaza para fora do pacote.
-- **O `PieceUI` tem as telas de checkpoint e de leitura dos cursos de peças, e o curso entra por
-  `PieceCourse`.** O `CourseModel` do curso dá as partes (`PiecePart`: livro, leituras e os
-  textos do fim de cada uma), a ação a mais do checkpoint ("Ver na rede"), o desenho acima dos
-  passos (a fita do Reassembler) e o que guarda além do comum, nos `extras` do progresso. O
-  `PieceUI` já declara `Theme.accent`, `screenTitle(_:)`, `Pill`, `EmptyState`, `CodeBox` e
-  `RulesBox` como `package`: o curso que o importa não os declara de novo.
-- **Um módulo que declara um tipo com o nome de um do `CodeCore` não pode importá-lo inteiro.**
-  Durante a migração o `GoCore` ainda tinha `Course` e `Diagnostic` próprios: dentro dele os
-  dele valiam, mas no `GoUI` os dois nomes colidiam. Importe só o que precisa
-  (`import struct CodeCore.ProcessResult`) até o tipo antigo sumir.
-- **Texto que muda de um curso de programação para outro vai no `CourseSpec`, e não num `if`.**
-  Os padrões são os de uma linguagem compilada (Rust e Go); o Shell troca quase todos. Antes de
-  escrever "rustc", "go" ou "bash" numa tela do `CodeUI`, procure o campo do `CourseSpec`.
-- **`HighlightKind` é a soma dos papéis das seis linguagens.** O `switch` da paleta de cada curso
-  tem `default: text` para os papéis que a linguagem dele não produz. Um papel novo num realce
-  precisa de cor na paleta daquele curso, senão sai na cor do texto sem aviso do compilador.
-- **Testes que leem o código-fonte dependem do nome da pasta.** O teste de frases da interface do
-  TCP procurava `Sources/BuildYourTCP`. Renomeou a pasta, procure o nome antigo nos testes.
+- **TCP, SQL and Parsers each have their own `CourseModel`, `ContentView`, `Route`.** They don't
+  collide because they are `internal`. In the four `Route` types (those three and the one in `CodeUI`) the
+  course Overview is `.overview`, with the old `"welcome"` key: it is the one saved in the progress and the
+  one `-route` takes. The Welcome page is only the app's (`library`). Anything `public` in `LearnUI` or in
+  `LearnCore` can't have the name of something a course declares: an internal `Color(hex:)` in `LearnUI` and another in each course compiled, until the
+  `LearnUI` one became public. Before making something public, `grep` the name in the six modules.
+- **`Theme` and `TokenPalette` belong to `LearnUI`; each course extends them with what is its own.**
+  `LearnUI` holds only the values that are the same in every course that uses them; `accent`, `track` and
+  `screenTitle` stay in the extensions. A member with the same name in `LearnUI` and in an extension
+  compiles, and the course's one wins without warning. To change a value in one course only, take it out of `LearnUI` and
+  put it in the extension of each course that uses it.
+- **What `RustUI`, `GoUI` and `ShellUI` use from `CodeUI` is `package`, not `public`.** A new
+  screen, type or `init` in `CodeUI` that a course needs to call asks for `package` on the type,
+  the `init` and the `body`; without it the error shows up only in the course module. `package` is not
+  `public`: none of it leaks outside the package.
+- **`PieceUI` has the checkpoint and reading screens of the piece courses, and a course plugs in through
+  `PieceCourse`.** The course's `CourseModel` provides the parts (`PiecePart`: book, readings and the
+  closing texts of each one), the extra checkpoint action ("View in Network"), the drawing above the
+  steps (the Reassembler's tape) and what it stores beyond the common data, in the progress `extras`.
+  `PieceUI` already declares `Theme.accent`, `screenTitle(_:)`, `Pill`, `EmptyState`, `CodeBox` and
+  `RulesBox` as `package`: a course that imports it doesn't declare them again.
+- **A module that declares a type with the name of one in `CodeCore` can't import all of it.**
+  During the migration `GoCore` still had its own `Course` and `Diagnostic`: inside it, its own
+  won, but in `GoUI` the two names collided. Import only what you need
+  (`import struct CodeCore.ProcessResult`) until the old type is gone.
+- **Text that differs from one programming course to another goes in `CourseSpec`, not in an `if`.**
+  The defaults are those of a compiled language (Rust and Go); Shell replaces almost all of them. Before
+  writing "rustc", "go" or "bash" on a `CodeUI` screen, look for the `CourseSpec` field.
+- **`HighlightKind` is the sum of the roles of the six languages.** The `switch` in each course's palette
+  has `default: text` for the roles its language doesn't produce. A new role in a highlighter
+  needs a color in that course's palette, or it comes out in the text color with no compiler warning.
+- **Tests that read the source code depend on the folder name.** The TCP interface strings test
+  looked for `Sources/BuildYourTCP`. If you rename a folder, search the tests for the old name.
 
-## Linha de comando, idioma e ajustes
+## Command line, language and settings
 
-- **Um curso não lê argumentos do `UserDefaults`.** Os apps avulsos liam `-test`, `-anchor`,
-  `-scenario`… cada um por conta própria. Agora o app lê a linha de comando uma vez
-  (`LaunchOptions`, no LearnCore) e a passa a `CourseEntry.open`. Um argumento novo vira um campo
-  ali, com um caso em `LaunchOptionsTests`, e o curso o lê do `launch` que recebeu.
-- **O idioma, a escala do texto e o `locale` são postos no ambiente pelo app, uma vez.** Um curso
-  que os injeta de novo na raiz dele cria uma segunda fonte, que pode divergir da do app. O curso
-  guarda o idioma no modelo, que muda em `setLanguage`.
-- **Idioma não vai num `@State`.** O laboratório do cursor do Parsers guardava o idioma no
-  `@State` e escrevia as mensagens de erro já traduzidas: depois de trocar o idioma no menu, a
-  linha do registro ficava metade num idioma, metade no outro. O que já está na tela e depende
-  do idioma é guardado como dado (`CursorLab.Failure`) e traduzido ao desenhar.
-- **O `.id` de uma tela não leva o idioma.** A tela era refeita a cada troca, e iam junto o passo de cada figura, o
-  deslizante e o que o aluno tinha digitado. A leitura é a mesma nos dois idiomas, com os mesmos blocos na mesma
-  ordem; o editor de código, que tem um texto por idioma, recebe `document:`. O `LanguageTests` abre cada leitura
-  num idioma, troca, e compara com a tela aberta no outro.
-- **O `id` de um grupo da barra lateral não é o título.** O título muda com o idioma, a lista inteira era refeita, e a
-  `NSOutlineView` lançava uma exceção no meio do layout: trocar de idioma fechava o Parsers. O id é a primeira tela.
-- **O exemplo escolhido numa figura é a posição dele, e o digitado é um `String?`.** O texto do exemplo num `@State` fica
-  no idioma de antes, e um `.id(lang)` para consertar isso apaga o que o aluno digitou.
-- **O que não tem idioma passa de um progresso para o outro na troca** (`switchFile(to:keeping:)`): a cena do Projetor, a
-  página do navegador, as peças em uso. O que o aluno marcou e não respondeu vai pela sessão (`takeOver(from:)`).
-- **`AppLanguage.current` é só para quem não tem a quem perguntar** (o SQLCore, nas mensagens do
-  PostgreSQL). É o app que o escreve. Antes ele relia o `UserDefaults`, onde o `-lang` vence a
-  escolha gravada: com `-lang en`, trocar para português no menu não o mudava.
-- **As chaves dos ajustes gravados são as dos apps avulsos.** `textScale` e `showInspector`
-  estão em `SettingsKey`; trocar o nome faz o aluno perder o que escolheu.
+- **A course doesn't read `UserDefaults` arguments.** The standalone apps each read `-test`, `-anchor`,
+  `-scenario`… on their own. Now the app reads the command line once
+  (`LaunchOptions`, in LearnCore) and passes it to `CourseEntry.open`. A new argument becomes a field
+  there, with a case in `LaunchOptionsTests`, and the course reads it from the `launch` it received.
+- **The language, the text scale and the `locale` are put in the environment by the app, once.** A course
+  that injects them again at its root creates a second source, which can diverge from the app's. The course
+  keeps the language in the model, which changes in `setLanguage`.
+- **Language doesn't go in a `@State`.** The Parsers cursor lab kept the language in
+  `@State` and wrote the error messages already translated: after switching languages in the menu, the
+  log line stayed half in one language, half in the other. What is already on screen and depends
+  on the language is stored as data (`CursorLab.Failure`) and translated when drawn.
+- **A screen's `.id` doesn't carry the language.** The screen was rebuilt on every switch, and with it went each figure's
+  step, the slider and what the student had typed. The reading is the same in both languages, with the same blocks in the same
+  order; the code editor, which has one text per language, receives `document:`. `LanguageTests` opens each reading
+  in one language, switches, and compares it with the screen opened in the other.
+- **The `id` of a sidebar group is not the title.** The title changes with the language, the whole list was rebuilt, and
+  `NSOutlineView` threw an exception in the middle of layout: switching languages closed Parsers. The id is the first screen.
+- **The example chosen in a figure is its position, and the typed one is a `String?`.** The example's text in a `@State` stays
+  in the previous language, and an `.id(lang)` to fix that erases what the student typed.
+- **What has no language carries over from one progress to the other on a switch** (`switchFile(to:keeping:)`): the Projector scene, the
+  browser page, the pieces in use. What the student marked but didn't answer goes through the session (`takeOver(from:)`).
+- **`AppLanguage.current` is only for those with nobody to ask** (SQLCore, in the PostgreSQL
+  messages). The app is what writes it. It used to reread `UserDefaults`, where `-lang` beats the
+  saved choice: with `-lang en`, switching to Portuguese in the menu didn't change it.
+- **The keys of the saved settings are those of the standalone apps.** `textScale` and `showInspector`
+  are in `SettingsKey`; renaming them makes the student lose what they chose.
 
 ## Menus
 
-- **A barra de menus não aceita uma lista de menus de tamanho variável.** `CommandMenu` dentro de
-  `ForEach` não compila em `Commands`. Os menus próprios de um curso (`courseMenus`) têm dois
-  lugares fixos no app; um terceiro pede um terceiro `if`.
-- **Os menus de um curso saem do estado dele, e não do foco.** O app lê `CourseHost.screenMenu` e
-  `courseMenus` dentro de um `Commands`. Um `focusedSceneValue` só chega à barra com o app na frente: em
-  segundo plano o menu Exercício ficava apagado. Fora da tela do exercício o menu tem um item desligado,
-  para o ⌘↩ passar ao editor ou ao botão da tela. Um menu desligado nunca deve ganhar um item ligado com
-  o mesmo atalho de outra tela.
-- **O `NSMenu` do SwiftUI só refaz os itens quando o menu abre, e com o app em segundo plano o atalho
-  dispara o item velho.** Medido num app de teste: o item do ⌘] guardava a página em que o menu tinha
-  sido montado. Por isso a ação de um item procura o item de agora (`MenuContent.current`).
-- **⌘[ e ⌘] têm um dono só: dois itens fixos do menu da tela, sempre ligados, que perguntam a vizinha ao
-  curso na hora da tecla** (`CourseHost.step`). O atalho já morou também no botão da barra, e a barra demora
-  a trocar o botão: medido num app de teste, logo depois de mudar de tela a tecla caía no botão da tela
-  anterior (abria a vizinha dela, ou a própria tela aberta, e parecia morta) ou em nenhum. Um item que
-  desliga na última página, muda de atalho ou só existe em algumas telas fica velho do mesmo jeito.
-- **Um bloco de `Commands` aceita dez itens.** O décimo primeiro dá "extra argument in call", que não
-  fala em limite. Agrupe os novos num `Commands` próprio (`EditorCommands`).
+- **The menu bar doesn't accept a variable-length list of menus.** `CommandMenu` inside
+  `ForEach` doesn't compile in `Commands`. A course's own menus (`courseMenus`) have two
+  fixed slots in the app; a third one needs a third `if`.
+- **A course's menus come from its state, not from focus.** The app reads `CourseHost.screenMenu` and
+  `courseMenus` inside a `Commands`. A `focusedSceneValue` only reaches the menu bar with the app in front: in
+  the background the Exercise menu was greyed out. Outside the exercise screen the menu has one disabled item,
+  so that ⌘↩ goes through to the editor or to the screen's button. A disabled menu must never gain an enabled item with
+  the same shortcut as another screen's.
+- **SwiftUI's `NSMenu` only rebuilds the items when the menu opens, and with the app in the background the shortcut
+  fires the old item.** Measured in a test app: the ⌘] item kept the page on which the menu had
+  been built. That is why an item's action looks up the current item (`MenuContent.current`).
+- **⌘[ and ⌘] have a single owner: two fixed items in the screen menu, always enabled, which ask the course for the
+  neighbor at the time of the keystroke** (`CourseHost.step`). The shortcut also used to live on the toolbar button, and the toolbar is slow
+  to swap the button: measured in a test app, right after changing screens the key landed on the previous screen's button
+  (it opened that screen's neighbor, or the screen already open, and looked dead) or on none. An item that
+  is disabled on the last page, changes shortcut or only exists on some screens goes stale the same way.
+- **A `Commands` block accepts ten items.** The eleventh gives "extra argument in call", which says
+  nothing about a limit. Group the new ones in their own `Commands` (`EditorCommands`).
 
-## Editor de código
+## Code editor
 
-- **Dois `NSTextView` na mesma janela dividem o desfazer.** Sem `undoManager(for:)` no delegate vale
-  o `UndoManager` da janela, e o ⌘Z num cartão do SQL desfazia o que foi digitado em outro. Cada
-  `CodeEditor` tem o seu, no `Coordinator` (teste: `undoStaysInItsOwnEditor`). Um editor novo em
-  AppKit precisa do mesmo.
-- **O `NSTextView` junta num passo só do ⌘Z toda digitação contígua**, com linha nova, pausa e Executar no meio:
-  um ⌘Z levava tudo o que o aluno escreveu desde que abriu o arquivo. Quem fecha o passo é o `EditorTextView`
-  (`closeUndoStep`), e um comando novo que mude o texto o chama antes. O teste precisa apertar tecla por tecla com
-  uma volta do laço de eventos entre elas (`UndoStepTests`): `insertText` seguido de `breakUndoCoalescing` no
-  próprio teste, como os antigos faziam, não vê o defeito.
-- **O modo vim está em `docs/modo-vim.md`.** Toda mudança do texto feita por ele passa por
-  `shouldChangeText` e `didChangeText`, como uma digitação: escrever direto no `textStorage` perde o
-  ⌘Z e o realce.
-- **Mudar a seleção dentro do aviso de seleção chama o aviso de novo.** O `VimController` tirava a
-  seleção que o ⌘Z deixa fora do `apply`, a trava contra a volta, e a pilha estourava: ⌘Z no modo
-  Normal fechava o app. Tudo o que o controlador muda no editor vai dentro do `apply` (teste:
+- **Two `NSTextView` in the same window share undo.** Without `undoManager(for:)` on the delegate, the
+  window's `UndoManager` applies, and ⌘Z on an SQL card undid what had been typed on another. Each
+  `CodeEditor` has its own, in the `Coordinator` (test: `undoStaysInItsOwnEditor`). A new AppKit
+  editor needs the same.
+- **`NSTextView` merges all contiguous typing into a single ⌘Z step**, new lines, pauses and Run in between included:
+  one ⌘Z took away everything the student had written since opening the file. `EditorTextView` is what closes the step
+  (`closeUndoStep`), and a new command that changes the text calls it first. The test has to press key by key with
+  a turn of the event loop between them (`UndoStepTests`): `insertText` followed by `breakUndoCoalescing` in the
+  test itself, as the old ones did, doesn't see the defect.
+- **Vim mode is in `docs/vim-mode.md`.** Every text change it makes goes through
+  `shouldChangeText` and `didChangeText`, like typing: writing straight to `textStorage` loses
+  ⌘Z and highlighting.
+- **Changing the selection inside the selection notification fires the notification again.** `VimController` removed the
+  selection that ⌘Z leaves behind outside `apply`, the guard against reentry, and the stack overflowed: ⌘Z in
+  Normal mode closed the app. Everything the controller changes in the editor goes inside `apply` (test:
   `commandZInNormalModeLeavesNoSelection`).
-- **Uma rodada de testes sem a linha "Test run with…" caiu, e não passou.** O `swift test` pode sair
-  sem dizer "crash". Procure o relatório em `~/Library/Logs/DiagnosticReports`.
-- **`Grid` com texto que quebra linha, dentro de colunas lado a lado, mede a altura errada** e passa
-  por cima do que vem embaixo. Na folha do modo vim as linhas são `HStack` com a primeira coluna de
-  largura fixa.
-- **Um editor com altura calculada soma `CodeEditor.vimBarHeight`** quando o modo vim está ligado,
-  senão a faixa come uma linha do código.
-- **O autocomplete se mede pelo gabarito.** `CompletionCoverageTests` apaga o que vem depois de cada
-  ponto das soluções e cobra o nome na lista. Um curso novo em TypeScript entra ali. Com
-  `COMPLETION_REPORT=<pasta>`, o teste grava os pontos que falharam, com a linha de cada um. Sem
-  saber o tipo, a lista não abre: um palpite errado ensina errado.
-- **O que se perde numa migração tem de ficar escrito.** O playground web dos Parsers sugeria os
-  métodos; a extração para o app tirou a frase do texto e ninguém anotou a falta, que só apareceu
-  quando ele digitou `s.` meses depois. Ao portar algo, liste no spec o que ficou de fora.
-- **`updateNSView` reaplica o modo vim a cada atualização.** Um teste que liga `editor.vim` à mão o
-  perde na volta seguinte: use `.defaultAppStorage` com uma suíte própria, como em
+- **A test run without the "Test run with…" line crashed, it didn't pass.** `swift test` can exit
+  without saying "crash". Look for the report in `~/Library/Logs/DiagnosticReports`.
+- **A `Grid` with wrapping text, inside side-by-side columns, measures the wrong height** and draws
+  over what comes below. In the vim mode sheet the rows are `HStack` with a fixed-width first
+  column.
+- **An editor with a computed height adds `CodeEditor.vimBarHeight`** when vim mode is on,
+  otherwise the bar eats a line of code.
+- **Autocomplete is measured against the solutions.** `CompletionCoverageTests` deletes what comes after each
+  dot in the solutions and requires the name to be in the list. A new TypeScript course goes in there. With
+  `COMPLETION_REPORT=<folder>`, the test writes out the points that failed, with the line of each one. Without
+  knowing the type, the list doesn't open: a wrong guess teaches the wrong thing.
+- **What gets lost in a migration has to be written down.** The Parsers web playground suggested the
+  methods; extracting it into the app removed the sentence from the text and nobody noted the gap, which only showed up
+  when the user typed `s.` months later. When porting something, list in the spec what was left out.
+- **`updateNSView` reapplies vim mode on every update.** A test that turns on `editor.vim` by hand
+  loses it on the next pass: use `.defaultAppStorage` with its own suite, as in
   `CompletionTests`.
 
-- **Saída de programa do aluno só vai para a tela pelo `OutputText` (ou pelo `OutputHead`).** O
-  teto de 64 KB do `ProcessRunner` não protege a tela: `while true; do echo oi; done` cabe nele com
-  21 mil linhas, e um `Text` por linha prendia a thread principal 12 s. Uma rodada cortada pelo teto
-  (`truncated`) vira `.printedTooMuch`, e não `.failed`: não há o que comparar. O
-  `EndlessOutputTests` mede a CPU que o painel e o Rascunho gastam para desenhar.
+- **Output from the student's program only reaches the screen through `OutputText` (or `OutputHead`).** The
+  64 KB cap in `ProcessRunner` doesn't protect the screen: `while true; do echo oi; done` fits in it with
+  21 thousand lines, and one `Text` per line held the main thread for 12 s. A run cut off by the cap
+  (`truncated`) becomes `.printedTooMuch`, not `.failed`: there is nothing to compare.
+  `EndlessOutputTests` measures the CPU that the panel and the Playground spend drawing.
 
-## Rodar e fotografar
+## Running and taking screenshots
 
-- **`pkill LearnThings` não para o PostgreSQL do SQL.** O SIGTERM pula o
-  `applicationShouldTerminate`. Para fechar o app e o servidor: `osascript -e 'quit app "Learn
-  Things"'`. O `build.sh run` usa `pkill`; o servidor que sobra é reaproveitado na abertura
-  seguinte.
-- **Com o Mac bloqueado, nada fotografa.** O `captura.sh` falha com "could not create image from
-  window" e a VM do VMPal não retoma uma sessão suspensa. Confira com
+- **`pkill LearnThings` doesn't stop the SQL course's PostgreSQL.** SIGTERM skips
+  `applicationShouldTerminate`. To close the app and the server: `osascript -e 'quit app "Learn
+  Things"'`. `build.sh run` uses `pkill`; the leftover server is reused the next time the app
+  opens.
+- **With the Mac locked, nothing can be captured.** `captura.sh` fails with "could not create image from
+  window" and the VMPal VM doesn't resume a suspended session. Check with
   `ioreg -n Root -d1 -a | grep -A1 IOConsoleLocked`.
-- **Fotos na VM:** a tela da VM tem 1600×1000 pt em Retina e o `vmpal_screenshot` reduz para
-  1280; não confunda a janela reduzida com uma janela menor que o mínimo. Para fotos de
-  verdade, rode `captura.sh` dentro da VM (ela tem as ferramentas de linha de comando) e traga
-  com `vmpal_copy_out`. O `osascript` com System Events não tem permissão lá.
-- **Muitas fotos de uma vez:** rodar o executável direto por `vmpal_exec` não dá foto ("could not
-  create image from window"). Abra com `open -n` e um argumento próprio (`-shotid <n>`) para achar
-  o processo e fechar só ele. Passe sempre `-showInspector`: o valor gravado por uma cópia vale
-  para a seguinte. Duas cópias do SQL abertas juntas disputam o PostgreSQL e uma falha: uma por vez.
-- **Com `-showInspector` na linha de comando, o botão do painel e o ⌥⌘0 não fazem nada.** O
-  argumento fica no domínio de argumentos do `UserDefaults`, que vence o que o `@AppStorage` grava.
-  Não é defeito do app. Para encolher a janela sem o painel, abra com `-showInspector NO`. Pelo mesmo
-  motivo, a primeira foto depois de encolher a janela pode sair sem o painel: a janela abre no
-  tamanho gravado, estreita, o painel fecha e o argumento não o reabre. Tire uma foto avulsa antes.
-- **`pkill -x "Learn Things"` não acha nada:** o executável é `LearnThings`. As cópias abertas
-  por `open -n` se acumulam e o `captura.sh` fotografa a janela de uma delas, a tela errada, sem
-  erro. Na VM, feche com `pkill -f 'Learn Things.app/Contents/MacOS'` e confira que a foto tem o
-  idioma e o tamanho pedidos.
-- **A VM é uma só para todas as sessões.** Quem vai usá-la cria `~/Learn/.vm-lock` (`mkdir`, com um
-  arquivo `owner`) e apaga no fim. Sem isso, o `pkill` de uma sessão fechou as janelas da outra.
-- **Fotos do README com progresso (Revisão, Histórico, Marcadores, Busca):** nenhum argumento cria
-  o estado. Grave na VM `history.json`, `study-log.json` (com `seededAt`, senão o diário semeia de
-  novo), `notes.json` (um por idioma: a anotação é texto do aluno) e os `progress-en.json` /
-  `progresso.json` dos cursos, com ids tirados de `entry.items` e `entry.places`, e copie de novo
-  antes de cada foto. Tire o ponteiro de cima da janela (`vmpal_mouse_move` para a borda da tela):
-  a linha sob ele sai realçada. O `-search` abre com o texto selecionado; uma seta para a direita
-  pelo `vmpal_act` deixa só o cursor.
-- **Foto de laboratório sem `-test starter` mostra o estado da VM.** O Navegador de bolso reabriu
-  na última página visitada lá (`worldwideweb.html`) e o en saiu diferente do pt. Os `-view` dos
-  laboratórios em `course.json` levam `-test starter`, que grava o progresso num arquivo
-  temporário e começa do zero. A primeira foto depois de a tela da VM dormir falha ("could not
-  create image"): rode uma captura avulsa antes do lote, com `caffeinate -u -t 2`.
-- **Para o lote de fotos, use uma pasta pessoal à parte:** `open --env CFFIXED_USER_HOME=<pasta>` deixa o progresso
-  da VM em paz e começa do zero. O Rust não acha o `rustc` ali: ligue `.cargo` e `.rustup` na pasta. A tela
-  precisa de folga para o Dock (1760x1100@2x), senão a janela de 900 pontos sai mais baixa. Os Desafios do TCP e
-  do Banco de dados levam até 90 s; os outros, 8.
-- **As capas dos cursos** (`docs/screenshots/<curso>.png`): `tcp/network -step 1`, `sql/chapter:c05`,
-  `parsers/chapter:lr`, `rust/exercise:acesso-ocupado -test starter`, `go/exercise:saque -test solution` sem painel,
-  `shell/chapter:arrays`, `database/pocket -scenario demo -test starter` sem painel, `editor/pocket -test solution`
-  (com `ci"blue`, `5j0w` e `ciwblue` digitados), `browser/pocket` e `projection/pocket`, com `-test starter`.
-- **`open -g` fotografa a janela inativa:** a barra lateral sai cinza e o seletor perde o azul, mesmo com o
-  semáforo colorido, e o texto da foto está todo certo, então passa pela conferência. Antes de cada foto, traga a
-  cópia para a frente (`open "<cópia>.app"`, sem `-n`) e espere um segundo.
-- **Uma figura que anda é fotografada andada.** Parada no primeiro passo, ela parece vazia. `rust/chapter:colecoes`
-  leva cinco `push`; `go/chapter:ponteiros`, três passos (o `*p = 20`); `parsers/chapter:generalizados`, o último
-  passo. Nas duas primeiras, role até a figura caber inteira.
-- **`-route` leva o curso na frente:** `rust/chapter:ownership`, `sql/exercise:estoque-baixo`,
-  `library` para as Boas-vindas. Sem o prefixo, o app abre no último curso.
+- **Screenshots in the VM:** the VM screen is 1600×1000 pt in Retina and `vmpal_screenshot` scales it down to
+  1280; don't mistake the scaled-down window for a window below the minimum. For real
+  screenshots, run `captura.sh` inside the VM (it has the command line tools) and bring them back
+  with `vmpal_copy_out`. `osascript` with System Events has no permission there.
+- **Many screenshots at once:** running the executable directly through `vmpal_exec` gives no screenshot ("could not
+  create image from window"). Open it with `open -n` and an argument of your own (`-shotid <n>`) to find
+  the process and close only that one. Always pass `-showInspector`: the value saved by one copy applies
+  to the next. Two copies of SQL open together fight over PostgreSQL and one fails: one at a time.
+- **With `-showInspector` on the command line, the inspector button and ⌥⌘0 do nothing.** The
+  argument sits in the `UserDefaults` argument domain, which beats what `@AppStorage` writes.
+  It is not an app defect. To shrink the window without the inspector, open with `-showInspector NO`. For the same
+  reason, the first screenshot after shrinking the window can come out without the inspector: the window opens at the
+  saved size, narrow, the inspector closes and the argument doesn't reopen it. Take a throwaway screenshot first.
+- **`pkill -x "Learn Things"` finds nothing:** the executable is `LearnThings`. Copies opened
+  with `open -n` pile up and `captura.sh` captures the window of one of them, the wrong screen, with no
+  error. In the VM, close with `pkill -f 'Learn Things.app/Contents/MacOS'` and check that the screenshot has the
+  requested language and size.
+- **There is only one VM for all sessions.** Whoever is going to use it creates `~/Learn/.vm-lock` (`mkdir`, with an
+  `owner` file) and deletes it at the end. Without that, one session's `pkill` closed the other's windows.
+- **README screenshots with progress (Review, History, Bookmarks, Search):** no argument creates
+  the state. In the VM, write `history.json`, `study-log.json` (with `seededAt`, or the log seeds itself
+  again), `notes.json` (one per language: a note is the student's text) and the courses' `progress-en.json` /
+  `progresso.json`, with ids taken from `entry.items` and `entry.places`, and copy them again
+  before each screenshot. Move the pointer off the window (`vmpal_mouse_move` to the screen edge):
+  the row under it comes out highlighted. `-search` opens with the text selected; a right arrow
+  through `vmpal_act` leaves just the cursor.
+- **A lab screenshot without `-test starter` shows the VM's state.** The Pocket Browser reopened
+  on the last page visited there (`worldwideweb.html`) and the en one came out different from the pt one. The labs'
+  `-view` entries in `course.json` carry `-test starter`, which writes progress to a temporary
+  file and starts from scratch. The first screenshot after the VM screen sleeps fails ("could not
+  create image"): run a throwaway capture before the batch, with `caffeinate -u -t 2`.
+- **For a batch of screenshots, use a separate home folder:** `open --env CFFIXED_USER_HOME=<folder>` leaves the VM's
+  progress alone and starts from scratch. Rust doesn't find `rustc` there: link `.cargo` and `.rustup` into the folder. The screen
+  needs room for the Dock (1760x1100@2x), or the 900-point window comes out shorter. The TCP and
+  Database Challenges take up to 90 s; the others, 8.
+- **The course covers** (`docs/screenshots/<course>.png`): `tcp/network -step 1`, `sql/chapter:c05`,
+  `parsers/chapter:lr`, `rust/exercise:acesso-ocupado -test starter`, `go/exercise:saque -test solution` without the inspector,
+  `shell/chapter:arrays`, `database/pocket -scenario demo -test starter` without the inspector, `editor/pocket -test solution`
+  (with `ci"blue`, `5j0w` and `ciwblue` typed), `browser/pocket` and `projection/pocket`, with `-test starter`.
+- **`open -g` captures the inactive window:** the sidebar comes out grey and the picker loses its blue, even with colored
+  traffic lights, and the text in the screenshot is all correct, so it passes review. Before each screenshot, bring the
+  copy to the front (`open "<copy>.app"`, without `-n`) and wait a second.
+- **A figure that steps is captured after stepping.** Stopped at the first step, it looks empty. `rust/chapter:colecoes`
+  takes five `push`; `go/chapter:ponteiros`, three steps (the `*p = 20`); `parsers/chapter:generalizados`, the last
+  step. In the first two, scroll until the whole figure fits.
+- **`-route` takes the course in front:** `rust/chapter:ownership`, `sql/exercise:estoque-baixo`,
+  `library` for the Welcome page. Without the prefix, the app opens on the last course.
 
 ## Build
 
-- **A `libpq` é aberta com `dlopen` pelo SQLCore (`LibPQ.swift`), e não ligada.** O app compila
-  e abre sem o PostgreSQL, e o `otool -L` do executável não mostra a `libpq`. Cada função `PQ*`
-  que o `PGConnection` usa é um ponteiro `@convention(c)` com a assinatura do `libpq-fe.h`,
-  escrita à mão: uma função nova pede a declaração e o `dlsym` dela, e um tipo errado (um `int`
-  declarado como `Int` de 64 bits) compila e corrompe em silêncio. As constantes (`CONNECTION_OK`,
-  `PGRES_TUPLES_OK`) também são do header, copiadas em `LibPQ`. Antes, a ligação fraca obrigava a
-  reabrir o app depois de instalar o PostgreSQL e dava SIGSEGV com a biblioteca ausente.
+- **`libpq` is opened with `dlopen` by SQLCore (`LibPQ.swift`), not linked.** The app compiles
+  and opens without PostgreSQL, and `otool -L` on the executable doesn't show `libpq`. Each `PQ*`
+  function that `PGConnection` uses is a `@convention(c)` pointer with the signature from `libpq-fe.h`,
+  written by hand: a new function needs its declaration and its `dlsym`, and a wrong type (an `int`
+  declared as a 64-bit `Int`) compiles and corrupts silently. The constants (`CONNECTION_OK`,
+  `PGRES_TUPLES_OK`) also come from the header, copied into `LibPQ`. Before, weak linking forced you
+  to reopen the app after installing PostgreSQL and gave SIGSEGV with the library missing.
 
-## Progresso
+## Progress
 
-- **A importação do progresso antigo roda enquanto o curso não tem progresso aqui**: na
-  abertura do app, só se `LearnThings/<curso>` não tem nenhum `.json`, e copia só os `.json` do
-  topo. Era "só se a pasta não existe", e o servidor do SQL criava a pasta antes: um `swift test`
-  antes da primeira abertura impedia a importação. Para importar de novo, tire os `.json` da
-  pasta nova; nunca apague a pasta antiga.
-- **Toda gravação de progresso passa por `ProgressFile`** (LearnCore): espera 400 ms entre
-  teclas, grava na hora com `flush` (troca de idioma e `saveProgress`, que todo curso tem de
-  implementar e o app chama antes de contar os resumos das Boas-vindas e antes de sair) e põe
-  de lado como `progresso.unreadable-<data>.json` um arquivo que não decodifica, em vez de o
-  curso recomeçar e sobrescrevê-lo. Antes, um ⌘Q logo depois de digitar perdia a última edição
-  em todos os cursos menos o SQL, e o cartão das Boas-vindas podia ler o arquivo de antes do
-  último exercício resolvido.
-- **`solved` quer dizer "já passou uma vez", não "o código do editor passa".** O cabeçalho dizia
-  "Resolvido" com o código inicial restaurado. A tela pergunta ao `codeState` da sessão; o progresso
-  e as contagens seguem com `solved`. Nas peças, `PieceStatus.isMine` diz se o laboratório usa a do
-  aluno, e `.mineEarlier`, que o código do editor já é outro.
-- **Um exemplo no Rascunho pode ser escolha do aluno.** Quem confirma a troca do próprio código por um exemplo não quer o
-  código do outro idioma por cima na volta: `playgroundChosen` guarda isso, e comparar com o texto do exemplo não basta.
-- **Nos testes, segure o `CourseModel` até o fim** (`withExtendedLifetime`): as sessões guardam o app
-  em `unowned`, e o compilador o solta no último uso.
-- **Um teste não chega à pasta do aluno nem quando esquece de pedir a dele.** Um `CourseModel` aberto sem `launch.test`
-  gravou uma tela no progresso de quem rodava os testes. Avisar não bastou: nos programas do `swift test`, o
-  `LearnResources.applicationSupport` é uma pasta temporária, e o `theTestsNeverReachTheStudentsFolder` segura isso.
-- **Uma janela de teste com barra de título aparece no monitor de quem está usando o Mac,** mesmo aberta em `x: -6000`: o
-  macOS corrige o lugar na criação e a põe dentro da tela. E o `close` dela espera uma animação que não acaba sem o laço
-  do app. Um teste por largura deixou 679 à vista. Mesmo fora do monitor, ela ainda aparece no Mission Control, a menos
-  que seja `.transient`. Use a `OffscreenWindow` (`Tests/TestWindows`), que cuida das três coisas.
-- **`UserDefaults(suiteName:)` num teste pede o caminho da pasta temporária no nome.** O `removePersistentDomain` esvazia
-  os ajustes, mas deixa o arquivo, e os testes juntaram mais de dez mil em `~/Library/Preferences`. Com
-  `NSTemporaryDirectory() + "nome-\(UUID())"` ele nasce na pasta que o sistema limpa.
-- **Nos cursos de peças, o laboratório usa `passingCode`, não `code` nem `solved`.** Bastava a
-  peça ter passado uma vez (`solved`) para o laboratório rodar o que estivesse no editor, e uma
-  edição pela metade quebrava a Rede, o Banco, o Editor e o Navegador de bolso. A regra mora num
-  lugar só: `CheckpointProgress.record(run:…)` guarda o código que passou em tudo, e
-  `PieceProgressStore.minePieces` lê só ele. Progresso de antes não tem `passingCode`: o
-  `confirmSolvedPieces` roda uma vez os testes no código gravado das peças resolvidas e só aceita
-  o que passa; o resto fica com a referência até passar de novo. Um laboratório que já abriu
-  compara as peças ao aparecer (`refreshPieces`) e reabre quando mudaram.
+- **The import of old progress runs as long as the course has no progress here**: when the app
+  opens, only if `LearnThings/<course>` has no `.json` at all, and it copies only the top-level
+  `.json` files. It used to be "only if the folder doesn't exist", and the SQL server created the folder first: a `swift test`
+  before the first launch prevented the import. To import again, remove the `.json` files from the
+  new folder; never delete the old folder.
+- **Every progress write goes through `ProgressFile`** (LearnCore): it waits 400 ms between
+  keystrokes, writes immediately on `flush` (language switch and `saveProgress`, which every course has to
+  implement and the app calls before counting the Welcome page summaries and before quitting) and sets
+  aside as `progresso.unreadable-<date>.json` a file that doesn't decode, instead of the
+  course starting over and overwriting it. Before, a ⌘Q right after typing lost the last edit
+  in every course but SQL, and the Welcome card could read the file from before the
+  last solved exercise.
+- **`solved` means "it passed once", not "the code in the editor passes".** The header said
+  "Solved" with the starter code restored. The screen asks the session's `codeState`; progress
+  and the counts stick with `solved`. In the pieces, `PieceStatus.isMine` says whether the lab uses the
+  student's one, and `.mineEarlier`, that the editor code is already another.
+- **An example in the Playground can be the student's choice.** Someone who confirms replacing their own code with an example doesn't want the
+  other language's code on top when coming back: `playgroundChosen` records that, and comparing with the example's text is not enough.
+- **In tests, hold on to the `CourseModel` until the end** (`withExtendedLifetime`): the sessions keep the app
+  in `unowned`, and the compiler releases it at its last use.
+- **A test doesn't reach the student's folder even when it forgets to ask for its own.** A `CourseModel` opened without `launch.test`
+  wrote a screen into the progress of whoever was running the tests. Warning wasn't enough: in `swift test` programs,
+  `LearnResources.applicationSupport` is a temporary folder, and `theTestsNeverReachTheStudentsFolder` enforces it.
+- **A test window with a title bar shows up on the monitor of whoever is using the Mac,** even opened at `x: -6000`:
+  macOS corrects the position at creation and puts it inside the screen. And its `close` waits for an animation that never ends without the app's
+  run loop. One width test left 679 of them in view. Even off the monitor, it still shows up in Mission Control, unless
+  it is `.transient`. Use `OffscreenWindow` (`Tests/TestWindows`), which takes care of all three.
+- **`UserDefaults(suiteName:)` in a test needs the temporary folder path in the name.** `removePersistentDomain` empties
+  the settings but leaves the file, and the tests piled up more than ten thousand in `~/Library/Preferences`. With
+  `NSTemporaryDirectory() + "name-\(UUID())"` it is created in the folder the system cleans.
+- **In the piece courses, the lab uses `passingCode`, not `code` or `solved`.** It was enough for the
+  piece to have passed once (`solved`) for the lab to run whatever was in the editor, and a
+  half-done edit broke the Pocket Network, Database, Editor and Browser. The rule lives in one
+  place only: `CheckpointProgress.record(run:…)` stores the code that passed everything, and
+  `PieceProgressStore.minePieces` reads only that. Older progress has no `passingCode`:
+  `confirmSolvedPieces` runs the tests once on the saved code of the solved pieces and only accepts
+  what passes; the rest stays on the reference until it passes again. A lab that was already open
+  compares the pieces when it appears (`refreshPieces`) and reopens when they changed.
 
-## Testes
+## Tests
 
-- **Os testes do SQL têm o servidor deles**, em `~/Library/Caches/LearnThings/sql-tests`, na
-  porta 54319, desligado no fim (`atexit`). Antes subiam o PostgreSQL na pasta do curso e
-  recriavam `loja_correcao` com o app aberto. O banco modelo fica lá entre uma rodada e outra.
+- **The SQL tests have their own server**, in `~/Library/Caches/LearnThings/sql-tests`, on
+  port 54319, shut down at the end (`atexit`). They used to start PostgreSQL in the course folder and
+  recreate `store_grading` with the app open. The template database stays there from one run to the next.
 
-- **Exercício do SQL não pode depender de xid vizinho nem do que as outras conexões estão
-  fazendo.** O guia foi escrito para o PGlite, com uma conexão só; o `guideSolutionsPassTheirChecks`
-  corrigia com quatro conexões ao mesmo tempo, e o corretor de resultado roda a sua resposta e a de
-  referência em transações separadas. O `c18-e19` perguntava sobre o "xid atual menos 1", que
-  pode ser de outra transação ainda aberta, e sobre o próprio xid atribuído antes da consulta, que
-  `pg_visible_in_snapshot` dá como visível se uma transação mais nova já terminou (o snapshot nunca
-  lista o próprio xid entre os ativos). Imitando o corretor (as duas execuções em seguida, na mesma
-  conexão) com outras conexões escrevendo, de 1% a 14% dos pares discordavam; raro no teste porque
-  o xid anterior costuma ser o da execução de antes, já desfeita. Pergunte por limites do snapshot
-  (`xmin − 1` é sempre visível, `xmax` nunca) ou por um xid que nasce na própria consulta, depois
-  do snapshot.
+- **An SQL exercise can't depend on a neighboring xid or on what the other connections are
+  doing.** The guide was written for PGlite, with a single connection; `guideSolutionsPassTheirChecks`
+  graded with four connections at once, and the result grader runs your answer and the reference
+  one in separate transactions. `c18-e19` asked about the "current xid minus 1", which
+  can belong to another transaction still open, and about its own xid assigned before the query, which
+  `pg_visible_in_snapshot` reports as visible if a newer transaction has already finished (the snapshot never
+  lists your own xid among the active ones). Imitating the grader (the two runs back to back, on the same
+  connection) with other connections writing, 1% to 14% of the pairs disagreed; rare in the test because
+  the previous xid is usually that of the run before, already rolled back. Ask about snapshot boundaries
+  (`xmin − 1` is always visible, `xmax` never) or about an xid born in the query itself, after
+  the snapshot.
 
-- **Os testes corrigem os exercícios do SQL em fila, numa conexão só, como o app.** Com quatro
-  conexões na mesma cópia, o `guideSolutionsPassTheirChecks` falhava de vez em quando com
-  "deadlock detected" (40P01) no `c03-e19`. O BEGIN … ROLLBACK de cada correção não grava nada, mas
-  segura as linhas até o fim: o `DELETE` do `c03-e14` (4, 6, 7, 8, 9, 10) e o `UPDATE` do `c03-e13`
-  (1, 4, 9, 10) travam `catalogo` na ordem da tabela, e o `MERGE` do `c03-e19`, na dos baldes do
-  `Hash Full Join` (2, 5, 10, 8, 6, 4, 9, 7). Martelando um par com `GuideGrader.check`, de 16 a 148
-  deadlocks em 16 mil correções; em bancos separados, nenhum. Meça numa cópia nova: com a tabela
-  inchada pelas correções o `MERGE` troca de plano e passa a seguir a ordem da tabela. O erro
-  cai em qualquer um dos dois lados, então não procure defeito só no exercício acusado: o
-  `postgres.log` em `~/Library/Caches/LearnThings/sql-tests` mostra as duas consultas. Nos testes
-  de resposta errada é pior, porque o deadlock conta como recusa e o teste passa. A fila custa uns
-  3 s por idioma; uma cópia do banco por conexão custaria quase o mesmo e 350 MB cada.
+- **The tests grade the SQL exercises in a queue, on a single connection, like the app.** With four
+  connections on the same copy, `guideSolutionsPassTheirChecks` failed once in a while with
+  "deadlock detected" (40P01) on `c03-e19`. Each grading's BEGIN … ROLLBACK writes nothing, but
+  holds the rows until the end: the `DELETE` of `c03-e14` (4, 6, 7, 8, 9, 10) and the `UPDATE` of `c03-e13`
+  (1, 4, 9, 10) lock `catalog` in table order, and the `MERGE` of `c03-e19`, in the bucket order of the
+  `Hash Full Join` (2, 5, 10, 8, 6, 4, 9, 7). Hammering a pair with `GuideGrader.check`, 16 to 148
+  deadlocks in 16 thousand gradings; on separate databases, none. Measure on a fresh copy: with the table
+  bloated by the gradings the `MERGE` changes plan and starts following table order. The error
+  lands on either side, so don't look for the defect only in the accused exercise:
+  `postgres.log` in `~/Library/Caches/LearnThings/sql-tests` shows both queries. In the
+  wrong-answer tests it is worse, because the deadlock counts as a rejection and the test passes. The queue costs about
+  3 s per language; a copy of the database per connection would cost almost the same and 350 MB each.
 
-- **Vários `swift test` ao mesmo tempo (subagentes em worktrees) dão falsos vermelhos.** O
-  `everyExperimentRunsCleanly` do Rust às vezes falha porque a pasta de build do cargo em
-  `$TMPDIR/LearnThings/rust-cargo-target` é a mesma para todas as cópias. Só o SQL não pode
-  rodar em paralelo de jeito nenhum (porta fixa): quem trabalha em paralelo usa
-  `--skip SQLCoreTests`, e a suíte inteira roda uma vez, sozinha, depois de juntar. Vale também
-  entre sessões do Claude em worktrees diferentes: duas rodando o SQL ao mesmo tempo dão
-  `duplicate key value violates unique constraint "pg_database_datname_index"` no
-  `DatabaseTests.shared`, e o `atexit` de uma desliga o servidor da outra. Antes de rodar o SQL,
-  `ps aux | grep swiftpm-testing-helper` mostra se outra cópia está nos testes.
+- **Several `swift test` at the same time (subagents in worktrees) give false reds.** Rust's
+  `everyExperimentRunsCleanly` sometimes fails because the cargo build folder in
+  `$TMPDIR/LearnThings/rust-cargo-target` is the same for all copies. Only SQL can't
+  run in parallel at all (fixed port): whoever works in parallel uses
+  `--skip SQLCoreTests`, and the whole suite runs once, alone, after merging. This also applies
+  between Claude sessions in different worktrees: two running SQL at the same time give
+  `duplicate key value violates unique constraint "pg_database_datname_index"` in
+  `DatabaseTests.shared`, and one's `atexit` shuts down the other's server. Before running SQL,
+  `ps aux | grep swiftpm-testing-helper` shows whether another copy is in the tests.
 
-- **Conteúdo que sai do Swift para `Resources/` se prova igual antes de apagar o Swift.** Um
-  teste temporário guarda o código antigo com nomes `legacy…`, tirado com `sed` de
-  `git show HEAD:<arquivo>` em vez de copiado à mão (se o texto está numa tela, põe
-  o alvo `<X>UI` de dependência do teste do curso só durante a prova) e compara byte a byte
-  com o que carrega dos arquivos, nos dois idiomas. Mude um caractere num JSON para ver o teste
-  falhar, desfaça só esse arquivo (nunca `git checkout -- .`, que leva o trabalho junto), e
-  apague o teste e o `legacy…` antes do commit.
+- **Content that moves from Swift to `Resources/` is proved equal before deleting the Swift.** A
+  temporary test keeps the old code under `legacy…` names, pulled with `sed` from
+  `git show HEAD:<file>` instead of copied by hand (if the text is on a screen, add
+  the `<X>UI` target as a dependency of the course's test only during the proof) and compares byte by byte
+  with what it loads from the files, in both languages. Change one character in a JSON to see the test
+  fail, undo only that file (never `git checkout -- .`, which takes the work with it), and
+  delete the test and the `legacy…` before the commit.
 
-- **O prazo do `Watchdog` é tempo de CPU da thread do JavaScript, não relógio de parede.** O
-  JavaScriptCore só corta depois de tantos segundos de CPU; com a máquina carregada (36 `yes` em
-  12 núcleos), os 5 s do Editor viraram 18 s de relógio, e o teste que exigia menos de 15 s
-  falhava. No Parsers era pior, porque o produto errava: a folga do Swift contava no relógio,
-  vencia antes do watchdog e marcava como preso um laço que ele ainda ia cortar, pulando os
-  testes seguintes. Não meça relógio em volta do watchdog: dê ao motor um prazo curto e escreva
-  um laço que termina sozinho (`Date.now()` + 30 s ou mais) e devolve outra coisa, para que um
-  motor que não corta falhe na asserção em vez de travar. Prazo do Swift em volta do JavaScript
-  se mede na CPU da thread (`thread_info`), como o `ExerciseRunner` faz.
-  Em volta de um processo (compilador, teste do Rust ou do Go), não meça o total: a compilação
-  leva o que a máquina deixar. Confira o desfecho (`.timedOut`) e deixe o `.timeLimit` do teste
-  pegar o prazo que não corta; um limite de relógio, quando precisar, fica perto do tempo que o
-  defeito gastaria (os 30 s de um `sleep`), não do tempo normal.
+- **The `Watchdog` deadline is CPU time of the JavaScript thread, not wall-clock time.**
+  JavaScriptCore only cuts off after that many seconds of CPU; with the machine loaded (36 `yes` on
+  12 cores), the Editor's 5 s became 18 s of wall clock, and the test that required less than 15 s
+  failed. In Parsers it was worse, because the product got it wrong: the Swift margin counted on the wall clock,
+  expired before the watchdog and marked as stuck a loop it was still going to cut, skipping the
+  following tests. Don't measure wall time around the watchdog: give the engine a short deadline and write
+  a loop that ends on its own (`Date.now()` + 30 s or more) and returns something else, so that an
+  engine that doesn't cut off fails on the assertion instead of hanging. A Swift deadline around JavaScript
+  is measured on the thread's CPU (`thread_info`), as `ExerciseRunner` does.
+  Around a process (compiler, Rust or Go test), don't measure the total: compilation
+  takes whatever the machine lets it. Check the outcome (`.timedOut`) and let the test's `.timeLimit`
+  catch the deadline that doesn't cut off; a wall-clock limit, when you need one, sits close to the time the
+  defect would spend (the 30 s of a `sleep`), not the normal time.
 
-- **O JavaScriptCore dentro de um processo nosso roda sem JIT, e a CPU de um teste varia mais de
-  3 vezes.** Um laço que leva 50 ms com JIT leva 1,1 s no app e no `swift test`: sem a permissão
-  `com.apple.security.cs.allow-jit` na assinatura, não há JIT. O perfil do Node, que tem JIT,
-  aponta o lugar errado; use `node --jitless --cpu-prof`. E o prazo ser de CPU não protege da
-  máquina cheia: no começo da suíte, um teste do `insert` que gasta 0,2 s sozinho chegou a 0,75 s.
-  O `PieceRunner` contava no mesmo prazo de 1 s a peça do aluno e a de referência, e a solução
-  certa caía por tempo de vez em quando. Agora cada metade tem o seu prazo. Mantenha a metade
-  do aluno em até uns 250 ms com a referência.
+- **JavaScriptCore inside our own process runs without JIT, and a test's CPU time varies by more than
+  3 times.** A loop that takes 50 ms with JIT takes 1.1 s in the app and in `swift test`: without the
+  `com.apple.security.cs.allow-jit` entitlement in the signature, there is no JIT. Node's profiler, which has JIT,
+  points to the wrong place; use `node --jitless --cpu-prof`. And the deadline being CPU time doesn't protect against a
+  full machine: at the start of the suite, an `insert` test that spends 0.2 s on its own reached 0.75 s.
+  `PieceRunner` counted the student's piece and the reference one in the same 1 s deadline, and the correct
+  solution failed on time once in a while. Now each half has its own deadline. Keep the student's
+  half within about 250 ms with the reference.
 
-- **Duas sessões rodando `SQLCoreTests` ao mesmo tempo brigam pela porta 54319.** Antes de rodar,
-  pegue `mkdir ~/Learn/.sql-tests-lock` (com o nome da sessão em `owner`) e apague a pasta no fim,
-  como a trava da VM. Se a pasta existe, rode `--skip SQLCoreTests` e deixe o SQL para depois.
+- **Two sessions running `SQLCoreTests` at the same time fight over port 54319.** Before running,
+  take `mkdir ~/Learn/.sql-tests-lock` (with the session name in `owner`) and delete the folder at the end,
+  like the VM lock. If the folder exists, run `--skip SQLCoreTests` and leave SQL for later.
 
-- **A correção compara o efeito, e não o texto.** Uma constraint escrita de outro jeito, o código de saída que o
-  enunciado não pede e a última casa de uma conta reprovavam resposta certa. Olhe o que a resposta faz (as linhas que
-  aceita, o valor arredondado) e guarde ao lado do exercício duas respostas certas diferentes da oficial.
-- **Todo exercício tem um caso contra a resposta errada mais comum, e outro contra o que o enunciado proíbe.** Antes de
-  dar por pronto, estrague a solução de propósito (tire uma cláusula, troque um operador, `while` por `if`) e rode os
-  testes: o que passar e der resultado errado vira um caso, e não uma frase a mais no enunciado.
+- **Grading compares the effect, not the text.** A constraint written another way, an exit code the
+  prompt doesn't ask for and the last decimal place of a calculation failed correct answers. Look at what the answer does (the rows it
+  accepts, the rounded value) and keep next to the exercise two correct answers different from the official one.
+- **Every exercise has a case against the most common wrong answer, and another against what the prompt forbids.** Before
+  calling it done, break the solution on purpose (remove a clause, swap an operator, `while` for `if`) and run the
+  tests: whatever passes and gives a wrong result becomes a case, not one more sentence in the prompt.
 
-- **Duas suítes que abrem telas de leitura não podem correr juntas.** O `ReadingPlace.Open.shared` é um só no processo, e
-  uma lia o sumário da tela da outra ("passou por 2 títulos, e são 0"). `.serialized` só vale dentro da própria suíte: a
-  `WindowFrameTests` fica dentro da `PlaceTests` por isso.
-- **Numa janela com painel há dois split views, um dentro do outro.** O primeiro que se acha divide a tela e o painel; o da
-  barra lateral é o que tem o item `.sidebar`. Mover a divisória errada abriu o painel e o alargou, e a barra de
-  ferramentas foi medida com 460 pt de coluna. O teste confere a largura da janela e o painel antes de medir.
-- **Uma janela de teste só mede a barra como o app com `titleVisibility = .hidden`.** O app usa
-  `.unified(showsTitle: false)`. Com o título à vista a barra reserva lugar para ele, e os botões caem no » antes.
-- **O mouse simulado não chega aos gestos do SwiftUI numa janela fora da vista.** Nem `window.sendEvent` nem
-  `NSApp.sendEvent`, e girar a fila com `NSApp.nextEvent` encerra o processo com código 0 no meio do teste. Use as ações
-  de acessibilidade, com `AXEnhancedUserInterface` ligado e `accessibilityEnabled` no ambiente. O arrasto se confere no
-  app aberto.
+- **Two suites that open reading screens can't run together.** There is a single `ReadingPlace.Open.shared` in the process, and
+  one was reading the table of contents of the other's screen ("passou por 2 títulos, e são 0"). `.serialized` only applies within the suite itself:
+  `WindowFrameTests` sits inside `PlaceTests` for that reason.
+- **A window with an inspector has two split views, one inside the other.** The first one you find divides the screen and the inspector; the
+  sidebar one is the one with the `.sidebar` item. Moving the wrong divider opened the inspector and widened it, and the
+  toolbar was measured with a 460 pt column. The test checks the window width and the inspector before measuring.
+- **A test window only measures the toolbar like the app with `titleVisibility = .hidden`.** The app uses
+  `.unified(showsTitle: false)`. With the title visible the toolbar reserves room for it, and the buttons fall into the » sooner.
+- **The simulated mouse doesn't reach SwiftUI gestures in an out-of-view window.** Neither `window.sendEvent` nor
+  `NSApp.sendEvent`, and spinning the queue with `NSApp.nextEvent` ends the process with code 0 in the middle of the test. Use the
+  accessibility actions, with `AXEnhancedUserInterface` on and `accessibilityEnabled` in the environment. Dragging is checked in the
+  open app.
 
-## Barra de ferramentas e barra lateral
+## Toolbar and sidebar
 
-- **A barra mede cada item pela largura natural e manda para o menu de sobra (») o que não
-  cabe.** No tamanho mínimo, o caminho do exercício (220 pt) empurrava o Testar para lá, e
-  `.frame(minWidth:maxWidth:)` não adianta: a barra nunca encolhe um item. O caminho agora
-  passa por um `Layout` que devolve a largura natural até um teto, e o título ganha reticências. O teto é o detalhe
-  menos os botões que a tela põe na barra: cada tela os lista em `ScreenButton`, e o `PathBar` soma as larguras. Botão
-  novo entra na lista; quem confere é o `WindowFrameTests`, com o título mais longo de cada curso.
-- **A barra não mede um item de novo quando só o layout dele muda.** Com o teto num `Layout`
-  (ou num `.frame(width:)`), o tamanho ficava o da primeira medição, e o caminho aparecia
-  deslocado: por baixo do botão da barra lateral em 1440 pt, centralizado à direita no mínimo.
-  O `.id(teto)`, com o teto em degraus de 20 pt, faz dele outra view e força a medição.
-- **Posição inicial de uma `List` vai no primeiro layout, não num `.task`.** Trocar de curso refaz a barra lateral, e no
-  `.task` ela aparecia no topo e rolava 0,3 s depois. O `sidebarAutoScroll` chama `proxy.scrollTo(rota)` num
-  `onGeometryChange`, antes do primeiro desenho; a rota é o valor de cada `NavigationLink`, e é por ele que o
-  `ScrollViewReader` acha a linha.
-- **Escolha do aluno na barra lateral não mora no `@State` dela.** Cada troca de curso o apaga, e os grupos abertos
-  voltavam fechados. Fica no modelo do curso.
-- **O `.inspector` reabre na largura `ideal` quando a troca acontece dentro de uma animação do AppKit,** como a de um item
-  de menu. A `CourseWindow` guarda a última largura e a passa como `ideal`.
-- **O `@AppStorage` não vê mudar uma chave com ponto.** Lê uma vez e fica com o valor antigo. As chaves do
-  `AdaptiveSplit` usam hífen.
-- **Depois da abertura a lista só rola quando a linha está fora da vista.** Com `anchor: .center` a cada troca de
-  rota, a lista andava com animação logo depois do clique e tirava a linha seguinte de baixo do ponteiro.
-- **Numa lista longa o primeiro `scrollTo` para antes de um item do fim.** A `List` estima a
-  altura das linhas que ainda não desenhou; no SQL (33 capítulos e os exercícios) o
-  Laboratório de concorrência e o Esquema da loja ficavam fora da vista. O `sidebarAutoScroll`
-  rola de novo 300 ms depois, com as linhas já medidas.
-- **O botão do painel é um só, o `InspectorToggle` do LearnUI.** Cada curso tinha o seu (o
-  Parsers com outro símbolo, o TCP sem a cor de destaque), e na mesma janela isso aparece.
-  Peça comum da moldura vai para o LearnUI, nunca para uma cópia por curso. As Visões gerais dos
-  cursos de peças saem do `PieceUI/PieceOverview.swift` pelo mesmo motivo.
-- **A janela tem um `NavigationSplitView` só, o da `CourseWindow`.** Cada curso trazia o seu, e
-  trocar de curso trocava o split view inteiro. O AppKit guarda na barra de ferramentas uma divisória
-  por coluna; quando uma troca começava antes de o split view anterior entrar na janela, ele tirava
-  uma divisória que não tinha registrado e o app caía ("Cannot unregister separator item because it
-  was not previously successfully registered"). Era raro: o uso ao acaso levou meia hora para achar, e
-  1.700 trocas seguidas não repetiram. Regra: o curso desenha as partes (`view(of:)`), e nada em volta
-  da moldura leva `.id` nem `if` que a refaça. O `CourseWindowTests` cobra o mesmo split view nos dez
-  cursos e nas Boas-vindas.
-- **Para uma queda dentro do AppKit, repita num app mínimo antes de mudar o app.** Um programa de cem
-  linhas com dois split views que se trocam caiu em 8 de 40 rodadas, e com um só, nenhuma divisória
-  mudou. O app inteiro não dizia nem uma coisa nem outra.
+- **The toolbar measures each item by its natural width and sends to the overflow menu (») whatever doesn't
+  fit.** At the minimum size, the exercise path (220 pt) pushed Test into it, and
+  `.frame(minWidth:maxWidth:)` doesn't help: the toolbar never shrinks an item. The path now
+  goes through a `Layout` that returns the natural width up to a ceiling, and the title gets an ellipsis. The ceiling is the detail
+  minus the buttons the screen puts in the toolbar: each screen lists them in `ScreenButton`, and `PathBar` adds up the widths. A new
+  button goes into the list; `WindowFrameTests` is what checks, with the longest title of each course.
+- **The toolbar doesn't remeasure an item when only its layout changes.** With the ceiling in a `Layout`
+  (or in a `.frame(width:)`), the size stayed that of the first measurement, and the path appeared
+  displaced: under the sidebar button at 1440 pt, centered to the right at the minimum.
+  `.id(ceiling)`, with the ceiling in 20 pt steps, makes it another view and forces measurement.
+- **A `List`'s initial position goes in the first layout, not in a `.task`.** Switching courses rebuilds the sidebar, and in the
+  `.task` it appeared at the top and scrolled 0.3 s later. `sidebarAutoScroll` calls `proxy.scrollTo(route)` in an
+  `onGeometryChange`, before the first draw; the route is the value of each `NavigationLink`, and that is how
+  `ScrollViewReader` finds the row.
+- **A student's choice in the sidebar doesn't live in its `@State`.** Every course switch erases it, and the open groups
+  came back closed. It stays in the course model.
+- **`.inspector` reopens at the `ideal` width when the switch happens inside an AppKit animation,** like that of a
+  menu item. `CourseWindow` keeps the last width and passes it as `ideal`.
+- **`@AppStorage` doesn't see changes to a key with a dot.** It reads once and keeps the old value. The
+  `AdaptiveSplit` keys use a hyphen.
+- **After launch the list only scrolls when the row is out of view.** With `anchor: .center` on every route
+  change, the list moved with animation right after the click and took the next row out from under the pointer.
+- **In a long list the first `scrollTo` stops short of an item near the end.** `List` estimates the
+  height of the rows it hasn't drawn yet; in SQL (33 chapters and the exercises) the
+  Concurrency lab and the Store schema were out of view. `sidebarAutoScroll`
+  scrolls again 300 ms later, with the rows now measured.
+- **There is a single inspector button, `InspectorToggle` in LearnUI.** Each course had its own (Parsers with another
+  symbol, TCP without the accent color), and in the same window that shows.
+  A common piece of the frame goes into LearnUI, never a copy per course. The Overviews of the
+  piece courses come out of `PieceUI/PieceOverview.swift` for the same reason.
+- **The window has a single `NavigationSplitView`, the one in `CourseWindow`.** Each course brought its own, and
+  switching courses swapped the whole split view. AppKit keeps in the toolbar one divider
+  per column; when a switch started before the previous split view had entered the window, it removed
+  a divider it had not registered and the app crashed ("Cannot unregister separator item because it
+  was not previously successfully registered"). It was rare: random use took half an hour to find it, and
+  1,700 switches in a row didn't reproduce it. Rule: the course draws the parts (`view(of:)`), and nothing around
+  the frame gets an `.id` or an `if` that rebuilds it. `CourseWindowTests` requires the same split view in the ten
+  courses and on the Welcome page.
+- **For a crash inside AppKit, reproduce it in a minimal app before changing the app.** A hundred-line
+  program with two split views swapping each other crashed in 8 of 40 runs, and with just one, no divider
+  changed. The full app showed neither one thing nor the other.
 
-## Tabelas e atalhos
+## Tables and shortcuts
 
-- **`Link("texto", destination:)` e `Button("texto")` com `.buttonStyle(.link)` centralizam a segunda linha,** e um
-  `.multilineTextAlignment(.leading)` por fora não muda nada: o estilo põe o dele por dentro. O alinhamento vai no `Text`
-  do rótulo. O `.plain` respeita o de fora, e um `Text` com `AttributedString.link` também.
+- **`Link("text", destination:)` and `Button("text")` with `.buttonStyle(.link)` center the second line,** and a
+  `.multilineTextAlignment(.leading)` outside changes nothing: the style sets its own inside. The alignment goes on the label's
+  `Text`. `.plain` respects the outer one, and so does a `Text` with `AttributedString.link`.
 
-- **O fundo de um `GridRow` vai para cada célula, não para a linha.** Célula mais estreita que a
-  coluna deixa a faixa da zebra (e o vermelho de um teste que falhou) em degraus. No
-  `ResultGrid` cada célula ocupa a coluna com `.frame(maxWidth: .infinity, maxHeight:
-  .infinity, alignment:)`; o `SchemaView` usa um `HStack` por linha.
-- **Um `KeyHint(keys: "⌘↩")` não faz nada sozinho.** O editor (`EditorViews.swift`) só trata o
-  ⌘↩ quando é o primeiro respondedor, então com o foco na barra lateral o botão mentia. Em tela
-  com um editor só, o botão leva `.keyboardShortcut(.run)`; em página com
-  vários cartões (exemplos, exercícios do guia), o atalho fica no editor de cada um.
-- **Um `Text(…).fixedSize()` numa página que rola alarga a página inteira.** A legenda das peças, a 150% na
-  janela mínima, cortava a Visão geral dos dois lados. Frase quebra: `fixedSize(horizontal: false, vertical: true)`.
-- **Um `Text` que é só um link quebra a linha centralizado.** Pede `.multilineTextAlignment(.leading)`; o `ProseText`
-  já tem.
+- **The background of a `GridRow` goes to each cell, not to the row.** A cell narrower than the
+  column leaves the zebra stripe (and the red of a failed test) stepped. In
+  `ResultGrid` each cell fills the column with `.frame(maxWidth: .infinity, maxHeight:
+  .infinity, alignment:)`; `SchemaView` uses one `HStack` per row.
+- **A `KeyHint(keys: "⌘↩")` does nothing by itself.** The editor (`EditorViews.swift`) only handles
+  ⌘↩ when it is first responder, so with focus on the sidebar the button lied. On a screen
+  with a single editor, the button takes `.keyboardShortcut(.run)`; on a page with
+  several cards (examples, guide exercises), the shortcut stays on each one's editor.
+- **A `Text(…).fixedSize()` in a scrolling page widens the whole page.** The piece legend, at 150% in the
+  minimum window, cut off the Overview on both sides. A sentence wraps: `fixedSize(horizontal: false, vertical: true)`.
+- **A `Text` that is only a link wraps centered.** It needs `.multilineTextAlignment(.leading)`; `ProseText`
+  already has it.
 
-## Responsividade
+## Responsiveness
 
-Nada de largura ou altura fixa para tabela, gráfico ou diagrama: o tamanho sai do espaço que a
-tela tem. As peças estão no `LearnUI` e os tetos, no `Theme`.
+No fixed width or height for a table, chart or diagram: the size comes from the space the
+screen has. The parts are in `LearnUI` and the ceilings, in `Theme`.
 
-- **`\.pane` diz o tamanho da coluna do meio** (`measuresPane()`, posto na raiz de cada curso).
-  `pane.width(upTo:margins:)` e `pane.height(_:atLeast:upTo:)` substituem os `240`, `320` e `340`
-  de antes, que sobravam na tela grande e faltavam na pequena.
-- **Texto corrido fica em `Theme.measure`; só tabela, código e desenho passam dela**, com
-  `.wideBlock(minimum:)`: do mínimo até a largura ideal do conteúdo, sem passar da oferecida.
-  Texto dentro de um `wideBlock` também pede largura; no SQL ele leva `.asksNoWidth()`. Num
-  `ViewThatFits`, que informa a largura ideal da primeira opção, o `wideBlock` vai em cada opção.
-- **Tabela de texto é `FlexTable`:** quebra as células antes de rolar de lado, e só rola quando nem
-  a maior palavra de cada coluna cabe. **Desenho é `FitDiagram`:** cresce até o teto, encolhe até
-  ficar legível e, abaixo disso, rola.
-- **View que mede a própria largura precisa de `frame(minWidth: 0, …)`.** Sem isso a medida
-  antiga vira a largura mínima: a janela encolhe, a coluna não, e a página sai cortada dos dois
-  lados. Um irmão de largura fixa no mesmo layout faz o mesmo (os quadrados do calendário do
-  Histórico, que agora usam o `pane`). Foto numa janela que já abre pequena não pega esse
-  defeito: encolha a janela com o app aberto.
-- **A mesma medida sem o mínimo zero pode travar o app.** Uma coluna que é 40% da largura medida alarga a tabela, que
-  alarga a medida: ela se aproxima do fim, a barra de rolagem fixa aparece ou some, a largura volta 17 pt, e tudo
-  recomeça, com a CPU em 100%. Só acontece com "Mostrar barras de rolagem: Sempre" (ou com um mouse comum), em certas
-  larguras e com o painel aberto. Foi no exercício `pratt-ternario` dos Parsers, a 130%; o `ScreenTests` pegou.
-- **Numa tela que não rola, `pane.height` não pode ser altura mínima.** Vira a altura mínima da
-  janela, que só cresce.
-- **`HSplitView` ignora a largura ideal e, no macOS 26, pôs o painel da esquerda embaixo da barra
-  lateral.** Use o `AdaptiveSplit` (`LearnUI`), que guarda onde o aluno deixou a divisória. Num `VSplitView`, `layoutPriority(1)`
-  num painel fecha o outro.
-- **`.sheet(isPresented:)` monta o conteúdo com o tamanho de janela de quando a tela abriu.**
-  Passe o tamanho pelo item de `.sheet(item:)`.
-- **`Picker` segmentado mantém a fonte antiga quando o `controlSize` muda.** Um `.id` novo resolve.
-- **Um `.id` nunca fica solto numa opção de `ViewThatFits`.** Duas opções com o mesmo id derrubam o app ("child view IDs
-  must be unique"), e o id de um tamanho de controle fica igual quando a letra cresce: `.regular` e `.small` viram os
-  dois `.regular` a 130%, e o Navegador de bolso caía no segundo ⌘+. O id vai dentro de um `ZStack`, como em
-  `figureControls(rebuilt:)`. Os testes de figura não pegavam, porque nenhum montava uma tela inteira: `ScreenTests`
-  abre todas, de 100% a 200%, num processo por curso.
-- **`scrollTo` no `onAppear` roda antes de o painel ter altura.** Vai num `.task`. Nem ali a largura
-  é sempre a final: num painel estreito, a rolagem parava depois do fim do conteúdo e a tela ficava
-  vazia. Repita o `scrollTo` no `onChange` do tamanho (`TestDetail`).
-- **Confira em cinco tamanhos:** 800×700, 1160 com o painel aberto, 1440×900, 1900×760 (larga e
-  baixa) e 2200×1300; mais `-textScale 1.5`.
-- **Uma altura fixa vale para o desenho, nunca para o texto junto dele.** A pilha da Bancada e a legenda do Projetor
-  cresciam com a letra dentro da altura de antes, e ficavam debaixo do vizinho. O `OverlapTests` procura isso em toda tela.
-- **Nenhuma opção de um `ViewThatFits` traz um `ControlGroup` ou uma chave.** Os dois mudam de largura depois de criados: o
-  `ControlGroup` normal vai de 79 para 80 pontos, e a chave grande, de 146 para 156. Numa largura exata a opção cabe ao
-  nascer, deixa de caber ao assentar e sai; a tentativa seguinte a cria de novo, e as duas se revezam até o AppKit
-  derrubar o app ("more Update Constraints in Window passes than there are views"). Foi a barra Reproduzir das figuras,
-  em 336 pontos, em português e a 130%. Ponha o controle fora, e deixe a escolha só para o que muda (o rótulo do botão). O
-  `FigurePlayerTests` passa por todas as larguras; numa janela sem barra de título os controles não mudam de medida, e o
-  teste não veria nada.
-- **Um `ViewThatFits` monta todas as opções, com tudo o que há dentro.** Na figura que anda pelo programa, cada opção
-  levava o desenho de todos os passos, e aumentar a letra parava o app. Se só a disposição muda, use um `Layout` que
-  escolhe entre lado a lado e embaixo (`BesideOrBelow`), com as medidas no `cache` e `explicitAlignment` devolvendo
-  `nil`; sem o `cache` ele fica mais lento do que era. O `LetterCostTests` mede (`COST=1 COURSE=… ROUTE=…`).
-- **Não zere uma medida no `onChange` da letra.** O zero pode chegar depois da medida nova, e o rótulo fica com a largura
-  que não é a dele. Guarde a medida por rótulo e deixe a nova substituir a velha.
-- **Um `Text` quebra depois do `$`, de um `+`, de um `!` e de um espaço dentro de `[[ ]]`.** O `LineGlue` põe ali um
-  caractere que não aparece e não deixa quebrar, em todo pedaço de até 24 caracteres; a linha quebra nos espaços do
-  código, e num caminho ou numa palavra composta também depois da barra e do hífen. Quem procura ou compara esse texto
-  passa por `LineGlue.loosened`: a busca deixou de achar `${nome}` quando a cola entrou no meio.
-- **O SwiftUI copia o texto que desenhou, com a cola junto**, e `$(ls)` com ela é erro de sintaxe no Terminal. Por isso um
-  comando com espaços ficou uma rodada sem a cola, partindo depois do `$`. O `CleanCopy` a tira da área de transferência
-  quando um menu manda `copy:` (o ⌘C, o Editar › Copiar e o clique direito passam todos por ali). Arrastar o texto
-  selecionado para outro app não passa.
+- **`\.pane` gives the size of the middle column** (`measuresPane()`, set at the root of each course).
+  `pane.width(upTo:margins:)` and `pane.height(_:atLeast:upTo:)` replace the old `240`, `320` and `340`,
+  which were too little on a big screen and too much on a small one.
+- **Running text stays within `Theme.measure`; only tables, code and drawings go past it**, with
+  `.wideBlock(minimum:)`: from the minimum up to the content's ideal width, without exceeding what is offered.
+  Text inside a `wideBlock` also asks for width; in SQL it takes `.asksNoWidth()`. In a
+  `ViewThatFits`, which reports the ideal width of the first option, `wideBlock` goes on each option.
+- **A text table is `FlexTable`:** it wraps the cells before scrolling sideways, and only scrolls when not even
+  the longest word of each column fits. **A drawing is `FitDiagram`:** it grows up to the ceiling, shrinks until
+  it is still legible and, below that, scrolls.
+- **A view that measures its own width needs `frame(minWidth: 0, …)`.** Without it the old
+  measurement becomes the minimum width: the window shrinks, the column doesn't, and the page comes out cut off on both
+  sides. A fixed-width sibling in the same layout does the same (the calendar squares in
+  History, which now use `pane`). A screenshot of a window that already opens small doesn't catch this
+  defect: shrink the window with the app open.
+- **The same measurement without the zero minimum can freeze the app.** A column that is 40% of the measured width widens the table, which
+  widens the measurement: it creeps toward the limit, the fixed scroll bar appears or disappears, the width goes back 17 pt, and it all
+  starts over, with the CPU at 100%. It only happens with "Show scroll bars: Always" (or with an ordinary mouse), at certain
+  widths and with the inspector open. It was in the `pratt-ternario` exercise of Parsers, at 130%; `ScreenTests` caught it.
+- **On a screen that doesn't scroll, `pane.height` can't be a minimum height.** It becomes the window's minimum
+  height, which only grows.
+- **`HSplitView` ignores the ideal width and, on macOS 26, put the left pane under the
+  sidebar.** Use `AdaptiveSplit` (`LearnUI`), which remembers where the student left the divider. In a `VSplitView`, `layoutPriority(1)`
+  on one pane closes the other.
+- **`.sheet(isPresented:)` builds the content with the window size from when the screen opened.**
+  Pass the size through the item of `.sheet(item:)`.
+- **A segmented `Picker` keeps the old font when `controlSize` changes.** A new `.id` fixes it.
+- **An `.id` is never left loose on a `ViewThatFits` option.** Two options with the same id bring the app down ("child view IDs
+  must be unique"), and the id of a control size stays the same when the text grows: `.regular` and `.small` both become
+  `.regular` at 130%, and the Pocket Browser crashed on the second ⌘+. The id goes inside a `ZStack`, as in
+  `figureControls(rebuilt:)`. The figure tests didn't catch it, because none built a whole screen: `ScreenTests`
+  opens all of them, from 100% to 200%, in one process per course.
+- **`scrollTo` in `onAppear` runs before the pane has a height.** It goes in a `.task`. Even there the width
+  isn't always final: in a narrow pane, scrolling stopped past the end of the content and the screen was
+  empty. Repeat the `scrollTo` in the size `onChange` (`TestDetail`).
+- **Check at five sizes:** 800×700, 1160 with the inspector open, 1440×900, 1900×760 (wide and
+  short) and 2200×1300; plus `-textScale 1.5`.
+- **A fixed height is for the drawing, never for the text next to it.** The Bench stack and the Projector legend
+  grew with the text inside the old height, and ended up under the neighbor. `OverlapTests` looks for this on every screen.
+- **No `ViewThatFits` option carries a `ControlGroup` or a switch.** Both change width after being created: a
+  regular `ControlGroup` goes from 79 to 80 points, and the large switch, from 146 to 156. At an exact width the option fits when
+  born, stops fitting once it settles and leaves; the next attempt creates it again, and the two take turns until AppKit
+  brings the app down ("more Update Constraints in Window passes than there are views"). It was the figures' Play bar,
+  at 336 points, in Portuguese and at 130%. Put the control outside, and leave the choice only to what changes (the button label).
+  `FigurePlayerTests` goes through all the widths; in a window without a title bar the controls don't change size, and the
+  test would see nothing.
+- **A `ViewThatFits` builds all the options, with everything inside.** In the figure that steps through the program, each option
+  carried the drawing of every step, and enlarging the text stalled the app. If only the arrangement changes, use a `Layout` that
+  chooses between side by side and below (`BesideOrBelow`), with the measurements in the `cache` and `explicitAlignment` returning
+  `nil`; without the `cache` it is slower than it was. `LetterCostTests` measures it (`COST=1 COURSE=… ROUTE=…`).
+- **Don't zero a measurement in the text size `onChange`.** The zero can arrive after the new measurement, and the label ends up with a width
+  that isn't its own. Keep the measurement per label and let the new one replace the old one.
+- **A `Text` breaks after `$`, a `+`, a `!` and a space inside `[[ ]]`.** `LineGlue` puts there a
+  character that doesn't show and doesn't allow a break, in every chunk of up to 24 characters; the line breaks at the spaces of the
+  code, and in a path or a compound word also after the slash and the hyphen. Whoever searches or compares that text
+  goes through `LineGlue.loosened`: search stopped finding `${nome}` when the glue got in the middle.
+- **SwiftUI copies the text it drew, glue included**, and `$(ls)` with it is a syntax error in Terminal. For that reason a
+  command with spaces went one round without the glue, breaking after the `$`. `CleanCopy` removes it from the clipboard
+  when a menu sends `copy:` (⌘C, Edit › Copy and right-click all go through there). Dragging the selected
+  text to another app doesn't.
 
-## Altura mínima da janela
+## Minimum window height
 
-- **Texto com `.fixedSize(horizontal: false, vertical: true)` numa faixa fixa (`safeAreaInset`)
-  empurra a janela inteira.** Ao calcular a altura mínima, o SwiftUI mede esse texto numa
-  largura quase nula, e ele vira uma coluna alta; com o conteúdo mais alto que a janela, tudo
-  fica centralizado e corta em cima e embaixo. Foi o aviso "O PostgreSQL não subiu" do SQL:
-  sem o banco, o título ia para baixo da barra, o seletor de curso sumia e o próprio aviso,
-  com o "Tentar de novo", ficava fora da janela. Numa faixa assim use `.lineLimit(n)`. O erro voltou
-  na faixa que conta o conserto do servidor: faixa nova entra em `theFooterNoticesFitTheWindow`.
+- **Text with `.fixedSize(horizontal: false, vertical: true)` in a fixed band (`safeAreaInset`)
+  pushes the whole window.** When computing the minimum height, SwiftUI measures that text at a
+  nearly zero width, and it becomes a tall column; with content taller than the window, everything
+  is centered and cut off at top and bottom. It was SQL's "PostgreSQL failed to start" notice:
+  without the database, the title went under the toolbar, the course picker vanished and the notice itself,
+  with "Try Again", was outside the window. In such a band use `.lineLimit(n)`. The error came back
+  in the band that reports the server repair: a new band goes into `theFooterNoticesFitTheWindow`.
 
-## Diário de estudo e revisão
+## Study log and review
 
-- **Uma contagem "para hoje" desconta o que já foi feito hoje.** A primeira fila da revisão
-  pegava os 15 primeiros itens vencidos e os 5 primeiros novos; ao responder um, o seguinte da
-  lista entrava no lugar e a contagem da barra lateral nunca descia. Por isso o diário guarda
-  `lastReviewed` e `introduced`, e `StudySchedule.queue` tira os de hoje dos limites. A fila da
-  sessão é tirada uma vez, quando a página abre.
-- **No modo revisão, nada do exercício vai para o progresso.** Nas sessões, o `didSet` de `code`
-  grava no progresso: o modo revisão tem de pular essa gravação, e voltar ao código salvo usa uma
-  bandeira (`restoring`) para não regravar o que já estava lá. Dicas e solução também ficam na
-  `ReviewRun`. Conferido na VM pelo conteúdo dos arquivos, não só pelo hash: abrir um exercício
-  muda `lastRoute`, e o hash muda mesmo sem vazamento.
-- **O cartão de exercício do guia do SQL guarda o estado na própria view.** O rascunho da
-  revisão dele fica no `CourseModel` (`GuideReview`), e o cartão começa de novo quando entra ou
-  sai da revisão (`onChange(of: review == nil)`).
-- **Previsões e perguntas podem ser respondidas de novo.** "Responder de novo" apaga a resposta
-  gravada: depois de um acerto, o progresso não mostra mais que o aluno errou. Só o diário guarda
-  o erro, então os pontos fracos não podem ser calculados do progresso.
-- **Ponto fraco só existe para item que volta na revisão.** O item sai da lista quando é acertado
-  duas vezes na revisão; um checkpoint do TCP ou um exercício do guia sem corretor (`.never`)
-  nunca entra nela e ficaria lá para sempre. `WeakSpot.list` deixa os `.never` de fora.
-- **`StudyLog.key` é `nonisolated`.** O `StudyLog` é `@MainActor`, mas a chave é usada pelos
-  catálogos e pela fila fora da thread principal.
-- **O app do Anderson pode estar aberto.** Compile com `./build.sh` (sem `run`) e confira na VM;
-  nunca feche a instância dele.
+- **A "for today" count subtracts what was already done today.** The first review queue
+  took the first 15 overdue items and the first 5 new ones; on answering one, the next in the
+  list took its place and the sidebar count never went down. That is why the log keeps
+  `lastReviewed` and `introduced`, and `StudySchedule.queue` takes today's out of the limits. The session
+  queue is drawn once, when the page opens.
+- **In review mode, nothing from the exercise goes into progress.** In the sessions, the `didSet` of `code`
+  writes to progress: review mode has to skip that write, and going back to the saved code uses a
+  flag (`restoring`) so as not to rewrite what was already there. Hints and solution also stay in the
+  `ReviewRun`. Checked in the VM by the files' content, not just by the hash: opening an exercise
+  changes `lastRoute`, and the hash changes even without a leak.
+- **The SQL guide's exercise card keeps its state in the view itself.** Its review draft
+  stays in the `CourseModel` (`GuideReview`), and the card starts over when it enters or
+  leaves review (`onChange(of: review == nil)`).
+- **Predictions and questions can be answered again.** "Answer Again" deletes the saved
+  answer: after a correct one, progress no longer shows that the student got it wrong. Only the log keeps
+  the mistake, so weak spots can't be computed from progress.
+- **A weak spot only exists for an item that comes back in review.** The item leaves the list when it is answered correctly
+  twice in review; a TCP checkpoint or a guide exercise without a grader (`.never`)
+  never goes into it and would stay there forever. `WeakSpot.list` leaves the `.never` ones out.
+- **`StudyLog.key` is `nonisolated`.** `StudyLog` is `@MainActor`, but the key is used by the
+  catalogs and by the queue off the main thread.
+- **Anderson's app may be open.** Compile with `./build.sh` (without `run`) and check in the VM;
+  never close his instance.
 
-## Busca global
+## Global search
 
-- **Item de menu guarda os valores de quando o menu foi desenhado.** O fecho do ⌘K levava o idioma, e a busca ficava uma
-  troca atrás; o ⌘D marcaria a tela anterior. A ação lê o estado na hora de rodar (`library.openPage`).
-- **`onKeyPress` não vê ↑ e ↓ num `TextField`.** O editor de campo do AppKit gasta as setas
-  (leva o cursor ao começo ou ao fim) antes de o SwiftUI as receber. O painel da busca usa um
-  `NSEvent.addLocalMonitorForEvents` enquanto está aberto, e o remove no `onDisappear`.
-- **A lista do painel parou de acompanhar as teclas.** A primeira versão montava as linhas numa
-  função `rows(header:content:)` que entregava o conteúdo ao closure do `ScrollViewReader`: o
-  modelo tinha os resultados certos (conferido com `NSLog` na VM), mas a tela ficava com os da
-  primeira letra, e a seleção não andava. Uma view própria (`SearchRows`) que recebe resultados,
-  recentes e seleção por valor resolveu. Ao ver uma tela parada, confira o modelo com um log
-  antes de mexer na busca.
-- **`scrollTo` num ScrollView recém-criado se perde.** No Parsers, o `onChange(of: nav.anchor,
-  initial: true)` rolava antes de o capítulo ter layout: vindo de outro curso, a busca abria o
-  capítulo no topo. O primeiro pedido espera 250 ms numa `.task`, como o `ChapterView` do Code já
-  fazia; os seguintes rolam no `onChange`.
-- **Um app aberto por `nohup` dentro do `vmpal_exec` morre quando o comando termina.** Para ler o
-  que o app escreve no stderr, abra com `open --stdout <arquivo> --stderr <arquivo> <app>`.
-- **O ⌘K com o app atrás vai para o Finder** ("Connect to Server"). Antes de mandar teclas na VM,
-  confira que o Learn Things está na frente.
-- **O grifo e a marca de seção chegam pelo ambiente, não por parâmetro.** O `RootView` põe
-  `searchHighlight`, `sectionMarks` e `bookmarkedRoutes` em volta da `CourseWindow`, e cada
-  leitor lê só o que desenha. Texto que não passa por `highlighting(_:)` não grifa: um bloco de
-  código novo num curso precisa chamá-lo. O grifo usa o atributo `foregroundColor` do
-  `AttributedString` (preto), que vence o `foregroundStyle` da view só nos trechos grifados.
-- **O grifo vale até a tela mudar.** `Library.placeChanged()` o descarta quando a rota aberta deixa
-  de ser a do resultado; voltar à tela pelo Voltar não o traz de volta. Uma anotação aberta pela busca
-  não grifa: o texto procurado é do aluno, não da tela.
-- **Na VM, o botão que aparece ao passar o mouse às vezes não aparece.** Depois de o app abrir ou
-  rolar sozinho (a busca leva à seção), o `onHover` do título só dispara quando o ponteiro sai da
-  área de leitura e volta (passe pela barra de cima antes). Um clique onde o botão está
-  invisível não faz nada: com opacidade 0, a view não recebe o clique.
+- **A menu item keeps the values from when the menu was drawn.** The ⌘K closure carried the language, and the search was one
+  switch behind; ⌘D would mark the previous screen. The action reads the state when it runs (`library.openPage`).
+- **`onKeyPress` doesn't see ↑ and ↓ in a `TextField`.** AppKit's field editor consumes the arrows
+  (moves the cursor to the start or end) before SwiftUI receives them. The search panel uses an
+  `NSEvent.addLocalMonitorForEvents` while it is open, and removes it in `onDisappear`.
+- **The panel list stopped following the keystrokes.** The first version built the rows in a
+  `rows(header:content:)` function that handed the content to the `ScrollViewReader` closure: the
+  model had the right results (checked with `NSLog` in the VM), but the screen kept those of the
+  first letter, and the selection didn't move. A view of its own (`SearchRows`) that receives results,
+  recents and selection by value fixed it. When you see a frozen screen, check the model with a log
+  before touching the search.
+- **`scrollTo` on a freshly created ScrollView gets lost.** In Parsers, `onChange(of: nav.anchor,
+  initial: true)` scrolled before the chapter had a layout: coming from another course, search opened the
+  chapter at the top. The first request waits 250 ms in a `.task`, as Code's `ChapterView` already
+  did; the following ones scroll in `onChange`.
+- **An app opened with `nohup` inside `vmpal_exec` dies when the command ends.** To read what
+  the app writes to stderr, open it with `open --stdout <file> --stderr <file> <app>`.
+- **⌘K with the app behind goes to Finder** ("Connect to Server"). Before sending keys in the VM,
+  check that Learn Things is in front.
+- **The highlight and the section mark arrive through the environment, not as a parameter.** `RootView` puts
+  `searchHighlight`, `sectionMarks` and `bookmarkedRoutes` around `CourseWindow`, and each
+  reader reads only what it draws. Text that doesn't go through `highlighting(_:)` isn't highlighted: a new
+  code block in a course needs to call it. The highlight uses the `foregroundColor` attribute of
+  `AttributedString` (black), which beats the view's `foregroundStyle` only in the highlighted runs.
+- **The highlight lasts until the screen changes.** `Library.placeChanged()` discards it when the open route stops
+  being the result's; going back to the screen with Back doesn't bring it back. A note opened from search
+  isn't highlighted: the searched text is the student's, not the screen's.
+- **In the VM, the button that appears on hover sometimes doesn't appear.** After the app opens or
+  scrolls on its own (search takes you to the section), the title's `onHover` only fires when the pointer leaves the
+  reading area and comes back (go through the top bar first). A click where the button is
+  invisible does nothing: at opacity 0, the view doesn't receive the click.
 
-## Sequência e histórico
+## Streak and history
 
-- **`Color.clear` sem largura ocupa a largura toda.** O espaço acima dos dias da semana, no
-  calendário, era `Color.clear.frame(height:)`: dentro de um `HStack` ele empurrava a grade para a
-  direita do cartão. Dê largura (`frame(width: 0, height:)`) a todo espaçador que só deve ter
-  altura.
-- **`scrollTo` não alcança uma linha de um `LazyVStack` aninhado num `VStack`.** O clique num dia
-  antigo do calendário rolava só alguns pontos. A pilha preguiçosa tem de ser a filha direta do
-  `ScrollView`, com o cabeçalho dentro dela, e o `.id` no elemento inteiro do `ForEach`.
-- **Quem decide "só a primeira leitura conta" é o histórico.** Os cursos avisam sempre que se
-  chega ao fim de um capítulo (`study.read`); o `StudyHistory` ignora uma rota que já está em
-  algum dia. Assim nenhum curso guarda estado novo, e o Parsers, que marca "visitado" ao abrir,
-  conta como os outros.
-- **`Date` vai para o JSON como número.** Um `history.json` de teste com data em texto não
-  decodifica, e o `ProgressFile` o põe de lado como `unreadable-…`. Nos arquivos de teste, grave
-  segundos desde 2001 (`787000000.0`).
-- **A VM nova (14 de dezembro, à noite) não tem as ferramentas de linha de comando.** `python3`
-  abre o pedido de instalação (feche com Cancelar), não há `swiftc`, e o `screencapture` não tem
-  permissão de Gravação de Tela. Ferramentas em Swift são compiladas no Mac e passam pela pasta
-  compartilhada `Downloads` (`/Volumes/My Shared Files/Downloads`); o `vmpal_send_files` pede acesso
-  à Mesa da VM.
+- **`Color.clear` without a width takes the whole width.** The space above the weekdays, in the
+  calendar, was `Color.clear.frame(height:)`: inside an `HStack` it pushed the grid to the
+  right of the card. Give a width (`frame(width: 0, height:)`) to every spacer that should only have
+  height.
+- **`scrollTo` can't reach a row of a `LazyVStack` nested in a `VStack`.** Clicking an old day
+  in the calendar scrolled only a few points. The lazy stack has to be the direct child of the
+  `ScrollView`, with the header inside it, and the `.id` on the whole `ForEach` element.
+- **The history is what decides "only the first reading counts".** The courses always report when
+  the end of a chapter is reached (`study.read`); `StudyHistory` ignores a route that is already in
+  some day. That way no course keeps new state, and Parsers, which marks "visited" on opening,
+  counts like the others.
+- **`Date` goes into JSON as a number.** A test `history.json` with a date as text doesn't
+  decode, and `ProgressFile` sets it aside as `unreadable-…`. In test files, write
+  seconds since 2001 (`787000000.0`).
+- **The new VM (December 14, at night) doesn't have the command line tools.** `python3`
+  opens the installation request (close it with Cancel), there is no `swiftc`, and `screencapture` has no
+  Screen Recording permission. Swift tools are compiled on the Mac and go through the
+  `Downloads` shared folder (`/Volumes/My Shared Files/Downloads`); `vmpal_send_files` asks for access
+  to the VM's Desktop.
 
-## Marcadores e anotações
+## Bookmarks and notes
 
-- **Um item de barra posto pelo app em volta da `CourseWindow` entra na barra do curso.** O
-  botão de marcador é um `.toolbar` no `RootView`, e não um em cada um dos quatro cursos: o
-  SwiftUI junta os itens. Na janela mínima ele vai para o `»` do excesso; o popover, aberto pelo
-  ⌥⌘N, aparece preso ao `»`.
-- **Os títulos das telas só existiam depois de Todos os cursos aparecer.** `places` era lido no
-  `refreshSummaries` da página; quem abria direto num curso via a rota crua no popover. O
-  `Library` agora chama `refreshSummaries()` ao iniciar.
-- **Na VM, `osascript` para o System Events (ou para o Finder) e o `screencapture` pedem
-  permissão.** Os pedidos (Automação e Gravação de Tela para o VMPal Tools) ficam atrás da janela
-  do app e passam despercebidos; um `vmpal_exec` com `osascript` fica parado esperando a resposta
-  até estourar o prazo. Para trazer o app para a frente, `open -a "<caminho do .app>"` basta. Conceder é decisão do Anderson: recuse e não use esses comandos.
-- **As coordenadas do `vmpal_act` seguem o último `vmpal_screenshot`.** Depois de uma captura com
-  `maxWidth` 1600, um clique calculado numa de 1280 cai em outro lugar.
-- **As seções marcadas usam a âncora que já existia em cada curso.** SQL, o id da seção
-  (`c20-5`); Parsers, o `anchor` do título de nível 3 (igual nos dois idiomas, e 5 dos 15
-  capítulos não têm nenhum); TCP e cursos de código, `s1`, `s2`… pela posição do `##`
-  (`CourseSection.markdown`). Trocar um título de lugar num Markdown muda a âncora das seções
-  seguintes: confira os dois idiomas juntos.
-- **Na VM, o `vmpal_exec` não lê `~/Documents`.** O macOS pede ao VMPal Tools acesso à pasta, o
-  comando fica parado até o prazo e o pedido aparece na tela. Recuse, e salve o que o app
-  exporta em `~/sessoes/<sessão>` (no painel de salvar, ⇧⌘G).
+- **A toolbar item put by the app around `CourseWindow` goes into the course's toolbar.** The
+  bookmark button is a `.toolbar` on `RootView`, not one in each of the four courses:
+  SwiftUI merges the items. In the minimum window it goes into the `»` overflow; the popover, opened by
+  ⌥⌘N, appears anchored to the `»`.
+- **Screen titles only existed after All Courses had appeared.** `places` was read in the
+  page's `refreshSummaries`; anyone who opened straight into a course saw the raw route in the popover.
+  `Library` now calls `refreshSummaries()` on startup.
+- **In the VM, `osascript` to System Events (or to Finder) and `screencapture` ask for
+  permission.** The requests (Automation and Screen Recording for VMPal Tools) sit behind the app
+  window and go unnoticed; a `vmpal_exec` with `osascript` sits waiting for the answer
+  until it times out. To bring the app to the front, `open -a "<path to the .app>"` is enough. Granting is Anderson's decision: decline and don't use those commands.
+- **`vmpal_act` coordinates follow the last `vmpal_screenshot`.** After a capture with
+  `maxWidth` 1600, a click computed on a 1280 one lands somewhere else.
+- **The marked sections use the anchor that already existed in each course.** SQL, the section id
+  (`c20-5`); Parsers, the `anchor` of the level 3 heading (the same in both languages, and 5 of the 15
+  chapters have none); TCP and code courses, `s1`, `s2`… by the position of the `##`
+  (`CourseSection.markdown`). Moving a heading in a Markdown file changes the anchor of the following
+  sections: check both languages together.
+- **In the VM, `vmpal_exec` can't read `~/Documents`.** macOS asks VMPal Tools for access to the folder, the
+  command hangs until the timeout and the request shows on screen. Decline it, and save what the app
+  exports in `~/sessoes/<session>` (in the save panel, ⇧⌘G).
 
-## Dependências num Mac limpo
+## Dependencies on a clean Mac
 
-O snapshot "Limpa: sem CLT, Homebrew, Go, Rust e PostgreSQL" da VM é o Mac de quem acabou de
-baixar o app. Teste nele qualquer mudança em como o app procura ou pede ferramentas.
+The VM snapshot "Limpa: sem CLT, Homebrew, Go, Rust e PostgreSQL" is the Mac of someone who just
+downloaded the app. Test on it any change to how the app looks for or asks for tools.
 
-- **Achar o `rustc` não basta.** Sem as Command Line Tools, o `cc` que ele chama para ligar o
-  executável é o atalho da Apple: todo exemplo falhava com "linking with `cc` failed" e o macOS
-  abria o instalador por trás da janela. O curso declara um `CourseSpec.prerequisite`, e o
-  `ToolchainState.blocked` mostra o que falta com `xcode-select --install`. O Go não precisa das
-  CLT (o `CGO_ENABLED=0` dispensa o clang); só o `-race` precisa, e o `SystemTools` lê isso na
-  hora, então funciona assim que elas chegam, sem reabrir.
-- **`brew install` não serve para quem não tem Homebrew.** Os textos de instalação perguntam ao
-  `SystemTools.hasHomebrew`: sem ele, o Go oferece só o instalador oficial e o SQL copia o
-  instalador do Homebrew mais `/opt/homebrew/bin/brew install postgresql@18`, numa linha só. Uma
-  segunda linha colada no Terminal fica no buffer e o instalador do Homebrew a lê como a senha
-  ou o Return que pede.
-- **O PostgreSQL instalado com o app aberto entra no "Tentar de novo".** A `libpq` só é aberta
-  quando o servidor sobe, do lado do `postgres` achado (`<prefixo>/opt/postgresql@18/lib/
-  postgresql/libpq.5.dylib`), e uma tentativa que falhou não fica guardada. Antes ela carregava
-  na abertura do app e o banner pedia "Reabrir o app".
-- **Abrir pelo `-route` não grava o `lastCourse`.** Num teste aberto por rota, a abertura
-  seguinte volta em Todos os cursos; quem entrou no curso pela barra lateral volta nele.
-- **O instalador do Homebrew exige `sudo` de um usuário comum.** Na VM, um arquivo temporário em
-  `/etc/sudoers.d/` com NOPASSWD, posto e tirado pelo `vmpal_exec_admin`, dispensa digitar a
-  senha. As CLT entram como root com `softwareupdate -i` depois de criar
+- **Finding `rustc` is not enough.** Without the Command Line Tools, the `cc` it calls to link the
+  executable is Apple's shim: every example failed with "linking with `cc` failed" and macOS
+  opened the installer behind the window. The course declares a `CourseSpec.prerequisite`, and
+  `ToolchainState.blocked` shows what is missing with `xcode-select --install`. Go doesn't need the
+  CLT (`CGO_ENABLED=0` does without clang); only `-race` does, and `SystemTools` reads that at
+  the moment, so it works as soon as they arrive, without reopening.
+- **`brew install` is no use to someone without Homebrew.** The installation texts ask
+  `SystemTools.hasHomebrew`: without it, Go offers only the official installer and SQL copies the
+  Homebrew installer plus `/opt/homebrew/bin/brew install postgresql@18`, on a single line. A
+  second line pasted into Terminal stays in the buffer and the Homebrew installer reads it as the password
+  or the Return it asks for.
+- **PostgreSQL installed with the app open is picked up by "Try Again".** `libpq` is only opened
+  when the server starts, from beside the `postgres` found (`<prefix>/opt/postgresql@18/lib/
+  postgresql/libpq.5.dylib`), and a failed attempt isn't cached. Before, it was loaded
+  when the app opened and the banner asked to "Reopen the app".
+- **Opening with `-route` doesn't save `lastCourse`.** In a test opened by route, the next
+  launch goes back to All Courses; someone who entered the course from the sidebar goes back into it.
+- **The Homebrew installer demands `sudo` from a regular user.** In the VM, a temporary file in
+  `/etc/sudoers.d/` with NOPASSWD, added and removed by `vmpal_exec_admin`, avoids typing the
+  password. The CLT are installed as root with `softwareupdate -i` after creating
   `/tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress`.
 
-## Explique meu erro
+## Explain my error
 
-O modelo do Mac (FoundationModels) explica erros de compilação e testes que falharam. A spec
-está em `docs/explique-meu-erro.md`.
+The Mac's model (FoundationModels) explains compile errors and failed tests. The spec
+is in `docs/explain-my-error.md`.
 
-- **A VM não tem o modelo.** Ela responde `deviceNotEligible`, e o botão nem aparece. Na VM, abra
-  as telas com `-explain fake` (resposta pronta, uma palavra por vez) ou com um dos estados
-  `off`, `not-ready`, `language`, `ineligible` e `error`. O caminho do modelo de verdade só é
-  conferido pelos testes do `SystemExplanationModel.map` e do `problem(for:)`, e num Mac com o
-  Apple Intelligence ligado.
-- **Toda tela de exercício roda os testes sozinha depois de editar.** O "Rodar ao editar" do
-  Parsers vem ligado, e os outros cursos rodam de novo depois de uma rodada que já passou em
-  algo. Contar essas rodadas no `explainScope` fechava a explicação a cada tecla, contra a
-  decisão de mantê-la enquanto o aluno conserta. Só `runTests()` sem `automatic` soma em `runs`;
-  o cartão de um teste fica dentro do `if !passed`, para sumir quando a rodada automática o
-  conserta.
-- **O cartão precisa estar dentro de uma rolagem.** Uma resposta passa fácil da altura do painel
-  na janela mínima. Fora de um `ScrollView`, o cartão do erro de compilação empurrava as abas do
-  Parsers para trás do editor e, no TCP, sumia com a lista de testes. Confira sempre em
-  `-window 1100x680` com a explicação aberta. No Parsers, a rodada automática não zera o
-  `compileError` antes do resultado, para a leitura não pular para o topo a cada edição.
-- **Tirar o HTML do enunciado sem levar o código junto.** Um `<[^>]+>` genérico comia
-  `Vec<String>` e `Option<i32>`. O `ExplainPrompt.plain` só tira as tags de HTML que os enunciados
-  usam, pelo nome; `<code>` vira crase.
-- **Dois tipos de erro do modelo.** No SDK do macOS 27, `LanguageModelSession.GenerationError`
-  está obsoleto e o novo `LanguageModelError` só existe no 27. Os dois são tratados, o novo
-  atrás de `#available(macOS 27, *)`. Com o alvo em macOS 26 o compilador não avisa da
-  obsolescência.
-- **Nada de modelo na nuvem.** O SDK também tem o `PrivateCloudComputeLanguageModel`. Um teste
-  varre `Sources/` e falha se o nome aparecer: a promessa da tela é que nada sai do Mac.
-- **No TCP, a fita ocupa o painel de testes.** Nos checkpoints com `view == .tape`, na janela de
-  1440×900, a fita come quase toda a altura do painel, e o Explicar e os passos ficam abaixo.
-  Para conferir na VM, arraste o divisor para cima devagar: `left_click_drag` com `durationMs`
-  de 1500. O arrasto rápido não pega.
-- **O arquivo do aluno chega pelo id, sem `.ts`.** O harness tira o nome da pilha
-  (`user/bytestream.ts` vira `bytestream`), e o `CompileError` também usa o id. O
-  `ErrorReport.piece` comparava com `checkpoint.fileName` (`bytestream.ts`), e a linha nunca
-  chegava ao Explicar. Compare sempre com `checkpoint.id`; `fileName` é só para mostrar.
-- **Um `Set` gravado em JSON sai numa ordem diferente a cada execução.** O Swift sorteia a semente
-  do hash por processo, e o `readings` do `PieceState` saía ora `["camadas","perda"]`, ora ao
-  contrário: o teste de ida e volta do TCP falhava só na suíte inteira. Grave em ordem
-  (`readings.sorted()`). O `chapters` do `ProgressStore` do CodeUI ainda grava o `Set` direto.
-- **Revisão de conteúdo de um curso de peças: escreva a resposta errada e veja se passa.** Na
-  revisão de 20 de dezembro, 12 respostas erradas passavam no Editor, 36 no Banco de dados e 136
-  no Navegador, com a conferência contra o Vim, o SQLite e o WebKit toda verde: casos gravados de
-  um motor de verdade são amostra, e não substituem um teste direto por regra do enunciado. No
-  Navegador a mesma busca achou quatro defeitos da referência.
-- **O `find` de uma resposta errada não pode ter comentário**, porque a solução de cada idioma
-  perde os comentários do outro e o trecho deixa de existir num deles.
-- **Antes de ler algo que uma peça incompleta não cria, ponha uma conferência simples.** O código
-  inicial tem de falhar num `expect`, e não numa exceção ao ler a página 3 que ele nunca alocou.
-- **O laboratório não lê campo interno de uma peça.** O Banco de bolso lia `IndexCursor.path`, que
-  o enunciado nunca pediu: com as peças do aluno ligadas, todo `DELETE` com índice quebrava. O que
-  o laboratório usa de uma peça é o que o enunciado dela promete.
-- **A pasta de rascunho da sessão é dividida entre os subagentes.** Dois que gravam `m1.json` na
-  raiz dela se atropelam: cada um trabalha numa subpasta própria.
-- **Texto que encurta precisa de um mínimo legível, ou de sumir.** Com letra grande na janela mínima, o
-  nome do arquivo no topo do exercício encolhia até virar um risco entre dois pontos. Abaixo da largura
-  em que dá para reconhecer o texto, tire o item (`ViewThatFits`).
+- **The VM doesn't have the model.** It answers `deviceNotEligible`, and the button doesn't even appear. In the VM, open
+  the screens with `-explain fake` (canned answer, one word at a time) or with one of the states
+  `off`, `not-ready`, `language`, `ineligible` and `error`. The real model path is only
+  checked by the tests of `SystemExplanationModel.map` and of `problem(for:)`, and on a Mac with
+  Apple Intelligence turned on.
+- **Every exercise screen runs the tests by itself after editing.** Parsers' "Run on edit"
+  comes turned on, and the other courses run again after a run that already passed
+  something. Counting those runs in `explainScope` closed the explanation on every keystroke, against the
+  decision to keep it while the student fixes things. Only `runTests()` without `automatic` adds to `runs`;
+  a test's card stays inside `if !passed`, so it disappears when the automatic run
+  fixes it.
+- **The card has to be inside a scroll view.** An answer easily exceeds the inspector's height
+  in the minimum window. Outside a `ScrollView`, the compile error card pushed the Parsers tabs
+  behind the editor and, in TCP, made the test list disappear. Always check at
+  `-window 1100x680` with the explanation open. In Parsers, the automatic run doesn't clear the
+  `compileError` before the result, so the reading doesn't jump to the top on every edit.
+- **Strip the HTML from the prompt without taking the code with it.** A generic `<[^>]+>` ate
+  `Vec<String>` and `Option<i32>`. `ExplainPrompt.plain` only removes the HTML tags that the prompts
+  use, by name; `<code>` becomes a backtick.
+- **Two kinds of model error.** In the macOS 27 SDK, `LanguageModelSession.GenerationError`
+  is obsolete and the new `LanguageModelError` only exists on 27. Both are handled, the new one
+  behind `#available(macOS 27, *)`. With a macOS 26 target the compiler doesn't warn about the
+  deprecation.
+- **No cloud model at all.** The SDK also has `PrivateCloudComputeLanguageModel`. A test
+  scans `Sources/` and fails if the name shows up: the screen's promise is that nothing leaves the Mac.
+- **In TCP, the tape takes up the test panel.** In the checkpoints with `view == .tape`, in the
+  1440×900 window, the tape eats almost the whole panel height, and Explain and the steps are below it.
+  To check in the VM, drag the divider up slowly: `left_click_drag` with `durationMs`
+  of 1500. A fast drag doesn't take.
+- **The student's file arrives by id, without `.ts`.** The harness strips the name from the stack
+  (`user/bytestream.ts` becomes `bytestream`), and `CompileError` also uses the id.
+  `ErrorReport.piece` compared with `checkpoint.fileName` (`bytestream.ts`), and the line never
+  reached Explain. Always compare with `checkpoint.id`; `fileName` is only for display.
+- **A `Set` written to JSON comes out in a different order on each run.** Swift randomizes the hash
+  seed per process, and `PieceState`'s `readings` came out sometimes `["camadas","perda"]`, sometimes
+  reversed: the TCP round-trip test failed only in the full suite. Write in order
+  (`readings.sorted()`). The `chapters` of CodeUI's `ProgressStore` still writes the `Set` directly.
+- **Content review of a piece course: write the wrong answer and see if it passes.** In the
+  December 20 review, 12 wrong answers passed in Editor, 36 in Database and 136
+  in Browser, with the comparison against Vim, SQLite and WebKit all green: cases recorded from
+  a real engine are a sample, and don't replace a direct test per rule of the prompt. In
+  Browser the same search found four defects in the reference.
+- **The `find` of a wrong answer can't contain a comment**, because each language's solution
+  loses the other's comments and the snippet stops existing in one of them.
+- **Before reading something that an incomplete piece doesn't create, put in a simple check.** The starter
+  code has to fail on an `expect`, not on an exception when reading page 3, which it never allocated.
+- **The lab doesn't read a piece's internal field.** The Pocket Database read `IndexCursor.path`, which
+  the prompt never asked for: with the student's pieces turned on, every indexed `DELETE` broke. What
+  the lab uses from a piece is what its prompt promises.
+- **The session's scratch folder is shared among the subagents.** Two that write `m1.json` at its
+  root step on each other: each one works in its own subfolder.
+- **Text that gets shorter needs a legible minimum, or to disappear.** With large text in the minimum window, the
+  file name at the top of the exercise shrank until it became a dash between two dots. Below the width
+  at which you can recognize the text, remove the item (`ViewThatFits`).
 
-## Figuras dos cursos
+## Course figures
 
-- **Um diagrama é um desenho nativo, não caracteres alinhados.** Nos cursos de peças e em Rust, Go e Shell é
-  um bloco ```` ```figure <id> ```` com a legenda numa linha dentro (a busca a lê). O id é um caso de um enum
-  `FigureGroup` em `<Curso>UI/Figures`, listado em `<Curso>Figures.swift`. As peças de desenho são as de
-  `LearnUI/Figures`. No SQL a marca é um `<figure class="x-drawing">` no `tools/sql/sources/guide.html`, e o
-  desenho mora em `SQLUI/Figures`. Rust, Go e Shell têm ainda as cercas `memoria`, `cola`, `pastas` e
-  `alinhamento`. O `FigureTests` recusa cerca sem linguagem, traço de desenho, id repetido e figura citada em
-  um idioma só.
-- **Processo é figura que anda.** `FigureSteps` desenha o passo, guarda a altura da maior nota e traz o
-  transporte (reproduzir, voltar, avançar, régua); `LanePlayer` faz o mesmo para uma troca de mensagens. Trocar o
-  exemplo de uma figura de passos pede `.id(exemplo)`, ou ela continua no passo em que estava. Se o desenho
-  muda de altura, os passos mais altos vão em `tallest`.
-- **Programa que anda é `ProgramPlayer`** (`CodeUI/Figures`): o código com a linha da vez, a memória na sintaxe
-  da cerca `memoria` e a saída, com o que mudou aceso sozinho. `CodeStage` põe outra coisa ao lado do código,
-  `CallStack` desenha as chamadas em andamento, e `Lifelines`, a vida de donos e referências.
-- **Chamada seguida do resultado em comentário também é diagrama digitado.** `direction(30); // [0.866, 0.5]`
-  tem linguagem e nenhum traço de desenho: passava no `FigureTests` e no `diagramas-de-texto.py`, e saía
-  como uma lista de números. Se o bloco mostra valores, é figura com controle, e a chamada colorida vai
-  dentro dela (`LiveCode`). Fica como bloco o código que se lê como código: uma função, uma declaração.
-- **Todo bloco de código tem cor e fica no centro da caixa.** O `CodeBox` dos cursos de peças escolhe o realce
-  pela linguagem das crases (`ts`, `sql`, `html`, `svg`, `css`); `text` e `console` saem sem cor. O teste
-  `everyCodeFenceHasColor` recusa uma linguagem sem realce.
-- **O que é mais estreito que o cartão fica no centro.** O cartão centraliza a figura; dentro dela, o
-  seletor, o desenho e a nota ficam cada um no centro, para uma nota comprida não empurrar o desenho.
-  `alignment: .leading` na raiz de uma figura é quase sempre erro.
-- **O leitor de tela não lê Markdown.** `accessibilityLabel(nota)` diz as crases e os asteriscos, e a dica do
-  mouse também. Um desenho se descreve com `.figureDescription(texto)`, que tira a marcação e se cala quando o
-  texto é a própria nota da figura; o resto passa por `MarkdownText.plain`. Fora de `FigureSteps`, a figura diz
-  qual é a nota com `.environment(\.figureNote, nota)`.
-- **`Toggle` com `.switch` e `TextField` não dizem o nome ao leitor de tela.** O macOS deixa o rótulo fora da
-  chave, e o do campo vira só o texto de fundo. Use `.toggleStyle(.namedSwitch)` e um `accessibilityLabel` no
-  campo e no `Stepper` cujo rótulo é o próprio valor.
-- **`.accessibilityLabel("xid \(n)")` põe separador de milhar no número** quando o tipo inferido é
-  `LocalizedStringKey`. Para um identificador, `Text(verbatim:)`.
-- **Contagem é `lang.many(n, "row", "rows", "linha", "linhas")`** (`LearnCore/Counts.swift`), e `lang.noun` quando o
-  número já está escrito. `"\(n) linhas"` só se `n` nunca for 1. Quantidade leva `lang.number`; posição, porta e
-  número de sequência ficam sem separador.
-- **Uma suíte que gira o laço de eventos mora num alvo de testes só dela.** Junto com `CoursePlacesTests`, a
-  `SpokenFigureTests` encerrava o processo com código 0 e sem a linha "Test run": a suíte parecia verde e metade não
-  rodou. Depois de rodar tudo, conte as linhas "Test run with" (uma por alvo), não só os erros.
-- **`SpokenFigureTests` ouve as figuras de todos os cursos.** `COURSE=`, `ONLY=` e `TURNS=25` (mexe nos controles)
-  restringem ou aprofundam, e `SPOKEN=<pasta>` grava o que se ouviu. Um botão apertado pela acessibilidade fora
-  de um laço aninhado para o laço do processo, e os testes acabam com código 0 sem dizer nada.
-  Junto moram o `TypedFigureTests` (digita em todos os campos) e o `SweptFigureTests` (leva os controles aos extremos);
-  com `ONLY=<ids>` e `SWEPT=<pasta>` ou `TYPED=<pasta>`, cada estado vira uma foto, e `WIDE=388`, `BIG=1.5` e `LIGHT=1`
-  mudam a largura, a letra e o tema. Tudo corre num bloco só do laço: sem um `autoreleasepool` por leitura, a suíte
-  chegou a 5 GB, e sem um `CFRunLoopWakeUp` no fim ela podia dormir para sempre, porque os laços de dentro gastam o aviso
-  de que o prazo do de fora acabou.
-- **`--filter FigureTests` também roda testes do `SQLCoreTests` que sobem o PostgreSQL**, porque os arquivos de lá
-  acabam em `FigureTests`. Só o alvo das figuras é `--filter '^FigureTests\.'`.
-- **Id repetido em dois grupos some com uma figura sem ninguém acusar:** a primeira sai nos dois lugares.
-- **`photographFigures` só mostra o estado inicial.** `STEPS=0,3,7` fotografa cada passo de uma `FigureSteps`.
-  Numa figura com seletor, troque o valor inicial por um momento, fotografe cada estado e desfaça.
-  `FIGURES=<pasta>`, `COURSE=<curso>` e `ONLY=<ids>` escolhem.
-- **Não pinte um retângulo atrás de um texto para tapar uma linha.** A cor do cartão muda com o fundo e a
-  aparência, e `.blendMode(.destinationOut)` sai claro na foto. Pare a linha antes do texto (`LaneDiagram`).
-- **O enum de um `FigureGroup` é uma `View`, preso ao `MainActor`.** O dado que um teste lê vai numa
+- **A diagram is a native drawing, not aligned characters.** In the piece courses and in Rust, Go and Shell it is
+  a ```` ```figure <id> ```` block with the caption on one line inside (search reads it). The id is a case of a
+  `FigureGroup` enum in `<Course>UI/Figures`, listed in `<Course>Figures.swift`. The drawing parts are those in
+  `LearnUI/Figures`. In SQL the mark is a `<figure class="x-drawing">` in `tools/sql/sources/guide.html`, and the
+  drawing lives in `SQLUI/Figures`. Rust, Go and Shell also have the `memoria`, `cola`, `pastas` and
+  `alinhamento` fences. `FigureTests` rejects a fence without a language, a box-drawing stroke, a repeated id and a figure cited in
+  only one language.
+- **A process is a figure that steps.** `FigureSteps` draws the step, reserves the height of the tallest note and brings the
+  transport controls (play, back, forward, ruler); `LanePlayer` does the same for a message exchange. Swapping the
+  example of a step figure needs `.id(example)`, or it stays on the step it was on. If the drawing
+  changes height, the tallest steps go in `tallest`.
+- **A program that steps is a `ProgramPlayer`** (`CodeUI/Figures`): the code with the current line, the memory in the syntax
+  of the `memoria` fence and the output, with what changed lit up on its own. `CodeStage` puts something else next to the code,
+  `CallStack` draws the calls in progress, and `Lifelines`, the life of owners and references.
+- **A call followed by its result in a comment is also a typed diagram.** `direction(30); // [0.866, 0.5]`
+  has a language and no drawing stroke: it passed `FigureTests` and `diagramas-de-texto.py`, and came out
+  as a list of numbers. If the block shows values, it is a figure with a control, and the colored call goes
+  inside it (`LiveCode`). What stays as a block is code that reads as code: a function, a declaration.
+- **Every code block has color and is centered in its box.** The piece courses' `CodeBox` picks the highlighting
+  from the language on the backticks (`ts`, `sql`, `html`, `svg`, `css`); `text` and `console` come out without color. The test
+  `everyCodeFenceHasColor` rejects a language without highlighting.
+- **What is narrower than the card is centered.** The card centers the figure; inside it, the
+  picker, the drawing and the note are each centered, so that a long note doesn't push the drawing.
+  `alignment: .leading` at the root of a figure is almost always a mistake.
+- **The screen reader doesn't read Markdown.** `accessibilityLabel(note)` says the backticks and asterisks, and so does the mouse
+  tooltip. A drawing is described with `.figureDescription(text)`, which strips the markup and stays quiet when the
+  text is the figure's own note; the rest goes through `MarkdownText.plain`. Outside `FigureSteps`, the figure says
+  which one is its note with `.environment(\.figureNote, note)`.
+- **A `Toggle` with `.switch` and a `TextField` don't tell the screen reader their name.** macOS leaves the label outside the
+  switch, and the field's label becomes only the placeholder. Use `.toggleStyle(.namedSwitch)` and an `accessibilityLabel` on the
+  field and on a `Stepper` whose label is the value itself.
+- **`.accessibilityLabel("xid \(n)")` puts a thousands separator in the number** when the inferred type is
+  `LocalizedStringKey`. For an identifier, `Text(verbatim:)`.
+- **A count is `lang.many(n, "row", "rows", "linha", "linhas")`** (`LearnCore/Counts.swift`), and `lang.noun` when the
+  number is already written. `"\(n) linhas"` only if `n` is never 1. A quantity takes `lang.number`; position, port and
+  sequence number go without a separator.
+- **A suite that spins the event loop lives in a test target of its own.** Together with `CoursePlacesTests`,
+  `SpokenFigureTests` ended the process with code 0 and without the "Test run" line: the suite looked green and half didn't
+  run. After running everything, count the "Test run with" lines (one per target), not just the errors.
+- **`SpokenFigureTests` listens to the figures of every course.** `COURSE=`, `ONLY=` and `TURNS=25` (works the controls)
+  narrow or deepen it, and `SPOKEN=<folder>` writes out what was heard. A button pressed through accessibility outside
+  a nested loop stops the process's loop, and the tests finish with code 0 without saying anything.
+  `TypedFigureTests` (types into every field) and `SweptFigureTests` (takes the controls to the extremes) live with it;
+  with `ONLY=<ids>` and `SWEPT=<folder>` or `TYPED=<folder>`, each state becomes a screenshot, and `WIDE=388`, `BIG=1.5` and `LIGHT=1`
+  change the width, the text size and the theme. Everything runs in a single block of the loop: without an `autoreleasepool` per read, the suite
+  reached 5 GB, and without a `CFRunLoopWakeUp` at the end it could sleep forever, because the inner loops consume the signal
+  that the outer one's deadline has passed.
+- **`--filter FigureTests` also runs `SQLCoreTests` tests that start PostgreSQL**, because the files there
+  end in `FigureTests`. Just the figures target is `--filter '^FigureTests\.'`.
+- **An id repeated in two groups makes a figure disappear with nothing flagging it:** the first one comes out in both places.
+- **`photographFigures` only shows the initial state.** `STEPS=0,3,7` captures each step of a `FigureSteps`.
+  In a figure with a picker, change the initial value for a moment, capture each state and undo.
+  `FIGURES=<folder>`, `COURSE=<course>` and `ONLY=<ids>` choose.
+- **Don't paint a rectangle behind a text to cover a line.** The card color changes with the background and the
+  appearance, and `.blendMode(.destinationOut)` comes out light in the screenshot. Stop the line before the text (`LaneDiagram`).
+- **The enum of a `FigureGroup` is a `View`, bound to the `MainActor`.** Data that a test reads goes in a
   `nonisolated extension`.
-- **Uma `Grid` com `maxWidth: .infinity` e textos em `fixedSize` passa uns pontos da largura do cartão**, e a
-  foto não mostra corte: compare a margem com a das outras figuras, a 150%.
-- **`ViewThatFits` em cada linha mistura dois arranjos na mesma lista.** Ponha-o em volta da lista inteira.
-- **Coluna estreita parte a palavra a 150%**, porque o título cresce até 1,6 e as medidas só até 1,4. Dê
-  folga, ou limite a fonte.
-- **`Text("\(n)")` formata o número pela região** (14.336). Posição e tamanho usam `Text(verbatim:)`.
-- **A tabela do Markdown separa a célula em todo `|`, mesmo dentro de código.** Texto com `|` vai para
-  uma `FigureTable`.
-- **`swift test --skip-build` depois de uma compilação que falhou roda o binário antigo e passa.**
-- **`FlowLayout` recebe de volta a largura que pediu, com outro arredondamento.** Sem a folga de meio ponto, a
-  última peça descia para uma linha sem altura reservada e cobria o que vinha embaixo.
-- **O Voltar é do app, e não do curso.** `Library` guarda por onde o aluno passou (`VisitHistory`), com as
-  páginas do app e as telas de todos os cursos na mesma fila, e o `RootView` põe o botão na barra de todas.
-  Um curso novo não faz histórico próprio: basta o `location` do `CourseHost` dizer a tela aberta. As setas
-  para o exercício vizinho são ∧ e ∨.
-- **Na troca de capítulo com uma seção pedida, a tela que sai recebe o `onChange` antes da que entra** e
-  consumia o pedido: o capítulo novo abria no topo. O `jump` do `tracksReading` só vale para a tela cuja
-  rota está aberta. O `ChapterScrollTests` confere isso, a volta ao ponto de leitura e a página solta
-  depois do salto, nas telas de verdade; numa tela de imitação o erro não aparecia.
-- **A borda da rolagem é `.hard`, e quem a põe é o `measuresPane`.** Com `.soft`, um painel escuro passava por baixo da
-  barra na aparência clara e o nome da tela ficava ilegível. Uma tela nova não escolhe a borda dela.
-- **A leitura guarda a linha, e não a distância do topo** (`PagePlace`, no `LearnUI`). Mudar a letra, a largura ou o
-  idioma muda a altura de tudo o que está acima, e o `onScrollTargetVisibilityChange` se cala depois de um salto ou de
-  uma mudança de largura: meça as linhas na hora, não guarde o último aviso. Um bloco novo numa página de leitura
-  precisa de `pageRow` ou `pageSegment`, com o mesmo nome nos dois idiomas.
-- **O id de um bloco da leitura é a posição dele e o capítulo, nunca o texto.** Com o exemplo traduzido no id, a
-  troca de idioma desmontava a figura e ela voltava ao começo, só em Rust, Go e Shell. Só a posição também não serve:
-  o mesmo id em dois capítulos levava a leitura para a linha errada.
-- **Uma amostra traduzida se guarda pelo número, e não pelo texto** (`SampleText`, no `ShellUI`). O texto guardado
-  ficava no idioma antigo, e o seletor sem nada marcado.
-- **O modo de teste grava o progresso em dois arquivos por curso, um por idioma**, como o app: sem isso, um teste de
-  troca de idioma passa sem ter lido nada do outro.
-- **Quem decide onde a linha quebra é o `NSTextStorage`** (`lineBreak(before:within:)`), e não o delegate do layout,
-  que só veta uma quebra por vez. Uma subclasse em Swift troca cada letra por uma ponte e deixa a digitação 10 a 20
-  vezes mais lenta; o `CodeStorage` cria a subclasse em tempo de execução, sobre a classe do sistema.
-- **A posição de uma rolagem se acerta dentro do layout, e não depois dele.** Quem corrige num `Task` ou num
-  `DispatchQueue.main.async` desenha antes um quadro no lugar errado: a cada ⌘+ a página piscava noutra seção. O marcador
-  da linha é uma `NSView`, e o `layout()` dela roda com todas as linhas já postas e nada na tela. Um teste que só olha o
-  fim não vê isso: o `PlaceTests` mede a linha depois de cada entrega do Core Animation.
-- **A barra lateral e o painel são vidro por cima da rolagem.** Abrir ou fechar um deles muda a coluna de texto, e a
-  largura da rolagem continua a da janela. Quem esperava a largura mudar não segurava a leitura, que andava até 1.450
-  pontos. Pergunte às linhas se elas mudaram de lugar no documento.
-- **O quadro de uma `NSView` que voltou à tela pode ser o de quando ela saiu.** Leia de novo depois do layout. E o AppKit
-  arredonda a rolagem para um ponto inteiro: não é o leitor rolando.
-- **Um `.id` numa linha de `ForEach` passa a ser a identidade da linha inteira.** Com o texto do código nele, trocar o
-  idioma trocava a linha em Rust, Go e Shell: a figura voltava ao começo e a leitura perdia o lugar. Ponha o `.id` dentro
-  de uma pilha (`VStack(spacing: 0)`). A linha velha ainda fica na janela até a troca acabar: o marcador que vale é o
-  último atualizado.
-- **O teto de um campo de figura é um `TypingLimit`, e quem corta é o `LimitedField`.** Cortar dentro da figura dá o
-  veredito de outro texto: a do GLR lia sete tokens e aceitava `1+2+3+4+`. Cortar no `set` do `Binding` deixa a sobra à
-  vista, e cortar no `onChange` faz a figura calcular uma vez com tudo: trezentas letras coladas na do GLR passavam de
-  7 GB. O campo escreve num rascunho, a figura recebe só o que coube, e o teto aparece ao lado. O `TypedFigureTests`
-  digita em todos os campos dos dez cursos, na coluna de 388 pt, e acusa também a figura que um texto comprido alarga; o
-  veredito contra outra conta fica no teste do curso.
-- **A frase de uma figura sai do estado, e tem de valer nas pontas.** "A janela cai à metade" subia a janela de 1 para 2, e
-  "a ordem não faz diferença" aparecia em 180°. Zero, os dois extremos, dois valores iguais e o último passo são onde ela
-  mente. `SWEPT=<pasta>` com o `SweptFigureTests` escreve a frase ao lado dos controles em cada parada: leia, ponha a
-  frase numa função do modelo e compare com a conta num teste.
-- **`cacheDisplay` não desenha o efeito de borda da rolagem.** Uma foto fora da tela mostra o texto por baixo
-  da barra mesmo com `.hard`; o fundo do `heroUnderToolbar`, que é uma view comum, aparece.
-- **A barra só relê o rótulo, a dica e o tamanho de um item quando o `.id` dele muda.** Um botão desligado que
-  diz o que falta, ou um caminho que encolhe, precisa de um `.id` feito do texto que muda.
-- **Código comprido usa o `CodeScroll`, e um título na barra usa o `PathFit`.** O primeiro encolhe a letra até um
-  piso e depois rola de lado; o segundo tira o contador, depois o capítulo, e só então corta o título.
-- **Caminho, faixa do enunciado e selo são uma peça só, em `LearnUI`: `PathBar`, `PromptBanner` e `Pill`.** Cada curso
-  tinha a sua cópia, e SQL e Parsers foram ficando diferentes dos outros oito. Um curso novo usa essas; o que
-  ele precisar a mais entra como parâmetro, não como cópia.
-- **Uma escolha feita numa lista não rola o painel para longe dela.** No navegador de bolso, clicar numa diferença levava
-  o inspetor até o elemento na árvore e escondia os dois valores que o aluno queria comparar.
-- **O selo do cabeçalho e o painel de testes leem o mesmo `savedRun`.** Sem rodada nesta sessão, os dois falam do
-  resultado gravado; cada um com a sua conta, eles se contradiziam ao reabrir ou ao trocar o idioma.
+- **A `Grid` with `maxWidth: .infinity` and `fixedSize` texts goes a few points past the card width**, and the
+  screenshot shows no clipping: compare the margin with that of the other figures, at 150%.
+- **`ViewThatFits` on each row mixes two arrangements in the same list.** Put it around the whole list.
+- **A narrow column splits the word at 150%**, because the title grows up to 1.6 and the measurements only up to 1.4. Give it
+  room, or cap the font.
+- **`Text("\(n)")` formats the number by region** (14.336). Position and size use `Text(verbatim:)`.
+- **A Markdown table splits the cell at every `|`, even inside code.** Text with `|` goes into
+  a `FigureTable`.
+- **`swift test --skip-build` after a failed compile runs the old binary and passes.**
+- **`FlowLayout` gets back the width it asked for, rounded differently.** Without half a point of slack, the
+  last piece moved down to a line with no reserved height and covered what came below.
+- **Back belongs to the app, not to the course.** `Library` records where the student has been (`VisitHistory`), with the
+  app's pages and the screens of every course in the same queue, and `RootView` puts the button in everyone's toolbar.
+  A new course doesn't build its own history: it is enough for the `CourseHost`'s `location` to say which screen is open. The arrows
+  to the neighboring exercise are ∧ and ∨.
+- **When switching chapters with a section requested, the outgoing screen gets the `onChange` before the incoming one** and
+  consumed the request: the new chapter opened at the top. The `jump` of `tracksReading` only applies to the screen whose
+  route is open. `ChapterScrollTests` checks that, the return to the reading point and the page let go
+  after the jump, on the real screens; on a mock screen the error didn't show.
+- **The scroll edge is `.hard`, and `measuresPane` is what sets it.** With `.soft`, a dark panel passed under the
+  toolbar in light appearance and the screen name became unreadable. A new screen doesn't choose its own edge.
+- **The reading keeps the row, not the distance from the top** (`PagePlace`, in `LearnUI`). Changing the text size, the width or the
+  language changes the height of everything above, and `onScrollTargetVisibilityChange` goes quiet after a jump or
+  a width change: measure the rows at that moment, don't keep the last notification. A new block on a reading page
+  needs `pageRow` or `pageSegment`, with the same name in both languages.
+- **The id of a reading block is its position and the chapter, never the text.** With the translated example in the id, the
+  language switch tore down the figure and it went back to the beginning, only in Rust, Go and Shell. Position alone won't do either:
+  the same id in two chapters took the reading to the wrong row.
+- **A translated sample is stored by number, not by text** (`SampleText`, in `ShellUI`). The stored text
+  stayed in the old language, and the picker with nothing selected.
+- **Test mode writes progress to two files per course, one per language**, like the app: without that, a language
+  switch test passes without having read anything from the other.
+- **What decides where the line breaks is the `NSTextStorage`** (`lineBreak(before:within:)`), not the layout delegate,
+  which only vetoes one break at a time. A Swift subclass turns each character into a bridge and makes typing 10 to 20
+  times slower; `CodeStorage` creates the subclass at run time, on top of the system class.
+- **A scroll position is set right inside layout, not after it.** Whoever corrects it in a `Task` or a
+  `DispatchQueue.main.async` draws one frame in the wrong place first: on every ⌘+ the page flickered to another section. The row
+  marker is an `NSView`, and its `layout()` runs with all rows already placed and nothing on screen. A test that only looks at the
+  end doesn't see this: `PlaceTests` measures the row after each Core Animation commit.
+- **The sidebar and the inspector are glass over the scroll view.** Opening or closing one of them changes the text column, and the
+  scroll view's width is still the window's. Whoever waited for the width to change didn't hold the reading, which moved up to 1,450
+  points. Ask the rows whether they changed place in the document.
+- **The frame of an `NSView` that came back on screen may be the one from when it left.** Read again after layout. And AppKit
+  rounds the scroll to a whole point: that isn't the reader scrolling.
+- **An `.id` on a `ForEach` row becomes the identity of the whole row.** With the code text in it, switching the
+  language swapped the row in Rust, Go and Shell: the figure went back to the beginning and the reading lost its place. Put the `.id` inside
+  a stack (`VStack(spacing: 0)`). The old row still stays in the window until the switch finishes: the marker that counts is the
+  last one updated.
+- **The ceiling of a figure field is a `TypingLimit`, and `LimitedField` is what cuts.** Cutting inside the figure gives the
+  verdict of another text: the GLR one read seven tokens and accepted `1+2+3+4+`. Cutting in the `set` of the `Binding` leaves the excess in
+  view, and cutting in `onChange` makes the figure compute once with everything: three hundred characters pasted into the GLR one went past
+  7 GB. The field writes to a draft, the figure receives only what fit, and the ceiling appears beside it. `TypedFigureTests`
+  types into every field of the ten courses, in the 388 pt column, and also flags the figure that a long text widens; the
+  verdict against another calculation stays in the course's test.
+- **A figure's sentence comes from the state, and has to hold at the edges.** "The window drops to half" raised the window from 1 to 2, and
+  "order makes no difference" appeared at 180°. Zero, the two extremes, two equal values and the last step are where it
+  lies. `SWEPT=<folder>` with `SweptFigureTests` writes the sentence next to the controls at each stop: read it, put the
+  sentence in a function of the model and compare it with the calculation in a test.
+- **`cacheDisplay` doesn't draw the scroll edge effect.** An off-screen capture shows the text under
+  the toolbar even with `.hard`; the background of `heroUnderToolbar`, which is an ordinary view, appears.
+- **The toolbar only rereads an item's label, tooltip and size when its `.id` changes.** A disabled button that
+  says what is missing, or a path that shrinks, needs an `.id` made from the text that changes.
+- **Long code uses `CodeScroll`, and a title in the toolbar uses `PathFit`.** The first shrinks the font down to a
+  floor and then scrolls sideways; the second drops the counter, then the chapter, and only then cuts the title.
+- **Path, prompt band and badge are a single part, in `LearnUI`: `PathBar`, `PromptBanner` and `Pill`.** Each course
+  had its own copy, and SQL and Parsers drifted apart from the other eight. A new course uses these; what
+  it needs beyond them goes in as a parameter, not as a copy.
+- **A choice made in a list doesn't scroll the panel away from it.** In the Pocket Browser, clicking a difference took
+  the inspector to the element in the tree and hid the two values the student wanted to compare.
+- **The header badge and the test panel read the same `savedRun`.** With no run in this session, both talk about the
+  saved result; each with its own count, they contradicted each other on reopening or on switching languages.

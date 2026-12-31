@@ -1,168 +1,187 @@
-# Gotchas do curso de projeção
+# Projection course gotchas
 
-O que custou tempo no curso "Projeção 3D" (um motor que leva pontos 3D a desenhos SVG) e a regra
-que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos. O spec é
-`docs/projecao-3d.md`.
+What cost time in the "3D Projection" course (an engine that turns 3D points into SVG drawings) and
+the rule that keeps it from happening again. Read the root `gotchas.md` too, which applies to every
+course. The spec is `docs/3d-projection.md`.
 
-## A matemática
+## The math
 
-- **A placa desenhada é de mão esquerda, e o globo é de mão direita.** X desce para a direita, Y
-  desce para a esquerda e Z sobe: com v para baixo, esse trio é de mão esquerda. As coordenadas
-  geográficas (Greenwich, leste, norte) são de mão direita. Não existe uma `cameraBasis` que dê
-  ao mesmo tempo a isométrica do curso e os vetores da aula do globo. A primeira versão
-  escondia isso trocando x com y da base em silêncio, só para a placa, e o texto chamava o mundo
-  de "destro". Hoje a `cameraBasis` do aluno é a da placa, e a troca das duas primeiras
-  componentes acontece num lugar só, com nome: `globeView` em `globe.ts`. Ao mexer em qualquer
-  conta de câmera, rode `isometricCameraReproducesTheIsometricDrawing` e
-  `theInitialViewHasTheVectorsOfTheLesson`: as duas convenções têm de continuar valendo juntas.
-- **30° não é a elevação da câmera.** 30° é o ângulo dos eixos do chão no desenho. A câmera que
-  produz o desenho está a asin(1/√3) ≈ 35,264°, a 45° de órbita, e o resultado é ampliado por
-  √1,5. As três constantes moram em `draw.ts` (`ISO_*`) e em `LabScene` (`isoElevation`); o
-  texto das leituras cita os mesmos números.
-- **A base da câmera sai de senos e cossenos, não de um produto vetorial com o "alto" do
-  mundo.** Com o produto vetorial, olhar direto para baixo dá o vetor nulo e a vista de cima
-  some. Por isso a elevação vai até 90° sem caso especial.
-- **A ordem de pintura é por peça, com torres e níveis.** Ordenar todas as caixas pelo centro
-  falha de um jeito que se vê: os contatos baixos ao lado da CPU eram cobertos pela parede dela.
-  A regra é o chão primeiro, depois cada torre da mais distante à mais próxima, de baixo para
-  cima (`paintSequence`). O que fica sobre o tampo de uma peça (trilhas, contatos, furos) é
-  desenho plano pintado junto com ela, e não uma caixa. Uma peça nova na placa precisa da torre
-  e do nível certos, ou de ser um desenho plano.
-- **`cos 90°` não é zero.** Dá 6 × 10⁻¹⁷, às vezes negativo. Um lugar sobre a borda do globo
-  piscava. Toda comparação de `cosc` passa antes por `horizon`.
-- **Divisão por zero na transição do globo.** O antípoda tem prazo `1 + cosc = 0`, e um ponto
-  plano bem no centro não tem direção até a borda. `transition` trata os dois antes de dividir;
-  há um teste para cada um.
+- **The drawn board is left-handed, and the globe is right-handed.** X goes down to the right, Y
+  goes down to the left and Z goes up: with v pointing down, that triple is left-handed. Geographic
+  coordinates (Greenwich, east, north) are right-handed. No `cameraBasis` gives both the course's
+  isometric view and the vectors of the globe lesson. The first version hid this by silently swapping
+  x with y in the basis, only for the board, and the text called the world "right-handed". Today the
+  learner's `cameraBasis` is the board's, and the swap of the first two components happens in a
+  single place, with a name: `globeView` in `globe.ts`. When you touch any camera math, run
+  `isometricCameraReproducesTheIsometricDrawing` and `theInitialViewHasTheVectorsOfTheLesson`: the
+  two conventions have to keep holding together.
+- **30° is not the camera's elevation.** 30° is the angle of the floor axes in the drawing. The
+  camera that produces the drawing is at asin(1/√3) ≈ 35.264°, at 45° of orbit, and the result is
+  scaled up by √1.5. The three constants live in `draw.ts` (`ISO_*`) and in `LabScene`
+  (`isoElevation`); the text of the readings cites the same numbers.
+- **The camera basis comes from sines and cosines, not from a cross product with the world's "up".**
+  With the cross product, looking straight down gives the null vector and the top view disappears.
+  That is why the elevation goes up to 90° with no special case.
+- **The painting order is per piece, with towers and levels.** Sorting all the boxes by their center
+  fails in a visible way: the low contacts next to the CPU were covered by its wall. The rule is the
+  floor first, then each tower from the farthest to the nearest, from bottom to top
+  (`paintSequence`). What sits on top of a piece (traces, contacts, holes) is a flat drawing painted
+  along with it, not a box. A new piece on the board needs the right tower and level, or has to be a
+  flat drawing.
+- **`cos 90°` is not zero.** It gives 6 × 10⁻¹⁷, sometimes negative. A place on the rim of the globe
+  flickered. Every comparison of `cosc` goes through `horizon` first.
+- **Division by zero in the globe transition.** The antipode has a deadline `1 + cosc = 0`, and a
+  flat point right at the center has no direction to the rim. `transition` handles both before
+  dividing; there is a test for each.
 
-## A cena
+## The scene
 
-- **Só o caminho ensinado passa pelas peças do aluno.** Pontas de seta, grade, miniaturas e
-  rótulos usam `V` (as contas do app em `draw.ts`). Quando a decoração chamava as peças, um
-  `subtract` errado entortava as setas e o aluno não sabia onde olhar.
-- **A cena guiada e a do laboratório livre são separadas.** `PocketLab.guided` e `PocketLab.free`.
-  Com uma cena só, avançar no percurso desfazia a placa que o aluno tinha deixado no projetor.
-- **Dentro de `lab.change { scene in … }`, leia `scene`, e não `step`, `stage` ou `lab`.** O
-  `change` passava a própria cena à closure, e ler o laboratório ali era acesso duplo ao mesmo
-  valor: o Swift abortava, e um clique nas etapas 1 a 3 ou uma pinça fechavam o app. Hoje a closure
-  recebe uma cópia, gravada no fim (teste: `readingTheLabInsideAChangeDoesNotCrash`), e o que se lê
-  do laboratório ali dentro é a cena de antes.
-- **Entrar numa etapa liga o que as anteriores construíram** (`LabScene.enter`): da 9 em diante
-  as faces de costas somem, da 10 em diante a pintura é a de luz. Sem isso, quem pula direto
-  para a câmera vê uma caixa de arame e não entende a etapa.
-- **O `step:` do `Slider` desenha uma marca por passo.** Com 360 passos (a órbita, de −180° a
-  180°) as marcas viram uma segunda trilha embaixo do controle. O valor é arredondado no
-  `Binding`, e o `Slider` não recebe `step:`.
-- **A comparação com a referência contorna só o que difere.** Sobrepor o quadro de referência
-  inteiro cobria a placa de tracejado, mesmo com tudo certo. `Drawing.shapes(missingFrom:)` dá
-  as formas que a referência desenha e o aluno não.
-- **O que vem do JavaScript é validado antes de virar forma.** `Drawing.isValid` recusa o quadro
-  inteiro. Não tente consertar uma forma inválida no Swift: a mensagem na tela é o que leva o
-  aluno à peça.
-- **Um `CourseModel` aberto num checkpoint com `-test` roda os testes em segundo plano**, e a
-  `CheckpointSession` guarda o curso com `unowned`. Num teste, o modelo que sai de escopo antes
-  de a rodada acabar derruba o processo inteiro ("unowned reference … already destroyed"), e o
-  erro aparece em outro teste. Abra em `welcome` e troque a rota depois.
+- **Only the path being taught goes through the learner's pieces.** Arrowheads, grid, thumbnails and
+  labels use `V` (the app's math in `draw.ts`). When the decoration called the pieces, a wrong
+  `subtract` bent the arrows and the learner did not know where to look.
+- **The guided scene and the free lab scene are separate.** `PocketLab.guided` and `PocketLab.free`.
+  With a single scene, advancing along the path undid the board the learner had left in the projector.
+- **Inside `lab.change { scene in … }`, read `scene`, and not `step`, `stage` or `lab`.** `change`
+  passed the scene itself to the closure, and reading the lab there was a double access to the same
+  value: Swift aborted, and a click on stages 1 to 3 or a pinch closed the app. Today the closure gets
+  a copy, written back at the end (test: `readingTheLabInsideAChangeDoesNotCrash`), and what you read
+  from the lab in there is the previous scene.
+- **Entering a stage turns on what the earlier ones built** (`LabScene.enter`): from 9 onwards the
+  back faces disappear, from 10 onwards the painting is the lit one. Without this, whoever jumps
+  straight to the camera sees a wireframe box and does not understand the stage.
+- **The `step:` of the `Slider` draws one tick per step.** With 360 steps (the orbit, from −180° to
+  180°) the ticks become a second track under the control. The value is rounded in the `Binding`, and
+  the `Slider` gets no `step:`.
+- **The comparison with the reference outlines only what differs.** Overlaying the whole reference
+  frame covered the board in dashes, even with everything right. `Drawing.shapes(missingFrom:)` gives
+  the shapes the reference draws and the learner does not.
+- **What comes from JavaScript is validated before becoming a shape.** `Drawing.isValid` rejects the
+  whole frame. Do not try to repair an invalid shape in Swift: the message on screen is what takes
+  the learner to the piece.
+- **A `CourseModel` opened at a checkpoint with `-test` runs the tests in the background**, and the
+  `CheckpointSession` holds the course with `unowned`. In a test, a model that goes out of scope
+  before the run finishes brings down the whole process ("unowned reference … already destroyed"),
+  and the error shows up in another test. Open at `welcome` and change the route afterwards.
 
-- **Toda comparação da cena passa por `settled`.** Na isométrica as três faces visíveis empatam em profundidade, e
-  `(degrees / 360) * 2 * Math.PI` difere da referência na última casa: a ordem de pintura mudava e uma peça certa era
-  acusada na etapa 11. `anotherOrderOfTheSameMathDrawsTheSame` cobre as formas equivalentes, e
-  `wrongMathStillDrawsSomethingElse`, as erradas. Conta nova que compara números entra arredondada.
-- **Quem lança no desenho pode não ser a peça culpada.** Uma peça devolve `undefined` e a seguinte lança ao lê-lo. O
-  motor desenha de novo conferindo o que cada peça devolve e nomeia a primeira que devolveu algo que não serve.
-- **"Laboratório" não diz onde.** O texto cita a etapa N do percurso guiado ou o Projetor de bolso, e o atalho da
-  leitura (`practice(for:)`) abre a mesma tela. O globo é um extra da etapa 10.
+- **Every scene comparison goes through `settled`.** In the isometric view the three visible faces
+  tie in depth, and `(degrees / 360) * 2 * Math.PI` differs from the reference in the last digit: the
+  painting order changed and a correct piece was blamed at stage 11.
+  `anotherOrderOfTheSameMathDrawsTheSame` covers the equivalent forms, and
+  `wrongMathStillDrawsSomethingElse`, the wrong ones. New math that compares numbers goes in rounded.
+- **Whoever throws in the drawing may not be the guilty piece.** A piece returns `undefined` and the
+  next one throws when reading it. The engine draws again, checking what each piece returns, and
+  names the first that returned something unusable.
+- **"Laboratory" does not say where.** The text cites stage N of the guided path or the Pocket
+  Projector, and the reading's shortcut (`practice(for:)`) opens the same screen. The globe is an
+  extra of stage 10.
 
-## O conteúdo
+## The content
 
-- **`tests.ts` é gerado.** A fonte dos testes dos treze checkpoints, nos dois idiomas, é
-  `tools/projection/cases.mjs`; `node tools/projection/tests.mjs` escreve os 26 arquivos e
-  `--check` acusa quem foi editado à mão. Os esperados são contas feitas à mão, não a saída da
-  referência.
-- **A tela do checkpoint só desenha figura em passo que tem foto.** O `TestPanel` procura o
-  último passo com `snap`; um teste só de `t.expect` não tem nenhum, e o desenho da isométrica
-  existia no código e nunca apareceu. O gerador embrulha os passos de `projectIso` em
-  `pictured(t, ponto, valor)`, que guarda a foto no passo em curso. Um desenho novo para outro
-  checkpoint precisa do mesmo, e de ser visto na tela.
-- **Uma resposta errada que passa é um teste que falta.** "O ponto sobre o plano é jogado fora"
-  (`>` no lugar de `>=`) passava em tudo até existir o caso de um segmento deitado sobre o
-  plano próximo. Ao acrescentar uma peça, escreva os enganos em `WrongAnswers.json` antes de dar
-  os testes por prontos e rode `node tools/projection/wrong.mjs`.
-- **O tom que aparece não é o tom de `shade`.** Na luz calculada, `solid.ts` multiplica o
-  resultado por 1,15 antes de pintar. O número do painel é o de `shade`; a cor na tela é 15% mais
-  clara. Um texto que cite a cor final precisa dizer isso.
-- **Um termo por coisa:** a face de cima é "tampo" e "top", a de baixo é "base" nos dois idiomas;
-  90° é "ângulo reto" e "right angle"; u e v são os números da tela e só valem da etapa 5 em diante.
-- **O polígono recortado pode repetir um canto.** Com um canto sobre o plano e o vizinho atrás, a
-  referência guarda o canto e também a interseção, que cai no mesmo lugar. No desenho não se vê;
-  não escreva um teste que exija ou proíba a repetição.
-- **Os cartões de aposta (`guide.json`) têm a mesma resposta nos dois idiomas**, e o teste de
-  paridade confere. Não troque a ordem das opções num idioma só.
-- **Para olhar as cenas sem abrir o app:** `node tools/projection/render.mjs <pasta>` grava um
-  SVG e um `.txt` com as contas de cada cena. O `sips` converte para PNG, mas não desenha
-  `paint-order`: por isso o texto sai em dois elementos, o contorno e a letra.
-- **Um texto só cita o que o aluno já viu.** "Versão estudada", "variante local" e "dotted-map" eram
-  nomes do estudo que originou a comparação do globo, e apareciam no desenho e na aposta. O nome diz o
-  que a coisa faz: "um prazo só" e "um prazo por ponto". A origem fica no spec.
-- **Vermelho no desenho é um erro à vista, não uma opção desligada.** A etapa 12 pintava o triângulo
-  de vermelho com o recorte desligado mesmo com todos os cantos à frente do plano.
-- **Rótulo não mora em cima da aresta que ele nomeia, e texto usa tom mais escuro que o traço.** A
-  cor que serve para uma linha não dá 4,5:1 como letra no papel claro. Depois de mexer numa cena,
-  desenhe todas com o `render.mjs`, nos dois idiomas e nas duas aparências: o rótulo que cabe em
-  inglês pode bater numa aresta em português.
-- **A linha do nome de uma peça também ocupa lugar.** Na etapa 13 ela riscava o número 4, e só a foto
-  do app mostrou: o `render.mjs` não desenhava a órbita inicial com os vértices ligados.
-- **Antes de desenhar uma vista, confira que coordenada ela mostra.** O texto dizia "de lado", mas a
-  proporção é sobre x, que só se vê de cima.
-- **As figuras das leituras não rodam as peças do aluno.** As contas delas estão em `FigureMath.swift`, e o
-  `FigureMathTests` compara cada uma com a peça de referência. Uma figura nova entra nos dois.
-- **O roxo do curso é quase o `TokenPalette.keyword`.** Numa figura que usa o `figureAccent`, a segunda cor é
-  `TokenPalette.op`: com o roxo das palavras-chave, P e a perna vertical pareciam a mesma coisa.
-- **Uma figura com dois quadros tem até 424 pt.** Acima disso ela rola de lado na janela mínima.
-- **A cena inicial não pode responder a aposta.** A etapa 5 mostrava P no lugar certo, a 7 começava com
-  a altura em 0 e a 10 com a elevação de 35,3° escrita na miniatura e no controle. Hoje
-  `PocketLab.hideAnswer` abre essas três noutro estado, e `answer` mostra a resposta no desenho assim
-  que o aluno aposta. Uma etapa nova passa por `lab.go(to:)`, e não por `guided.enter`, que não esconde nada.
-- **Número sobre o desenho reserva o lugar dele.** `taken`, em `solid.ts`, guarda os brilhos e os selos já
-  escritos, e cada número de vértice procura um vão livre ou some. Sem isso "7" ao lado de "0,35" se lia
-  70,35. Um texto novo na cena entra em `taken` antes de `drawVertices`.
-- **Teste de que a entrada não muda confere a entrada antes de tudo.** Com o resultado conferido
-  primeiro, uma conta errada reprovava o teste sem que o valor do ponto aparecesse.
-- **O título da etapa e a aposta fazem a mesma pergunta.** O título é o `concept` do `checkpoint.json` e a
-  aposta mora em `guide.json`: ao mudar um, releia o outro, nos dois idiomas.
-- **O preparo de um teste aparece como passo.** `tests.mjs` escreve um `t.do` para cada linha de preparo
-  de `cases.mjs`. Sem ele o aluno lia `flat.slice(4)` sem saber o que era `flat`.
-- **Número depois de sinal passa por `sketch.after`,** que põe o negativo entre parênteses. E número de
-  controle usa `AppLanguage.number`: o `formatted()` escreve o menos com hífen, diferente do das contas.
-- **Comentário de `pieces.ts` tem até 78 colunas, sem contar o `en: `.** A folha da solução quebra o
-  que passa disso, e a sobra fica sem o `//`.
-- **As fotos das etapas 5, 7 e 10 com `-test starter` saem antes da aposta,** com a cena que esconde a
-  resposta. A legenda do README tem de descrever essa cena, ou a foto é tirada depois de apostar.
-- **Vista reta é o pior caso de uma silhueta.** Com a órbita em 0° ou 90°, cantos da mesma vertical chegam com
-  x a 1e−15 um do outro, a ordem por x os embaralha e o contorno perdia um canto. A figura do pintor deixava de
-  marcar um erro de 132 unidades. `FigureMath.hull` arredonda antes de ordenar, e o teste gira de 15 em 15 graus.
-- **O que uma figura prevê se confere por outro caminho.** O pintor prevê onde a pintura erra só com as
-  silhuetas, e o teste mede a profundidade ponto a ponto. Foi essa comparação que achou o canto perdido.
-- **O quanto a direita da câmera sobe não é o quanto o horizonte entorta.** O primeiro é asin(sen a · sen e), e o
-  que se vê na tela é atan(sen a · tan e): 24,1° e 26,6° na isométrica.
-- **O marcador de uma seção é guardado pela posição do `##`.** Texto novo numa leitura que já existe entra dentro
-  das seções dela; um `##` no meio leva o marcador do aluno para outro assunto.
-- **`onDrag: condição ? nil : funcao` dentro de uma cena derruba o diagnóstico do compilador.** Ele só diz "failed to
-  produce diagnostic". Tire a escolha para um `let` com o tipo escrito.
-- **Uma caixa pode ser cortada pelo plano próximo sem que nenhuma aresta dela passe por ali.** Se ela é maior que a
-  abertura, quem corta as arestas são os quatro lados. `Frustum.crosses` olha a profundidade e a largura, e não as arestas.
-- **`WeightMatrix` com três colunas não cabe em 388 pt na letra normal.** Ela tenta três tamanhos com `ViewThatFits`; uma
-  tabela mais larga precisa de uma grade própria, como a de `matrix-chain`.
-- **Uma perspectiva até `far` = 1000 não cabe em escala.** Com f = 200 o tronco tem 3200 de largura no fundo, e um ponto
-  perto do olho fica a poucos pontos do eixo. As figuras param a cena na profundidade 400.
-- **Na placa, `up` da câmera é "alto" em português.** "Cima" é direção na tela ou a vista de cima.
-- **O olho de um teste de câmera precisa das três coordenadas diferentes de zero.** Com o olho em `(0, 10, 0)`, só a frente
-  o enxerga: quem esquecia de tirá-lo na direita e no alto passava em tudo. O mesmo vale para ângulos só positivos e
-  números só inteiros: cada etapa tem agora um caso com fração, um com negativo e um além da volta inteira.
-- **Uma rota de teste não pode seguir em linha reta.** Com os trechos alinhados, pular o primeiro dá o mesmo ponto.
-- **Olhando a prumo, o horizonte não tem ângulo.** O `atan2` de dois erros de arredondamento dá qualquer valor: a reta saía a
-  45° com "horizonte reto" escrito embaixo. O desenho e o rótulo chamam a mesma `horizonSlope`, que ali devolve zero.
-- **"Não altera o que recebe" também precisa conferir a resposta.** O código inicial não altera nada e passava no teste
-  sem escrever uma linha. O teste pede primeiro o valor certo e depois as listas; o `CheckpointTests` não aceita mais nenhum
-  teste que o código inicial passe.
-- **Guarde a primeira resposta e chame de novo.** Quem devolve sempre a mesma lista, reescrita, acerta cada chamada sozinha
-  e estraga a anterior. Só se vê com as duas na mão.
+- **`tests.ts` is generated.** The source of the tests of the thirteen checkpoints, in both
+  languages, is `tools/projection/cases.mjs`; `node tools/projection/tests.mjs` writes the 26 files
+  and `--check` reports whichever was edited by hand. The expected values are worked out by hand, not
+  the reference's output.
+- **The checkpoint screen only draws a figure on a step that has a snapshot.** `TestPanel` looks for
+  the last step with `snap`; a test made only of `t.expect` has none, and the isometric drawing
+  existed in the code and never appeared. The generator wraps the `projectIso` steps in
+  `pictured(t, point, value)`, which stores the snapshot in the current step. A new drawing for
+  another checkpoint needs the same, and has to be seen on screen.
+- **A wrong answer that passes is a missing test.** "The point on the plane is thrown away" (`>`
+  instead of `>=`) passed everything until there was a case of a segment lying on the near plane.
+  When you add a piece, write the mistakes into `WrongAnswers.json` before calling the tests done and
+  run `node tools/projection/wrong.mjs`.
+- **The shade that appears is not the `shade` value.** In computed lighting, `solid.ts` multiplies the
+  result by 1.15 before painting. The number in the panel is that of `shade`; the color on screen is
+  15% lighter. A text that cites the final color has to say so.
+- **One term per thing:** the top face is "tampo" and "top", the bottom one is "base" in both
+  languages; 90° is "ângulo reto" and "right angle"; u and v are the screen numbers and only apply
+  from stage 5 onwards.
+- **The clipped polygon can repeat a corner.** With a corner on the plane and its neighbor behind, the
+  reference keeps the corner and also the intersection, which falls on the same spot. It does not show
+  in the drawing; do not write a test that requires or forbids the repetition.
+- **The guess cards (`guide.json`) have the same answer in both languages**, and the parity test
+  checks it. Do not change the order of the options in only one language.
+- **To look at the scenes without opening the app:** `node tools/projection/render.mjs <folder>`
+  writes an SVG and a `.txt` with each scene's math. `sips` converts to PNG, but does not draw
+  `paint-order`: that is why the text comes out as two elements, the outline and the letter.
+- **A text only cites what the learner has already seen.** "Studied version", "local variant" and
+  "dotted-map" were names from the study that gave rise to the globe comparison, and they appeared in
+  the drawing and in the guess. The name says what the thing does: "a single deadline" and "a deadline
+  for each point". The origin stays in the spec.
+- **Red in the drawing is an error in plain sight, not an option turned off.** Stage 12 painted the
+  triangle red with clipping off even with every corner in front of the plane.
+- **A label does not sit on top of the edge it names, and text uses a darker shade than the stroke.**
+  The color that works for a line does not give 4.5:1 as lettering on light paper. After touching a
+  scene, draw them all with `render.mjs`, in both languages and both appearances: a label that fits in
+  English may hit an edge in Portuguese.
+- **A piece's name line also takes up space.** At stage 13 it struck through the number 4, and only
+  the app screenshot showed it: `render.mjs` did not draw the initial orbit with vertices turned on.
+- **Before drawing a view, check which coordinate it shows.** The text said "from the side", but the
+  proportion is about x, which can only be seen from above.
+- **The figures in the readings do not run the learner's pieces.** Their math is in `FigureMath.swift`,
+  and `FigureMathTests` compares each one with the reference piece. A new figure goes into both.
+- **The course's purple is almost `TokenPalette.keyword`.** In a figure that uses `figureAccent`, the
+  second color is `TokenPalette.op`: with the keyword purple, P and the vertical leg looked like the
+  same thing.
+- **A figure with two frames is up to 424 pt.** Above that it scrolls sideways in the minimum window.
+- **The initial scene must not answer the guess.** Stage 5 showed P in the right place, 7 started with
+  the height at 0 and 10 with the 35.3° elevation written in the thumbnail and in the control. Today
+  `PocketLab.hideAnswer` opens those three in another state, and `answer` shows the answer in the
+  drawing as soon as the learner guesses. A new stage goes through `lab.go(to:)`, not through
+  `guided.enter`, which hides nothing.
+- **A number on the drawing reserves its place.** `taken`, in `solid.ts`, stores the highlights and
+  badges already written, and each vertex number looks for a free gap or disappears. Without this "7"
+  next to "0.35" read as 70.35. A new text in the scene goes into `taken` before `drawVertices`.
+- **A test that the input does not change checks the input before anything else.** With the result
+  checked first, a wrong calculation failed the test without the point's value appearing.
+- **The stage title and the guess ask the same question.** The title is the `concept` in
+  `checkpoint.json` and the guess lives in `guide.json`: when you change one, reread the other, in
+  both languages.
+- **A test's setup appears as a step.** `tests.mjs` writes a `t.do` for each setup line in
+  `cases.mjs`. Without it the learner read `flat.slice(4)` without knowing what `flat` was.
+- **A number after a sign goes through `sketch.after`,** which puts a negative in parentheses. And a
+  control's number uses `AppLanguage.number`: `formatted()` writes the minus as a hyphen, different
+  from the one in the math.
+- **A comment in `pieces.ts` is at most 78 columns, not counting the `en: `.** The solution sheet
+  wraps anything longer, and the remainder ends up without the `//`.
+- **The screenshots of stages 5, 7 and 10 with `-test starter` are taken before the guess,** with the
+  scene that hides the answer. The README caption has to describe that scene, or the screenshot is
+  taken after guessing.
+- **A straight view is the worst case for a silhouette.** With the orbit at 0° or 90°, corners on the
+  same vertical arrive with x 1e−15 apart from each other, sorting by x shuffles them and the outline
+  lost a corner. The painter's figure stopped marking an error of 132 units. `FigureMath.hull` rounds
+  before sorting, and the test rotates in 15-degree steps.
+- **What a figure predicts is checked by another route.** The painter predicts where the painting goes
+  wrong from the silhouettes alone, and the test measures depth point by point. It was that comparison
+  that found the lost corner.
+- **How much the camera's right vector rises is not how much the horizon tilts.** The former is
+  asin(sen a · sen e), and what you see on screen is atan(sen a · tan e): 24.1° and 26.6° in the
+  isometric view.
+- **A section bookmark is stored by the position of the `##`.** New text in an existing reading goes
+  inside its sections; a `##` in the middle moves the learner's bookmark to another subject.
+- **`onDrag: condition ? nil : function` inside a scene breaks the compiler's diagnostics.** It only
+  says "failed to produce diagnostic". Move the choice into a `let` with the type written out.
+- **A box can be cut by the near plane without any of its edges passing there.** If it is larger than
+  the aperture, what cuts the edges are the four sides. `Frustum.crosses` looks at depth and width,
+  not at the edges.
+- **A `WeightMatrix` with three columns does not fit in 388 pt at the normal font size.** It tries
+  three sizes with `ViewThatFits`; a wider table needs its own grid, like `matrix-chain`'s.
+- **A perspective up to `far` = 1000 does not fit to scale.** With f = 200 the frustum is 3200 wide at
+  the back, and a point near the eye ends up a few points from the axis. The figures stop the scene at
+  depth 400.
+- **On the board, the camera's `up` is "alto" in Portuguese.** "Cima" is a direction on screen or the
+  top view.
+- **The eye in a camera test needs all three coordinates different from zero.** With the eye at
+  `(0, 10, 0)`, only the forward vector sees it: whoever forgot to subtract it in the right and up
+  vectors passed everything. The same goes for angles that are only positive and numbers that are only
+  integers: each stage now has a case with a fraction, one with a negative and one beyond a full turn.
+- **A test route must not go in a straight line.** With the segments aligned, skipping the first gives
+  the same point.
+- **Looking straight down, the horizon has no angle.** The `atan2` of two rounding errors gives any
+  value: the line came out at 45° with "level horizon" written below. The drawing and the label call
+  the same `horizonSlope`, which returns zero there.
+- **"Does not change what it receives" also needs to check the answer.** The starter code changes
+  nothing and passed the test without a line being written. The test first asks for the right value
+  and then the lists; `CheckpointTests` no longer accepts any test that the starter code passes.
+- **Keep the first answer and call again.** Whoever always returns the same list, rewritten, gets each
+  call right on its own and ruins the previous one. It only shows with both in hand.

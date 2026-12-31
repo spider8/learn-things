@@ -117,7 +117,7 @@
    "SELECT (SELECT count(*) FROM information_schema.columns WHERE table_name = 'orders') AS degree, (SELECT count(*) FROM orders) AS cardinality;"
   ],
   "accepts": [
-   "SELECT count(*) AS degree, (SELECT count(*) FROM public.orders) AS cardinality FROM information_schema.columns WHERE (table_schema, table_name) = ('public', 'pedidos');"
+   "SELECT count(*) AS degree, (SELECT count(*) FROM public.orders) AS cardinality FROM information_schema.columns WHERE (table_schema, table_name) = ('public', 'orders');"
   ]
  },
  "c01-e6": {

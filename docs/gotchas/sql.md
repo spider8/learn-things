@@ -1,498 +1,573 @@
-# Gotchas do curso de SQL
+# SQL course gotchas
 
-O que custou tempo no curso de SQL (parte disso quando ele ainda era um app separado) e a regra
-que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
+What cost time in the SQL course (some of it while it was still a separate app) and the rule that
+keeps it from happening again. Also read the root `gotchas.md`, which applies to every course.
 
-## Visual
+## Visuals
 
-- **O curso segue o Liquid Glass do macOS 26, não o visual antigo.** A primeira versão desenhava
-  botões e cartões à mão, com cores fixas, e parecia um app legado ao lado do Language Model
-  Builder. Regra: botões com `.glass`/`.glassProminent`, grupos de botões em `ActionBar`
-  (`GlassEffectContainer`), vidro só na camada de controles e conteúdo em superfícies discretas
-  com cantos concêntricos (`Theme.cardRadius`/`innerRadius`). Nada de `ButtonStyle` próprio.
-- **Itens `.primaryAction` da barra não vão para a direita quando há inspector.** Ficam colados no
-  título. Regra: o botão do painel mora na `.toolbar` do conteúdo do inspector (com
-  `ToolbarSpacer(.flexible)`); com o painel fechado, volta para a barra principal.
-- **`safeAreaInset` no `List` da barra lateral deixa o texto da lista por baixo do rodapé.** O
-  efeito de borda de rolagem não vale para o `List`. Regra: rodapé num `VStack` abaixo da lista.
-- **O painel da direita precisa ser preso ao `NavigationSplitView`, não ao detalhe.** Preso ao
-  detalhe, ele fica embaixo da barra e com o fundo escuro do conteúdo, diferente do app de
-  referência. Regra: `.inspector` no split view, com fundo `BehindWindowMaterial()`. Só isso já
-  dá a coluna de altura total.
-- **`.toolbarBackgroundVisibility(.hidden, for: .windowToolbar)` desliga o efeito de borda da
-  rolagem.** Uma versão deste arquivo o recomendava para o painel; com ele, o texto de qualquer
-  tela que rola passava nítido por baixo do caminho na barra. Regra: não usar. A barra fica com o
-  fundo que o sistema desenha, e o estilo do
-  efeito é `.hard` em toda tela, posto pelo `measuresPane`.
-- **Cor fixa de fundo some mal no painel translúcido.** Regra: dentro do painel e no código no
-  meio do texto, `Theme.fill`, `Theme.inlineCode` e `Theme.selection` (branco com opacidade).
-- **Títulos na fonte do sistema, serifa só no texto corrido.** `Theme.pageTitle`,
-  `sectionTitle`, `screenTitle`; coluna de leitura `Theme.measure` centrada, e cartões, figuras,
-  tabelas e código saem dela até `Theme.wideMaxWidth` (`wideBlock`; veja Responsividade no
-  `gotchas.md`).
-- **`.clipped()` no `ScrollView` não é remédio para vidro aparecendo atrás da barra.** O sintoma
-  (botões em vidro de um cartão nítidos atrás dos controles da barra) vinha da barra com o fundo
-  escondido, e o recorte só o disfarçava, cortando também o conteúdo que deveria rolar por baixo
-  da barra, desfocado. Regra: nenhum `.clipped()` em `ScrollView` de página. O único que sobrou
-  está no cabeçalho da Visão geral, onde recorta o brilho desfocado que passa da própria faixa.
-- **Desde o macOS 14, `NSView` não recorta o próprio desenho (`clipsToBounds = false`).** A
-  margem de números do editor desenhava uma linha até o topo da janela. Regra: a margem não é
-  mais uma `NSRulerView` (veja `docs/gotchas/parsers.md`), e a view dela liga `clipsToBounds`.
-- **`ScrollView([.horizontal, .vertical])` centraliza conteúdo menor que ele.** A grade de
-  resultado ficava no meio do painel. Regra: `.defaultScrollAnchor(.topLeading)`.
-- **Botão só com `Image(systemName:)` recebe do VoiceOver o nome do símbolo, às vezes errado**
-  ("Ir ao final" no botão de voltar ao início). Regra: `Label("…", systemImage:)` com
+- **The course follows the Liquid Glass of macOS 26, not the old look.** The first version drew
+  buttons and cards by hand, with fixed colors, and looked like a legacy app next to the Language
+  Model Builder. Rule: buttons with `.glass`/`.glassProminent`, button groups in `ActionBar`
+  (`GlassEffectContainer`), glass only on the control layer and content on quiet surfaces with
+  concentric corners (`Theme.cardRadius`/`innerRadius`). No custom `ButtonStyle`.
+- **`.primaryAction` toolbar items don't go to the right when there is an inspector.** They stick to
+  the title. Rule: the pane button lives in the `.toolbar` of the inspector content (with
+  `ToolbarSpacer(.flexible)`); with the pane closed, it goes back to the main toolbar.
+- **`safeAreaInset` on the sidebar `List` leaves the list text under the footer.** The scroll edge
+  effect doesn't apply to `List`. Rule: footer in a `VStack` below the list.
+- **The right pane has to be attached to the `NavigationSplitView`, not to the detail.** Attached to
+  the detail, it sits below the toolbar and with the dark background of the content, unlike the
+  reference app. Rule: `.inspector` on the split view, with a `BehindWindowMaterial()` background.
+  That alone gives the full-height column.
+- **`.toolbarBackgroundVisibility(.hidden, for: .windowToolbar)` turns off the scroll edge
+  effect.** One version of this file recommended it for the pane; with it, the text of any
+  scrolling screen passed sharp beneath the path in the toolbar. Rule: don't use it. The toolbar
+  keeps the background the system draws, and the effect style
+  is `.hard` on every screen, set by `measuresPane`.
+- **A fixed background color disappears badly in the translucent pane.** Rule: inside the pane and in
+  inline code, `Theme.fill`, `Theme.inlineCode`, and `Theme.selection` (white with opacity).
+- **Titles in the system font, serif only in body text.** `Theme.pageTitle`, `sectionTitle`,
+  `screenTitle`; reading column `Theme.measure` centered, and cards, figures, tables, and code go
+  beyond it up to `Theme.wideMaxWidth` (`wideBlock`; see Responsiveness in `gotchas.md`).
+- **`.clipped()` on the `ScrollView` is not a cure for glass showing behind the toolbar.** The
+  symptom (a card's glass buttons sharp behind the toolbar controls) came from the toolbar with its
+  background hidden, and the clipping only disguised it, also cutting the content that should scroll
+  under the toolbar, blurred. Rule: no `.clipped()` on a page `ScrollView`. The only one left is in
+  the Overview header, where it clips the blurred glow that spills past the band itself.
+- **Since macOS 14, `NSView` doesn't clip its own drawing (`clipsToBounds = false`).** The editor's
+  line number margin drew a line up to the top of the window. Rule: the margin is no longer an
+  `NSRulerView` (see `docs/gotchas/parsers.md`), and its view turns on `clipsToBounds`.
+- **`ScrollView([.horizontal, .vertical])` centers content smaller than itself.** The result grid
+  sat in the middle of the pane. Rule: `.defaultScrollAnchor(.topLeading)`.
+- **A button with only `Image(systemName:)` gets the symbol name from VoiceOver, sometimes wrong**
+  ("Go to end" on the go-back-to-start button). Rule: `Label("…", systemImage:)` with
   `.labelStyle(.iconOnly)`.
-- **Um `NSScrollView` dentro da página prende a roda do mouse.** Regra: os editores usam
-  `PassthroughScrollView`, que repassa a rolagem vertical quando não tem o que rolar.
-- **Controle repetido no inspector e na tela é ruído.** O inspector explica; os controles ficam
-  num lugar só.
-- **Campo com HTML desenhado com `Text(campo)` mostra a tag, e tag que o `RichText` não conhece some
-  calada.** Os termos das definições mostravam `<code>`, e `10<sup>18</sup>` virava `1018`. Regra:
-  campo do guia com HTML passa por `GuideText` ou `GuideText.line`; `everyTagIsDrawn`
-  (`GuideMarkupTests`, sem PostgreSQL) acusa o campo novo e a tag nova.
-- **A serifa do sistema desenha `¹⁸` e `⁺` tortos e com um vão depois.** Regra: o `RichTextView` os
-  põe na fonte do sistema. O que o Unicode não tem (`e^(−kn/m)`) sobe pela linha de base, com o
-  `^(` e o `)` invisíveis no texto, para a cópia e o VoiceOver não lerem outro número.
-- **O veredito vem antes do resultado, colado aos botões.** Embaixo de 34 linhas ele saía da tela, e
-  quem errava não via aviso. O que nasce fora da vista chega com `pageScroll.reveal`, sem âncora,
-  que só anda o que falta.
+- **An `NSScrollView` inside the page traps the mouse wheel.** Rule: the editors use
+  `PassthroughScrollView`, which passes vertical scrolling on when it has nothing to scroll.
+- **A control repeated in the inspector and on the screen is noise.** The inspector explains; the
+  controls live in one place only.
+- **A field with HTML drawn with `Text(field)` shows the tag, and a tag `RichText` doesn't know
+  vanishes silently.** The definition terms showed `<code>`, and `10<sup>18</sup>` became `1018`.
+  Rule: a guide field with HTML goes through `GuideText` or `GuideText.line`; `everyTagIsDrawn`
+  (`GuideMarkupTests`, without PostgreSQL) flags the new field and the new tag.
+- **The system serif draws `¹⁸` and `⁺` crooked and with a gap after.** Rule: `RichTextView` sets them
+  in the system font. What Unicode lacks (`e^(−kn/m)`) is raised by baseline offset, with the
+  `^(` and the `)` invisible in the text, so copying and VoiceOver don't read another number.
+- **The verdict comes before the result, next to the buttons.** Below 34 rows it was off screen, and
+  whoever got it wrong saw no warning. What is born out of view arrives with `pageScroll.reveal`,
+  without an anchor, which only scrolls what is missing.
 
 ## PostgreSQL
 
-- **O guia foi escrito no PGlite: sem workers paralelos, sem JIT e sem autovacuum.** Com os
-  padrões de um servidor, planos dos exercícios saíam diferentes (`Gather Merge`, `Sort` extra,
-  `Nested Loop` no lugar de `Hash Join`). Regra: `PostgresServer.configure()` aplica esses
-  ajustes com `ALTER SYSTEM`, inclusive num servidor que já estava no ar.
-- **`synchronous_commit = off` impede o VACUUM logo depois de um INSERT de marcar páginas como
-  visíveis.** Sem o commit gravado no WAL, o hint bit não é posto, a página não fica all-visible,
-  e um exercício de Index Only Scan falha. Regra: não usar commit assíncrono.
-- **Escritas revertidas também incham as tabelas, e o planner estima linhas pelo tamanho do
-  arquivo.** Depois de muitas correções, `clientes` tinha 3 páginas em vez de 1 e o plano trocava
-  de algoritmo. Regra: corretores rodam em `store_grading`, trocado por uma cópia nova do modelo
-  depois de cada correção (`DatabaseService.grade`). Rode todos os testes de um clique num `grade`.
-- **LSNs gravados no setup do capítulo 22 vencem com a reciclagem do WAL.** `refreshWALRanges` regrava a
-  faixa depois de cada cópia do modelo, mas cada verificação gasta um segmento de 16 MB, e os 256 MB do
-  `wal_keep_size` acabavam em umas 17. Regra: antes de cada script, `hasLostWALRanges` olha se o primeiro
-  arquivo da faixa ainda existe, e só então ela é regravada. Um slot ou um `wal_keep_size` maior guardaria
-  WAL no disco do aluno para sempre.
-- **Copiar o modelo com a estratégia padrão (WAL_LOG) passa ~350 MB pelo WAL.** Regra:
-  `STRATEGY FILE_COPY`, meio segundo.
-- **Mudou o jeito de montar o modelo? Suba `StoreDatabase.buildVersion`.** O marcador no
-  `COMMENT ON DATABASE` guarda versão e impressão digital do conteúdo; sem isso, o banco antigo
-  continua valendo.
-- **`ANALYZE;` sem tabela, no setup de um capítulo, reanalisa o banco inteiro.** Quinze setups
-  terminavam assim, e o do capítulo 16 deixa de propósito uma tabela com estatísticas velhas: o
-  setup seguinte as corrigia e o exercício c16-e23 aceitava a resposta vazia. Regra:
-  `StoreDatabase.statements(ofSetup:schema:)` troca o `ANALYZE` nu por um que só passa pelo
-  schema do capítulo e por `public`.
-- **Os schemas dos capítulos dividem o mesmo banco e repetem nomes de tabela** (`events` está em
-  oito). `pg_class` ou `pg_stats` filtrado só por `relname`/`tablename` traz também as linhas dos
-  outros capítulos. Regra: `oid = 'events'::regclass`, ou `schemaname` junto.
-- **O texto de origem descreve o PGlite, não este servidor.** `standalone backend`, `fsync = off`,
-  "sem lz4", "timeouts não disparam", "uma conexão só": tudo falso aqui, e já trocado em
-  `tools/sql/sources/guide.html`. Regra: confira o fato no servidor do curso antes de escrever
-  (`psql -h "$HOME/Library/Application Support/LearnThings/sql/run" -p 54318`), e rode
-  `guideExamplesRunAsAnnounced`, que executa todos os exemplos.
-- **O guia se edita no próprio `tools/sql/sources/guide.html`, e os exercícios do playground, no
-  `exercises.mjs` ao lado.** Até a 0.7.0 o HTML importado ficava intacto, e `native.mjs` e
-  `chapters/cNN.mjs` o corrigiam a cada build; na troca dos nomes para inglês as edições entraram no
-  HTML. Antes de aceitar um achado de revisão, procure o trecho no HTML: dois "erros" eram só perda do
-  conversor para texto (um `2¹⁴` e uma caixa de aviso).
-- **`lc_time`, `lc_numeric` e `lc_monetary` vinham do locale da máquina do `initdb`.** O guia
-  diz que os três são `C` (capítulos 3, 6 e 13); eram `en_US.UTF-8` aqui e seriam `pt_BR` em
-  outro Mac. Regra: `configure()` fixa os três em `C`.
-- **Um corretor que só olha o estado final aceita "não fazer nada" quando o setup já deixa o estado
-  certo.** Regra: `guideChecksRejectDoingNothing` tenta, em todo exercício, o editor como veio, um
-  `SELECT 1` e a solução sem a primeira linha.
-- **Enunciado que pede ordem precisa de `data-ordered="1"` e de desempate.** O c17-e16 pedia "da
-  maior para a menor", mas a solução não tinha `ORDER BY` e a correção ignorava a ordem; MG e RS
-  empatam. Regra: o enunciado diz o desempate, a solução ordena por ele, e a resposta errada que
-  prova isso vai em `WrongAnswers.guide` (`plausibleWrongGuideAnswersAreRejected`).
-- **Um exercício só cobra a regra que os dados dele exercitam.** `DISTINCT ON … data DESC` passava
-  sem o `DESC` porque nenhum cliente mudava entre pedidos, e um `UPDATE` sem o `WHERE` do produto
-  passava porque o `verify` só olhava aquele produto. Regra: rode a solução sem cada cláusula do
-  enunciado; se ainda passar, mostre a linha que decidiu ou faça o `verify` olhar a tabela toda.
-- **Regra que os dados da loja não exercitam vai para `tools/sql/checks/cNN.json`.** O corretor do
-  guia compara com a solução só nesses dados, e mais de cem exercícios aceitavam resposta sem a cláusula
-  do enunciado, constraint ao contrário ou o SQLSTATE certo vindo de outra tabela. Cada exercício
-  declara ali os `cases` (dados ou verificação extras), o `expectOn` do erro e exemplos do que recusar
-  e aceitar; o formato está em `tools/sql/checks.mjs`, e `guideChecksHoldTheirOwnExamples` cobra os
-  exemplos. Regra: constraint, índice e permissão se conferem pelo efeito, nunca pelo nome.
-- **A mensagem do erro não diz qual comando o provocou.** Um `INSERT` com UF de três letras passava no
-  exercício que pede um `UPDATE`, e 59 dos exercícios de erro só olhavam o SQLSTATE. Regra: exercício de
-  `check: error` declara `expectOn` (o que a mensagem diz) ou `expectIn` (o que o comando que falhou
-  contém), com uma resposta errada em `rejects`; `errorExercisesSayMoreThanTheCode` cobra.
-- **`BEGIN`, `COMMIT` e `ROLLBACK` do aluno valem o que ele escreveu, e mesmo assim nada fica.** O `NestedTransaction`
-  os cumpre com savepoints dentro da transação que o app desfaz. Só `CALL`, `VACUUM`, `CREATE INDEX CONCURRENTLY` e os
-  outros de `needsNoTx` rodam crus: no exercício, na cópia `store_grading`, jogada fora depois; no exemplo, na loja, com
-  o aviso e o botão de restaurar. Regra: nunca pule um comando de transação sem dizer. O caso extra de um exercício
-  cru acha o que a rodada anterior criou: no `verify`, procedure vai dentro de um `DO`, e o `setup` limpa antes.
-- **Role, slot, `ALTER ROLE … SET`, `ALTER SYSTEM`, tablespace e outro banco não somem com a cópia.** São do servidor.
-  `ServerState` lista cada um com o comando que o tira e o que o põe de volta: a cópia compara antes e depois, e o
-  "Restaurar o banco da loja…" volta ao estado guardado no comentário do modelo. Catálogo partilhado novo
-  (`pg_class.relisshared`) entra em `itemsSQL` e na lista do `ServerStateTests`. Quem mudar o texto desses comandos sobe
-  o `buildVersion`: o estado guardado é comparado por ele, e com o texto antigo tudo parece sobra.
-- **Conexão de administração não herda o que o aluno gravou.** Um `ALTER ROLE postgres SET` pode impedir até o login; as
-  opções de partida da conexão ganham dele, e um `NOLOGIN` só sai com `postgres --single`. O corretor usa
-  `connectToGrade`, que recomeça os parâmetros mudados.
-- **O aluno é superusuário e pode trancar o servidor.** Um cartão com `DROP DATABASE postgres` fechava o curso para sempre:
-  a administração entrava por esse banco. `ServerRepair` conserta por degraus, do comando comum ao `postgres --single`,
-  que ignora papel, senha e `ALLOW_CONNECTIONS`, e à pasta de configuração refeita por um `initdb` à parte. Refazer o
-  servidor (`destroy`) só no Restaurar, e só na pasta do curso. Estado novo que tranque entra em `ServerRepairTests`.
-- **No macOS o PostgreSQL aceita `shared_buffers = '7000GB'`, e o Mac inteiro para.** A memória só é tomada quando
-  lida, e um `TRUNCATE` ou um checkpoint lê tudo. Quem diz antes o que ele vai pedir é `postgres -C shared_memory_size`,
-  sem subir nada. Teste de memória usa `PostgresServer.memoryLimit` e um pouco, nunca um número grande.
-- **No modo de blocos da libpq, a etiqueta do comando vem no último bloco de linhas.** O resultado final chega sem linhas e
-  com a etiqueta vazia, e apagava o `SELECT 6`: o Histórico do Editor dizia "sem comandos" em toda consulta.
-- **`pg_file_settings` para no primeiro erro de sintaxe do `postgresql.conf`.** O que está no `postgresql.auto.conf` nem é
-  lido: tirar o ajuste do aluno não basta quando o arquivo principal também não se lê.
-- **Uma inscrição (`CREATE SUBSCRIPTION`) impede o `DROP DATABASE`, mesmo com `FORCE`.** `StoreDatabase.drop` a tira antes.
-- **O Editor tem a sua conexão.** Na mesma do guia, um `SET SESSION CHARACTERISTICS` gravado no Editor mudava os cartões.
-- **Um COMMIT imitado não troca o xid nem o `now()`, e não acaba com tabela `ON COMMIT`, cursor ou lock.** `CommitGap` só
-  aparece quando o script olha para isso depois; aí o cartão roda de novo na cópia, com o COMMIT de verdade.
-- **No Regex do Swift, `\b` não separa `contas.xmin`.** O padrão é o limite de palavra do Unicode. Use
-  `.wordBoundaryKind(.simple)` para procurar em SQL.
-- **O painel do laboratório não pode consultar por dentro de uma transação sem consulta.** A leitura tira a foto, e o
-  `SET TRANSACTION` do aluno dá 25001. `probe` escolhe de onde ler.
-- **Em exercício de `check: result`, o `verify` de um caso não roda.** Só o resultado é comparado, e um
-  passo pulado que não muda o resultado passa. Regra: o `setup` do caso faz o passo aparecer no resultado
-  (trigger, papel com RLS, `current_query()`). E `OFFSET … FOR UPDATE` trava também as linhas que pula:
-  não serve de prova de que outro lote foi travado antes (c20-e6).
-- **O detalhe de um teste dos exercícios práticos aparece como texto puro** (`TestResultsView`): sem
-  `<code>` nem `<b>`, embora o `i18n.mjs` o confira como HTML.
-- **O laboratório de concorrência muda o banco `store` de verdade (COMMIT).** Ele devolve os valores no fim
-  do roteiro e ao recomeçar; ao sair, o `applicationShouldTerminate` do Learn Things chama o
-  `prepareToQuit` do curso, que espera esse restauro (`concurrencyLab.finish()`) antes de parar o
-  servidor, por no máximo 3 s. `willTerminate` não serve: é síncrono.
-- **Revisão de conteúdo com muitos subagentes de uma vez estoura o limite de uso.** Um grupo de
-  dois ou três capítulos por vez, perguntando antes do próximo.
+- **The guide was written on PGlite: no parallel workers, no JIT, and no autovacuum.** With a
+  server's defaults, exercise plans came out different (`Gather Merge`, an extra `Sort`,
+  `Nested Loop` in place of `Hash Join`). Rule: `PostgresServer.configure()` applies these settings
+  with `ALTER SYSTEM`, including on a server that was already running.
+- **`synchronous_commit = off` keeps a VACUUM right after an INSERT from marking pages as
+  visible.** Without the commit written to the WAL, the hint bit isn't set, the page doesn't become
+  all-visible, and an Index Only Scan exercise fails. Rule: don't use asynchronous commit.
+- **Rolled back writes also bloat tables, and the planner estimates rows from the file size.** After
+  many gradings, `customers` had 3 pages instead of 1 and the plan switched algorithms. Rule:
+  graders run in `store_grading`, replaced by a fresh copy of the template after each grading
+  (`DatabaseService.grade`). Run all the tests of one click in one `grade`.
+- **LSNs recorded in the chapter 22 setup expire with WAL recycling.** `refreshWALRanges` rewrites the
+  range after each template copy, but each check spends a 16 MB segment, and the 256 MB of
+  `wal_keep_size` ran out in about 17. Rule: before each script, `hasLostWALRanges` checks whether the
+  first file of the range still exists, and only then is it rewritten. A slot or a larger
+  `wal_keep_size` would keep WAL on the student's disk forever.
+- **Copying the template with the default strategy (WAL_LOG) pushes ~350 MB through the WAL.** Rule:
+  `STRATEGY FILE_COPY`, half a second.
+- **Changed the way the template is built? Bump `StoreDatabase.buildVersion`.** The marker in
+  `COMMENT ON DATABASE` stores the version and a fingerprint of the content; without that, the old
+  database stays valid.
+- **`ANALYZE;` without a table, in a chapter setup, reanalyzes the whole database.** Fifteen setups
+  ended like that, and the chapter 16 one deliberately leaves a table with stale statistics: the next
+  setup fixed them and exercise c16-e23 accepted the empty answer. Rule:
+  `StoreDatabase.statements(ofSetup:schema:)` replaces the bare `ANALYZE` with one that only goes
+  through the chapter schema and `public`.
+- **Chapter schemas share the same database and repeat table names** (`events` is in eight).
+  `pg_class` or `pg_stats` filtered only by `relname`/`tablename` also brings the rows of the other
+  chapters. Rule: `oid = 'events'::regclass`, or add `schemaname`.
+- **The source text describes PGlite, not this server.** `standalone backend`, `fsync = off`,
+  "no lz4", "timeouts don't fire", "a single connection": all false here, and already replaced in
+  `tools/sql/sources/guide.html`. Rule: check the fact on the course server before writing
+  (`psql -h "$HOME/Library/Application Support/LearnThings/sql/run" -p 54318`), and run
+  `guideExamplesRunAsAnnounced`, which executes every example.
+- **The guide is edited in `tools/sql/sources/guide.html` itself, and the playground exercises in the
+  `exercises.mjs` next to it.** Until 0.7.0 the imported HTML stayed untouched, and `native.mjs` and
+  `chapters/cNN.mjs` patched it on every build; when names moved to English the edits went into the
+  HTML. Before accepting a review finding, look for the passage in the HTML: two "errors" were only
+  losses from the converter to text (a `2¹⁴` and a warning box).
+- **`lc_time`, `lc_numeric`, and `lc_monetary` came from the locale of the `initdb` machine.** The
+  guide says all three are `C` (chapters 3, 6, and 13); they were `en_US.UTF-8` here and would be
+  `pt_BR` on another Mac. Rule: `configure()` pins all three to `C`.
+- **A grader that only looks at the final state accepts "doing nothing" when the setup already leaves
+  the right state.** Rule: `guideChecksRejectDoingNothing` tries, on every exercise, the editor as
+  it came, a `SELECT 1`, and the solution without its first line.
+- **A statement that asks for order needs `data-ordered="1"` and a tie-breaker.** c17-e16 asked "from
+  largest to smallest", but the solution had no `ORDER BY` and grading ignored order; MG and RS
+  tie. Rule: the statement says the tie-breaker, the solution sorts by it, and the wrong answer that
+  proves it goes in `WrongAnswers.guide` (`plausibleWrongGuideAnswersAreRejected`).
+- **An exercise only enforces the rule its data exercises.** `DISTINCT ON … created_at DESC` passed
+  without the `DESC` because no customer changed between orders, and an `UPDATE` without the product
+  `WHERE` passed because `verify` only looked at that product. Rule: run the solution without each
+  clause of the statement; if it still passes, show the row that decided it or make `verify` look at
+  the whole table.
+- **A rule the store data doesn't exercise goes to `tools/sql/checks/cNN.json`.** The guide grader
+  compares with the solution only on that data, and more than a hundred exercises accepted an answer
+  without the statement's clause, a constraint the wrong way round, or the right SQLSTATE coming from
+  another table. Each exercise declares there the `cases` (extra data or verification), the
+  `expectOn` of the error, and examples of what to reject and accept; the format is in
+  `tools/sql/checks.mjs`, and `guideChecksHoldTheirOwnExamples` enforces the examples. Rule:
+  constraint, index, and permission are checked by effect, never by name.
+- **The error message doesn't say which statement caused it.** An `INSERT` with a three-letter UF
+  passed the exercise that asks for an `UPDATE`, and 59 of the error exercises only looked at the
+  SQLSTATE. Rule: a `check: error` exercise declares `expectOn` (what the message says) or `expectIn`
+  (what the failing statement contains), with a wrong answer in `rejects`;
+  `errorExercisesSayMoreThanTheCode` enforces it.
+- **The student's `BEGIN`, `COMMIT`, and `ROLLBACK` mean what they wrote, and even so nothing
+  stays.** `NestedTransaction` carries them out with savepoints inside the transaction the app rolls
+  back. Only `CALL`, `VACUUM`, `CREATE INDEX CONCURRENTLY`, and the others in `needsNoTx` run raw:
+  in an exercise, on the `store_grading` copy, thrown away afterwards; in an example, on the store,
+  with the warning and the restore button. Rule: never skip a transaction statement without saying
+  so. The extra case of a raw exercise finds what the previous run created: in `verify`, a procedure
+  goes inside a `DO`, and `setup` cleans up first.
+- **Role, slot, `ALTER ROLE … SET`, `ALTER SYSTEM`, tablespace, and another database don't go away
+  with the copy.** They belong to the server. `ServerState` lists each one with the command that
+  removes it and the one that puts it back: the copy compares before and after, and "Reset the store
+  Database…" returns to the state saved in the template's comment. A new shared catalog
+  (`pg_class.relisshared`) goes into `itemsSQL` and into the `ServerStateTests` list. Whoever changes
+  the text of these commands bumps `buildVersion`: the saved state is compared by it, and with the
+  old text everything looks like leftovers.
+- **The administration connection doesn't inherit what the student saved.** An
+  `ALTER ROLE postgres SET` can even block login; the connection's startup options win over it, and a
+  `NOLOGIN` only comes off with `postgres --single`. The grader uses `connectToGrade`, which resets
+  the changed parameters.
+- **The student is a superuser and can lock up the server.** A card with `DROP DATABASE postgres`
+  closed the course forever: administration came in through that database. `ServerRepair` fixes it in
+  steps, from the ordinary command to `postgres --single`, which ignores role, password, and
+  `ALLOW_CONNECTIONS`, and to the configuration folder redone by a separate `initdb`. Rebuilding the
+  server (`destroy`) only on Reset, and only in the course folder. A new state that locks things up
+  goes into `ServerRepairTests`.
+- **On macOS PostgreSQL accepts `shared_buffers = '7000GB'`, and the whole Mac stops.** The memory
+  is only taken when read, and a `TRUNCATE` or a checkpoint reads all of it. What tells beforehand
+  what it will ask for is `postgres -C shared_memory_size`, without starting anything. A memory test
+  uses `PostgresServer.memoryLimit` plus a little, never a large number.
+- **In libpq's chunked mode, the command tag comes in the last chunk of rows.** The final result
+  arrives with no rows and an empty tag, and it erased the `SELECT 6`: the Editor's History said "no
+  statements" on every query.
+- **`pg_file_settings` stops at the first syntax error in `postgresql.conf`.** What is in
+  `postgresql.auto.conf` isn't even read: removing the student's setting isn't enough when the main
+  file can't be read either.
+- **A subscription (`CREATE SUBSCRIPTION`) blocks `DROP DATABASE`, even with `FORCE`.**
+  `StoreDatabase.drop` removes it first.
+- **The Editor has its own connection.** On the guide's one, a `SET SESSION CHARACTERISTICS` saved in
+  the Editor changed the cards.
+- **A faked COMMIT doesn't change the xid or `now()`, and doesn't end an `ON COMMIT` table, a cursor,
+  or a lock.** `CommitGap` only shows up when the script looks at that afterwards; then the card runs
+  again on the copy, with the real COMMIT.
+- **In Swift's Regex, `\b` doesn't split `accounts.xmin`.** The default is the Unicode word boundary.
+  Use `.wordBoundaryKind(.simple)` to search in SQL.
+- **The lab pane can't query from inside a transaction with no query yet.** The read takes the
+  snapshot, and the student's `SET TRANSACTION` gives 25001. `probe` picks where to read from.
+- **In a `check: result` exercise, a case's `verify` doesn't run.** Only the result is compared, and a
+  skipped step that doesn't change the result passes. Rule: the case's `setup` makes the step show up
+  in the result (trigger, role with RLS, `current_query()`). And `OFFSET … FOR UPDATE` also locks the
+  rows it skips: it is no proof that another batch was locked first (c20-e6).
+- **The detail of a test in the practice exercises shows as plain text** (`TestResultsView`): no
+  `<code>` or `<b>`, although `i18n.mjs` checks it as HTML.
+- **The concurrency lab changes the real `store` database (COMMIT).** It puts the values back at the
+  end of the script and on restart; on quit, Learn Things' `applicationShouldTerminate` calls the
+  course's `prepareToQuit`, which waits for that restore (`concurrencyLab.finish()`) before stopping
+  the server, for at most 3 s. `willTerminate` won't do: it is synchronous.
+- **Reviewing content with many subagents at once blows the usage limit.** One group of two or three
+  chapters at a time, asking before the next.
 
 ## Swift
 
-- **`internal` é palavra reservada**: `if let internal = …` não compila.
-- **`defer` que altera o valor devolvido não muda a cópia já devolvida.** Regra: ajustar antes do
-  `return`.
-- **O `actool` resolve caminhos relativos na pasta de outro processo.** Ele repassa o trabalho a
-  um daemon compartilhado, e com outra sessão compilando ícone ao mesmo tempo o erro citava a
-  pasta de outro projeto. Regra: `Icon/compile.sh` passa só caminhos absolutos e confere se o
-  `Assets.car` saiu.
-- **Ler `@Environment` fora da hierarquia derruba o app.** `TestNotices.hasContent` é chamado
-  numa cópia da view, fora da árvore; quando ela passou a ler `app.language` para montar o
-  título do erro, o app parava com `EXC_BREAKPOINT` ao abrir um exercício com erro. Regra: função
-  chamada de fora do `body` devolve dados, e o texto é montado no `body`.
+- **`internal` is a reserved word**: `if let internal = …` doesn't compile.
+- **A `defer` that changes the returned value doesn't change the copy already returned.** Rule: adjust
+  before the `return`.
+- **`actool` resolves relative paths in another process's folder.** It hands the work to a shared
+  daemon, and with another session compiling an icon at the same time the error named another
+  project's folder. Rule: `Icon/compile.sh` passes only absolute paths and checks that the
+  `Assets.car` came out.
+- **Reading `@Environment` outside the hierarchy crashes the app.** `TestNotices.hasContent` is called
+  on a copy of the view, outside the tree; when it started reading `app.language` to build the error
+  title, the app stopped with `EXC_BREAKPOINT` when opening an exercise with an error. Rule: a
+  function called from outside `body` returns data, and the text is built in `body`.
 
-## Testar no curso aberto
+## Testing in the open course
 
-- Para abrir numa tela: `./build.sh run -route sql/<rota>`. Rotas (`Sources/SQLUI/Navigation.swift`):
-  `welcome` (a Visão geral), `chapter:c01` … `chapter:c33`, `exercise:<id>` (os ids estão em
-  `Resources/sql/pt/exercises.json`), `editor`, `plan`, `concurrency`, `schema`. Com
-  `-anchor c01-3` (seção) ou `-anchor c01-e3` (exemplo, exercício ou pergunta) o capítulo rola até
-  lá. `-appearance light|dark|light-hc|dark-hc` força a aparência; `-window 1160x680` abre no
-  tamanho mínimo.
-- `-test` mostra o que pedia clique, sem tocar no progresso do aluno (ele vai para um arquivo
-  temporário): num exercício, `-test starter|solution|arquivo.sql` roda os testes; no editor,
-  `-test run` executa; no lab de concorrência, `-test 4` anda quatro passos. As capturas do
-  README saem assim, no escuro, com `-window 1440x900`, reduzidas para 1440 de largura.
-- **A sequência de leitura não é a lista de capítulos.** Ela inclui o Plano e a Concorrência
-  (⌘→ passa por eles), e a barra dizia "15 de 35" enquanto a Visão geral dizia 33. O "N de M"
-  conta só capítulos.
-- **Coluna de largura fixa numa tabela esmaga a coluna flexível na janela mínima.** Na árvore
-  de planos o nome do nó virava "H…"; abaixo de 520 pt a barra de tempo sai e a coluna de
-  linhas encolhe.
-- **O mínimo da janela é a soma das colunas.** Barra lateral (ideal 260) + conteúdo (mínimo 560) +
-  painel (ideal 340) = 1160 (o `.frame(minWidth: 1160)` de `SQLCourse.swift`). Com
-  `minWidth: 1100` o SwiftUI não encolhia nada: empurrava 30 pt da barra lateral para fora da
-  janela. Um `HStack` de controles com `.fixedSize()` mais largo que a coluna vaza para os dois
-  lados; `ViewThatFits` com a versão empilhada resolve.
-- A captura sai em 1x (1440×900 px) quando a janela está numa tela comum; não suponha Retina ao
-  recortar.
-- Os testes do SQL levam ~5 min (os dois idiomas), quase tudo nas correções de plano e nos
-  exemplos do guia, cada uma numa cópia nova do banco.
-- **O painel fica disponível em toda tela, a Visão geral também.** Com `isPresented` igual a
-  `showInspector && !overview`, o SwiftUI devolvia `false` pelo `set` ao entrar na Visão geral, e isso
-  gravava a preferência. Uma tela sem painel próprio ganha um; não desligue o painel por rota.
-- **Confira também com "Aumentar contraste" do sistema ligado**, não só com `-appearance
-  light-hc`: o azul da seleção escurece e a borda suave de rolagem some. Ícones e selos com
-  cor na barra lateral usam `rowTint`, que fica branco na linha selecionada
-  (`backgroundProminence == .increased`).
-- **No escuro com "Aumentar contraste"**, o sistema deixa texto e ícone da linha selecionada num
-  azul-claro apagado. Todo rótulo de linha da barra lateral leva `whiteWhenSelected()`, e o
-  ícone também: ele não herda o estilo do `Label`, nem obedece a `.tint`. Fora da seleção o
-  modificador não mexe em nada, para a cor do sistema continuar valendo. Só se vê com o
-  sistema da VM no escuro; `-appearance dark` sozinho mostra o mesmo defeito.
+- To open on a screen: `./build.sh run -route sql/<route>`. Routes (`Sources/SQLUI/Navigation.swift`):
+  `welcome` (the Overview), `chapter:c01` … `chapter:c33`, `exercise:<id>` (the ids are in
+  `Resources/sql/pt/exercises.json`), `editor`, `plan`, `concurrency`, `schema`. With
+  `-anchor c01-3` (section) or `-anchor c01-e3` (example, exercise, or question) the chapter scrolls
+  there. `-appearance light|dark|light-hc|dark-hc` forces the appearance; `-window 1160x680` opens at
+  the minimum size.
+- `-test` shows what needed a click, without touching the student's progress (it goes to a temporary
+  file): on an exercise, `-test starter|solution|file.sql` runs the tests; in the editor,
+  `-test run` executes; in the concurrency lab, `-test 4` advances four steps. The README
+  screenshots are taken like that, in dark mode, with `-window 1440x900`, scaled down to 1440 wide.
+- **The reading sequence is not the chapter list.** It includes Plan and Concurrency (⌘→ goes through
+  them), and the toolbar said "15 of 35" while the Overview said 33. The "N of M" counts only
+  chapters.
+- **A fixed-width column in a table crushes the flexible column at the minimum window.** In the plan
+  tree the node name became "H…"; below 520 pt the time bar goes away and the rows column shrinks.
+- **The window minimum is the sum of the columns.** Sidebar (ideal 260) + content (minimum 560) +
+  pane (ideal 340) = 1160 (the `.frame(minWidth: 1160)` in `SQLCourse.swift`). With
+  `minWidth: 1100` SwiftUI shrank nothing: it pushed 30 pt of the sidebar off the window. An
+  `HStack` of controls with `.fixedSize()` wider than the column overflows on both sides;
+  `ViewThatFits` with the stacked version solves it.
+- The screenshot comes out at 1x (1440×900 px) when the window is on an ordinary display; don't assume
+  Retina when cropping.
+- The SQL tests take ~5 min (both languages), almost all of it in plan gradings and in the guide
+  examples, each on a new copy of the database.
+- **The pane is available on every screen, the Overview too.** With `isPresented` equal to
+  `showInspector && !overview`, SwiftUI returned `false` through `set` on entering the Overview, and
+  that saved the preference. A screen without its own pane gets one; don't turn the pane off by route.
+- **Also check with the system's "Increase contrast" on**, not only with `-appearance light-hc`: the
+  selection blue darkens and the soft scroll edge disappears. Colored icons and badges in the sidebar
+  use `rowTint`, which turns white on the selected row (`backgroundProminence == .increased`).
+- **In dark mode with "Increase contrast"**, the system leaves the selected row's text and icon in a
+  faded light blue. Every sidebar row label takes `whiteWhenSelected()`, and so does the icon: it
+  doesn't inherit the `Label` style, nor obey `.tint`. Outside the selection the modifier touches
+  nothing, so the system color stays in effect. It only shows with the VM's system in dark mode;
+  `-appearance dark` alone shows the same defect.
 
-## Dois idiomas
+## Two languages
 
-- **O banco é um só, com nomes em inglês e dados em português, nos dois idiomas.** Tabelas, colunas,
-  índices, funções, apelidos e chaves de JSON são em inglês; o que é valor (`'entregue'`, `'pago'`,
-  cidades, produtos) e os comentários do SQL em português ficam em português, e o Esquema diz em
-  inglês o que cada valor quer dizer. Um banco por idioma já foi tentado: o SQL deixava de ser o
-  mesmo e a correção precisava de duas cópias de tudo. Regra: o SQL é idêntico byte a byte entre os
-  idiomas (só comentários e literais que são texto mostrado ao aluno mudam). O progresso também é um
-  só: `LearnThings/sql/progresso.json`.
-- **Nome de tabela, coluna ou exercício novo não muda sem entrar no `renames.json`.** A resposta salva
-  usa o nome de antes; `CodeRenames` só troca os que estão em `Resources/<curso>/renames.json`, e uma
-  vez por arquivo.
-- **O inglês não sai do extrator.** `node tools/sql/extract.mjs` escreve `Resources/sql/pt/` e
-  depois roda `tools/sql/i18n.mjs build`, que monta `Resources/sql/en/` com a estrutura do
-  português e o texto de `tools/sql/translations/en/`. Cada entrada guarda o sha1 do trecho
-  português; se ele mudou, o build para e `node tools/sql/i18n.mjs stale` lista o que
-  retraduzir. `englishWasBuiltFromThisPortuguese` (`LanguageTests`) falha se o `guide.json` em
-  inglês foi montado de outra versão do português.
-- **`node tools/sql/i18n.mjs check` antes de commitar conteúdo ou textos da interface.** Ele
-  confere traduções que faltam, velhas ou órfãs, SQL igual a menos de comentários, tags e
-  `<code>` iguais, português que sobrou no inglês, e os pares `t("en", "pt")` do Swift
-  (`Sources/SQLCore` e `Sources/SQLUI`) nos dois sentidos. Nome próprio português citado de
-  propósito leva `"allow": "portuguese"` na entrada (no Swift,
+- **There is only one database, with names in English and data in Portuguese, in both languages.**
+  Tables, columns, indexes, functions, aliases, and JSON keys are in English; what is a value
+  (`'entregue'`, `'pago'`, cities, products) and the SQL comments in Portuguese stay in Portuguese,
+  and the Schema screen says in English what each value means. One database per language was already
+  tried: the SQL stopped being the same and grading needed two copies of everything. Rule: the SQL is
+  byte-for-byte identical across languages (only comments and literals that are text shown to the
+  student change). Progress is also a single one: `LearnThings/sql/progresso.json`.
+- **A new table, column, or exercise name doesn't change without going into `renames.json`.** The
+  saved answer uses the previous name; `CodeRenames` only replaces the ones in
+  `Resources/<course>/renames.json`, and once per file.
+- **The English doesn't come out of the extractor.** `node tools/sql/extract.mjs` writes
+  `Resources/sql/pt/` and then runs `tools/sql/i18n.mjs build`, which assembles `Resources/sql/en/`
+  with the structure of the Portuguese and the text from `tools/sql/translations/en/`. Each entry
+  stores the sha1 of the Portuguese passage; if it changed, the build stops and
+  `node tools/sql/i18n.mjs stale` lists what to retranslate. `englishWasBuiltFromThisPortuguese`
+  (`LanguageTests`) fails if the English `guide.json` was built from another version of the
+  Portuguese.
+- **`node tools/sql/i18n.mjs check` before committing content or interface text.** It checks for
+  missing, stale, or orphan translations, SQL identical apart from comments, matching tags and
+  `<code>`, Portuguese left in the English, and the `t("en", "pt")` pairs in Swift
+  (`Sources/SQLCore` and `Sources/SQLUI`) both ways. A Portuguese proper name quoted on purpose takes
+  `"allow": "portuguese"` in the entry (in Swift,
   `tools/sql/translations/en/allowed-portuguese.json`).
-- **SQL sem comentário passa igual para o inglês, com os rótulos e as mensagens em português.** O `check`
-  não reclama. Exemplo que imprime texto próprio (`'tabela inteira'`, `RAISE NOTICE`) precisa de uma
-  entrada com `"allow": "literals"`; texto que é só `<code>` com nome genérico, de `"allow": "code"`.
-- **O texto do laboratório de concorrência é conteúdo, não Swift.** Os roteiros (`scenarios`) e o
-  modo livre (`free`: título, resumo, desfecho por nível e a ajuda do painel) ficam em
-  `Resources/sql/pt/concurrency.json`, escrito à mão (o `extract.mjs` não o toca); o inglês sai
-  dele pelo `i18n.mjs build`, com o texto de `tools/sql/translations/en/concurrency.json` e o SQL
-  dos passos copiado. Roteiro novo ou texto mudado: edite o português, `node tools/sql/i18n.mjs
-  source concurrency <arquivo>`, traduza, `adopt concurrency <arquivo>` e `build`. O roteiro
-  guarda só o id do capítulo; o botão "Ler o capítulo" mostra o título do guia. Ficam em Swift
-  os rótulos da interface, o que é montado a partir do estado e o SQL com que os editores do
-  modo livre abrem (`defaultFreeSQL`, igual nos dois idiomas).
-  `concurrencyScenariosHaveTheSameShape` e `concurrencyFreeModeHasTheSameShape` (`LanguageTests`)
-  conferem os dois idiomas.
-- **A ordem das alternativas das perguntas não é a do HTML de origem.** No original a certa era a
-  B em 81 de 142. `placeCorrectOption` (`extract.mjs`) põe a certa na posição
-  (capítulo + número da pergunta) % 4 e mantém as outras na ordem; a `key` continua a letra do
-  original, e é ela que o progresso guarda e que chaveia a tradução (`options/A`…). A letra na
-  tela sai da posição (`GuideQuiz.letter(at:)`). Regra: explicação de pergunta não cita
-  alternativa por letra nem por posição ("a terceira"); cite o conteúdo.
-- **A numeração exibida não é o id a partir do c33.** O c33 aparece como capítulo 25 e c25…c32
-  aparecem como 26…33. Ao conferir "veja o capítulo N" no texto, use o número exibido.
-- **Menus do sistema seguem `AppleLanguages`, não o idioma do Learn Things.**
-  `AppLanguage.save()` (`LearnCore`) grava `AppleLanguages` junto com `appLanguage`, e `-lang` o
-  põe no domínio de argumentos; os menus Editar, Janela e Ajuda só trocam ao reabrir o app, o
-  resto troca na hora.
-- **Um bloco de código cujo `lang` contém `psql`, `sql` ou um dialeto é tratado como SQL** pelo
-  conferidor; ao traduzir a etiqueta ("sql (já rodou no setup)"), mantenha a palavra.
-- **Cache de view precisa saber do idioma.** As linhas do capítulo ficavam num cache por id; na
-  troca de idioma a tela antiga ainda redesenhava uma vez com o capítulo do idioma anterior e
-  gravava esse texto sob o mesmo id, e o corpo do capítulo seguia em inglês com o resto em
-  português. Regra: o cache guarda o valor de origem e confere se ele é o mesmo.
-- **A barra de ferramentas mede o item quando ele entra.** Trocar o texto de um `ToolbarItem` de
-  curto para longo deixava o caminho cortado ("Funda… › The rel…"). Para mudar a forma conforme
-  a largura, use dois itens em `if/else`, não um item com texto que muda.
-- **Na largura mínima, conferir os dois idiomas.** Inglês e português quebram em lugares
-  diferentes: o tamanho "104 kB" e "SESSION A · XID" só cortavam num deles.
-- **Texto fora de `en/` e `pt/` não passa pela tradução.** Os testes de sobras de português olham só `en/`. O que
-  aparece na tela, mesmo gravado em `database.json` ou dentro de um SVG, sai por idioma.
-- **Texto cortado ou riscado numa figura não aparece em teste nenhum.** `tools/figures/check.swift`
-  mede as letras de cada SVG de um JSON e aponta texto fora da figura, sobre outro texto ou cruzado
-  por um traço. Rode-o nos dois idiomas depois de mexer numa figura do `guide.html`: a tradução pode
-  ser mais larga que o original.
-- **`d-line-muted` é cor de borda, não de seta.** No escuro ela quase some no fundo, e as chaves
-  estrangeiras do diagrama da loja não se viam. Traço que carrega informação usa `d-line`.
-- **A figura e os exemplos do capítulo usam os mesmos dados.** A árvore do capítulo 12 omitia Áudio,
-  e o intervalo de Eletrônicos não batia com o do exemplo. Ao cortar um nó de uma figura, refaça os
-  números ou diga que falta algo.
-- **O teto do caminho na barra sai dos botões que a tela mostra.** O item que não cabe vai inteiro para
-  o », sem reticências. Botão novo na barra entra no `buttons` do caminho (`ScreenButton`).
-- **A consulta de verificação não é do aluno.** Mensagem sobre o resultado dela usa
-  `source: .verification` no `ResultCompare`, senão cita uma coluna que ele nunca escreveu.
-- **Erro mostrado com `localizedDescription` precisa ser `LocalizedError`.** Sem isso a tela diz só
-  "SQLCore.PGError erro 1".
-- **A Visão geral tem caminho na barra, como nos outros cursos.** Se o texto rolado aparecer por
-  baixo dele, o conserto é no `heroUnderToolbar`, que é de todos, e não tirar o caminho de um curso.
-- **Um desenho nativo no guia é um bloco `drawing`.** No `guide.html` ele é a marca
-  `<figure class="x-drawing" data-drawing="id" data-title="…">`, e o `SQLUI/Figures` desenha.
-- **"Desfazer ao final" é uma promessa, não um padrão.** O executor passava sozinho para o modo sem
-  transação quando via um `COMMIT`, e o editor gravava um `DELETE` com o Desfazer ligado. Regra: quem
-  mostra "desfeito" chama o `ScriptRunner.run` com `alwaysUndo`. O modo como veio é só para o que já
-  nasce controlando a transação: setups, exemplos com `BEGIN` no original e experimentos abertos.
-- **Plano de escrita se mede com a escrita desfeita.** Rodar o `DELETE` e depois o `EXPLAIN ANALYZE`
-  mede uma tabela sem as linhas. O `tryRun` abre o savepoint antes do comando e volta a ele antes de medir.
-- **Linha a menos abaixo de um `Limit` não é erro de estimativa.** O nó parou de ser lido. Só vale
-  comparar o que foi lido até o fim, como o que alimenta um `Sort`.
-- **A loja como está raramente separa a resposta certa da quase certa.** Nove exercícios aceitavam o
-  erro que o próprio enunciado avisa (o limite do `BETWEEN`, o ano esquecido, a soma que por acaso
-  fecha). Ao escrever um exercício, escreva a resposta errada que ele quer evitar em `rejects` e crie o
-  caso em que ela falha.
-- **`relfilenode` se repete entre bancos.** A cópia de correção nasce da loja, com os mesmos números, e
-  o `pg_buffercache` é do servidor inteiro: toda consulta nele filtra por `reldatabase`.
-- **Um caso que mede a resposta precisa dizer o que mediu.** O `verify` com colunas como
-  `le_so_o_necessario` ou `criou_indice` recusava certo e explicava mal: o aluno lia "1 linha esperada não
-  aparece" sobre uma coluna que ele nunca viu. Quem mede declara `says` no caso (`tools/sql/checks.mjs`),
-  com o valor medido no texto, e a saída mostra só os comandos do aluno.
-- **`ROLLBACK` não desfaz tudo.** `PREPARE` e as travas de sessão do `pg_advisory_lock` continuam na
-  conexão, que é a mesma para todos os cartões. O `ScriptRunner` limpa os dois depois de cada execução
-  desfeita.
-- **Nomes de tabela e de índice se repetem entre os capítulos.** Há oito tabelas `eventos` no banco.
-  Consulta em `pg_class` por `relname` compara `oid` com `'nome'::regclass`, que segue o `search_path`.
-- **`ScrollPosition.scrollTo(id:)` prende a página no alvo.** Enquanto ninguém rola com o trackpad, qualquer mudança
-  de layout volta a ele, mesmo depois de uma rolagem feita pelo código ou por acessibilidade. O capítulo só o usa
-  para abrir na posição certa e o solta depois. O `proxy.scrollTo` não guarda o alvo.
-- **Um salto na pilha preguiçosa se confere medindo, e não com hora marcada.** Ela só estima a altura do que nunca foi
-  desenhado. Duas rolagens com 150 ms entre elas acertavam num Mac folgado e paravam antes do título num ocupado. O
-  `SectionJump` rola até a medida do alvo dizer que ele está no topo.
-- **Uma mudança de conteúdo na mesma passada em que a pilha preguiçosa corrige a posição não chega à tela.** A página
-  abria no cartão salvo, uma tabela acima dele mudava de altura 0,1 s depois, e o "esperando" do cartão, posto naquele
-  instante pela execução automática, ficava velho até a mudança seguinte. O corpo tinha sido avaliado com o valor novo.
-  Regra: o que começa sozinho ao abrir a página espera `SectionJump.hasSettled`. Não espere o salto acabar: até lá o
-  `PagePlace.pin` segura a linha quando o resultado de um exemplo de cima a empurra, e sem ele a figura descia até
-  800 pt. O teste só vê a primeira parte com `Task.sleep` (o `screen.wait` força o layout e separa as duas passadas) e
-  com a barra da janela por cima (`bar: true`).
-- **Dois donos descontam o mesmo empurrão, e a página salta o dobro.** O exemplo acima da figura cresceu 803 pt: a pilha
-  descontou, o `ScrollPosition`, que ainda guardava o alvo da abertura, descontou de novo, e a página ficou 803 pt abaixo
-  até a medida seguinte. O alvo é solto assim que a página para nele, e dali em diante só o `PagePlace` a segura. Um teste
-  que olha a posição no fim não vê isso: `theExampleAboveTheSavedRowDoesNotPushIt` olha cada quadro.
-- **Voltar ao curso não é abrir o curso.** O `.task` da tela roda a cada volta. Chamar `start()` ali jogava fora as
-  sessões e apagava o Testar por 1,2 s com o servidor pronto. O `ensureRunning` confere por trás, na fila das correções
-  (entre uma e outra a cópia não existe), e só recomeça se o servidor não atende.
-- **Texto que cita um número do banco precisa do banco naquele estado.** O roteiro de concorrência dizia
-  "o estoque termina em 10", e o aluno já tinha gravado outro valor. O roteiro põe os valores de
-  `watch.start` antes de começar e devolve os do aluno no fim.
-- **O `SQLCoreTests` usa um servidor só, e dois processos se derrubam.** Quem termina primeiro o para no
-  `atexit`, e o outro cai com "server closed the connection unexpectedly", às vezes no preparo do banco,
-  o que parece defeito do setup. O `DatabaseTests.shared` segura `tests.lock`: o segundo processo espera.
-- **O último resultado do `GuideVerdict.user` nem sempre é do aluno.** `tail` diz se foi a verificação ou o
-  JSON do plano, e `inCase`, que as linhas vêm dos dados de um caso extra. A tela e o Explicar consultam
-  os dois antes de mostrar as linhas como "seu resultado".
-- **Uma conexão para todos os cartões pede fila.** O `DatabaseService.run` atende na ordem, e o
-  `QueryTicket` diz quem espera e cancela só o próprio pedido. Cancelar pela conexão derrubava a consulta
-  de outro cartão.
-- **A folha de uma figura não pode medir o `NSApp.keyWindow`.** Com o app atrás de outro ele é `nil`, a
-  folha abria do tamanho da coluna e "Ampliar" não ampliava. Use a janela principal.
-- **`pg_partition_tree` de uma tabela comum volta vazio.** Somar o tamanho por ele dá nulo fora das
-  particionadas; o `SchemaCatalog` recorre ao tamanho da própria tabela.
-- **Texto novo na loja pede a linha em inglês no `StoreGlossary`.** Os dados ficam em português nos dois
-  idiomas, e o teste do glossário cobra os textos fixos da loja.
-- **O capítulo é uma pilha preguiçosa, e o `@State` de um cartão se perde quando ele sai da vista.** O
-  veredito e a saída sumiam ao rolar. O que o cartão mostra fica no `ChapterCards`, criado pela página.
-- **Posição inicial da página vai no `init` do `ScrollPosition`, não num salto depois de aparecer.** Num
-  capítulo longo o topo aparecia primeiro. O salto em `onChange` fica para quem já está na página. Mesmo assim o primeiro
-  quadro sai pela altura estimada, centenas de pontos fora do lugar: a página só aparece quando a `NSView` da linha está
-  no alto (`PagePlace.isAtTop`). A medida do SwiftUI não serve, diz que chegou antes de as linhas de cima crescerem.
-- **O pageinspect mostra as tuplas mortas das execuções anteriores.** O laboratório guarda o próximo xid
-  ao começar e esconde o que morreu antes dele. A ordem vem de `age(t_xmin)`, porque o `lp` é reaproveitado.
-- **Os trechos que a correção procura no plano não são texto para o aluno.** "on stores" é um pedaço de
-  linha do EXPLAIN; toda recusa de plano passa por `GuideGrader.planTerm`.
-- **O aviso pronto da libpq mistura idiomas.** "WARNING" vem do servidor, em inglês, e "DICA" a biblioteca
-  traduz pelo sistema. O `NoticeBox` monta o texto com os campos do resultado, com rótulos em inglês.
-- **Código 57014 é o prazo ou o botão Parar.** `PGError.timedOut` e `PGError.interrupted` os separam; o que o
-  aluno parou não é erro dele, e não marca linha nem fica vermelho.
-- **Resposta que depende do fuso da sessão pede um caso em UTC.** A conexão do app abre em Brasília, e um
-  `::date` direto passava como se o fuso estivesse no código.
-- **Bloco novo no meio de uma seção desloca as traduções dela.** A chave leva a posição do bloco
-  (`c25-10/16`): renumere as seguintes no `cNN.json` antes do `build`, senão todas aparecem como mudadas.
-- **`expect: "Index Scan"` num plano recusa `Index Only Scan`.** E a palavra SubPlan nunca aparece nas linhas que a
-  correção lê (`guideLines`). Para exigir que a subconsulta vire join, peça o nó do join (`Hash Join`).
-- **Exercício novo no meio do capítulo muda o número dos seguintes, não o id.** O progresso vai pelo id; as frases que
-  citam “Exercício N” precisam ser conferidas nas duas línguas.
-- **`FigureSteps(tallest:)` desenha o passo mais alto junto, e o `matchedGeometryEffect` acha dois donos.** Regra:
-  posição calculada (`.position`) quando a peça anda entre passos.
-- **Um `BEGIN` no meio de um envio com vários comandos engole os anteriores.** O `ROLLBACK` desfaz também o que veio
-  antes dele no mesmo envio. Regra: preparo e transação em duas chamadas de `execNow`.
-- **`lang.cents` recebe centavos.** Um preço em reais sai cem vezes menor, sem erro nenhum.
-- **`MERGE` com uma cláusula inalcançável é recusado com `42601`.** Um `WHEN MATCHED` sem condição antes de outro não é
-  ignorado: o comando nem roda.
-- **A soma dos exercícios do guia está fixa em `ContentTests.guideLoads`.** Quem junta duas frentes soma os dois aumentos.
-- **Cada figura é citada uma vez só no guia.** O `everyDrawingIsUsedOnce` recusa a segunda. Outro capítulo aponta para a
-  seção com um link, ou cria um id próprio sobre a mesma peça.
-- **Um `ORDER BY` em coluna indexada pode não ter `Sort`.** O `pull-one-row` ordenava por `id`, e o plano virava
-  `Index Scan` com `LIMIT` pequeno: a figura mentia. Figura sobre `Sort` ordena por coluna sem índice, e o teste confere o plano.
-- **Plano mostrado em figura depende das estatísticas.** Tabela criada no setup sem `ANALYZE` dá um custo antes do autovacuum e outro depois.
-- **Transação abortada sem savepoint não segura nada.** Travas, xid e snapshot saem na hora do erro, não no `ROLLBACK`. Com
-  savepoint, o que veio antes dele continua preso.
-- **Uma transação esquecida aberta pendura o `DROP SCHEMA` do teste, e a trava dos testes junto.** O `Sessions.close()` desfaz
-  todas antes de apagar o esquema.
-- **Tabela `UNLOGGED` volta vazia depois de uma queda.** Não serve para mostrar o que o WAL recupera.
-- **Página do mapa de espaço livre também ganha imagem no WAL quando há checksums.** Contar imagens sem filtrar o fork conta
-  páginas a mais. As páginas de catálogo que o planner marca com hint bits também: quantas são muda entre rodadas, e o texto não promete número.
-- **Cada figura aparece uma vez só no guia.** Outro capítulo que precise dela põe um link para a seção.
-- **Teste que cria índice ou tabela em `store_grading` roda dentro de uma transação desfeita.** Sem isso o que
-  sobra muda o plano dos testes seguintes. E `RESET ALL` desfaz também o `search_path`.
-- **`Text("\(número)")` agrupa os milhares na língua do Mac.** Num id ou num bloco, use `Text(verbatim:)`.
-- **`chartPlotStyle` com `padding` tira os eixos do lugar do desenho por cima.** Dê a folga no domínio da escala.
-- **Bloco posto antes de `<section>` some sem aviso.** Fica fora de qualquer seção e o extrator o ignora. Ponha-o
-  antes do `</section>` anterior e procure o id no `guide.json`.
-- **Vários comandos num `exec` são uma transação só.** `VACUUM` e `CREATE INDEX CONCURRENTLY` vão sozinhos.
-- **`c33.catalogo_escrito()` conta pelo xid da transação de cima.** O que um savepoint gravou não aparece.
-- **`t_infomask & 64` não prova um `FOR UPDATE`.** `FOR SHARE` liga esse bit e o 16: compare `& 80 = 64`.
-- **Um `CREATE DATABASE` continua depois que o app fecha.** O servidor segue no ar, e o banco só aparece em
-  `pg_database` no fim: o app reaberto tentava criar o mesmo e parava num `23505`. Quem cria ou apaga banco usa
-  `StoreDatabase.administrator()`, que segura uma trava consultiva até a conexão fechar.
-- **O `check` das traduções não via português dentro de código.** Um rótulo num `SELECT`, a mensagem de um `RAISE`, um
-  comentário em Go passavam para o inglês. Agora ele compara cada trecho com as palavras que só o texto em português usa.
-  Rótulo e mensagem se traduzem com `allow: literals`; dado de tabela entra em `data`, no `allowed-portuguese.json`.
-- **Nome inventado dentro da frase também se traduz.** `GROUP BY nome_do_alias` e `pg_input_is_valid(texto, tipo)` são
-  lugares a preencher, e passavam para o inglês porque o `<code>` tem de ser igual nos dois. O `check` agora recusa, em
-  código no meio da frase, bloco parado e comentário, o nome com palavra portuguesa que não está na loja nem no capítulo.
-  Traduza com `allow: code`; o que é objeto de verdade ou falso positivo entra em `names`, no `allowed-portuguese.json`.
-  Ele não vê o lugar a preencher que por acaso é coluna do banco, como `nome` ou `valor`: esses se acham lendo.
-- **O node-postgres guarda só a primeira palavra da resposta de um comando.** As gravações diziam `ALTER` onde o servidor
-  diz `ALTER TABLE`. O extrator completa, e para se aparecer um comando que ele não conhece.
-- **Duas figuras com o mesmo id não dão erro.** O segundo capítulo mostra a figura do primeiro. `GuideDrawingTests`
-  agora confere; com os ids de exemplo e de exercício, procure o id antes de criar.
-- **`find` dos capítulos é texto, não regex, e conta no guia inteiro.** Uma frase que se repete em outro capítulo
-  casa duas vezes: leve mais contexto. E a legenda de `drawing` é HTML: `<code>`, não crase.
-- **Resposta com `CONCURRENTLY`, `VACUUM` ou `DO … COMMIT` persiste no banco de correção.** O app renova a cópia
-  depois. Num teste, cada resposta crua pede uma cópia nova.
-- **Para saber se um passo veio em outra transação, compare o `xmin`.** O de `pg_constraint` muda no `VALIDATE`, e o
-  de `pg_index`, a cada virada do `CONCURRENTLY`. Igual ao da criação, foi tudo num passo só.
-- **O `ANALYZE` sorteia, e o custo de uma fração pequena anda mais de 12% entre rodadas.** Teste que compara custos usa
-  `SET LOCAL default_statistics_target = 1000` antes, e a amostra vira a tabela inteira (até 300 mil linhas).
-- **`accessibilityValue` num `Slider` só preenche a descrição (`AXValueDescription`).** O valor continua a ser a posição,
-  "3" no lugar de "10.000 clientes", e há leitor que só olha o valor. Use `StopSlider`, `ValueSlider` ou o `.spoken(nome, valor)`.
-- **Todo exercício que proíbe algo precisa de um teste que caia quando o aluno o faz.** "Sem `enable_*`", "sem recontar" e
-  "sem injection" eram só frases: a resposta contrária passava. Ponha a resposta proibida em `rejects`.
-- **Onde dois planos custam quase o mesmo, a amostra do `ANALYZE` decide qual sai.** Em 12 bancos montados do zero, a
-  solução oficial do c05-e19 foi recusada em 1 e a do c08-e24 em 2, no app e nos testes, pelo mesmo caminho. O
-  `StoreDatabase` faz o `ANALYZE` dos capítulos 5, 7 e 8 ler a tabela inteira. Exercício novo de plano pede várias
-  montagens (`store_template` refeito), e não várias correções no mesmo banco. Do 13 em diante a amostra é assunto das aulas.
-- **`COPY … TO STDOUT` deixa a libpq esperando quem leia as linhas.** Sem `PQgetCopyData` até o fim, o `PQgetResult`
-  devolve o mesmo estado para sempre, e nem cancelar solta. O `COPY … FROM STDIN` pede `PQputCopyEnd` com erro.
-- **`LEFT JOIN … WHERE p.id IS NULL` não vira anti-join no 18.** O planner só converte quando a coluna testada aparece
-  no `ON` (`p.cliente_id IS NULL`). Com a chave primária o plano é um join externo com `Filter`, e o resultado é igual.
-- **Resposta que esquece um pedaço do enunciado passa quando a loja não tem a linha que a desmente.** Limite de mês
-  (`< '2026-01-01'`), desempate e quantidade eram os piores: os pedidos param em dezembro, e quase não há empates.
-  Troque pedaços da solução de propósito e veja o que ainda passa; o que não for equivalente pede um caso.
-- **Empate só reprova quem esqueceu o desempate se a ordem gravada for a contrária.** Um `UPDATE` na linha de id menor
-  a leva para o fim da tabela, e o `ORDER BY` incompleto devolve a outra primeiro.
-- **Comparar o texto de uma constraint recusa quem acertou.** `pg_get_constraintdef` devolve `num_nonnulls(a, b)`
-  diferente para cada ordem, e `>= 1` diferente de `> 0`. O `verify` insere linhas que têm de passar e linhas que têm
-  de falhar, cada uma numa subtransação desfeita, e o resultado é a lista de aceites e recusas.
-- **Com `enable_*` desligado, qualquer índice vira resposta.** Exercício que pede um índice ganha um caso que faz `RESET`
-  dos parâmetros e pede o plano de novo. Quem aceita `Index Only Scan` precisa dele ainda mais: com o seq scan desligado,
-  um índice que só contém as colunas é lido inteiro e passa. No 18, um índice com a coluna do filtro em segundo lugar
-  também serve: é o skip scan.
-- **`Actual Rows` maior que o estimado nem sempre é erro.** O lado interno de um Merge Join conta cada releitura, o
-  `BitmapAnd` mostra 0, o bitmap de um BRIN conta páginas × 10, e quem está embaixo de um semi-join, de um `EXISTS` ou
-  de um `LIMIT` cheio para antes do fim. As regras estão no `Builder` do `Plan.swift`, com planos medidos no teste.
-- **O EXPLAIN pendura a CTE no nó de cima, e o tempo dela está dentro de quem a lê.** Descontar o filho do pai, como nos
-  outros nós, dá o tempo da CTE duas vezes.
-- **A altura de um capítulo é uma estimativa que muda em dezenas de milhares de pontos.** Se ela encolhe para menos do que
-  a página já rolou, a coluna fica em branco com a barra no fim. Uma distância do topo não é um lugar: o `PagePlace` guarda a
-  linha e a altura da tela em que ela estava, e devolve as duas medindo de novo até a página parar.
-- **Quem diz o que está na tela é a vista, na hora.** O `onScrollTargetVisibilityChange` cala depois de saltos e de
-  mudanças de largura, e quem guardava o último aviso levava a leitura a uma linha antiga (três correções remendaram esse
-  aviso). Cada linha tem um `RowMarker`, e o `PagePlace` mede o quadro dele. A linha que saiu da tela continua na árvore,
-  escondida e com o quadro velho: só vale marcador sem `isHiddenOrHasHiddenAncestor`.
-- **Num teste fora da tela, `withAnimation { proxy.scrollTo }` não anda.** A janela sem monitor não recebe os quadros da
-  animação. Para conferir a rolagem, tire a animação.
-- **Um cartão que encolhe muito sai da pilha preguiçosa, e os ids de dentro dele somem.** O `scrollTo` para um passo do
-  laboratório não faz nada; role antes até o id da linha, que a pilha sempre conhece.
-- **Contar índices ou tabelas no `verify` recusa resposta certa com `CONCURRENTLY`.** O corretor roda esse script fora de
-  transação, e o que ele criou continua lá quando a solução roda depois. O `verify` olha só o objeto que o enunciado pede.
-- **`reloptions`, `amname`, `pg_get_viewdef` e a lista inteira de `pg_locks` recusam o que o enunciado não fixou.** Uma
-  opção a mais, um `INCLUDE` ou o `AccessShareLock` de um `SELECT` mudam o texto. Compare a coluna que o exercício ensina,
-  e escreva em `accepts` duas soluções diferentes da oficial.
-- **O BEGIN do aluno dentro da transação do app não vale o que ele escreveu.** O `NestedTransaction` abre uma transação de
-  verdade enquanto o script não gravou nada, e só depois passa a savepoints. O nível que não puder valer vai para
-  `unmetModes`, e o app roda de novo na cópia ou diz. Comando de transação novo entra na tabela do `TransactionTests`, que
-  roda cada script na conexão crua e no app e compara resultado, erro e estado.
-- **Depois de um `DatabaseService.grade`, a cópia de correção ainda é trocada em segundo plano.** O teste seguinte achava
-  `store_grading` pela metade e falhava com `08006` ou `08001`. O teste que corrige pelo app termina com `resetStore()`. O que
-  tem o servidor dele e o para no fim espera antes `db.gradingQueue?.value`: a troca derrubou o teste seguinte uma vez em vinte.
-- **O corretor também fala com o servidor.** Os `NOTICE` e `WARNING` do preparo e do `verify` não são do aluno.
-- **O recuo da continuação de uma linha quebrada tem teto.** `CodeWrap.continuation` serve ao editor e à conta da altura do
-  cartão; com o recuo inteiro, a 150% sobrava uma letra por linha.
-- **A linha do salto anterior ainda mede depois de o alvo mudar.** `SectionJump.measure` só aceita a do alvo atual.
+- **SQL without comments passes unchanged into the English, with labels and messages in Portuguese.**
+  `check` doesn't complain. An example that prints its own text (`'tabela inteira'`, `RAISE NOTICE`)
+  needs an entry with `"allow": "literals"`; text that is only `<code>` with a generic name, one with
+  `"allow": "code"`.
+- **The concurrency lab text is content, not Swift.** The scripts (`scenarios`) and the free mode
+  (`free`: title, summary, outcome per level, and the pane help) live in
+  `Resources/sql/pt/concurrency.json`, written by hand (`extract.mjs` doesn't touch it); the English
+  comes from it through `i18n.mjs build`, with the text of
+  `tools/sql/translations/en/concurrency.json` and the SQL of the steps copied. New script or changed
+  text: edit the Portuguese, `node tools/sql/i18n.mjs source concurrency <file>`, translate,
+  `adopt concurrency <file>`, and `build`. The script stores only the chapter id; the "Read chapter"
+  button shows the guide title. What stays in Swift is the interface labels, what is assembled from
+  the state, and the SQL the free mode editors open with (`defaultFreeSQL`, the same in both
+  languages). `concurrencyScenariosHaveTheSameShape` and `concurrencyFreeModeHasTheSameShape`
+  (`LanguageTests`) check both languages.
+- **The order of the question options isn't that of the source HTML.** In the original the right one
+  was B in 81 of 142. `placeCorrectOption` (`extract.mjs`) puts the right one at position
+  (chapter + question number) % 4 and keeps the others in order; the `key` remains the original's
+  letter, and it is what progress stores and what keys the translation (`options/A`…). The letter on
+  screen comes from the position (`GuideQuiz.letter(at:)`). Rule: a question explanation doesn't
+  cite an option by letter or position ("the third one"); cite the content.
+- **The displayed numbering isn't the id from c33 on.** c33 shows as chapter 25 and c25…c32 show as
+  26…33. When checking "see chapter N" in the text, use the displayed number.
+- **System menus follow `AppleLanguages`, not Learn Things' language.** `AppLanguage.save()`
+  (`LearnCore`) writes `AppleLanguages` along with `appLanguage`, and `-lang` puts it in the argument
+  domain; the Edit, Window, and Help menus only change on reopening the app, the rest changes right
+  away.
+- **A code block whose `lang` contains `psql`, `sql`, or a dialect is treated as SQL** by the checker;
+  when translating the label ("sql (já rodou no setup)"), keep the word.
+- **A view cache needs to know about the language.** Chapter rows sat in a cache by id; on a language
+  switch the old screen still redrew once with the previous language's chapter and saved that text
+  under the same id, and the chapter body stayed in English with the rest in Portuguese. Rule: the
+  cache keeps the source value and checks that it is the same one.
+- **The toolbar measures the item when it goes in.** Changing a `ToolbarItem`'s text from short to
+  long left the path cut off ("Funda… › The rel…"). To change shape according to width, use two items
+  in `if/else`, not one item with changing text.
+- **At minimum width, check both languages.** English and Portuguese break in different places: the
+  size "104 kB" and "SESSION A · XID" only got cut in one of them.
+- **Text outside `en/` and `pt/` doesn't go through translation.** The leftover Portuguese tests only
+  look at `en/`. What shows on screen, even when stored in `database.json` or inside an SVG, comes
+  per language.
+- **Cut off or struck-through text in a figure shows up in no test.** `tools/figures/check.swift`
+  measures the letters of each SVG in a JSON and points out text outside the figure, over other text,
+  or crossed by a stroke. Run it in both languages after touching a figure in `guide.html`: the
+  translation may be wider than the original.
+- **`d-line-muted` is a border color, not an arrow color.** In dark mode it almost vanishes into the
+  background, and the foreign keys in the store diagram couldn't be seen. A stroke that carries
+  information uses `d-line`.
+- **The chapter's figure and examples use the same data.** The chapter 12 tree omitted Audio, and the
+  Electronics interval didn't match the example's. When cutting a node from a figure, redo the
+  numbers or say something is missing.
+- **The path's width cap in the toolbar comes from the buttons the screen shows.** An item that
+  doesn't fit goes whole into the », without an ellipsis. A new toolbar button goes into the path's
+  `buttons` (`ScreenButton`).
+- **The verification query isn't the student's.** A message about its result uses
+  `source: .verification` in `ResultCompare`, otherwise it quotes a column they never wrote.
+- **An error shown with `localizedDescription` needs to be `LocalizedError`.** Without that the screen
+  only says "SQLCore.PGError erro 1".
+- **The Overview has a path in the toolbar, as in the other courses.** If scrolled text shows under
+  it, the fix is in `heroUnderToolbar`, which belongs to all of them, and not removing the path from
+  one course.
+- **A native drawing in the guide is a `drawing` block.** In `guide.html` it is the marker
+  `<figure class="x-drawing" data-drawing="id" data-title="…">`, and `SQLUI/Figures` draws it.
+- **"Roll back" is a promise, not a default.** The executor switched on its own to the no-transaction
+  mode when it saw a `COMMIT`, and the editor committed a `DELETE` with Roll back on. Rule: whoever
+  shows "rolled back" calls `ScriptRunner.run` with `alwaysUndo`. The as-it-came mode is only for
+  what is born controlling the transaction: setups, examples with `BEGIN` in the original, and open
+  experiments.
+- **A write plan is measured with the write undone.** Running the `DELETE` and then the
+  `EXPLAIN ANALYZE` measures a table without the rows. `tryRun` opens the savepoint before the
+  statement and returns to it before measuring.
+- **Fewer rows below a `Limit` is not an estimation error.** The node stopped being read. It only
+  makes sense to compare what was read to the end, such as what feeds a `Sort`.
+- **The store as it is rarely separates the right answer from the almost right one.** Nine exercises
+  accepted the mistake the statement itself warns about (the `BETWEEN` boundary, the forgotten year,
+  the sum that happens to match). When writing an exercise, write the wrong answer it wants to avoid
+  in `rejects` and create the case where it fails.
+- **`relfilenode` repeats across databases.** The grading copy is born from the store, with the same
+  numbers, and `pg_buffercache` is server-wide: every query on it filters by `reldatabase`.
+- **A case that measures the answer needs to say what it measured.** A `verify` with columns such as
+  `reads_only_what_it_needs` or `created_index` rejected correctly and explained badly: the student
+  read "1 expected row is missing" about a column they never saw. Whoever measures declares `says` in
+  the case (`tools/sql/checks.mjs`), with the measured value in the text, and the output shows only
+  the student's statements.
+- **`ROLLBACK` doesn't undo everything.** `PREPARE` and the `pg_advisory_lock` session locks stay on
+  the connection, which is the same for every card. `ScriptRunner` clears both after each rolled back
+  run.
+- **Table and index names repeat across chapters.** There are eight `events` tables in the database.
+  A query on `pg_class` by `relname` compares `oid` with `'name'::regclass`, which follows
+  `search_path`.
+- **`ScrollPosition.scrollTo(id:)` pins the page to the target.** While nobody scrolls with the
+  trackpad, any layout change returns to it, even after a scroll made by code or by accessibility.
+  The chapter only uses it to open at the right position and releases it afterwards. `proxy.scrollTo`
+  doesn't keep the target.
+- **A jump in the lazy stack is checked by measuring, not at a set time.** It only estimates the
+  height of what was never drawn. Two scrolls 150 ms apart landed right on an idle Mac and stopped
+  short of the title on a busy one. `SectionJump` scrolls until the target's measurement says it is
+  at the top.
+- **A content change in the same pass in which the lazy stack corrects the position doesn't reach the
+  screen.** The page opened on the saved card, a table above it changed height 0.1 s later, and the
+  card's "waiting", set at that instant by the automatic run, stayed stale until the next change. The
+  body had been evaluated with the new value. Rule: what starts on its own when the page opens waits
+  for `SectionJump.hasSettled`. Don't wait for the jump to end: until then `PagePlace.pin` holds the
+  row when the result of an example above pushes it, and without it the figure dropped as far as
+  800 pt. The test only sees the first part with `Task.sleep` (`screen.wait` forces layout and
+  separates the two passes) and with the window toolbar on top (`bar: true`).
+- **Two owners discount the same push, and the page jumps twice as far.** The example above the figure
+  grew 803 pt: the stack discounted it, `ScrollPosition`, which still held the opening target,
+  discounted it again, and the page sat 803 pt lower until the next measurement. The target is
+  released as soon as the page stops on it, and from then on only `PagePlace` holds it. A test that
+  looks at the position at the end doesn't see this: `theExampleAboveTheSavedRowDoesNotPushIt` looks
+  at every frame.
+- **Returning to the course isn't opening the course.** The screen's `.task` runs on every return.
+  Calling `start()` there threw away the sessions and dimmed Run Tests for 1.2 s with the server
+  ready. `ensureRunning` checks behind the scenes, in the grading queue (between one grading and the
+  next the copy doesn't exist), and only restarts if the server doesn't answer.
+- **Text that cites a number from the database needs the database in that state.** The concurrency
+  script said "stock ends at 10", and the student had already saved another value. The script sets
+  the `watch.start` values before beginning and gives the student's back at the end.
+- **`SQLCoreTests` uses a single server, and two processes knock each other down.** Whoever finishes
+  first stops it in `atexit`, and the other fails with "server closed the connection unexpectedly",
+  sometimes while preparing the database, which looks like a setup defect. `DatabaseTests.shared`
+  holds `tests.lock`: the second process waits.
+- **The last result of `GuideVerdict.user` isn't always the student's.** `tail` says whether it was
+  the verification or the plan's JSON, and `inCase`, that the rows come from an extra case's data.
+  The screen and Explain check both before showing the rows as "your result".
+- **One connection for all cards calls for a queue.** `DatabaseService.run` serves in order, and
+  `QueryTicket` says who waits and cancels only its own request. Cancelling by the connection knocked
+  down another card's query.
+- **A figure's sheet can't measure `NSApp.keyWindow`.** With the app behind another it is `nil`, the
+  sheet opened at the column's size and "Zoom" didn't enlarge. Use the main window.
+- **`pg_partition_tree` of an ordinary table comes back empty.** Summing the size through it gives
+  null outside partitioned ones; `SchemaCatalog` falls back to the table's own size.
+- **New text in the store calls for the English row in `StoreGlossary`.** The data stays in
+  Portuguese in both languages, and the glossary test requires the store's fixed texts.
+- **The chapter is a lazy stack, and a card's `@State` is lost when it leaves view.** The verdict and
+  the output vanished on scrolling. What the card shows lives in `ChapterCards`, created by the page.
+- **The page's initial position goes in the `ScrollPosition` `init`, not in a jump after appearing.**
+  In a long chapter the top showed first. The jump in `onChange` is for someone already on the page.
+  Even so the first frame comes out at the estimated height, hundreds of points out of place: the page
+  only appears when the row's `NSView` is at the top (`PagePlace.isAtTop`). SwiftUI's measurement
+  won't do, it says it arrived before the rows above have grown.
+- **pageinspect shows the dead tuples of previous runs.** The lab saves the next xid on starting and
+  hides what died before it. The order comes from `age(t_xmin)`, because the `lp` is reused.
+- **The passages grading looks for in the plan are not text for the student.** "on stores" is a piece
+  of an EXPLAIN line; every plan rejection goes through `GuideGrader.planTerm`.
+- **libpq's ready-made notice mixes languages.** "WARNING" comes from the server, in English, and
+  "DICA" the library translates according to the system. `NoticeBox` builds the text from the result
+  fields, with labels in English.
+- **Code 57014 is either the timeout or the Stop button.** `PGError.timedOut` and
+  `PGError.interrupted` tell them apart; what the student stopped is not their error, and it doesn't
+  mark a line or turn red.
+- **An answer that depends on the session time zone calls for a case in UTC.** The app's connection
+  opens in Brasília time, and a direct `::date` passed as if the time zone were in the code.
+- **A new block in the middle of a section shifts its translations.** The key carries the block
+  position (`c25-10/16`): renumber the following ones in `cNN.json` before `build`, otherwise they all
+  show as changed.
+- **`expect: "Index Scan"` in a plan rejects `Index Only Scan`.** And the word SubPlan never appears
+  in the lines grading reads (`guideLines`). To require the subquery to become a join, ask for the
+  join node (`Hash Join`).
+- **A new exercise in the middle of a chapter changes the number of the following ones, not the id.**
+  Progress goes by id; the sentences that cite “Exercise N” need checking in both languages.
+- **`FigureSteps(tallest:)` draws the tallest step along with it, and `matchedGeometryEffect` finds
+  two owners.** Rule: computed position (`.position`) when the piece moves between steps.
+- **A `BEGIN` in the middle of a submission with several statements swallows the earlier ones.** The
+  `ROLLBACK` also undoes what came before it in the same submission. Rule: preparation and
+  transaction in two `execNow` calls.
+- **`lang.cents` takes cents.** A price in reais comes out a hundred times smaller, with no error.
+- **`MERGE` with an unreachable clause is rejected with `42601`.** A `WHEN MATCHED` without a
+  condition before another one isn't ignored: the statement doesn't even run.
+- **The guide exercise total is pinned in `ContentTests.guideLoads`.** Whoever merges two fronts adds
+  both increases.
+- **Each figure is cited only once in the guide.** `everyDrawingIsUsedOnce` rejects the second.
+  Another chapter points to the section with a link, or creates its own id over the same piece.
+- **An `ORDER BY` on an indexed column may have no `Sort`.** `pull-one-row` sorted by `id`, and the
+  plan became `Index Scan` with a small `LIMIT`: the figure lied. A figure about `Sort` sorts by a
+  column without an index, and the test checks the plan.
+- **A plan shown in a figure depends on statistics.** A table created in the setup without `ANALYZE`
+  gives one cost before autovacuum and another after.
+- **An aborted transaction without a savepoint holds nothing.** Locks, xid, and snapshot are released
+  at the moment of the error, not at `ROLLBACK`. With a savepoint, what came before it stays held.
+- **A transaction forgotten open hangs the test's `DROP SCHEMA`, and the test lock with it.**
+  `Sessions.close()` rolls all of them back before dropping the schema.
+- **An `UNLOGGED` table comes back empty after a crash.** It is no good for showing what the WAL
+  recovers.
+- **A free space map page also gets an image in the WAL when there are checksums.** Counting images
+  without filtering the fork counts extra pages. So do the catalog pages the planner marks with hint
+  bits: how many there are changes between runs, and the text promises no number.
+- **Each figure appears only once in the guide.** Another chapter that needs it puts a link to the
+  section.
+- **A test that creates an index or table in `store_grading` runs inside a rolled back transaction.**
+  Without that, what is left changes the plan of the following tests. And `RESET ALL` also resets
+  `search_path`.
+- **`Text("\(number)")` groups thousands in the Mac's language.** For an id or a block, use
+  `Text(verbatim:)`.
+- **`chartPlotStyle` with `padding` moves the axes out of place from the drawing on top.** Give the
+  slack in the scale domain.
+- **A block put before `<section>` disappears without warning.** It is outside any section and the
+  extractor ignores it. Put it before the previous `</section>` and look for the id in `guide.json`.
+- **Several statements in one `exec` are a single transaction.** `VACUUM` and
+  `CREATE INDEX CONCURRENTLY` go on their own.
+- **`c33.catalog_written()` counts by the xid of the top transaction.** What a savepoint wrote doesn't
+  show up.
+- **`t_infomask & 64` doesn't prove a `FOR UPDATE`.** `FOR SHARE` sets that bit and 16: compare
+  `& 80 = 64`.
+- **A `CREATE DATABASE` carries on after the app closes.** The server stays up, and the database only
+  appears in `pg_database` at the end: the reopened app tried to create the same one and stopped on a
+  `23505`. Whoever creates or drops a database uses `StoreDatabase.administrator()`, which holds an
+  advisory lock until the connection closes.
+- **The translation `check` didn't see Portuguese inside code.** A label in a `SELECT`, the message of
+  a `RAISE`, a comment in Go passed into the English. Now it compares each passage with the words
+  only the Portuguese text uses. Labels and messages are translated with `allow: literals`; table data
+  goes into `data`, in `allowed-portuguese.json`.
+- **A made-up name inside a sentence is also translated.** `GROUP BY nome_do_alias` and
+  `pg_input_is_valid(texto, tipo)` are places to fill in, and they passed into the English because
+  `<code>` has to be the same in both. `check` now rejects, in inline code, a standalone block, and a
+  comment, a name with a Portuguese word that is neither in the store nor in the chapter. Translate
+  with `allow: code`; what is a real object or a false positive goes into `names`, in
+  `allowed-portuguese.json`. It doesn't see a placeholder that happens to be a database column, such
+  as `nome` or `valor`: those are found by reading.
+- **node-postgres keeps only the first word of a command's response.** The recordings said `ALTER`
+  where the server says `ALTER TABLE`. The extractor completes it, and stops if a command it doesn't
+  know shows up.
+- **Two figures with the same id give no error.** The second chapter shows the first one's figure.
+  `GuideDrawingTests` now checks; with example and exercise ids, search for the id before creating.
+- **The chapters' `find` is text, not regex, and counts across the whole guide.** A sentence that
+  repeats in another chapter matches twice: take more context. And a `drawing` caption is HTML:
+  `<code>`, not backticks.
+- **An answer with `CONCURRENTLY`, `VACUUM`, or `DO … COMMIT` persists in the grading database.** The
+  app renews the copy afterwards. In a test, each raw answer calls for a new copy.
+- **To know whether a step came in another transaction, compare `xmin`.** That of `pg_constraint`
+  changes on `VALIDATE`, and that of `pg_index`, at each phase change of `CONCURRENTLY`. Equal to the
+  creation one, it all happened in a single step.
+- **`ANALYZE` samples at random, and the cost of a small fraction moves by more than 12% between
+  runs.** A test that compares costs uses `SET LOCAL default_statistics_target = 1000` first, and the
+  sample becomes the whole table (up to 300 thousand rows).
+- **`accessibilityValue` on a `Slider` only fills the description (`AXValueDescription`).** The value
+  remains the position, "3" instead of "10,000 customers", and some readers only look at the value.
+  Use `StopSlider`, `ValueSlider`, or `.spoken(name, value)`.
+- **Every exercise that forbids something needs a test that fails when the student does it.** "No
+  `enable_*`", "no recounting", and "no injection" were just sentences: the opposite answer passed.
+  Put the forbidden answer in `rejects`.
+- **Where two plans cost almost the same, the `ANALYZE` sample decides which one comes out.** In 12
+  databases built from scratch, the official solution of c05-e19 was rejected in 1 and that of c08-e24
+  in 2, in the app and in the tests, by the same path. `StoreDatabase` makes the `ANALYZE` of chapters
+  5, 7, and 8 read the whole table. A new plan exercise calls for several builds (`store_template`
+  redone), and not several gradings on the same database. From 13 on, sampling is the subject of the
+  lessons.
+- **`COPY … TO STDOUT` leaves libpq waiting for someone to read the rows.** Without `PQgetCopyData`
+  to the end, `PQgetResult` returns the same state forever, and not even cancelling releases it.
+  `COPY … FROM STDIN` needs `PQputCopyEnd` with an error.
+- **`LEFT JOIN … WHERE p.id IS NULL` doesn't become an anti-join on 18.** The planner only converts it
+  when the tested column appears in the `ON` (`p.cliente_id IS NULL`). With the primary key the plan
+  is an outer join with a `Filter`, and the result is the same.
+- **An answer that forgets a piece of the statement passes when the store lacks the row that disproves
+  it.** Month boundary (`< '2026-01-01'`), tie-breaker, and quantity were the worst: the orders stop
+  in December, and there are almost no ties. Swap pieces of the solution on purpose and see what still
+  passes; whatever isn't equivalent calls for a case.
+- **A tie only fails whoever forgot the tie-breaker if the stored order is the opposite one.** An
+  `UPDATE` on the row with the smaller id moves it to the end of the table, and the incomplete
+  `ORDER BY` returns the other one first.
+- **Comparing a constraint's text rejects people who got it right.** `pg_get_constraintdef` returns
+  `num_nonnulls(a, b)` differently for each order, and `>= 1` differently from `> 0`. `verify` inserts
+  rows that must pass and rows that must fail, each in a rolled back subtransaction, and the result is
+  the list of acceptances and rejections.
+- **With `enable_*` off, any index becomes an answer.** An exercise that asks for an index gets a case
+  that does a `RESET` of the parameters and asks for the plan again. Whoever accepts `Index Only Scan`
+  needs it even more: with seq scan off, an index that only contains the columns is read whole and
+  passes. On 18, an index with the filter column in second place also works: it is the skip scan.
+- **`Actual Rows` greater than the estimate isn't always an error.** The inner side of a Merge Join
+  counts each reread, `BitmapAnd` shows 0, a BRIN bitmap counts pages × 10, and whatever sits under a
+  semi-join, an `EXISTS`, or a full `LIMIT` stops before the end. The rules are in the `Builder` of
+  `Plan.swift`, with measured plans in the test.
+- **EXPLAIN hangs the CTE on the upper node, and its time is inside whoever reads it.** Subtracting
+  the child from the parent, as with other nodes, counts the CTE time twice.
+- **A chapter's height is an estimate that moves by tens of thousands of points.** If it shrinks to
+  less than the page has already scrolled, the column goes blank with the bar at the end. A distance
+  from the top is not a place: `PagePlace` keeps the row and the screen height where it was, and
+  gives both back, measuring again until the page stops.
+- **What says what is on screen is the view, at that moment.** `onScrollTargetVisibilityChange` goes
+  silent after jumps and width changes, and whoever kept the last notice took reading to an old row
+  (three fixes patched that notice). Each row has a `RowMarker`, and `PagePlace` measures its frame.
+  A row that left the screen stays in the tree, hidden and with the old frame: only a marker without
+  `isHiddenOrHasHiddenAncestor` counts.
+- **In an offscreen test, `withAnimation { proxy.scrollTo }` doesn't move.** A window without a
+  display doesn't get the animation frames. To check scrolling, remove the animation.
+- **A card that shrinks a lot leaves the lazy stack, and the ids inside it disappear.** `scrollTo` to
+  a lab step does nothing; scroll first to the row's id, which the stack always knows.
+- **Counting indexes or tables in `verify` rejects a correct answer with `CONCURRENTLY`.** The grader
+  runs that script outside a transaction, and what it created is still there when the solution runs
+  later. `verify` looks only at the object the statement asks for.
+- **`reloptions`, `amname`, `pg_get_viewdef`, and the whole `pg_locks` list reject what the statement
+  didn't fix.** One more option, an `INCLUDE`, or the `AccessShareLock` of a `SELECT` change the text.
+  Compare the column the exercise teaches, and write in `accepts` two solutions different from the
+  official one.
+- **The student's BEGIN inside the app's transaction doesn't mean what they wrote.**
+  `NestedTransaction` opens a real transaction as long as the script has written nothing, and only
+  then moves to savepoints. The level that can't apply goes to `unmetModes`, and the app runs again on
+  the copy or says so. A new transaction statement goes into the `TransactionTests` table, which runs
+  each script on the raw connection and in the app and compares result, error, and state.
+- **After a `DatabaseService.grade`, the grading copy is still swapped in the background.** The next
+  test found `store_grading` half done and failed with `08006` or `08001`. A test that grades through
+  the app ends with `resetStore()`. One that has its own server and stops it at the end waits for
+  `db.gradingQueue?.value` first: the swap knocked down the next test once in twenty.
+- **The grader also talks to the server.** The `NOTICE`s and `WARNING`s of the preparation and of
+  `verify` are not the student's.
+- **The continuation indent of a wrapped line has a ceiling.** `CodeWrap.continuation` serves the
+  editor and the card height calculation; with the full indent, at 150% there was one letter left per
+  line.
+- **The previous jump's row still measures after the target changes.** `SectionJump.measure` only
+  accepts the current target's.

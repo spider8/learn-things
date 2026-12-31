@@ -268,7 +268,7 @@ struct QueryEditorInspector: View {
                         .font(Theme.panelTitle(scale))
                         .foregroundStyle(Theme.text)
                 }
-                section(lang.t("Tables in store", "Tabelas da store")) {
+                section(lang.t("Tables in store", "Tabelas da loja")) {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(tables) { table in
                             tableRow(table)

@@ -2,7 +2,7 @@ import Foundation
 
 /// O que deu errado num exercício, do jeito que o modelo do Mac recebe para explicar: o curso, o
 /// enunciado, o código do aluno e a falha. Cada curso converte o resultado dele neste formato.
-/// A solução e as dicas nunca entram (docs/explique-meu-erro.md).
+/// A solução e as dicas nunca entram (docs/explain-my-error.md).
 public struct ErrorReport: Sendable, Hashable {
     public var course: CourseID
     public var exercise: String

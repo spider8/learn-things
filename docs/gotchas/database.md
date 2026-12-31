@@ -1,282 +1,305 @@
-# Gotchas do curso de banco de dados
+# Database course gotchas
 
-O que custou tempo no curso "Banco de dados" (banco relacional do zero) e a regra que evita
-repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
+What cost time in the "Database" course (a relational database from scratch) and the rule that
+keeps it from happening again. Read the root `gotchas.md` too, which applies to every course.
 
-## JavaScriptCore e Node
+## JavaScriptCore and Node
 
-- **Uma `class` do topo de um script não é propriedade do objeto global, mas é uma variável do
-  escopo global.** No Node, `ctx.Disk` dava `undefined` em `tools/database/conform.mjs`; a saída
-  foi avaliar `var __api = { Database, Disk, ... }` e ler `ctx.__api`. A mesma regra é o que
-  faz o Banco de bolso trocar as peças: um script posterior atribui `Page = __user[i].Page`, e
-  `insertRow`, declarada antes, passa a usar a `Page` do aluno.
-- **`spawnSync` estoura com saída grande.** A conferência com o `sqlite3` de 20 mil linhas deu
-  `ENOBUFS`; o `conform.mjs` passa `maxBuffer: 1 << 28`.
-- **Nas fotos dos testes, o que o Swift lê é JSON simples.** `view: "page"` é
-  `{ start, header, pointers, free, cells }` em bytes, somando 4096; `view: "tree"` é
-  `{ levels: [[{ page, leaf, keys, index? }]] }`. Um teste confere as duas formas.
+- **A top-level `class` in a script is not a property of the global object, but it is a variable in
+  the global scope.** In Node, `ctx.Disk` gave `undefined` in `tools/database/conform.mjs`; the way
+  out was to evaluate `var __api = { Database, Disk, ... }` and read `ctx.__api`. The same rule is
+  what lets the Pocket Database swap pieces: a later script assigns `Page = __user[i].Page`, and
+  `insertRow`, declared earlier, starts using the student's `Page`.
+- **`spawnSync` overflows with large output.** The check against `sqlite3` with 20 thousand rows
+  gave `ENOBUFS`; `conform.mjs` passes `maxBuffer: 1 << 28`.
+- **In the test snapshots, what Swift reads is plain JSON.** `view: "page"` is
+  `{ start, header, pointers, free, cells }` in bytes, adding up to 4096; `view: "tree"` is
+  `{ levels: [[{ page, leaf, keys, index? }]] }`. A test checks both shapes.
 
-## Formato do SQLite
+## SQLite format
 
-- **O cursor não serve para achar onde inserir.** O `next()` do cursor pula para a folha
-  seguinte; `insertRow` e `deleteRow` usam `findLeaf`, que devolve o caminho de verdade.
-- **O pager não grava antes do fim do comando** (no-steal): só páginas limpas saem do cache. Por
-  isso desfazer um comando que falhou é jogar o cache fora e reabrir o mesmo disco.
-- **Comparar textos por ponto de código, sem montar arrays.** A primeira versão do DELETE
-  reconstruía o índice inteiro e comparava strings com `Array.from`, e o `conform.mjs` passou de
-  10 minutos. Hoje a remoção tira a entrada da folha quando ela não é a última, e só reconstrói
-  o índice nesse caso.
-- **Toda mudança de esquema sobe o schema cookie (byte 40)** e toda gravação sobe o contador de
-  mudanças (byte 24) e o version-valid-for (byte 92). Sem isso o `sqlite3` lê um esquema velho
-  do próprio cache.
-- **O começo do `-journal` fica zerado até o primeiro sync.** Os 12 primeiros bytes, a assinatura e a
-  contagem, só são gravados depois que as páginas velhas estão seguras. Um teste que copia o journal
-  antes do commit para imitar uma queda precisa escrevê-los, ou o SQLite o trata como vazio.
-- **O busy timeout não espera por uma transação que já leu.** O SQLite recusa na hora, porque a visão
-  dela já vai estar velha. Para medir a espera, a segunda conexão não pode ter lido nada.
-- **Remover não pode só pular o nível que esvaziou.** A primeira versão trocava uma página interna
-  sem células pelo filho único, direto no avô, e a folha ficava um nível acima das irmãs: o
-  `integrity_check` diz `Child page depth differs`. A página vazia pega um filho emprestado de uma
-  irmã ou se junta a ela; o teste "As folhas ficam na mesma profundidade" lê a árvore a cada 10
-  remoções.
-- **Uma folha vazia que não é a raiz quebra as leituras do SQLite**, não só as escritas: ele ainda
-  acha uma linha pelo rowid, mas `SELECT count(*)` dá `database disk image is malformed`.
-- **Dividir em duas metades nem sempre basta.** Uma linha de 4.000 bytes no meio de uma folha cheia
-  de linhas pequenas deixa uma metade maior que a página. A divisão enche quantas páginas precisar.
-- **Um objeto `Page` não sobrevive a outra leitura do pager.** Com cache de uma página, `allocate`
-  mudava a página 1, lia o tronco (que tirava a página 1 do cache) e marcava como suja uma página 1
-  relida, sem a mudança. Guarde o objeto e marque esse mesmo objeto.
-- **As peças ignoram os bytes reservados (byte 20).** O `/usr/bin/sqlite3` do macOS cria arquivos
-  com 12 bytes reservados no fim de cada página; uma página refeita do zero num desses arquivos põe
-  células ali, e o `integrity_check` diz `Offset 4088 out of range 1945..4080`. Por isso os
-  cenários em que o SQLite escreve começam pelo arquivo vazio do curso. Consertar é ensinar a peça
-  `page` a ler o byte 20; não foi feito.
-- **Um registro pode ter menos valores do que a tabela tem colunas.** Depois de um `ADD COLUMN`, as
-  linhas antigas terminam antes, e só o `tableRow` completa com o `DEFAULT`. Quem lê uma coluna de
-  um registro cru (`record()[posição]`) recebe `undefined`: o `createIndex` lia assim e indexava
-  `undefined` nas linhas antigas.
-- **O SQLite só confere o tipo do `DEFAULT` quando a tabela tem linhas.** Numa tabela vazia,
-  `ADD COLUMN c INTEGER DEFAULT 'x'` passa, e o erro só aparece no `INSERT` que usa o padrão. Um
-  teste de recusa com tabela vazia passava no nosso e falhava no `sqlite3`.
+- **The cursor is no good for finding where to insert.** The cursor's `next()` jumps to the
+  following leaf; `insertRow` and `deleteRow` use `findLeaf`, which returns the real path.
+- **The pager writes nothing before the end of the statement** (no-steal): only clean pages leave
+  the cache. So undoing a failed statement is throwing the cache away and reopening the same disk.
+- **Compare texts by code point, without building arrays.** The first version of DELETE rebuilt
+  the whole index and compared strings with `Array.from`, and `conform.mjs` went past 10 minutes.
+  Today removal takes the entry out of the leaf when it is not the last one, and only rebuilds the
+  index in that case.
+- **Every schema change bumps the schema cookie (byte 40)** and every write bumps the change
+  counter (byte 24) and the version-valid-for (byte 92). Without that `sqlite3` reads an old schema
+  from its own cache.
+- **The start of the `-journal` stays zeroed until the first sync.** The first 12 bytes, the
+  signature and the count, are only written after the old pages are safe. A test that copies the
+  journal before the commit to imitate a crash has to write them, or SQLite treats it as empty.
+- **The busy timeout does not wait for a transaction that has already read.** SQLite refuses right
+  away, because its view will already be stale. To measure the wait, the second connection cannot
+  have read anything.
+- **Removing cannot just skip the level that emptied.** The first version replaced an internal page
+  with no cells by its only child, directly in the grandparent, and the leaf ended up one level
+  above its siblings: `integrity_check` says `Child page depth differs`. The empty page borrows a
+  child from a sibling or merges with it; the test "Leaves stay at one depth while deleting from
+  the left" reads the tree every 10 removals.
+- **An empty leaf that is not the root breaks SQLite's reads**, not just writes: it still finds a
+  row by rowid, but `SELECT count(*)` gives `database disk image is malformed`.
+- **Splitting into two halves is not always enough.** A 4,000-byte row in the middle of a leaf full
+  of small rows leaves one half larger than the page. The split fills as many pages as needed.
+- **A `Page` object does not survive another pager read.** With a one-page cache, `allocate`
+  changed page 1, read the trunk (which evicted page 1 from the cache) and marked dirty a re-read
+  page 1, without the change. Keep the object and mark that same object.
+- **The pieces ignore the reserved bytes (byte 20).** macOS's `/usr/bin/sqlite3` creates files with
+  12 reserved bytes at the end of each page; a page rebuilt from scratch in one of those files puts
+  cells there, and `integrity_check` says `Offset 4088 out of range 1945..4080`. That is why the
+  scenarios where SQLite writes start from the course's empty file. Fixing it means teaching the
+  `page` piece to read byte 20; that was not done.
+- **A record can have fewer values than the table has columns.** After an `ADD COLUMN`, the old
+  rows end earlier, and only `tableRow` fills in with the `DEFAULT`. Code that reads a column from
+  a raw record (`record()[position]`) gets `undefined`: `createIndex` read it that way and indexed
+  `undefined` on the old rows.
+- **SQLite only checks the type of the `DEFAULT` when the table has rows.** On an empty table,
+  `ADD COLUMN c INTEGER DEFAULT 'x'` passes, and the error only shows up on the `INSERT` that uses
+  the default. A rejection test with an empty table passed on ours and failed on `sqlite3`.
 
-- **A página 1 tem 100 bytes a menos, e uma célula pode caber em todas as folhas menos nela.** A
-  primeira linha do esquema com mais de 3.950 letras estourava um `TypeError` na divisão. Como no
-  SQLite, a raiz fica com zero células e um filho da direita, e o `deleteRow` aceita essa raiz: não
-  sobe um filho que não cabe, e volta a ser folha quando ele esvazia. O cenário 10 do `conform.mjs`
-  passa por isso com o `ALTER TABLE` e com remoções em toda ordem.
-- **Um `BEGIN` simples não tira o snapshot no SQLite**: quem tira é a primeira leitura. O laboratório
-  tira no `BEGIN`, e a leitura `leitores` diz a diferença.
-- **O `sqlite3` da Apple reserva 12 bytes no fim de cada página** (byte 20 do cabeçalho), e as
-  posições das células saem 12 abaixo das de um arquivo do curso. Os testes que leem uma página
-  pela `sqlite_dbpage` somam esse byte.
-- **Um real redondo numa coluna REAL vai para o disco como inteiro.** `typeof()` diz `real`, e o
-  tipo serial é o de um inteiro: não deduza um do outro.
+- **Page 1 has 100 bytes less, and a cell can fit in every leaf but it.** The first schema row
+  longer than 3,950 characters threw a `TypeError` in the split. As in SQLite, the root keeps zero
+  cells and a rightmost child, and `deleteRow` accepts that root: it does not pull up a child that
+  does not fit, and becomes a leaf again when the child empties. Scenario 10 of `conform.mjs` goes
+  through this with `ALTER TABLE` and with removals in every order.
+- **A plain `BEGIN` does not take the snapshot in SQLite**: the first read does. The lab takes it
+  at `BEGIN`, and the `leitores` reading states the difference.
+- **Apple's `sqlite3` reserves 12 bytes at the end of each page** (header byte 20), and the cell
+  positions come out 12 below those of a course file. The tests that read a page through
+  `sqlite_dbpage` add that byte.
+- **A round real in a REAL column goes to disk as an integer.** `typeof()` says `real`, and the
+  serial type is that of an integer: do not deduce one from the other.
 
-## Conteúdo e testes
+## Content and tests
 
-- **O `find` de uma resposta errada não pode ter comentário.** A solução de cada idioma perde os
-  comentários do outro (`// en:`, `// pt:`), e um trecho com comentário só existe num deles: o
-  teste `wrongAnswerFailsSomeTest` falha por não achar o trecho.
-- **O código inicial precisa falhar numa conferência, não numa exceção.** Um teste que lê a página
-  3 logo depois de uma divisão estoura `page(3): the database has 2 pages` com uma peça que ainda
-  não divide. Ponha um `t.expect('pageCount', …)` antes de ler uma página que pode não existir.
-- **Um teste que confere em que página cada célula foi parar usa células do mesmo tamanho**, com a
-  conta no rótulo do passo (`39 × 107 = 4.173 bytes, e a metade é 2.086,5`). Com tamanhos variados
-  ninguém confere a conta de cabeça, nem quem escreveu o teste.
-- **Os ramos raros da remoção não aparecem inserindo e removendo linhas.** Para a irmã que
-  empresta, a que se junta e o pai que se divide, os testes montam a árvore página por página
-  (`grove`, `plant`, `wide`); com `insertRow` e `deleteRow` a árvore quase nunca chega lá.
-- **"Não muda nada" inclui não sujar página.** Um `markDirty` antes do `return false` ou do `throw`
-  passava em todos os testes. O jeito de pegar: `flush()` antes do comando recusado, e depois
-  conferir `isDirty`.
-- **A camada de SQL só usa das peças o que o enunciado pede.** O `DELETE` lia `cursor.path`, um
-  campo privado da referência; no Banco de bolso o cursor pode ser o do aluno. Na dúvida, ligue
-  Minhas peças com uma solução escrita de outro jeito.
-- **Uma regra nova no enunciado pede uma resposta errada que a quebre.** Rode a mutação contra os
-  testes de antes: se ela passa, a regra não estava sendo cobrada.
-- **Os números das leituras saem do `sqlite3`, não da memória.** O `/usr/bin/sqlite3` do macOS cria
-  arquivos com 12 bytes reservados por página, o que muda os limites de overflow; para medir
-  limites, crie o arquivo com o motor do curso e abra com o `sqlite3`.
-- **O tipo do erro só entra no enunciado se o teste olha o nome.** Os testes de posição fora do
-  intervalo aceitam qualquer erro; os de `rewrite`, `insertRow` e `indexInsert` conferem
-  `RangeError`. O enunciado diz "lança um erro" no primeiro caso e `RangeError` no segundo.
-- **Uma peça lança mensagens em inglês, como o SQLite.** O catálogo usava `tr(en, pt)`, e a
-  solução em inglês saía com português dentro (`solutionsKeepOnlyTheirLanguageComments` pega). As
-  mensagens que o aluno escreve ficam em inglês, e o `localize` do `sql.ts` traduz no laboratório.
-- **Cada linha de plano esperada nos testes do planner foi conferida no `sqlite3`.** No empate o
-  SQLite usa o índice criado por último, e `IS NULL` usa índice (`name=?`); de memória, as duas
-  saíram erradas na primeira versão.
-- **O planner do curso não é o do SQLite quando duas coisas competem.** Com `age = 20 AND id < 50`
-  o SQLite usa o índice com `(age=? AND rowid<?)`, e um `ORDER BY` em outra coluna pode fazê-lo
-  largar um intervalo. A ordem fixa é uma simplificação dita na leitura `plano`; não escreva "o
-  mesmo plano aqui e lá". As linhas dos testes que divergem têm um comentário.
-- **Rowid 1 não ocupa byte no registro, rowid 2 ocupa um.** Um teste de limite de célula de índice
-  que troca o rowid muda o tamanho em 1 byte: o caso de "1.003 bytes" tinha 1.004, e um limite
-  errado por um passava. Use rowid 1 nos dois lados do limite.
-- **`open()` recomeça mesmo sem `close()`.** A junção abre o lado de dentro de novo a cada linha, então
-  o teste que reabre precisa parar no meio, e não depois de esgotar e fechar.
-- **Um real redondo não existe no JavaScript.** `3.0` e `3` são o mesmo número, e o SQLite os
-  trata diferente: numa coluna TEXT ele guarda `'3.0'`, e o STRICT diz `REAL value`. O cenário 9
-  do `conform.mjs` falhou cinco vezes só por causa de um `3.0`. Os testes e os cenários de tipos
-  usam reais com parte fracionária (`-2.25`), e a leitura `tipos` diz a simplificação.
-- **Mudar o que um `CREATE TABLE` sem `STRICT` faz muda testes antigos.** O cenário 5 do
-  `conform.mjs` esperava recusas de uma tabela sem `STRICT`, que antes era sempre STRICT. Ao mexer
-  na semântica do SQL, rode o `conform.mjs` inteiro, não só o cenário novo.
-- **`Number(texto)` não é o teste de "é um número".** Ele aceita `''`, `'0x10'` e `'Infinity'`, que
-  o SQLite deixa como texto. A afinidade confere a forma com uma expressão regular antes, e há
-  uma resposta errada que usa `Number` sozinho.
-- **Número de página, de quadro e de rowid no teste passa de 9.** O `sort()` do JavaScript sem comparador ordena texto, e
-  com 1, 2 e 3 dá certo. Os testes usam 2, 9, 10 e 11, e chaves perto de 2^53.
-- **Para testar a ordem de duas gravações, o disco do teste anota o estado no `sync`.** Conferir só o fim não separa quem
-  zera o log antes de sincronizar o banco. O disco falso guarda os quadros, as páginas e os sais naquele instante.
+- **The `find` of a wrong answer cannot have a comment.** The solution of each language loses the
+  comments of the other (`// en:`, `// pt:`), and a snippet with a comment exists in only one of
+  them: the `wrongAnswerFailsSomeTest` test fails because it does not find the snippet.
+- **The starter code has to fail on a check, not on an exception.** A test that reads page 3 right
+  after a split throws `page(3): the database has 2 pages` with a piece that does not split yet.
+  Put a `t.expect('pageCount', …)` before reading a page that may not exist.
+- **A test that checks which page each cell ended up on uses cells of the same size**, with the
+  math in the step label (`39 × 107 = 4,173 bytes, and half is 2,086.5`). With varied sizes nobody
+  checks the math in their head, not even whoever wrote the test.
+- **The rare branches of removal do not show up by inserting and removing rows.** For the sibling
+  that lends, the one that merges and the parent that splits, the tests build the tree page by page
+  (`grove`, `plant`, `wide`); with `insertRow` and `deleteRow` the tree almost never gets there.
+- **"Changes nothing" includes not dirtying a page.** A `markDirty` before the `return false` or the
+  `throw` passed every test. The way to catch it: `flush()` before the rejected statement, and then
+  check `isDirty`.
+- **The SQL layer only uses from the pieces what the statement asks for.** `DELETE` read
+  `cursor.path`, a private field of the reference; in the Pocket Database the cursor may be the
+  student's. When in doubt, turn on My pieces with a solution written another way.
+- **A new rule in the statement calls for a wrong answer that breaks it.** Run the mutation against
+  the previous tests: if it passes, the rule was not being enforced.
+- **The numbers in the readings come from `sqlite3`, not from memory.** macOS's `/usr/bin/sqlite3`
+  creates files with 12 reserved bytes per page, which changes the overflow limits; to measure
+  limits, create the file with the course engine and open it with `sqlite3`.
+- **The error type only goes into the statement if the test looks at the name.** The out-of-range
+  position tests accept any error; those of `rewrite`, `insertRow` and `indexInsert` check for
+  `RangeError`. The statement says "throws an error" in the first case and `RangeError` in the
+  second.
+- **A piece throws messages in English, like SQLite.** The catalog used `tr(en, pt)`, and the
+  English solution came out with Portuguese inside (`solutionsKeepOnlyTheirLanguageComments`
+  catches it). The messages the student writes stay in English, and `localize` in `sql.ts`
+  translates them in the lab.
+- **Every plan line expected in the planner tests was checked in `sqlite3`.** On a tie SQLite uses
+  the index created last, and `IS NULL` uses an index (`name=?`); from memory, both came out wrong
+  in the first version.
+- **The course planner is not SQLite's when two things compete.** With `age = 20 AND id < 50`
+  SQLite uses the index with `(age=? AND rowid<?)`, and an `ORDER BY` on another column can make it
+  drop a range. The fixed order is a simplification stated in the `plano` reading; do not write "the
+  same plan here and there". The test lines that diverge have a comment.
+- **Rowid 1 takes no byte in the record, rowid 2 takes one.** A test of the index cell limit that
+  swaps the rowid changes the size by 1 byte: the "1,003 bytes" case had 1,004, and a limit off by
+  one passed. Use rowid 1 on both sides of the limit.
+- **`open()` starts over even without `close()`.** The join opens the inner side again on every
+  row, so the test that reopens has to stop in the middle, and not after exhausting and closing.
+- **A round real does not exist in JavaScript.** `3.0` and `3` are the same number, and SQLite
+  treats them differently: in a TEXT column it stores `'3.0'`, and STRICT says `REAL value`.
+  Scenario 9 of `conform.mjs` failed five times just because of a `3.0`. The type tests and
+  scenarios use reals with a fractional part (`-2.25`), and the `tipos` reading states the
+  simplification.
+- **Changing what a `CREATE TABLE` without `STRICT` does changes old tests.** Scenario 5 of
+  `conform.mjs` expected rejections from a table without `STRICT`, which used to be always STRICT.
+  When touching SQL semantics, run the whole `conform.mjs`, not just the new scenario.
+- **`Number(text)` is not the test for "is a number".** It accepts `''`, `'0x10'` and `'Infinity'`,
+  which SQLite leaves as text. Affinity checks the shape with a regular expression first, and there
+  is a wrong answer that uses `Number` alone.
+- **Page, frame and rowid numbers in a test go past 9.** JavaScript's `sort()` with no comparator
+  orders text, and with 1, 2 and 3 it works out. The tests use 2, 9, 10 and 11, and keys near 2^53.
+- **To test the order of two writes, the test disk records the state at `sync`.** Checking only
+  the end does not set apart code that zeroes the log before syncing the database. The fake disk
+  keeps the frames, the pages and the salts at that instant.
 
-## Telas
+## Screens
 
-- **Controles de cabeçalho precisam de uma variante empilhada de verdade.** A Queda de energia
-  tinha um `ViewThatFits` cuja segunda opção punha os mesmos quatro controles `fixedSize` numa
-  `HStack` dentro de uma `VStack`: na janela mínima nada cabia, e a tela inteira ficava mais
-  larga que a janela, cortada à direita. Cada opção do `ViewThatFits` tem de ser mais estreita
-  que a anterior (peças numa linha, roteiro e modo na outra, depois um por linha). Fotografe na
-  janela mínima (`-window 100x100`) com a barra lateral e o painel abertos.
-- **O laboratório da Queda de energia e os Desafios dividem o motor do Banco de bolso.** O
-  desafio da queda grava os roteiros e apaga a gravação no fim; por isso o `CrashLab` grava de
-  novo quando um corte volta `nil`, e tudo o que mostra resultado se refaz quando
-  `PocketLab.generation` muda (outras peças, outro idioma).
+- **Header controls need a real stacked variant.** Power Failure had a `ViewThatFits` whose second
+  option put the same four `fixedSize` controls in an `HStack` inside a `VStack`: at the minimum
+  window nothing fit, and the whole screen became wider than the window, cut off on the right. Each
+  option of `ViewThatFits` has to be narrower than the previous one (pieces on one line, script and
+  mode on the other, then one per line). Shoot at the minimum window (`-window 100x100`) with the
+  sidebar and the panel open.
+- **The Power Failure lab and the Challenges share the Pocket Database engine.** The power failure
+  challenge records the scripts and erases the recording at the end; that is why `CrashLab` records
+  again when a cut returns `nil`, and everything that shows a result is redone when
+  `PocketLab.generation` changes (other pieces, other language).
 
-- **O motor do Banco de bolso abre uma vez com as peças do aluno.** Resolver ou mudar uma peça
-  depois disso não chegava ao laboratório: a Queda de energia seguia com a peça antiga, e a faixa
-  "Suas peças em uso", que lê o progresso na hora, já dizia que a nova estava lá. O `PocketLab`
-  guarda as peças com que abriu (`openedWith`), e o `loadIfNeeded`, que toda tela do laboratório
-  chama ao aparecer, reabre o mesmo arquivo quando elas mudaram. Para conferir na tela, mude uma
-  peça resolvida e volte à Queda de energia sem tocar em Referência e Minhas peças.
-- **Conferir com o SQLite só compara a consulta que ainda vale.** Ele rodava de novo o último
-  `SELECT`, mesmo com um `INSERT` ou um `ALTER TABLE` depois dela, e o `sqlite3` acusava "não as
-  mesmas" num arquivo certo (achado ao tirar uma coluna na VM). Hoje um comando que deu certo
-  depois da consulta deixa a conferência só com as contagens; `DatabaseLabCheckTests` cobra.
-- **Uma vista com `aspectRatio` dentro de um `ViewThatFits` mede errado.** A medida vem com largura
-  nula, e a opção larga ou perde a vez ou passa por cima do que vem embaixo. Dê à opção larga um
-  `idealWidth` (`index-descents`) ou largura e altura fixas (`page-size-tradeoff`).
-- **O que muda de lugar numa `StageView` precisa do mesmo `id` nos dois passos.** Uma página que
-  sai do disco e entra no cache é o mesmo `id`; a que fica no lugar dela é outro. Uma cópia à
-  espera de partir fica por cima da original: deixe-a sem texto e sem cor, senão a cor dobra.
+- **The Pocket Database engine opens once with the student's pieces.** Solving or changing a piece
+  after that did not reach the lab: Power Failure kept the old piece, and the "Your pieces in use"
+  strip, which reads progress on the spot, already said the new one was there. `PocketLab` keeps
+  the pieces it opened with (`openedWith`), and `loadIfNeeded`, which every lab screen calls on
+  appearing, reopens the same file when they have changed. To check on screen, change a solved
+  piece and go back to Power Failure without touching Reference and My pieces.
+- **Check with SQLite only compares the query that still holds.** It ran the last `SELECT` again,
+  even with an `INSERT` or an `ALTER TABLE` after it, and `sqlite3` reported "not the same" on a
+  correct file (found when removing a column in the VM). Today a statement that succeeded after the
+  query leaves the check with just the counts; `DatabaseLabCheckTests` enforces it.
+- **A view with `aspectRatio` inside a `ViewThatFits` measures wrong.** The measurement comes with
+  zero width, and the wide option either loses its turn or goes over what comes below. Give the
+  wide option an `idealWidth` (`index-descents`) or fixed width and height (`page-size-tradeoff`).
+- **What moves in a `StageView` needs the same `id` in both steps.** A page that leaves the disk
+  and enters the cache is the same `id`; the one that stays in its place is another. A copy waiting
+  to leave sits on top of the original: leave it with no text and no color, otherwise the color
+  doubles.
 
-## Dois processos
+## Two processes
 
-- **Travas POSIX são do processo.** Duas conexões no mesmo processo nunca se bloqueiam, e fechar
-  qualquer descritor do arquivo solta todas as travas dele. Por isso o outro lado de Dois
-  processos é sempre o `/usr/bin/sqlite3` num subprocesso, e nunca o `import SQLite3` dentro do app.
-- **O `sqlite3` da Apple cria bancos com 12 bytes reservados por página** (é compilado com
-  `SQLITE_HAS_CODEC`). O motor do curso não lida com isso: o banco de Dois processos nasce do
-  nosso motor e só depois o `sqlite3` o abre.
-- **Os outros núcleos veem as gravações no `-shm` fora de ordem.** Num ARM, um leitor pode ver o
-  cabeçalho novo antes das entradas que ele anuncia. O `Shm.barrier()` fica em volta do
-  `shmWriteHeader` e do `shmReadHeader`, no motor e não na peça do aluno. Um programa em C com o mesmo
-  padrão de bytes achou a entrada velha em 3% das leituras sem a barreira; pelo JavaScriptCore isso
-  nunca apareceu, e por isso o teste cobra a ordem das chamadas, e não a corrida.
-- **`Process.waitUntilExit()` travou numa tarefa do pool cooperativo** depois de o `sqlite3` já ter
-  saído, e o teste ficou parado para sempre. O `SQLiteShell` usa `posix_spawn` com
-  `POSIX_SPAWN_CLOEXEC_DEFAULT` e o próprio `waitpid`: o fim é deste código, e o filho não herda
-  descritores do app.
-- **A ordem com o `sqlite3` vem de um marcador, nunca de tempo.** Cada comando vai seguido de
-  `.print @@learn-things-N@@`, e a leitura para nele; `.timeout 0` faz toda trava ocupada virar
-  `Error: database is locked` na hora (no modo `-batch` o erro sai sem "Runtime error near line").
-- **Um `@Observable` chama o `didSet` de uma propriedade atribuída no `init`.** O `ProcessesLab`
-  tinha `scenarioID` com `didSet` que recomeçava a rodada; o `-scenario` no `init` disparava uma
-  segunda rodada no passo 0 que vencia a do `-step`. Troca de roteiro agora passa pelo `sync()`.
-- O `-shm` é mapeado com `mmap` e entregue ao JavaScript sem cópia; no macOS o `mmap` é coerente
-  com `pread` e `pwrite`, então o que o `sqlite3` grava aparece na hora para a peça.
+- **POSIX locks belong to the process.** Two connections in the same process never block each
+  other, and closing any descriptor of the file releases all of its locks. That is why the other
+  side of Two Processes is always `/usr/bin/sqlite3` in a subprocess, and never `import SQLite3`
+  inside the app.
+- **Apple's `sqlite3` creates databases with 12 reserved bytes per page** (it is compiled with
+  `SQLITE_HAS_CODEC`). The course engine does not handle that: the Two Processes database is born
+  from our engine and only then does `sqlite3` open it.
+- **Other cores see the writes in the `-shm` out of order.** On an ARM, a reader may see the new
+  header before the entries it announces. `Shm.barrier()` sits around `shmWriteHeader` and
+  `shmReadHeader`, in the engine and not in the student's piece. A C program with the same byte
+  pattern found the old entry in 3% of the reads without the barrier; through JavaScriptCore this
+  never showed up, and that is why the test enforces the order of the calls, and not the race.
+- **`Process.waitUntilExit()` hung in a cooperative pool task** after `sqlite3` had already exited,
+  and the test stayed stuck forever. `SQLiteShell` uses `posix_spawn` with
+  `POSIX_SPAWN_CLOEXEC_DEFAULT` and its own `waitpid`: the end belongs to this code, and the child
+  inherits no descriptors from the app.
+- **The ordering with `sqlite3` comes from a marker, never from timing.** Each command is followed
+  by `.print @@learn-things-N@@`, and reading stops at it; `.timeout 0` makes every busy lock turn
+  into `Error: database is locked` right away (in `-batch` mode the error comes out without
+  "Runtime error near line").
+- **An `@Observable` calls the `didSet` of a property assigned in `init`.** `ProcessesLab` had
+  `scenarioID` with a `didSet` that restarted the run; `-scenario` in `init` fired a second run at
+  step 0 that beat the one from `-step`. Switching scripts now goes through `sync()`.
+- The `-shm` is mapped with `mmap` and handed to JavaScript without a copy; on macOS `mmap` is
+  coherent with `pread` and `pwrite`, so what `sqlite3` writes shows up immediately to the piece.
 
-## Figuras conferidas no SQLite
+## Figures checked against SQLite
 
-- **Um arquivo criado pelo SQLite do macOS estraga as contas de página.** Para conferir um tamanho
-  (o limite de 4.061 bytes na célula, as páginas de uma tabela), comece de um arquivo do nosso motor,
-  como o `pocketFile` do `OverflowFigureTests`. A biblioteca do sistema traz a `dbstat`.
-- **`anchorPreference` num pai apaga as âncoras dos filhos.** Quando a caixa e uma parte dela mandam a
-  mesma chave, a de fora usa `transformAnchorPreference`.
-- **Numa tabela pequena o cache esconde o custo do índice.** O `accessCostFollowsSQLite` usa
-  `PRAGMA cache_size = 10`; com o padrão, cada página só seria lida uma vez.
+- **A file created by macOS's SQLite ruins the page math.** To check a size (the 4,061-byte limit
+  in the cell, the pages of a table), start from a file of our engine, like the `pocketFile` of
+  `OverflowFigureTests`. The system library ships `dbstat`.
+- **`anchorPreference` on a parent erases the children's anchors.** When the box and a part of it
+  send the same key, the outer one uses `transformAnchorPreference`.
+- **On a small table the cache hides the cost of the index.** `accessCostFollowsSQLite` uses
+  `PRAGMA cache_size = 10`; with the default, each page would only be read once.
 
-## Verificar
+## Verifying
 
-- `node tools/database/check.mjs <checkpoint>` roda os testes de um checkpoint com a solução e
-  com o código inicial, nos dois idiomas; `node tools/database/wrong.mjs` roda as respostas
-  erradas; `node tools/database/conform.mjs` compara o motor com o `/usr/bin/sqlite3` em nove
-  cenários, com `integrity_check`.
-- `-route database/processes -scenario writers -step 3` abre Dois processos com três passos
-  rodados; os testes de `ProcessTests.swift` rodam os três roteiros contra o `sqlite3` de verdade.
-- No app, `-route database/pocket -scenario demo` abre o Banco de bolso com uma tabela, um
-  índice e alguns comandos já rodados, e `-test solution` liga Minhas peças com as soluções.
-  `-scenario types` roda a afinidade: uma tabela sem `STRICT` convertendo, e uma `STRICT`
-  recusando.
-- **A tela da VM apaga, e a captura falha com "could not create image from window".** Mova o
-  ponteiro na VM antes de fotografar. Um `caffeinate -d` de duas horas não bastou numa rodada de
-  quatro minutos; o que segurou foi um `caffeinate -u -t 3` antes de cada `open` e de cada foto,
-  que conta como uso e acende a tela. Rode o `fotos.sh` em primeiro plano: em segundo plano o
-  `vmpal_exec` mata o processo quando termina. Para a janela de 2200×1300 caber, a tela da VM
-  precisa ser fixa e maior (`2560x1440@1x`); devolva `window` no fim.
-- **O `vmpal_send_files` não sobrescreve: um zip com o mesmo nome chega como `nome 2.zip`.**
-  Descompactar o nome fixo abre o app velho, e uma rodada inteira de capturas mostrou texto que já
-  tinha mudado. Apague o zip da mesa da VM depois de descompactar, ou abra sempre o mais novo.
-- **Os níveis da árvore vêm sem os pais.** O JSON de `levels` traz só as páginas de cada nível; o
-  `TreeBox` deduz o pai pela conta de chaves + 1 e, se a conta não fecha, não desenha ligação
-  nenhuma. É melhor uma lista sem linhas que uma linha para o pai errado (`TreePictureTests`).
-- **A lista do rastro tem teto; conta nenhuma sai dela.** O console contava páginas e divisões nos
-  600 passos que chegam à tela, e um `.fill` grande dizia menos do que fez. `splits` e `touched`
-  são contados no `trace()`, antes do corte.
-- **Dentro de um `ScrollView`, um painel que rola pede a altura do conteúdo inteiro.** No Banco de
-  bolso estreito, o histórico e o mapa usam `fillsHeight(atLeast:)`, que dá mínimo e ideal iguais:
-  dividem a altura que sobra e, quando ela falta, quem rola é a tela.
-- **Um seletor segmentado não encolhe abaixo dos rótulos e invade o vizinho.** Meça o rótulo em
-  português antes de fixar a largura de um painel (`Theme.crashResultMin`). Dentro de um
-  `ViewThatFits` ele pede mais do que precisa e perde a vez cedo demais.
-- **Um desenho novo das leituras cabe em 53 colunas.** É o que a janela de 800 pontos mostra; o
-  resto só aparece rolando de lado. Blocos antigos de outras leituras ainda passam disso.
-- **Um teste só de recusas passa com o arquivo vazio**, porque chamar uma peça que falta também
-  lança erro. Comece-o por um caso que vale (`emptyFilePassesNoTest`).
-- **Um log que recomeça tem `frames` 0 e arquivo cheio.** Os testes do WAL só partiam de um `Wal` novo, em que
-  os dois são 0, e aceitavam gravar o cabeçalho quando o arquivo está vazio: depois de um checkpoint os sais
-  velhos ficavam no cabeçalho, e o commit seguinte sumia na leitura.
-- **Um teste de ordem precisa de números de larguras diferentes e de um texto que parece número.** Com chaves
-  de texto, ordenar por `String(chave)` e por `compareKeys` dá o mesmo; 9, 10, 100 e `'10'` separam os dois.
-- **Figura conferida no motor: carregue só `kernel.ts` e `pieces.ts`.** O `reference.ts` cita as peças de
-  todas as partes, e sem elas lança uma exceção que aparece como JSON inválido.
-- **Ao desenhar a execução de uma consulta, percorra `built.root` num teste.** O `buildSelect` sempre põe um
-  `Filter` com o `WHERE` inteiro, mesmo quando o índice já estreitou o intervalo; o diagrama antigo o pulava.
-- **Uma busca cuja linha é a última da folha lê também a folha seguinte.** Compare o começo dos eventos, não
-  o conjunto de páginas tocadas.
-- **O parser aceita uma restrição como parte do tipo.** `TEXT UNIQUE` vira um tipo de duas palavras, e é
-  assim que um arquivo do SQLite com restrições abre. Quem escreve no esquema precisa recusá-la
-  (`refuseConstraints`): um `UNIQUE` sem o índice automático deixa o arquivo "malformed" para o sqlite3.
-- **Reabrir o motor leva o banco e o `-wal`.** Só com os bytes do banco, trocar as peças ou o idioma perdia tudo o
-  que ainda estava no log. O `PocketEngine.file()` devolve os dois do mesmo momento.
-- **Uma página toda igual tem a mesma soma nas duas ordens de bytes.** Um teste da ordem da soma
-  do WAL precisa de bytes diferentes numa mesma palavra; com `pageOf(n)` a resposta errada passava.
-- **O `trace()` não está nos enunciados.** Um laboratório que depende dele para acender páginas fica apagado com a
-  peça do aluno: o `openPager` conta a página por fora.
-- **O `integrity_check` não julga valores.** Um corte sem log pode perder dinheiro num arquivo que ele aprova.
-- **Uma exceção numa função pronta pode vir sem a linha do aluno.** No modo estrito, `return getVarint(b, at)`
-  tira a função do aluno da pilha. O harness diz então o nome da função pronta (`readyFunction`).
-- **Um teste de "não muda nada" passa com o código inicial.** Comece-o por uma conferência que exija a peça
-  funcionando. O `starterFailsOnAnExpectationInBothLanguages` cobra que nenhum teste passe.
-- **Uma palavra que o parser não conhece pode virar apelido.** `a LEFT JOIN b` rodava como junção comum, com `LEFT`
-  de apelido. As palavras do SQL que o banco não tem ficam em `UNSUPPORTED` e `NOT_ALIAS`, no `sql.ts`.
-- **O desenho da página lê os bytes do aluno.** Com lixo no cabeçalho as áreas passam da página: `PageLayout` corta em
-  4.096 bytes e avisa.
-- **A marca de leitura do `-shm` não limita o que o leitor lê.** Ele lê até o `mxFrame` do cabeçalho, mesmo com
-  uma marca menor; a marca só diz ao checkpoint onde parar. O texto do curso dizia o contrário, e o motor não.
-- **Num `Slider`, o `accessibilityValue` é só a descrição.** O valor que o leitor de tela recebe é o do binding:
-  com um expoente nele, 50% vira 1,7. Use o `LogSlider`. Num grupo, o valor não chega: ponha o texto no nome.
-- **Uma exceção que vai para a tela passa pelo `errorText` (TypeScript) ou pelo `EngineErrors.text` (Swift).** O
-  JavaScriptCore e as funções prontas falam inglês, e `\(e)` punha isso no meio de uma frase em português.
-- **O prazo do Banco de bolso cresce com o trabalho.** Um `.fill` grande num Mac lento passava dos 20 segundos sem
-  laço nenhum. O `extraTime` conta as linhas pedidas e as páginas do arquivo.
-- **Uma aspa sem fechar engole a marca do `SQLiteShell`.** O comando passa antes pelo `sqlite3_complete`; o que
-  não fecha é recusado sem chegar ao processo.
-- **O JavaScriptCore não se deixa parar de outra thread.** O `Watchdog` com um `StopSignal` arma o prazo em
-  fatias de 0,1 s de CPU, e o botão Parar é atendido no fim de uma delas. Chamar `JSContextGroupSetExecutionTimeLimit`
-  de fora espera o comando acabar.
-- **UPDATE e DELETE não têm índice que cubra.** Eles mudam a linha inteira, e o plano do SQLite diz `SCAN t` ou
-  `SEARCH t USING INDEX`. O `SELECT` do mesmo WHERE pode dizer `COVERING`.
-- **Uma página de bytes iguais esconde a ordem dos bytes da soma.** Com `fill(7)`, a soma do `-wal` dá o mesmo em
-  big-endian e little-endian, e um `walChecksum` com a ordem errada passava. Página de teste para soma tem bytes
-  diferentes dentro de uma palavra de 4.
+- `node tools/database/check.mjs <checkpoint>` runs a checkpoint's tests with the solution and with
+  the starter code, in both languages; `node tools/database/wrong.mjs` runs the wrong answers;
+  `node tools/database/conform.mjs` compares the engine with `/usr/bin/sqlite3` in nine scenarios,
+  with `integrity_check`.
+- `-route database/processes -scenario writers -step 3` opens Two Processes with three steps run;
+  the tests in `ProcessTests.swift` run the three scripts against the real `sqlite3`.
+- In the app, `-route database/pocket -scenario demo` opens the Pocket Database with a table, an
+  index and some statements already run, and `-test solution` turns on My pieces with the
+  solutions. `-scenario types` runs affinity: a table without `STRICT` converting, and a `STRICT`
+  one refusing.
+- **The VM screen goes dark, and the capture fails with "could not create image from window".**
+  Move the pointer in the VM before shooting. A two-hour `caffeinate -d` was not enough in a
+  four-minute run; what held it was a `caffeinate -u -t 3` before each `open` and each shot, which
+  counts as use and lights the screen. Run `fotos.sh` in the foreground: in the background
+  `vmpal_exec` kills the process when it finishes. For the 2200×1300 window to fit, the VM screen
+  has to be fixed and larger (`2560x1440@1x`); set `window` back at the end.
+- **`vmpal_send_files` does not overwrite: a zip with the same name arrives as `name 2.zip`.**
+  Unzipping the fixed name opens the old app, and a whole round of screenshots showed text that had
+  already changed. Delete the zip from the VM's desktop after unzipping, or always open the newest
+  one.
+- **The tree levels come without the parents.** The `levels` JSON brings only the pages of each
+  level; `TreeBox` deduces the parent from the count of keys + 1 and, if the math does not add up,
+  draws no link at all. A list without lines is better than a line to the wrong parent
+  (`TreePictureTests`).
+- **The trace list has a cap; no count comes from it.** The console counted pages and splits over
+  the 600 steps that reach the screen, and a large `.fill` said less than it did. `splits` and
+  `touched` are counted in `trace()`, before the cut.
+- **Inside a `ScrollView`, a scrolling panel asks for the height of its whole content.** In the
+  narrow Pocket Database, the history and the map use `fillsHeight(atLeast:)`, which gives equal
+  minimum and ideal: they split the leftover height and, when it runs short, the screen is what
+  scrolls.
+- **A segmented picker does not shrink below its labels and invades its neighbor.** Measure the
+  label in Portuguese before fixing a panel's width (`Theme.crashResultMin`). Inside a
+  `ViewThatFits` it asks for more than it needs and loses its turn too early.
+- **A new drawing in the readings fits in 53 columns.** That is what the 800 point window shows;
+  the rest only appears by scrolling sideways. Old blocks in other readings still go past that.
+- **A test of rejections only passes with the empty file**, because calling a missing piece also
+  throws. Start it with a case that is valid (`emptyFilePassesNoTest`).
+- **A log that starts over has 0 `frames` and a full file.** The WAL tests only started from a new
+  `Wal`, in which both are 0, and accepted writing the header when the file is empty: after a
+  checkpoint the old salts stayed in the header, and the next commit vanished on read.
+- **An ordering test needs numbers of different widths and a text that looks like a number.** With
+  text keys, ordering by `String(key)` and by `compareKeys` gives the same; 9, 10, 100 and `'10'`
+  set the two apart.
+- **A figure checked in the engine: load only `kernel.ts` and `pieces.ts`.** `reference.ts` cites
+  the pieces of all parts, and without them throws an exception that shows up as invalid JSON.
+- **When drawing the execution of a query, walk `built.root` in a test.** `buildSelect` always
+  places a `Filter` with the whole `WHERE`, even when the index has already narrowed the range; the
+  old diagram skipped it.
+- **A lookup whose row is the last of the leaf also reads the next leaf.** Compare the start of the
+  events, not the set of pages touched.
+- **The parser accepts a constraint as part of the type.** `TEXT UNIQUE` becomes a two-word type,
+  and that is how a SQLite file with constraints opens. Whoever writes to the schema has to refuse
+  it (`refuseConstraints`): a `UNIQUE` without the automatic index leaves the file "malformed" for
+  sqlite3.
+- **Reopening the engine takes the database and the `-wal`.** With only the database bytes,
+  switching pieces or language lost everything still in the log. `PocketEngine.file()` returns both
+  from the same moment.
+- **A page that is all the same has the same checksum in both byte orders.** A test of the WAL
+  checksum order needs different bytes within the same word; with `pageOf(n)` the wrong answer
+  passed.
+- **`trace()` is not in the statements.** A lab that depends on it to light up pages stays dark
+  with the student's piece: `openPager` counts the page from the outside.
+- **`integrity_check` does not judge values.** A cut without a log can lose money in a file it
+  approves.
+- **An exception in a ready-made function may come without the student's line.** In strict mode,
+  `return getVarint(b, at)` takes the student's function off the stack. The harness then gives the
+  name of the ready-made function (`readyFunction`).
+- **A "changes nothing" test passes with the starter code.** Start it with a check that requires
+  the piece to work. `starterFailsOnAnExpectationInBothLanguages` enforces that no test passes.
+- **A word the parser does not know can become an alias.** `a LEFT JOIN b` ran as a plain join,
+  with `LEFT` as an alias. The SQL words the database does not have are in `UNSUPPORTED` and
+  `NOT_ALIAS`, in `sql.ts`.
+- **The page drawing reads the student's bytes.** With garbage in the header the areas run past the
+  page: `PageLayout` cuts at 4,096 bytes and warns.
+- **The read mark in the `-shm` does not limit what the reader reads.** It reads up to the
+  `mxFrame` in the header, even with a lower mark; the mark only tells the checkpoint where to
+  stop. The course text said the opposite, and the engine did not.
+- **On a `Slider`, `accessibilityValue` is only the description.** The value the screen reader gets
+  is the binding's: with an exponent in it, 50% becomes 1.7. Use `LogSlider`. In a group, the value
+  does not arrive: put the text in the name.
+- **An exception that goes to the screen goes through `errorText` (TypeScript) or
+  `EngineErrors.text` (Swift).** JavaScriptCore and the ready-made functions speak English, and
+  `\(e)` put that in the middle of a Portuguese sentence.
+- **The Pocket Database deadline grows with the work.** A large `.fill` on a slow Mac went past the
+  20 seconds with no loop at all. `extraTime` counts the rows requested and the pages in the file.
+- **An unclosed quote swallows the `SQLiteShell` marker.** The statement first goes through
+  `sqlite3_complete`; what does not close is refused without reaching the process.
+- **JavaScriptCore does not let itself be stopped from another thread.** The `Watchdog` with a
+  `StopSignal` arms the deadline in slices of 0.1 s of CPU, and the Stop button is served at the
+  end of one of them. Calling `JSContextGroupSetExecutionTimeLimit` from outside waits for the
+  statement to finish.
+- **UPDATE and DELETE have no covering index.** They change the whole row, and SQLite's plan says
+  `SCAN t` or `SEARCH t USING INDEX`. The `SELECT` with the same WHERE may say `COVERING`.
+- **A page of equal bytes hides the byte order of the checksum.** With `fill(7)`, the `-wal`
+  checksum gives the same in big-endian and little-endian, and a `walChecksum` with the wrong order
+  passed. A test page for a checksum has different bytes within a 4-byte word.

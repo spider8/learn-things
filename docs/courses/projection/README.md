@@ -155,4 +155,4 @@ node tools/projection/render.mjs build/projection en
 - [`Sources/ProjectionCore`](../../../Sources/ProjectionCore) runs the pieces and checks every frame before it reaches the screen; [`Sources/ProjectionUI`](../../../Sources/ProjectionUI) has the Overview, the guided path, the Pocket Projector and its inspector.
 - [`Sources/PieceCore`](../../../Sources/PieceCore) and [`Sources/PieceUI`](../../../Sources/PieceUI) are shared with the TCP, Database, Editor and Browser courses: TypeScript stripped of its types and run in JavaScriptCore, with a time limit per test, and the checkpoint screen.
 - [`tools/projection`](../../../tools/projection): the Node scripts above. The `tests.ts` files are generated from `cases.mjs`.
-- [`docs/projecao-3d.md`](../../projecao-3d.md): the design notes, in Portuguese, with the math conventions and the contract of each piece.
+- [`docs/3d-projection.md`](../../3d-projection.md): the design notes, in Portuguese, with the math conventions and the contract of each piece.

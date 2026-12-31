@@ -1,330 +1,352 @@
-# Gotchas do curso de TCP
+# TCP course gotchas
 
-O que custou tempo no curso de TCP (parte disso quando ele ainda era um app separado) e a regra
-que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
+What cost time in the TCP course (some of it from when it was still a separate app) and the rule
+that keeps it from happening again. Read the root `gotchas.md` too, which applies to every course.
 
 ## JavaScriptCore
 
-- **`const` e `let` no topo de um script não viram propriedade do objeto global.** O
-  `context.objectForKeyedSubscript("__net")` devolvia `undefined` e toda simulação falhava com
-  "undefined is not an object", embora o Node (`vm.runInContext`) achasse o nome. Regra: o que
-  o Swift lê pelo objeto global é declarado com `var` (veja `Resources/tcp/js/net.ts`).
-- **O formato da pilha de exceção muda entre motores.** O JavaScriptCore escreve
-  `route@user/router.ts:6:27`; o V8 escreve `at Router.route (user/router.ts:6:27)`. O
-  `describeCrash` aceita os dois, porque o motor também roda no Node para testes rápidos
+- **Top-level `const` and `let` in a script do not become properties of the global object.**
+  `context.objectForKeyedSubscript("__net")` returned `undefined` and every simulation failed with
+  "undefined is not an object", although Node (`vm.runInContext`) found the name. Rule: whatever
+  Swift reads through the global object is declared with `var` (see `Resources/tcp/js/net.ts`).
+- **The format of an exception stack differs between engines.** JavaScriptCore writes
+  `route@user/router.ts:6:27`; V8 writes `at Router.route (user/router.ts:6:27)`.
+  `describeCrash` accepts both, because the engine also runs on Node for quick tests
   (`node tools/tcp/check.mjs <checkpoint>`, `node tools/tcp/sim.mjs`).
 
-## TCP e IP
+## TCP and IP
 
-- **`x >>> 32` em JavaScript não zera o número**: o deslocamento é tomado módulo 32. A rota
-  `/0` precisa de caso à parte, tanto no roteador de referência quanto no do motor.
-- **Quem escreve tudo e fecha antes do handshake manda o FIN junto com o último segmento.** No
-  cenário de perda, ana já está em FIN_WAIT quando retransmite o 1001. Não é defeito.
-- **O receptor do CS 144 não manda atualização de janela quando a aplicação lê.** Com a janela
-  em zero, quem descobre que ela abriu é a sondagem de 1 byte do emissor, a cada RTO e sem
-  recuo exponencial. O cenário "Janela cheia" mostra isso de propósito.
+- **`x >>> 32` in JavaScript does not zero the number**: the shift is taken modulo 32. The `/0`
+  route needs a case of its own, both in the reference router and in the engine's.
+- **A sender that writes everything and closes before the handshake sends the FIN with the last
+  segment.** In the loss scenario, ana is already in FIN_WAIT when it retransmits 1001. Not a bug.
+- **The CS 144 receiver does not send a window update when the application reads.** With the window
+  at zero, the one that finds out it opened is the sender's 1-byte probe, at every RTO and with no
+  exponential backoff. The "Full window" scenario shows this on purpose.
 
 ## SwiftUI
 
-- **Uma tela que não rola define a altura mínima da janela, e o SwiftUI mede essa altura na
-  largura mínima da coluna.** Na Rede de bolso, o subtítulo do cabeçalho tinha `fixedSize`
-  vertical. A 560 pt, com o seletor de cenário ao lado, ele quebrava em muitas linhas, a altura
-  mínima passava da janela, e a janela inteira era centralizada: a barra lateral e o inspetor
-  subiam para baixo da barra de ferramentas junto com a tela. Para achar a causa, troque a tela
-  do meio por um `Color` e veja se as outras colunas voltam ao lugar. Texto em tela fixa leva
-  `lineLimit`, nunca `fixedSize` vertical: o `ScreenHeader` limita o subtítulo a 3 linhas, empilha
-  os controles quando ele não cabe nelas, e mostra o texto inteiro na dica.
-- **`scrollTo` não enxerga `.offset`.** O `ScrollViewReader.scrollTo` rola até a posição de
-  layout da view com o id. `.offset` só desenha a view em outro lugar, sem mudar o layout: um
-  marcador "agora" posicionado com `offset` deixava o diagrama de sequência sempre no topo. Para
-  marcar um ponto dentro de um conteúdo rolável, use um espaçador de verdade
-  (`Color.clear.frame(height:)`) antes do marcador.
-- **Legendas com `fixedSize` alargam a tela inteira.** Quatro rótulos com `fixedSize()` numa
-  `HStack` passaram da largura da coluna, e a tela do Emissor ficou mais larga que a janela, com
-  o título cortado à esquerda. Legenda com mais de dois itens vai numa `Grid` de duas colunas.
-- **`toolbarBackgroundVisibility(.hidden)` desliga o efeito de borda da rolagem.** No macOS 26 o
-  "fundo" da barra de ferramentas é o próprio efeito de borda. Escondido, o texto de qualquer
-  tela que rola passa por baixo do caminho na barra, sem desfoque nenhum. O painel da direita
-  continua de altura total e translúcido sem esse modificador: basta o `.inspector` no
-  `NavigationSplitView`. O `measuresPane` põe a borda `.hard`.
-- **`WindowGroup` sem `id` abre o app sem janela depois de uma atualização.** Sem `id`, o
-  identificador que o macOS guarda para restaurar a janela vem do tipo da view, com todos os
-  modificadores da cena. Um modificador novo muda o tipo; no lançamento seguinte o macOS
-  "restaura" uma janela com o nome velho, o SwiftUI não a reconhece, e nenhuma janela abre (o
-  registro mostra `has no restoredWindow, skipping ordering`). O Learn Things tem
-  `WindowGroup("Learn Things", id: "main")` e ainda registra `ApplePersistenceIgnoreState`
-  (`LearnThingsApp.swift`); não tire nenhum dos dois.
-- **A margem de números do editor fica fora da rolagem.** Como `NSRulerView`, com rolagem
-  horizontal, o texto do `NSTextView` era desenhado também por baixo dela, e uma margem
-  transparente deixava o código aparecer por cima dos números. Agora ela é uma view ao lado da
-  rolagem (`LineNumberGutter`, no `LearnUI`); o fundo `Theme.panel` e o fio à direita vêm da
-  paleta do curso (`Sources/TCPUI/CodePalette.swift`).
-- **Cores.** Toda cor de texto sai do `Theme`, com versão clara, escura e de alto contraste
-  (`Color.adaptive`, no `LearnUI`). Os pares foram medidos contra os fundos reais da janela
-  (#2E2E2E) e dos cartões (#3C3C3C) no escuro, e contra o branco no claro: 4,5:1 no mínimo.
-  `Theme.tertiary` não passa sobre cartões: texto que informa algo vai em `Theme.secondary`.
+- **A screen that does not scroll sets the minimum height of the window, and SwiftUI measures that
+  height at the column's minimum width.** In the Pocket Network, the header subtitle had a vertical
+  `fixedSize`. At 560 pt, with the scenario picker beside it, it wrapped into many lines, the
+  minimum height exceeded the window, and the whole window was centered: the sidebar and the
+  inspector went up under the toolbar along with the screen. To find the cause, replace the middle
+  screen with a `Color` and see whether the other columns go back into place. Text on a fixed
+  screen takes `lineLimit`, never a vertical `fixedSize`: `ScreenHeader` limits the subtitle to 3
+  lines, stacks the controls when it does not fit in them, and shows the full text in the tooltip.
+- **`scrollTo` does not see `.offset`.** `ScrollViewReader.scrollTo` scrolls to the layout position
+  of the view with the id. `.offset` only draws the view somewhere else, without changing the
+  layout: a "now" marker positioned with `offset` left the sequence diagram always at the top. To
+  mark a point inside scrollable content, put a real spacer (`Color.clear.frame(height:)`) before
+  the marker.
+- **Legends with `fixedSize` widen the whole screen.** Four labels with `fixedSize()` in an
+  `HStack` went past the column width, and the Sender screen became wider than the window, with
+  the title cut off on the left. A legend with more than two items goes in a two-column `Grid`.
+- **`toolbarBackgroundVisibility(.hidden)` turns off the scroll edge effect.** On macOS 26 the
+  toolbar "background" is the edge effect itself. With it hidden, the text of any scrolling screen
+  passes under the path in the bar with no blur at all. The right pane stays full height and
+  translucent without that modifier: `.inspector` on the `NavigationSplitView` is enough.
+  `measuresPane` sets the `.hard` edge.
+- **A `WindowGroup` without an `id` opens the app with no window after an update.** Without an
+  `id`, the identifier macOS stores to restore the window comes from the view's type, with all the
+  scene modifiers. A new modifier changes the type; on the next launch macOS "restores" a window
+  with the old name, SwiftUI does not recognize it, and no window opens (the log shows
+  `has no restoredWindow, skipping ordering`). Learn Things has
+  `WindowGroup("Learn Things", id: "main")` and also registers `ApplePersistenceIgnoreState`
+  (`LearnThingsApp.swift`); do not remove either one.
+- **The editor's line number margin sits outside the scroll view.** As an `NSRulerView`, with
+  horizontal scrolling, the `NSTextView` text was also drawn underneath it, and a transparent
+  margin let the code show over the numbers. Now it is a view beside the scroll view
+  (`LineNumberGutter`, in `LearnUI`); the `Theme.panel` background and the hairline on the right
+  come from the course palette (`Sources/TCPUI/CodePalette.swift`).
+- **Colors.** Every text color comes from `Theme`, with light, dark and high-contrast versions
+  (`Color.adaptive`, in `LearnUI`). The pairs were measured against the real backgrounds of the
+  window (#2E2E2E) and of the cards (#3C3C3C) in dark mode, and against white in light mode: 4.5:1
+  at minimum. `Theme.tertiary` does not pass on cards: text that informs something goes in
+  `Theme.secondary`.
 
-## Motor da rede
+## Network engine
 
-- **Um mapa de "quem ouve na porta" guarda uma lista, não um fluxo.** Com `listeners.set(port,
-  this)`, o segundo fluxo para a porta 80 tomava o lugar do primeiro e os dois SYNs caíam no
-  mesmo servidor; os dados de ana nunca chegavam. Só apareceu quando um cenário (Hora do rush)
-  pôs dois clientes na mesma porta. Cada SYN vai para o fluxo do cliente que o mandou.
-- **A conexão desiste quando passa de `MAX_RETX`, ou seja, depois da 9ª retransmissão.** A
-  mensagem dizia "8 retransmissões"; agora ela conta as que de fato saíram.
-- **Perda "aleatória" precisa ser a mesma em toda execução.** Os desafios sorteiam a perda por
-  um hash do número do quadro (`chance(v.id)` em `net.ts`), nunca por `Math.random`: assim o
-  resultado do aluno e o da referência são comparáveis, e o teste de prazo não pisca.
-- **Resposta a HEAD não tem corpo, mas tem o Content-Length do GET.** O `webApp` escrevia o
-  corpo para qualquer método, e ninguém notou porque o leitor do cliente só olha a resposta. Agora
-  o `webApp` para depois dos cabeçalhos em HEAD (inclusive na rota chunked), e o
-  `HTTPMessage.parse(_:answering:)` precisa saber o método do pedido: sem ele, um
-  `Content-Length: 231` sem nenhum byte depois vira "corpo incompleto". Rota nova no `webApp`
-  passa pelo `respond` ou confere `head` antes de escrever o corpo.
-- **A rede, os desafios e o Cliente HTTP rodam só as peças que passaram (`NetworkLab.mine`).**
-  Rodavam toda peça começada (`started`), com o código do editor: uma edição pela metade derrubava
-  a rede, e um desafio contava como vencido com uma peça que não passava nos testes. "Em
-  construção" no mapa continua sendo a peça começada que ainda não passou; o que roda é a
-  regra do `gotchas.md` (Progresso).
+- **A "who is listening on the port" map stores a list, not one stream.** With
+  `listeners.set(port, this)`, the second stream to port 80 took the place of the first and both
+  SYNs landed on the same server; ana's data never arrived. It only showed up when a scenario (Rush
+  hour) put two clients on the same port. Each SYN goes to the stream of the client that sent it.
+- **The connection gives up when it goes past `MAX_RETX`, that is, after the 9th
+  retransmission.** The message said "8 retransmissions"; now it counts the ones actually sent.
+- **"Random" loss has to be the same on every run.** The challenges draw loss from a hash of the
+  frame number (`chance(v.id)` in `net.ts`), never from `Math.random`: that way the student's
+  result and the reference's are comparable, and the deadline test does not flicker.
+- **A response to HEAD has no body, but it has the Content-Length of the GET.** `webApp` wrote the
+  body for any method, and nobody noticed because the client's reader only looks at the response.
+  Now `webApp` stops after the headers on HEAD (including on the chunked route), and
+  `HTTPMessage.parse(_:answering:)` needs to know the request method: without it, a
+  `Content-Length: 231` with no byte after it becomes "incomplete body". A new route in `webApp`
+  goes through `respond` or checks `head` before writing the body.
+- **The network, the challenges and the HTTP Client run only the pieces that passed
+  (`NetworkLab.mine`).** They used to run every piece that had been started (`started`), with the
+  code in the editor: a half-done edit broke the network, and a challenge counted as won with a
+  piece that did not pass the tests. "Being built" on the map is still the piece that was started
+  and has not passed yet; what runs follows the rule in `gotchas.md` (Progress).
 
-## Testando o curso por fora
+## Testing the course from the outside
 
-- **Clicar numa linha da barra lateral com o app em segundo plano não a seleciona** (o
-  AXPress cai na célula, e o `List` ignora). Para abrir uma tela num teste, use
-  `./build.sh run -route tcp/sender` (ou `tcp/network`, `tcp/challenges`, `tcp/http-client`,
-  `tcp/checkpoint:<id>`, `tcp/reading:<id>`). `-scenario <nome>` e `-step <n>` abrem a Rede e
-  o Emissor num cenário e num passo; no Cliente HTTP, `-scenario` escolhe o pedido.
-- Para conferir uma aparência sem mexer nos Ajustes do Sistema, some `-appearance light`
-  (ou `dark`, `light-hc`, `dark-hc`) aos argumentos. `-AppleInterfaceStyle` não funciona.
-- O progresso fica em `~/Library/Application Support/LearnThings/tcp/`, um arquivo por idioma
-  (`progresso.json` em português, `progress-en.json` em inglês), e é de quem usa o app: não
-  apague nem escreva nele para testar. `-test starter|solution|<arquivo.ts>` roda os testes do
-  checkpoint aberto (ou os desafios, ou "Minhas peças" na rede) com o progresso num arquivo
-  temporário em `$TMPDIR/LearnThings`. É o jeito de ver o painel de testes, a fita e os desafios
-  vencidos sem clicar em nada.
-- `-window LxA` abre a janela num tamanho, nunca abaixo do mínimo dela. Redimensionar por
-  AppleScript pede permissão de acessibilidade, e `-"NSWindow Frame …"` não é lido. O tamanho
-  é aplicado em `NSWindow.didUpdateNotification` (`LaunchWindow`): com `open -g` (app em segundo
-  plano) a janela nunca vira a principal e `didBecomeMain` não chega.
-- Uma captura feita enquanto o JavaScriptCore ainda roda (`-test` com espera curta) pode sair
-  sem os ícones da barra lateral. Espere uns segundos a mais antes de fotografar.
+- **Clicking a sidebar row with the app in the background does not select it** (AXPress lands on
+  the cell, and `List` ignores it). To open a screen in a test, use
+  `./build.sh run -route tcp/sender` (or `tcp/network`, `tcp/challenges`, `tcp/http-client`,
+  `tcp/checkpoint:<id>`, `tcp/reading:<id>`). `-scenario <name>` and `-step <n>` open the Network
+  and the Sender at a scenario and a step; in the HTTP Client, `-scenario` picks the request.
+- To check an appearance without touching System Settings, add `-appearance light` (or `dark`,
+  `light-hc`, `dark-hc`) to the arguments. `-AppleInterfaceStyle` does not work.
+- Progress is stored in `~/Library/Application Support/LearnThings/tcp/`, one file per language
+  (`progresso.json` in Portuguese, `progress-en.json` in English), and it belongs to whoever uses
+  the app: do not delete it or write to it for testing. `-test starter|solution|<file.ts>` runs the
+  tests of the open checkpoint (or the challenges, or "My pieces" on the network) with progress in
+  a temporary file in `$TMPDIR/LearnThings`. That is the way to see the test panel, the tape and
+  the won challenges without clicking anything.
+- `-window WxH` opens the window at a size, never below its minimum. Resizing through AppleScript
+  asks for accessibility permission, and `-"NSWindow Frame …"` is not read. The size is applied on
+  `NSWindow.didUpdateNotification` (`LaunchWindow`): with `open -g` (app in the background) the
+  window never becomes main and `didBecomeMain` does not arrive.
+- A screenshot taken while JavaScriptCore is still running (`-test` with a short wait) may come out
+  without the sidebar icons. Wait a few more seconds before taking it.
 
-## Janela mínima
+## Minimum window
 
-- **Um `.frame(minWidth:minHeight:)` menor que o mínimo real do conteúdo não encolhe nada: o
-  conteúdo fica do tamanho que precisa, centrado, e a janela corta os dois lados.** Era assim
-  que o título da Rede de bolso ia para baixo da barra de ferramentas. Para descobrir o mínimo
-  real, tire o `frame` e abra com `-window 100x100`: a janela para no mínimo que o SwiftUI
-  calculou. A largura mínima do curso sai das três colunas (270 + 560 + 330).
-- **A barra lateral abre na largura mínima dela, não na ideal.** Com mínimo de 230 pt, "O que
-  um TCP real tem a mais" (182 pt de texto) saía cortado em português. O mínimo é 270 pt
-  (ideal 288, a medida do app de referência): dá folga para o título mais longo dos dois
-  idiomas. Título novo mais longo que esse pede conferir de novo.
-- **`ScreenHeader` empilha título e controles quando os dois não cabem lado a lado**, além do
-  `stacksBelow` fixo, que foi calibrado no português: em inglês "Sender & Retransmission" é
-  mais longo e saía cortado com a barra lateral mais larga. A conta usa a largura do título
-  inteiro (medida num `Text` escondido com `fixedSize`) mais 16 mais a dos controles. O
-  `HStack` não pode ter `Spacer` no meio: são dois espaços de 16, e a conta errava por 16 pt.
-- **`ViewThatFits` numa tela que não rola mede a altura mínima com uma variante e desenha
-  outra.** O mesmo vale para `layoutPriority` com `frame(minHeight:idealHeight:)`: o vizinho
-  é subestimado e a tela estoura. Nas telas fixas (Rede, Emissor) a altura do palco é uma
-  conta sobre a altura da janela, lida num `GeometryReader` na raiz. Dentro de um `ScrollView`
-  o `ViewThatFits` é seguro.
-- **Para escolher entre duas arrumações pela largura, meça com `onGeometryChange` e compare com
-  um número.** `ViewThatFits` decide pelo tamanho ideal, e um subtítulo longo ou outro
-  `ViewThatFits` aninhado fazem o ideal passar de qualquer janela (cabeçalho das telas, mapa da
-  Visão geral).
-- **Um desenho com posições fixas não encolhe: abaixo da largura de projeto ele é reduzido
-  inteiro** (`ShrinkToFit`), em vez de deixar os cartões saírem do palco.
-- **Rodapé da barra lateral em `safeAreaInset` deixa a última linha da lista aparecer por baixo
-  dele quando a janela é baixa.** Lista e rodapé num `VStack`, com um fio entre os dois.
-- **`backgroundProminence` não chegava às linhas de um `List` com seleção, e no claro as cores
-  das etiquetas ficavam ilegíveis sobre o azul do sistema.** A lista de eventos desenha a
-  própria seleção com um véu (`Theme.selection`) em `listRowBackground`. Na barra lateral, os
-  contadores levam `rowTint`, que fica branco na linha selecionada.
+- **A `.frame(minWidth:minHeight:)` smaller than the content's real minimum shrinks nothing: the
+  content keeps the size it needs, centered, and the window cuts both sides.** That is how the
+  Pocket Network title used to go under the toolbar. To find the real minimum, remove the `frame`
+  and open with `-window 100x100`: the window stops at the minimum SwiftUI calculated. The course's
+  minimum width comes from the three columns (270 + 560 + 330).
+- **The sidebar opens at its minimum width, not the ideal one.** With a 230 pt minimum, "O que um
+  TCP real tem a mais" (182 pt of text) came out cut off in Portuguese. The minimum is 270 pt
+  (ideal 288, the size in the reference app): that leaves room for the longest title of the two
+  languages. A new title longer than that one needs checking again.
+- **`ScreenHeader` stacks title and controls when the two do not fit side by side**, beyond the
+  fixed `stacksBelow`, which was calibrated on Portuguese: in English "Sender & Retransmission" is
+  longer and came out cut off with a wider sidebar. The math uses the width of the whole title
+  (measured in a hidden `Text` with `fixedSize`) plus 16 plus that of the controls. The `HStack`
+  cannot have a `Spacer` in the middle: that is two 16 spaces, and the math was off by 16 pt.
+- **`ViewThatFits` on a screen that does not scroll measures the minimum height with one variant
+  and draws another.** The same goes for `layoutPriority` with `frame(minHeight:idealHeight:)`:
+  the neighbor is underestimated and the screen overflows. On the fixed screens (Network, Sender)
+  the stage height is computed from the window height, read in a `GeometryReader` at the root.
+  Inside a `ScrollView`, `ViewThatFits` is safe.
+- **To choose between two arrangements by width, measure with `onGeometryChange` and compare with
+  a number.** `ViewThatFits` decides by ideal size, and a long subtitle or another nested
+  `ViewThatFits` make the ideal exceed any window (screen header, Overview map).
+- **A drawing with fixed positions does not shrink: below its design width it is scaled down as a
+  whole** (`ShrinkToFit`), instead of letting the cards leave the stage.
+- **A sidebar footer in `safeAreaInset` lets the last row of the list show under it when the
+  window is short.** List and footer in a `VStack`, with a hairline between them.
+- **`backgroundProminence` did not reach the rows of a `List` with selection, and in light mode
+  the tag colors became unreadable on the system blue.** The event list draws its own selection
+  with a veil (`Theme.selection`) in `listRowBackground`. In the sidebar, the counters take
+  `rowTint`, which turns white on the selected row.
 
-## Verificando os exercícios
+## Verifying the exercises
 
-- **Solução que passa não prova que o teste presta.** `WrongAnswerTests` troca um trecho da
-  solução por um erro plausível e exige que algum teste falhe. Ao mudar a solução, o teste
-  avisa que o trecho sumiu; ao criar um teste novo no curso, acrescente a resposta errada que
-  ele pega.
-- **`navigationSplitViewColumnWidth` só vale na raiz da coluna.** Estava na `List`, dentro de
-  uma `VStack` com o rodapé, e era ignorado: numa primeira abertura a barra lateral saía com
-  144 pt e os nomes cortados. Em máquina com estado salvo o defeito não aparece; foi visto na
-  VM, com o app aberto pela primeira vez.
-- **Zerar o progresso também esquece o que está em memória.** As sessões abertas e os
-  resultados dos Desafios com as peças do aluno (`ChallengeBoard.forgetMine`), senão a tela
-  continua mostrando o veredito de um código que não existe mais.
-- **Capturas são PNG, não JPEG.** JPEG não tem transparência, e os cantos arredondados da
-  janela saem com um fundo branco em volta. As do README têm 1440 px de largura (`sips -Z
-  1440` sobre a foto Retina de 2880 px, que passava de 1 MB). Argumentos que já serviram para
-  fotografar o curso: `-route tcp/sender -scenario perda -step 64`, `-route tcp/network
-  -scenario perda -step 30`, `-route tcp/challenges -test solution`, `-route
-  tcp/reading:conexao`, `-route tcp/http-client -scenario http-binary` (ou `http-chunked`).
-  Tire a pasta de progresso da VM do caminho antes, senão o português aparece com contadores
-  que o inglês não tem. Com a tela da VM dormindo, a janela não aparece: mexa o mouse antes e
-  deixe um `caffeinate -d` rodando.
-- **Na VM, a captura em sequência falha a cada duas vezes** ("could not create image from
-  window"): o `winid` acha a janela do app que acabou de fechar. Tente de novo até umas seis
-  vezes, com um segundo de intervalo.
-- **Confira também com "Aumentar contraste" do sistema ligado**, não só com `-appearance
-  light-hc`: o azul da seleção escurece e a borda suave de rolagem some. Ícones e selos com
-  cor na barra lateral usam `rowTint`, que fica branco na linha selecionada
-  (`backgroundProminence == .increased`). Um cabeçalho fixo acima da lista é `safeAreaBar` com
-  borda dura: como `safeAreaInset`, a lista rolava por baixo dele e os textos se sobrepunham.
-- **No escuro com "Aumentar contraste"**, o sistema deixa texto e ícone da linha selecionada num
-  azul-claro apagado. Todo rótulo de linha da barra lateral leva `whiteWhenSelected()`, e o
-  ícone também: ele não herda o estilo do `Label`, nem obedece a `.tint`. Fora da seleção o
-  modificador não mexe em nada, para a cor do sistema continuar valendo. Só se vê com o
-  sistema da VM no escuro; `-appearance dark` sozinho mostra o mesmo defeito.
+- **A solution that passes does not prove the test is any good.** `WrongAnswerTests` replaces a
+  snippet of the solution with a plausible mistake and requires some test to fail. When the
+  solution changes, the test reports that the snippet is gone; when you create a new test in the
+  course, add the wrong answer it catches.
+- **`navigationSplitViewColumnWidth` only works at the root of the column.** It was on the `List`,
+  inside a `VStack` with the footer, and was ignored: on a first launch the sidebar came out at
+  144 pt with the names cut off. On a machine with saved state the bug does not show; it was seen
+  in the VM, with the app opened for the first time.
+- **Resetting progress also forgets what is in memory.** The open sessions and the Challenges
+  results with the student's pieces (`ChallengeBoard.forgetMine`), otherwise the screen keeps
+  showing the verdict of code that no longer exists.
+- **Screenshots are PNG, not JPEG.** JPEG has no transparency, and the window's rounded corners
+  come out with a white background around them. The README ones are 1440 px wide (`sips -Z 1440`
+  on the 2880 px Retina shot, which was over 1 MB). Arguments that have worked for shooting the
+  course: `-route tcp/sender -scenario perda -step 64`, `-route tcp/network -scenario perda -step
+  30`, `-route tcp/challenges -test solution`, `-route tcp/reading:conexao`, `-route
+  tcp/http-client -scenario http-binary` (or `http-chunked`). Move the VM's progress folder out of
+  the way first, otherwise Portuguese shows up with counters English does not have. With the VM
+  screen asleep, the window does not appear: move the mouse first and leave a `caffeinate -d`
+  running.
+- **In the VM, consecutive captures fail every other time** ("could not create image from
+  window"): `winid` finds the window of the app that just closed. Try again up to six times or so,
+  one second apart.
+- **Check with the system's "Increase contrast" turned on too**, not only with `-appearance
+  light-hc`: the selection blue darkens and the soft scroll edge disappears. Colored icons and
+  badges in the sidebar use `rowTint`, which turns white on the selected row
+  (`backgroundProminence == .increased`). A fixed header above the list is a `safeAreaBar` with a
+  hard edge: as a `safeAreaInset`, the list scrolled under it and the texts overlapped.
+- **In dark mode with "Increase contrast"**, the system leaves the text and icon of the selected
+  row in a washed-out light blue. Every sidebar row label takes `whiteWhenSelected()`, and so does
+  the icon: it does not inherit the `Label` style, nor obey `.tint`. Outside the selection the
+  modifier changes nothing, so the system color still applies. You only see it with the VM's system
+  in dark mode; `-appearance dark` alone shows the same bug.
 
-- **Antes de fortalecer um teste, veja se a variação não é equivalente à solução.** No `TCPSender`,
-  calcular a borda da janela a partir de `next` quando nada está pendente passa em tudo porque, sem
-  pendentes, `next` e `acked` são iguais. Na `NetworkInterface`, não apagar o pedido respondido
-  também não muda nada: ele vence bem antes da entrada do cache.
-- **Uma janela que encolhe só pega erro se sobrar dado o bastante.** `slice(0, -5)` sobre 4 bytes
-  dá vazio e o erro passa; o teste escreve 20 bytes para o espaço negativo mandar alguma coisa.
+- **Before strengthening a test, see whether the variation is not equivalent to the solution.** In
+  `TCPSender`, computing the window edge from `next` when nothing is outstanding passes everything
+  because, with nothing outstanding, `next` and `acked` are equal. In `NetworkInterface`, not
+  deleting the answered request changes nothing either: it expires well before the cache entry.
+- **A window that shrinks only catches the mistake if enough data is left over.** `slice(0, -5)`
+  on 4 bytes gives nothing and the mistake passes; the test writes 20 bytes so that the negative
+  space sends something.
 
-## Dois idiomas
+## Two languages
 
-- **O idioma inicial sai de `Locale.preferredLanguages` (`AppLanguage.resolve`), e dá para
-  testar sem mexer nos Ajustes:** `-AppleLanguages '(pt-BR)'` nos argumentos muda os idiomas
-  preferidos só daquela execução. Sem `appLanguage` gravado e sem `-lang`, com o português
-  primeiro na lista, o app tem que abrir em português.
-- **O mesmo texto em inglês é mais comprido e empurra a barra de ferramentas.** Na janela
-  mínima, "Run Tests ⌘↩" ia para o menu de excesso (`»`); em português era o caminho
-  "Construa sua pilha › …". Confira a janela mínima nos dois idiomas, e quando a coluna do
-  meio é estreita o caminho mostra só o título, até um teto de largura (`PathBar`). A
-  barra de ferramentas guarda a largura que o item tinha: quando a janela cresce de novo, o
-  caminho voltava cortado ("Cons… › 3 ·…"). O `.id` muda com o teto, para o item ser medido de
-  novo. Para ver, abra na janela mínima e depois sem `-window 100x100`, ou clique no botão
-  verde.
-- **`\b` do Regex do Swift usa limites de palavra do Unicode, e `app.t(` não tem limite entre o
-  ponto e o `t`** (como em "e.g"). O teste que lê os pares `t("inglês", "português")` do
-  código achava zero pares. Use uma classe explícita (`[.\s(]t\(`, em `ContentParityTests`).
-- **`Regex` não é `Sendable`:** uma `let` global com regex não compila nos testes em Swift 6.
-  Use uma propriedade computada.
-- **O texto fixo das telas não está no Swift.** Desafios em `<lang>/challenges.json`, nome e
-  resumo dos cenários da Rede e do Cliente HTTP em `<lang>/scenarios.json`, os parágrafos da
-  Visão geral, dos Desafios e do Cliente HTTP em `<lang>/screens.json`, e o papel de cada peça no
-  mapa da pilha (`role`) e o capítulo que a explica (`chapter`) no `checkpoint.json`. O prazo de
-  cada desafio está nos dois `challenges.json` e o `Challenge.verdict` o usa:
-  `screenTextsMatchAcrossLanguages` exige o mesmo número nos dois. Cenário novo no `net.ts` pede
-  texto num dos dois arquivos, senão `everyEngineScenarioHasItsText` falha. No Swift fica o que
-  depende do estado (contadores, vereditos, o "Desafio: " antes do resumo) e os rótulos da
-  interface.
-- **A solução vem de `Resources/tcp/js/stack.ts`, que é um só para os dois idiomas.** Os
-  comentários dentro de um checkpoint vão em pares `// en:` e `// pt:`; `CheckpointBook.section`
-  deixa só a linha do idioma. Comentário sem etiqueta aparece igual nos dois.
-- **As leituras desenham tabelas de Markdown**, com `|`. Um `|` dentro de uma célula quebra a linha:
-  escreva a conta de outro jeito. O tópico em "HTTP do zero" que diz o contrário é mais velho que elas.
-- **A nota de uma figura também é uma afirmação.** O texto de `window-fills` dizia que, com o aviso de
-  janela, o maior silêncio caía para 145 ms. O modelo dá 834: ana manda o byte 2501 como sonda, web o
-  descarta porque a fila está cheia, e os 499 bytes seguintes esperam atrás desse buraco até o RTO. O
-  Linux escapa porque a sonda dele não leva byte novo (vai com seq `SND.UNA − 1`). Todo número que um
-  capítulo ou uma nota cita tem uma linha em `ExchangeTests`, `RealModelTests` ou `RealFigureTests`.
-- **`isClosed()` não é `isFinished()`.** O emissor que punha o FIN no primeiro segmento só porque o fluxo
-  já estava fechado, com bytes ainda por mandar, passava em todos os testes do `sender`: em nenhum deles
-  um fluxo fechado precisava de mais de um segmento. O teste "FIN só depois do último byte" fecha antes do
-  primeiro `push` e manda 2.500 bytes.
-- **`x >>> 32` é `x >>> 0`.** Só os 5 bits de baixo do deslocamento contam, então a rota /0 compararia o
-  endereço inteiro. A figura `prefix-match` mostra isso, e o `PrefixCheck` é conferido contra o motor.
-- **Uma figura com `.animation(value:)` sai na foto no meio do caminho** quando o estado muda no
-  `onAppear`. Com `\.figureStep` presente, passe `nil` como animação.
-- **Os casos de um seletor não aparecem na foto**, só o inicial. Troque o valor do `@State`, fotografe e
-  volte com `git checkout`. Fotografe também o último passo: só nele o relógio de `time-wait` chega a
-  60.042 ms, e saía cortado a 388 pt.
-- **O arrasto de um ponto se mede no gráfico, e não no ponto**, que anda junto com o dedo. `PlotArea` já dá
-  nome ao espaço de coordenadas (`PlotScale.space`).
-- **Peça a mais entra em `Part.beyond`, e não no livro do TCP.** O "n de 6 peças são suas", a barra de
-  progresso e o "A pilha está completa" contam o livro inteiro: três peças opcionais nele fariam um
-  curso acabado voltar a 6 de 9. `requiredPieces` é o que conta, e `networkBooks` diz quais peças
-  rodam na rede. Sem ele, a rede anunciaria como "Suas" um checksum que ninguém chama.
-- **O quadro que espera na fila só vira evento quando sai dela.** A tela anima do `send` até o `arrive`:
-  com o `send` na hora em que ele entrou na fila, 11 quadros atravessariam a wan juntos e cada vez mais
-  devagar. O descartado registra os dois eventos na hora.
-- **Repetir a perda com o mesmo `inFlight` não prova que o segundo corte não houve**, porque a metade dá o
-  mesmo número. O teste "Os repetidos seguintes são da mesma perda" muda o valor no meio.
+- **The initial language comes from `Locale.preferredLanguages` (`AppLanguage.resolve`), and it
+  can be tested without touching Settings:** `-AppleLanguages '(pt-BR)'` in the arguments changes
+  the preferred languages for that run only. With no `appLanguage` saved and no `-lang`, with
+  Portuguese first in the list, the app has to open in Portuguese.
+- **The same text in English is longer and pushes the toolbar.** At the minimum window, "Run
+  Tests ⌘↩" went to the overflow menu (`»`); in Portuguese it was the path "Construa sua pilha ›
+  …". Check the minimum window in both languages, and when the middle column is narrow the path
+  shows only the title, up to a width cap (`PathBar`). The toolbar keeps the width the item had:
+  when the window grew again, the path came back cut off ("Cons… › 3 ·…"). The `.id` changes with
+  the cap, so that the item is measured again. To see it, open at the minimum window and then
+  without `-window 100x100`, or click the green button.
+- **`\b` in Swift's Regex uses Unicode word boundaries, and `app.t(` has no boundary between the
+  dot and the `t`** (as in "e.g"). The test that reads the `t("English", "Portuguese")` pairs from
+  the code found zero pairs. Use an explicit class (`[.\s(]t\(`, in `ContentParityTests`).
+- **`Regex` is not `Sendable`:** a global `let` with a regex does not compile in Swift 6 tests.
+  Use a computed property.
+- **The fixed text of the screens is not in Swift.** Challenges in `<lang>/challenges.json`, name
+  and summary of the Network and HTTP Client scenarios in `<lang>/scenarios.json`, the paragraphs
+  of the Overview, Challenges and HTTP Client in `<lang>/screens.json`, and the role of each piece
+  on the stack map (`role`) and the chapter that explains it (`chapter`) in `checkpoint.json`. The
+  deadline of each challenge is in both `challenges.json` files and `Challenge.verdict` uses it:
+  `screenTextsMatchAcrossLanguages` requires the same number in both. A new scenario in `net.ts`
+  needs text in one of the two files, otherwise `everyEngineScenarioHasItsText` fails. Swift keeps
+  what depends on state (counters, verdicts, the "Challenge: " before the summary) and the
+  interface labels.
+- **The solution comes from `Resources/tcp/js/stack.ts`, which is a single one for both
+  languages.** Comments inside a checkpoint come in `// en:` and `// pt:` pairs;
+  `CheckpointBook.section` keeps only the line of the language. An untagged comment shows the same
+  in both.
+- **The readings draw Markdown tables**, with `|`. A `|` inside a cell breaks the row: write the
+  calculation another way. The topic in "HTTP from scratch" that says otherwise is older than they
+  are.
+- **A figure's note is also a claim.** The text of `window-fills` said that, with the window
+  notice, the longest silence dropped to 145 ms. The model gives 834: ana sends byte 2501 as a
+  probe, web discards it because the queue is full, and the following 499 bytes wait behind that
+  hole until the RTO. Linux escapes because its probe carries no new byte (it goes with seq
+  `SND.UNA − 1`). Every number a chapter or a note quotes has a line in `ExchangeTests`,
+  `RealModelTests` or `RealFigureTests`.
+- **`isClosed()` is not `isFinished()`.** A sender that put the FIN in the first segment just
+  because the stream was already closed, with bytes still to send, passed every `sender` test: in
+  none of them did a closed stream need more than one segment. The test "FIN only after the last
+  byte" closes before the first `push` and sends 2,500 bytes.
+- **`x >>> 32` is `x >>> 0`.** Only the low 5 bits of the shift count, so the /0 route would compare
+  the whole address. The `prefix-match` figure shows this, and `PrefixCheck` is checked against the
+  engine.
+- **A figure with `.animation(value:)` comes out mid-way in the screenshot** when the state changes
+  in `onAppear`. With `\.figureStep` present, pass `nil` as the animation.
+- **The cases of a picker do not show in the screenshot**, only the initial one. Change the value
+  of the `@State`, take the shot and revert with `git checkout`. Shoot the last step too: only in it
+  does the `time-wait` clock reach 60,042 ms, and it came out cut off at 388 pt.
+- **A point's drag is measured on the chart, not on the point**, which moves along with the finger.
+  `PlotArea` already names the coordinate space (`PlotScale.space`).
+- **An extra piece goes into `Part.beyond`, not into the TCP book.** The "n of 6 pieces are yours",
+  the progress bar and "Your stack is complete" count the whole book: three optional pieces in it
+  would turn a finished course back into 6 of 9. `requiredPieces` is what counts, and
+  `networkBooks` says which pieces run on the network. Without it, the network would announce as
+  "Yours" a checksum nobody calls.
+- **A frame waiting in the queue only becomes an event when it leaves it.** The screen animates
+  from `send` to `arrive`: with the `send` at the time it entered the queue, 11 frames would cross
+  the wan together, slower and slower. A discarded one records both events right away.
+- **Repeating the loss with the same `inFlight` does not prove there was no second cut**, because
+  halving gives the same number. The test "Later duplicates belong to the same loss" changes the
+  value midway.
 
-## HTTP do zero
+## HTTP from scratch
 
-- **As peças do HTTP se chamam pelo nome global** (`RequestParser` usa `Headers` e
-  `parseRequestLine`, `HTTPConnection` usa `RequestParser` e `ResponseWriter`). Exportar a
-  peça do aluno não basta: sem `__useHTTP(mine)`, que reatribui esses nomes em `http.ts` antes
-  da execução, só a peça mais de fora seria dele e o resto continuaria a referência. Os testes
-  nunca chamam `__useHTTP`: lá cada peça roda isolada, contra as de referência.
-- **O `MarkdownText` do curso não desenha tabela nem lista numerada.** Só parágrafo, `## `,
-  `- ` e bloco de código. Uma tabela comparando TCP e UDP virou bloco de código alinhado à mão,
-  e as listas numeradas viraram tópicos. O renderizador de leitura é o mesmo nos capítulos e
-  nas leituras dos checkpoints.
-- **`Headers` guarda o nome em minúsculas**, então a resposta sai com `content-length:` e o
-  trailer com `x-content-length:`. É válido (nome de campo não diferencia maiúsculas), mas
-  um teste que compare o nome do trailer com `X-Content-Length` falha. Compare em minúsculas.
-- **Uma string é um byte por caractere.** A página em português tem acentos, então o servidor
-  converte para UTF-8 (`utf8()` em `net.ts`) antes de medir o `Content-Length`. O cliente mostra
-  os bytes fora do ASCII como `\xC3\xA1` na resposta crua, e o corpo decodificado embaixo.
-- **Resposta errada que só muda a mensagem de erro não é resposta errada.** "Aceitar dados depois
-  do fim" no `RequestParser` passava em todos os testes porque o teste de corpo maior que o
-  `Content-Length` já lança o erro. Antes de incluir uma variação em `WrongAnswerTests`, veja se
-  ela muda algum comportamento observável; se não muda, troque a variação, não o teste.
-- **"Partes de mais" na linha de pedido precisa de uma quarta parte depois da versão.**
-  `GET /a /b HTTP/1.1` já falha pela versão (`/b`), então quem só olha as três primeiras partes
-  passava. O teste ganhou `GET / HTTP/1.1 extra`.
-- **O Cliente HTTP não percebia peça editada.** O `NetworkLab` relança pelo `currentKey`, mas o
-  `HTTPLab` só mandava o pedido quando não havia nada na tela: depois de editar uma peça, a troca
-  velha (da referência) continuava lá enquanto "Quem atendeu" já dizia "sua". O `HTTPLab` guarda
-  as peças que geraram a troca (`sentFiles`) e reenvia ao voltar quando elas mudaram (`isStale`).
-- **O número relativo precisa da conexão inteira na chave.** O `net.ts` guardava o ISN por `ip:porta`,
-  e na "Hora do rush" o servidor atende vários clientes na mesma porta: cada conexão nova trocava o
-  ISN das outras e o desenho mostrava seq e ack em bilhões. A chave tem as duas pontas, com direção.
-- **Teste que espera um erro não pode aceitar qualquer exceção.** O `attempt` dos testes do HTTP
-  tinha um `catch` vazio: uma variável com o nome errado contava como recusa do pedido malformado, o
-  teste passava e a mensagem nunca aparecia. O `catch` relança o que `__tests.isMistake(e)` aponta
-  (o que o motor lança por um engano no código), e o harness reprova o passo que chamou uma peça que
-  o arquivo não define, mesmo que o teste engula o erro.
-- **Resultado gravado sem dizer de qual código ele é envelhece calado.** O selo "vencido" dos Desafios
-  continuava depois de a peça mudar, e o contador da barra lateral junto. A vitória grava a versão das
-  peças (`challengePieces`, um resumo do código); com outra versão ela deixa de contar, e a tela roda o
-  desafio de novo ao abrir.
-- **"Em voo" do emissor inclui o que ainda não saiu para o fio.** O SYN espera o ARP na interface com o
-  temporizador já correndo. O `SenderTrace` contava só os quadros enviados e a tela dizia "nada em voo"
-  com o temporizador a 1.000 ms. O `next` agora sai também do `inFlight` do registro, e `unsent` diz
-  quanto falta sair.
-- **Destino que não responde não é quadro perdido.** No cenário do roteamento o r1 recebe o SYN e nenhum
-  descarte aparece. Antes de desenhar o × de perda, procure o evento `drop`; sem ele, escreva "sem resposta".
-- **Um laço infinito não deixa pilha.** O Watchdog encerra o contexto e não há exceção para ler. O `net.ts` anota a
-  peça do aluno que está rodando (`running`), e a mensagem de prazo a nomeia.
-- **Os desafios de rede só usam as peças do TCP.** `NetworkLab.mineInTCP` deixa as do HTTP de fora: elas
-  apareciam na lista e mudavam o resumo que invalida uma vitória.
-- **O autocomplete explica as peças prontas com os pares `// en:` e `// pt:`.** Um par logo acima de um método
-  em `Resources/<curso>/js` vira a documentação dele, e aparece também na solução. Os outros comentários não saem.
-- **`"\r\n"` é um `Character` só em Swift.** Contar posições de um pedido com `for c in texto` perde um byte por linha,
-  e o corte da figura cai no lugar errado. As figuras do HTTP andam por `unicodeScalars` e contam com `utf8.count`.
-- **`(lista, pergunta() ? a : b)` copia a lista antes da pergunta.** Swift avalia a tupla da esquerda para a direita:
-  o caminho de `BodyLength` saía sem a última pergunta, com o veredito certo. Chame antes, guarde numa constante, e
-  teste o caminho inteiro, e não só o fim dele.
-- **Quem finge ser o servidor lê o que é cifrado para ele.** No aperto de mãos com r1 no lugar de web, "cifrada" não
-  quer dizer "r1 não vê": a chave foi combinada com ele. `Message.sealed` é "r1 não tem a chave", e não "vai cifrada".
-- **O detector de português acusa `é`, `ã` e afins em qualquer texto em inglês**, até em "café" e "brûlée" num exemplo
-  de UTF-8. Nos textos em inglês, use outra língua com letras fora do ASCII (`Grüße`).
-- **Dois pedidos num pedaço só passam pelo checkpoint `server` sem erro.** Ele fecha depois do primeiro, e a sobra some.
-  Isso fica dito na leitura do `request`; quem trata a sobra é o `persistent`. Um teste novo ali desfaria peças resolvidas.
-- **Um segmento passa por um quadro novo em cada enlace, e a marca de repetido vai junto.** Contar quadros com
-  `retransmit` dobrava as retransmissões dos Desafios. `Simulation.retransmissions` só conta o quadro que saiu da placa
-  que tem o IP de origem do datagrama; faça o mesmo em qualquer conta feita sobre `frames`.
-- **Uma figura que não cabe alargava o capítulo inteiro.** Um `fixedSize` numa linha de rótulos, com a letra a 150% na
-  janela mínima, cortava as duas pontas de todo o texto. Agora o `FigureCard` encolhe a letra do desenho até ele caber,
-  sem passar de 100% para baixo. `everyFigureFitsTheNarrowestColumn` mede: as do TCP cabem a 150%, as dos outros
-  cursos a 100%. Ele só vê a primeira escolha de cada controle: numa régua, o texto mais comprido vai em `widest`.
-- **O RST vem antes do ack.** Na RFC 9293 (3.10.7.4) a ordem é seq, RST, SYN, ack, e um RST encerra ali. O CS 144 só marca o
-  erro e segue mandando com RST: o enunciado do `sender` diz onde os dois se separam. Em SYN_SENT, desistir não manda RST (3.10.5).
-- **O teste de um valor recusado não pode ter outro motivo para falhar.** `Content-Length: 5abc` vinha com corpo, e o erro
-  era o das sobras: quem lia 5 passava. Agora a recusa é cobrada também antes de o corpo chegar.
-- **Com menos de quatro segmentos no ar, a perda é timeout.** Não sobram três para repetir o ack. No dente de serra, "perder
-  um aqui" com a janela em 1 dizia que ela "cai à metade" e a levava a 2.
-- **O enunciado que não diz o que continua funcionando deixa passar quem trava tudo.** `setError` só levanta a bandeira, e
-  a fila segue aceitando e entregando bytes: a frase entrou no enunciado, e o teste "Error flag" escreve e lê depois do
-  erro. O `infiniteLoopTimesOutOneTestOnly` precisa de um teste que nunca chame `pop`.
-- **`Content-Length` vazio é erro, e não zero.** `Number('')` é 0, e `parseInt` lê `5.0` e `5abc`. Os testes cobram `''`,
-  `0x5` e `5.0`, sem corpo na sequência.
+- **The HTTP pieces call each other by global name** (`RequestParser` uses `Headers` and
+  `parseRequestLine`, `HTTPConnection` uses `RequestParser` and `ResponseWriter`). Exporting the
+  student's piece is not enough: without `__useHTTP(mine)`, which reassigns those names in
+  `http.ts` before the run, only the outermost piece would be theirs and the rest would still be
+  the reference. The tests never call `__useHTTP`: there each piece runs in isolation, against the
+  reference ones.
+- **The course's `MarkdownText` draws neither tables nor numbered lists.** Only paragraphs, `## `,
+  `- ` and code blocks. A table comparing TCP and UDP became a hand-aligned code block, and the
+  numbered lists became bullets. The reading renderer is the same in the chapters and in the
+  checkpoint readings.
+- **`Headers` stores the name in lowercase**, so the response goes out with `content-length:` and
+  the trailer with `x-content-length:`. It is valid (field names are case-insensitive), but a test
+  that compares the trailer name with `X-Content-Length` fails. Compare in lowercase.
+- **A string is one byte per character.** The Portuguese page has accents, so the server converts
+  to UTF-8 (`utf8()` in `net.ts`) before measuring `Content-Length`. The client shows non-ASCII
+  bytes as `\xC3\xA1` in the raw response, and the decoded body below.
+- **A wrong answer that only changes the error message is not a wrong answer.** "Accepting data
+  after the end" in `RequestParser` passed every test because the test of a body larger than
+  `Content-Length` already throws the error. Before adding a variation to `WrongAnswerTests`, see
+  whether it changes any observable behavior; if it does not, change the variation, not the test.
+- **"Too many parts" in the request line needs a fourth part after the version.**
+  `GET /a /b HTTP/1.1` already fails on the version (`/b`), so code that only looks at the first
+  three parts passed. The test gained `GET / HTTP/1.1 extra`.
+- **The HTTP Client did not notice an edited piece.** `NetworkLab` relaunches by `currentKey`, but
+  `HTTPLab` only sent the request when there was nothing on screen: after editing a piece, the old
+  exchange (from the reference) stayed there while "Who served it" already said "yours". `HTTPLab`
+  keeps the pieces that generated the exchange (`sentFiles`) and resends on return when they have
+  changed (`isStale`).
+- **The relative number needs the whole connection in the key.** `net.ts` stored the ISN by
+  `ip:port`, and in "Rush hour" the server serves several clients on the same port: each new
+  connection replaced the others' ISN and the drawing showed seq and ack in the billions. The key
+  has both ends, with direction.
+- **A test that expects an error cannot accept any exception.** The `attempt` of the HTTP tests had
+  an empty `catch`: a variable with the wrong name counted as rejecting the malformed request, the
+  test passed and the message never showed up. The `catch` rethrows what `__tests.isMistake(e)`
+  flags (what the engine throws for a mistake in the code), and the harness fails the step that
+  called a piece the file does not define, even if the test swallows the error.
+- **A saved result that does not say which code it came from goes stale silently.** The "won" badge
+  of the Challenges stayed after the piece changed, and the sidebar counter with it. A win records
+  the version of the pieces (`challengePieces`, a digest of the code); with another version it
+  stops counting, and the screen runs the challenge again on opening.
+- **The sender's "in flight" includes what has not gone out on the wire yet.** The SYN waits for
+  ARP at the interface with the timer already running. `SenderTrace` counted only the frames sent
+  and the screen said "nothing in flight" with the timer at 1,000 ms. `next` now also comes from
+  the record's `inFlight`, and `unsent` says how much is still to go out.
+- **A destination that does not answer is not a lost frame.** In the routing scenario r1 receives
+  the SYN and no drop shows up. Before drawing the loss ×, look for the `drop` event; without it,
+  write "no answer".
+- **An infinite loop leaves no stack.** The Watchdog ends the context and there is no exception to
+  read. `net.ts` records which student piece is running (`running`), and the deadline message names
+  it.
+- **The network challenges only use the TCP pieces.** `NetworkLab.mineInTCP` leaves the HTTP ones
+  out: they showed up in the list and changed the digest that invalidates a win.
+- **Autocomplete explains the ready-made pieces with the `// en:` and `// pt:` pairs.** A pair just
+  above a method in `Resources/<course>/js` becomes its documentation, and shows up in the solution
+  too. The other comments do not come out.
+- **`"\r\n"` is a single `Character` in Swift.** Counting positions in a request with
+  `for c in text` loses one byte per line, and the figure's cut lands in the wrong place. The HTTP
+  figures walk `unicodeScalars` and count with `utf8.count`.
+- **`(list, question() ? a : b)` copies the list before the question.** Swift evaluates the tuple
+  left to right: the `BodyLength` path came out without the last question, with the right verdict.
+  Call it first, store it in a constant, and test the whole path, not just its end.
+- **Whoever pretends to be the server reads what is encrypted for it.** In the handshake with r1 in
+  place of web, "encrypted" does not mean "r1 cannot see": the key was agreed with it.
+  `Message.sealed` means "r1 does not have the key", and not "goes encrypted".
+- **The Portuguese detector flags `é`, `ã` and the like in any English text**, even in "café" and
+  "brûlée" in a UTF-8 example. In English texts, use another language with non-ASCII letters
+  (`Grüße`).
+- **Two requests in one chunk go through the `server` checkpoint with no error.** It closes after
+  the first, and the leftover vanishes. This is stated in the `request` reading; the one that
+  handles the leftover is `persistent`. A new test there would undo solved pieces.
+- **A segment goes through a new frame on each link, and the repeat mark goes with it.** Counting
+  frames with `retransmit` doubled the retransmissions in the Challenges.
+  `Simulation.retransmissions` only counts the frame that left the card that has the datagram's
+  source IP; do the same in any count made over `frames`.
+- **A figure that does not fit widened the whole chapter.** A `fixedSize` on a row of labels, with
+  the font at 150% in the minimum window, cut both ends off all the text. Now `FigureCard` shrinks
+  the drawing's font until it fits, without going below 100%. `everyFigureFitsTheNarrowestColumn`
+  measures it: the TCP ones fit at 150%, the other courses' at 100%. It only sees the first choice
+  of each control: on a slider, the longest text goes in `widest`.
+- **The RST comes before the ack.** In RFC 9293 (3.10.7.4) the order is seq, RST, SYN, ack, and an
+  RST ends it there. CS 144 only marks the error and keeps sending with RST: the `sender` statement
+  says where the two part ways. In SYN_SENT, giving up does not send an RST (3.10.5).
+- **The test of a rejected value cannot have another reason to fail.** `Content-Length: 5abc` came
+  with a body, and the error was the leftover one: code that read 5 passed. Now the rejection is
+  also required before the body arrives.
+- **With fewer than four segments in flight, the loss is a timeout.** There are not three left to
+  repeat the ack. In the sawtooth, "lose one here" with the window at 1 said it "halves" and took
+  it to 2.
+- **A statement that does not say what keeps working lets through code that locks everything.**
+  `setError` only raises the flag, and the queue keeps accepting and delivering bytes: the sentence
+  went into the statement, and the test "Error flag" writes and reads after the error.
+  `infiniteLoopTimesOutOneTestOnly` needs a test that never calls `pop`.
+- **An empty `Content-Length` is an error, not zero.** `Number('')` is 0, and `parseInt` reads
+  `5.0` and `5abc`. The tests require `''`, `0x5` and `5.0`, with no body following.

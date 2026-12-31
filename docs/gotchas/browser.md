@@ -1,317 +1,335 @@
-# Gotchas do curso do navegador
+# Browser course gotchas
 
-O que custou tempo no curso "Navegador" (um motor de renderização do zero) e a regra que evita
-repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos. O spec é
-`docs/navegador.md`.
+What cost time in the "Browser" course (a rendering engine from scratch) and the rule that keeps
+it from happening again. Read the root `gotchas.md` too, which applies to every course. The spec is
+`docs/browser.md`.
 
-## O juiz
+## The judge
 
-- **Toda afirmação sobre o WebKit se confere no WebKit deste Mac.** `swift tools/browser/conform.swift
-  500` compara 500 páginas aleatórias (árvore, estilos, caixas, quebras, trechos de texto e 40
-  cliques por página); `--page x.html` mostra todas as diferenças de uma página; `--trees x.json`
-  compara só a árvore de uma lista de trechos, que é como se conferem as entradas dos testes do
-  tokenizador e da árvore. `swift tools/browser/paint.swift 200` compara os pixels da lista de
-  pintura com os do WebKit, e `swift tools/browser/fonts.swift --check` a tabela de fontes com o
-  CoreText.
-- **O juiz mora em `testkit.ts` (`webkitDifferences`), não no script.** O `conform.swift` e os
-  testes do repositório usam a mesma função; os testes julgam as páginas gravadas em
-  `webkitcases.ts` sem abrir o WebKit. Mudou o motor de um jeito que muda a saída: rode o conform,
-  e regrave com `--write 6` só se as 500 páginas baterem.
-- **A lista de propriedades da foto é `WEBKIT_PROPS`, em `testkit.ts`.** O `conform.swift` a lê de
-  lá ao montar o script que roda no WebKit; os elementos gravados são arrays nessa ordem. Com
-  objetos, 16 páginas davam 1,5 MB.
-- **Uma entrada de teste que o WebKit trata fora do subconjunto não serve.** `<td>` fora de uma
-  tabela some da árvore do WebKit; `&not` está na tabela de nomes de verdade e não na do curso.
-  Troque a entrada, não o motor.
+- **Every claim about WebKit is checked in this Mac's WebKit.** `swift tools/browser/conform.swift
+  500` compares 500 random pages (tree, styles, boxes, line breaks, text runs and 40 clicks per
+  page); `--page x.html` shows all the differences of one page; `--trees x.json` compares only the
+  tree of a list of snippets, which is how the inputs of the tokenizer and tree tests are checked.
+  `swift tools/browser/paint.swift 200` compares the pixels of the paint list with WebKit's, and
+  `swift tools/browser/fonts.swift --check` the font table with CoreText.
+- **The judge lives in `testkit.ts` (`webkitDifferences`), not in the script.** `conform.swift` and
+  the repository tests use the same function; the tests judge the pages recorded in
+  `webkitcases.ts` without opening WebKit. If you changed the engine in a way that changes the
+  output: run conform, and record again with `--write 6` only if all 500 pages match.
+- **The list of properties in the snapshot is `WEBKIT_PROPS`, in `testkit.ts`.** `conform.swift`
+  reads it from there when building the script that runs in WebKit; the recorded elements are
+  arrays in that order. With objects, 16 pages came to 1.5 MB.
+- **A test input that WebKit handles outside the subset is no good.** A `<td>` outside a table
+  disappears from WebKit's tree; `&not` is in the real table of names and not in the course's.
+  Change the input, not the engine.
 
-## O que o WebKit faz e não está escrito em lugar nenhum
+## What WebKit does that is written nowhere
 
-- **Layout em LayoutUnit: 1/64 de pixel, cortado para baixo** (`layoutUnit` em `kernel.ts`). Uma
-  palavra cabe quando `layoutUnit(usado + largura - espaço final) <= largura`: corte, não
-  arredondamento. As palavras se medem com o espaço que vem depois delas, e a linha quebra depois de
-  cada hífen seguido de letra ou de outro hífen.
-- **As métricas da fonte são float32.** `ascent = f32(unidades * f32(tamanho) / upem)`, e a Times e
-  a Helvetica ganham `floor((ascent + descent) * 0.15 + 0.5)` no ascent. O meio-entrelinha também é
-  float32, as linhas se empilham em posições exatas, e só a altura do bloco vai para LayoutUnit.
-- **`line-height` numérico multiplica o tamanho já cortado**: `layoutUnit(layoutUnit(fs) * fator)`.
-  Em px, em ou % o valor fica exato, sem corte.
-- **O kerning é entre glifos, e uma ligadura é um glifo.** "f" + "fi" usa o par "f"/"fi", e não o
-  "f"/"f". A tabela grava o kerning em volta das ligaduras.
-- **`b` e `strong` são `bolder`**: 400 vira 700 e 700 vira 900. A face em negrito vale de 600 para
-  cima.
-- **O clique é o quadrado do pixel**, e o texto vem antes das caixas, na área da fonte (da linha de
-  base menos o ascent até mais o descent). Caixa vazia nunca é clicada; nada embaixo devolve o
-  `html`. Sobra uma diferença em uns 40 mil cliques numa borda abaixo de 1/64, que o juiz perdoa
-  quando o WebKit 0,03 px ao lado responde o mesmo que o motor.
-- **Ao desenhar, as bordas dos retângulos e a linha de base vão para o pixel inteiro**; o x do texto
-  não.
-- **Um `<style>` antes do doctype liga o modo quirks.** Para tirar o sublinhado dos links na
-  comparação de pixels, a regra vai no fim da página.
+- **Layout in LayoutUnit: 1/64 of a pixel, truncated** (`layoutUnit` in `kernel.ts`). A word fits
+  when `layoutUnit(used + width - trailing space) <= width`: truncation, not rounding. Words are
+  measured with the space that follows them, and the line breaks after each hyphen followed by a
+  letter or by another hyphen.
+- **Font metrics are float32.** `ascent = f32(units * f32(size) / upem)`, and Times and Helvetica
+  gain `floor((ascent + descent) * 0.15 + 0.5)` on the ascent. Half-leading is float32 too, lines
+  stack at exact positions, and only the block height goes to LayoutUnit.
+- **A numeric `line-height` multiplies the already truncated size**:
+  `layoutUnit(layoutUnit(fs) * factor)`. In px, em or % the value stays exact, with no truncation.
+- **Kerning is between glyphs, and a ligature is one glyph.** "f" + "fi" uses the "f"/"fi" pair, and
+  not "f"/"f". The table records the kerning around the ligatures.
+- **`b` and `strong` are `bolder`**: 400 becomes 700 and 700 becomes 900. The bold face applies
+  from 600 up.
+- **A click is the pixel's square**, and text comes before boxes, in the font area (from the
+  baseline minus the ascent to plus the descent). An empty box is never clicked; nothing underneath
+  returns the `html`. One difference is left in some 40 thousand clicks on an edge below 1/64, which
+  the judge forgives when WebKit 0.03 px to the side answers the same as the engine.
+- **When drawing, rectangle edges and the baseline snap to whole pixels**; the x of text does not.
+- **A `<style>` before the doctype turns on quirks mode.** To remove link underlines in the pixel
+  comparison, the rule goes at the end of the page.
 
-## O tokenizador
+## The tokenizer
 
-- **Um nome antigo sem `;` vale como prefixo**: `&copyx` é `©x`. Num atributo, não quando vem letra,
-  dígito ou `=`.
-- **`<!-->` e `<!--->` são comentários vazios**, `--!>` fecha um comentário como `-->`, e um
-  comentário sem fim termina com a página, sem os traços do `-->` ou `--!>` que começava.
-- **Uma tag que a página corta antes do `>` some**, e um `</` no fim fica como texto.
-- **Os espaços do HTML são espaço, tab, `\n` e `\f`.** `\s` e `trim()` pegam também `\v` e outros,
-  e o nome do doctype saía errado.
-- **O fim da página fecha um `style` ou `title` aberto** antes de criar o `body`; sem isso o `body`
-  ia parar dentro do `head`.
+- **An old name without `;` counts as a prefix**: `&copyx` is `©x`. In an attribute, not when a
+  letter, digit or `=` follows.
+- **`<!-->` and `<!--->` are empty comments**, `--!>` closes a comment like `-->`, and a comment
+  with no end finishes with the page, without the dashes of the `-->` or `--!>` it was starting.
+- **A tag the page cuts off before the `>` disappears**, and a `</` at the end stays as text.
+- **HTML whitespace is space, tab, `\n` and `\f`.** `\s` and `trim()` also catch `\v` and others,
+  and the doctype name came out wrong.
+- **The end of the page closes an open `style` or `title`** before creating the `body`; without
+  that the `body` ended up inside the `head`.
 
-## A árvore e as URLs
+## The tree and the URLs
 
-- **Um segundo `<html>` ou `<body>` não cria elemento:** os atributos que faltam vão para o que já
-  existe.
-- **Depois de `</html>`, um comentário é do documento**, ao lado do `<html>` (o modo "after after
-  body"); depois de `</body>`, é do `<html>`.
-- **`http:pagina.html` numa base http é relativa.** Só `//` depois do esquema começa um host novo.
+- **A second `<html>` or `<body>` creates no element:** the missing attributes go to the one that
+  already exists.
+- **After `</html>`, a comment belongs to the document**, next to the `<html>` (the "after after
+  body" mode); after `</body>`, it belongs to the `<html>`.
+- **`http:pagina.html` on an http base is relative.** Only `//` after the scheme starts a new host.
 
-## As suítes oficiais
+## The official suites
 
-`node tools/browser/suites.mjs <html5lib-tests> <wpt>` filtra as suítes pelo subconjunto e confere
-a referência; com `--write` grava `js/html5lib.ts` e `js/urlcases.ts`. Os dois repositórios ficam
-fora do projeto (clone raso; do WPT, só `url/` e `html/syntax/parsing/`), e baixá-los de novo pede a
-licença dele. Depois de gravar, o número de casos do enunciado do tokenizador precisa acompanhar: um
-teste cobra.
+`node tools/browser/suites.mjs <html5lib-tests> <wpt>` filters the suites by the subset and checks
+the reference; with `--write` it records `js/html5lib.ts` and `js/urlcases.ts`. The two repositories
+live outside the project (shallow clone; from WPT, only `url/` and `html/syntax/parsing/`), and
+downloading them again needs the owner's permission. After recording, the number of cases in the
+tokenizer statement has to follow: a test enforces it.
 
-- **Os testes de árvore saíram do html5lib-tests** e hoje vivem no WPT, em
-  `html/syntax/parsing/resources/*.dat`, no mesmo formato.
-- **A especificação ganhou instruções de processamento** (`<?x ...?>`) em 2026, e o html5lib já as
-  espera. O WebKit ainda faz delas um comentário falso, e o curso segue o WebKit: todo caso com `<?`
-  fica de fora.
-- **O `JSON.parse` põe as chaves numéricas na frente**, e a ordem dos atributos de `<a a 0>` se
-  perde. Esses casos ficam de fora.
-- **O mesmo caso aparece em vários arquivos e estados**: o filtro tira os repetidos, e o número que
-  o enunciado cita é o do arquivo gravado.
-- **A ordem do arquivo é a do primeiro erro que o aluno vê**: ASCII legível antes, do menor para o
-  maior.
+- **The tree tests left html5lib-tests** and today live in WPT, in
+  `html/syntax/parsing/resources/*.dat`, in the same format.
+- **The specification gained processing instructions** (`<?x ...?>`) in 2026, and html5lib already
+  expects them. WebKit still turns them into a bogus comment, and the course follows WebKit: every
+  case with `<?` is left out.
+- **`JSON.parse` puts numeric keys first**, and the attribute order of `<a a 0>` is lost. Those
+  cases are left out.
+- **The same case appears in several files and states**: the filter removes duplicates, and the
+  number the statement quotes is that of the recorded file.
+- **The order of the file is that of the first error the student sees**: readable ASCII first, from
+  shortest to longest.
 
-## O Navegador de bolso
+## The Pocket Browser
 
-O laboratório é uma página do WebKit (`web/page.ts`) com o motor do curso num canvas, à esquerda, e
-o mesmo HTML num iframe, à direita, na mesma largura. A foto do WebKit que o juiz usa
-(`webkitTruth`, em `testkit.ts`) é a mesma no `conform.swift` e na página.
+The lab is a WebKit page (`web/page.ts`) with the course engine on a canvas, on the left, and the
+same HTML in an iframe, on the right, at the same width. The WebKit snapshot the judge uses
+(`webkitTruth`, in `testkit.ts`) is the same in `conform.swift` and in the page.
 
-- **`sandbox` no iframe, mesmo com `allow-same-origin`, cala os ouvintes que a página pai põe no
-  documento dele**: o clique num link do lado do WebKit não chegava. O site é só do curso e não tem
-  script, e o app ainda cancela qualquer navegação que não seja a carga da página.
-- **Uma palavra partida no hífen tem um retângulo por linha.** A foto compara a palavra seguinte com
-  o último deles, senão acusa uma quebra que não houve. A folga de 1px cobre o arredondamento dos
-  trechos de um nó de texto.
-- **`text-decoration` está fora do subconjunto**: o site põe `a { text-decoration: none }`, que o
-  motor ignora e o WebKit segue, para os dois lados ficarem iguais à vista.
-- **Página nova do site passa pelo juiz**: `swift tools/browser/conform.swift --site` julga todas,
-  nos dois idiomas, e um teste confere que todo link leva a uma página que existe.
-- **A sobreposição das diferenças sai do juiz, não de reler o texto dele.** `webkitDifferences`
-  devolve `found` ao lado de `errs`, com o caminho do elemento e os retângulos de cada lado; o texto
-  de cada diferença não mudou, porque os testes dos checkpoints e o `conform.swift` o leem com
-  expressões regulares. Uma diferença nova no juiz passa por `note(texto, lugar)`, senão aparece na
-  lista e não na página.
-- **Com a sobreposição desligada, a diferença escolhida não pode esconder a marca azul.** A
-  primeira versão escondia a seleção sempre que havia uma diferença escolhida; com os contornos
-  desligados, um clique na lista não mostrava nada na página. A marca azul só sai quando o contorno
-  laranja da escolhida está desenhado no lugar dela.
-- **A foto da sobreposição usa `-test mistake`**: as soluções, com a cascata sem a linha do
-  `text-align` (`CourseModel.launchMistake`), na página de tortura. O defeito desloca só o texto
-  centrado e o da direita; um defeito de margem ou de linha empurra a página inteira, e tudo dali
-  para baixo vira diferença. Um teste confere que a linha ainda existe na solução dos dois idiomas.
-- **A aba DOM escapa as quebras do texto**: o formato do html5lib põe um nó de espaço em várias
-  linhas, e o painel o mostraria partido.
+- **`sandbox` on the iframe, even with `allow-same-origin`, silences the listeners the parent page
+  puts on its document**: clicking a link on the WebKit side did not arrive. The site is the
+  course's own and has no script, and the app still cancels any navigation other than the page
+  load.
+- **A word split at a hyphen has one rectangle per line.** The snapshot compares the following word
+  with the last of them, otherwise it reports a break that did not happen. The 1px slack covers the
+  rounding of the runs of a text node.
+- **`text-decoration` is outside the subset**: the site sets `a { text-decoration: none }`, which
+  the engine ignores and WebKit follows, so that both sides look the same.
+- **A new page on the site goes through the judge**: `swift tools/browser/conform.swift --site`
+  judges all of them, in both languages, and a test checks that every link leads to a page that
+  exists.
+- **The difference overlay comes from the judge, not from re-reading its text.**
+  `webkitDifferences` returns `found` next to `errs`, with the element path and the rectangles of
+  each side; the text of each difference did not change, because the checkpoint tests and
+  `conform.swift` read it with regular expressions. A new difference in the judge goes through
+  `note(text, place)`, otherwise it shows up in the list and not on the page.
+- **With the overlay off, the chosen difference cannot hide the blue mark.** The first version hid
+  the selection whenever a difference was chosen; with the outlines off, a click on the list showed
+  nothing on the page. The blue mark only goes away when the orange outline of the chosen one is
+  drawn in its place.
+- **The overlay screenshot uses `-test mistake`**: the solutions, with the cascade missing the
+  `text-align` line (`CourseModel.launchMistake`), on the torture page. The bug shifts only the
+  centered and right-aligned text; a margin or line bug pushes the whole page, and everything from
+  there down becomes a difference. A test checks that the line still exists in the solution of both
+  languages.
+- **The DOM tab escapes the line breaks in text**: the html5lib format puts a whitespace node on
+  several lines, and the panel would show it split.
 
-## Do CSS ao estilo
+## From CSS to style
 
-- **Uma peça que chama outra peça recebe `P`.** O código do aluno roda dentro de uma função, e o
-  nome solto (`parseSelectors`) é sempre o da referência. `cascade(el, sheets, P)` e
-  `computeStyle(el, sheets, parent, P)` chamam `P.parseSelectors`, `P.matches`, `P.parseStylesheet`
-  e `P.cascade`, como `layoutBlock` já fazia. Sem isso, o último teste dos seletores passava com o
-  código inicial, e o laboratório mostrava os seletores da referência.
-- **O atributo `style` vence as folhas do autor também no `!important`.** A referência dava o mesmo
-  peso aos dois e desempatava pela especificidade, onde o atributo tem `[0,0,0]`; as 300 páginas
-  aleatórias nunca tinham o caso. A ordem é navegador, autor, atributo, e depois as importantes do
-  autor, do atributo e do navegador.
-- **Trecho que vai ao WebKit leva `<!DOCTYPE html>`.** Sem ele a página abre em modo de
-  compatibilidade, o `body` ocupa a janela inteira e toda caixa difere. `conform.swift --pages`
-  recebe trechos e julga tudo, não só a árvore.
-- **`display: flex` é válido no WebKit**, só está fora do curso: exemplo de valor inválido é um
-  que nenhum navegador aceita, como `blok`.
-- **Os seletores dos testes passam pelo `querySelectorAll`**, e os elementos dos exemplos têm id
-  para que dois `p` iguais não se confundam na lista.
+- **A piece that calls another piece receives `P`.** The student's code runs inside a function, and
+  the bare name (`parseSelectors`) is always the reference one. `cascade(el, sheets, P)` and
+  `computeStyle(el, sheets, parent, P)` call `P.parseSelectors`, `P.matches`, `P.parseStylesheet`
+  and `P.cascade`, as `layoutBlock` already did. Without that, the last selector test passed with
+  the starter code, and the lab showed the reference selectors.
+- **The `style` attribute beats author sheets in `!important` too.** The reference gave both the
+  same weight and broke the tie by specificity, where the attribute has `[0,0,0]`; the 300 random
+  pages never had the case. The order is browser, author, attribute, and then the important ones of
+  author, attribute and browser.
+- **A snippet that goes to WebKit carries `<!DOCTYPE html>`.** Without it the page opens in
+  compatibility mode, the `body` takes the whole window and every box differs.
+  `conform.swift --pages` takes snippets and judges everything, not just the tree.
+- **`display: flex` is valid in WebKit**, it is just outside the course: an example of an invalid
+  value is one no browser accepts, such as `blok`.
+- **The test selectors go through `querySelectorAll`**, and the example elements have an id so that
+  two equal `p`s do not get mixed up in the list.
 
-## Caixas e linhas
+## Boxes and lines
 
-- **Depois de um hífen que começa uma palavra também se quebra.** O WebKit parte `x-ray -minus` em
-  `x-ray -` e `minus` (UAX #14: depois de um hífen seguido de letra), e a referência só quebrava
-  depois de um hífen precedido de letra. As 300 páginas aleatórias nunca tinham o caso.
-- **Do espaço pendurado sai só o avanço do espaço; o kerning com a letra de antes fica.** `TA ` na
-  Times tem -0,875 px de kerning entre o `A` e o espaço. No fim da linha o WebKit conta `TA` com
-  19,18 px, e não os 20,05 de `TA` medido sozinho: `TA TA TA` cabe em duas linhas numa caixa de
-  43px, e a referência antiga, que media a palavra com e sem o espaço, quebrava em três. Este
-  arquivo dizia que o CoreText "às vezes aplica" esse kerning e que as quebras não mudavam; as duas
-  coisas estavam erradas. `space` é `measureText(' ', fonte)`, na peça `lines` e na `inline`.
-- **Uma sequência de hifens quebra depois de cada um.** `a--b` vira `a-`, `-` e `b`: a
-  oportunidade vem depois de um hífen seguido de letra ou de outro hífen. O WebKit também quebra
-  depois de um hífen antes de um dígito quando há letra ou dígito antes (`2026-12-20`, `1-2`) e em
-  volta de outras pontuações; o curso não faz isso, a leitura diz, e o gerador de páginas e os
-  testes ficam longe (`-5` e `a-.b` inteiros são os casos que entram).
-- **A quebra de página (`\f`) não é espaço para o CSS.** No HTML ela separa atributos, mas no texto
-  é um caractere como outro: o WebKit desenha `a\fb` com 26,66 px e `a b` com 19,10. A peça `boxes`
-  junta só espaço, tab e `\n`.
-- **Margem `auto` só divide a sobra quando a caixa da borda é mais estreita que o contêiner.** Numa
-  caixa da largura dele ou maior, toda margem `auto` vale 0 (`computeInlineDirectionMargins`, casos
-  um a quatro). O WebKit não soma a outra margem na conta, como manda o CSS 2.1: 700px com
-  `margin-right: 200px` em 784px dá `margin-left: -116px`. A referência dava a sobra negativa a um
-  `margin-left: auto` sozinho, e um bloco de 900px começava em x -108.
-- **`LineBox.x` é onde o texto começa, depois do `text-align`**, e `width` é a largura que
-  `breakLines` deu. Antes o `x` era sempre o do bloco, e nenhum teste olhava.
-- **Um teste que a resposta errada não pega pede uma página que mostre a diferença**: linhas com
-  altura fora dos múltiplos de 1/64 (fontes misturadas com `line-height: 1.3`) e um bloco de fonte
-  grande com uma palavra pequena (o strut). Quando a diferença está na última casa de um float,
-  procure a página com um script: gere candidatas, rode a referência e a referência mutada, e fique
-  com a primeira em que as saídas diferem.
+- **A line also breaks after a hyphen that starts a word.** WebKit splits `x-ray -minus` into
+  `x-ray -` and `minus` (UAX #14: after a hyphen followed by a letter), and the reference only
+  broke after a hyphen preceded by a letter. The 300 random pages never had the case.
+- **Only the advance of the space comes off the hanging space; the kerning with the letter before
+  stays.** `TA ` in Times has -0.875 px of kerning between the `A` and the space. At the end of the
+  line WebKit counts `TA` as 19.18 px, and not the 20.05 of `TA` measured alone: `TA TA TA` fits in
+  two lines in a 43px box, and the old reference, which measured the word with and without the
+  space, broke it into three. This file said that CoreText "sometimes applies" that kerning and
+  that the breaks did not change; both things were wrong. `space` is `measureText(' ', font)`, in
+  the `lines` piece and in `inline`.
+- **A run of hyphens breaks after each one.** `a--b` becomes `a-`, `-` and `b`: the opportunity
+  comes after a hyphen followed by a letter or by another hyphen. WebKit also breaks after a hyphen
+  before a digit when there is a letter or digit before (`2026-12-20`, `1-2`) and around other
+  punctuation; the course does not do that, the reading says so, and the page generator and the
+  tests stay away from it (`-5` and `a-.b` whole are the cases that get in).
+- **A form feed (`\f`) is not whitespace to CSS.** In HTML it separates attributes, but in text it
+  is a character like any other: WebKit draws `a\fb` at 26.66 px and `a b` at 19.10. The `boxes`
+  piece collapses only space, tab and `\n`.
+- **An `auto` margin only splits the leftover when the border box is narrower than the
+  container.** In a box of its width or larger, every `auto` margin is 0
+  (`computeInlineDirectionMargins`, cases one to four). WebKit does not add the other margin into
+  the math, as CSS 2.1 requires: 700px with `margin-right: 200px` in 784px gives
+  `margin-left: -116px`. The reference gave the negative leftover to a lone `margin-left: auto`,
+  and a 900px block started at x -108.
+- **`LineBox.x` is where the text starts, after `text-align`**, and `width` is the width
+  `breakLines` gave. Before, `x` was always the block's, and no test looked.
+- **A test the wrong answer does not catch calls for a page that shows the difference**: lines with
+  height off the multiples of 1/64 (mixed fonts with `line-height: 1.3`) and a large-font block
+  with a small word (the strut). When the difference is in the last digit of a float, look for the
+  page with a script: generate candidates, run the reference and the mutated reference, and keep
+  the first one where the outputs differ.
 
-## Pixels e cliques
+## Pixels and clicks
 
-- **O parser de cores do curso só lê hexadecimal e nomes.** `rgb()` e `rgba()` viram cor inválida, e
-  o fundo some; o WebKit os lê. Página de teste usa `#008000` ou `pink`.
-- **Cantos de bordas de cores diferentes não batem pixel a pixel.** O WebKit corta o canto na
-  diagonal, e a referência deixa os lados de cima e de baixo cobrirem o canto. A diferença cabe na
-  folga do `tools/browser/paint.swift` (menos de 0,2% dos pixels, menos de 40 muito diferentes); a
-  leitura diz isso ao aluno.
-- **A lista de pintura não tem juiz direto do WebKit nos testes.** O último teste do checkpoint
-  compara com a referência, e a referência é conferida pixel a pixel pelo `paint.swift`. Rode-o
-  depois de mexer em layout ou pintura.
-- **Pontos de clique escolhidos à mão passam pelo `elementFromPoint`.** O `conform.swift` só clica
-  40 pontos fixos por página; os pontos dos testes do teste de clique foram conferidos um por um
-  num WKWebView antes de entrar.
-- **`wrong.mjs` aceita um filtro só**: `wrong.mjs paint hitTest` confere só o `paint` e diz que
-  todas foram pegas. Rode sem filtro antes de confiar no resumo.
-- **Uma resposta errada pode ser equivalente à certa.** "`a` sem `href` devolve `null` na hora" só
-  difere com `a` dentro de `a`, que o HTML não deixa existir. Toda resposta errada precisa de um
-  teste que a separe, e o `swift test` acusa quando não há.
-- **`ftp://` é um endereço válido no padrão de URL.** O curso só aceita `http` e `https`, e o teste
-  diz isso no nome ("o que o curso não aceita como endereço").
-- **`back()` e `forward()` devolvem o endereço atual mesmo sem andar**, e o `historyAfter` do
-  `testkit.ts` mostra `(returned X)` quando o que voltou não é o atual. Sem isso, devolver `null` no
-  começo do histórico passava.
+- **The course's color parser only reads hexadecimal and names.** `rgb()` and `rgba()` become an
+  invalid color, and the background disappears; WebKit reads them. A test page uses `#008000` or
+  `pink`.
+- **Corners of borders with different colors do not match pixel for pixel.** WebKit cuts the corner
+  diagonally, and the reference lets the top and bottom sides cover the corner. The difference fits
+  within the slack of `tools/browser/paint.swift` (less than 0.2% of the pixels, fewer than 40 very
+  different ones); the reading tells the student this.
+- **The paint list has no direct judge from WebKit in the tests.** The last test of the checkpoint
+  compares with the reference, and the reference is checked pixel by pixel by `paint.swift`. Run it
+  after touching layout or paint.
+- **Hand-picked click points go through `elementFromPoint`.** `conform.swift` only clicks 40 fixed
+  points per page; the points of the hit test tests were checked one by one in a WKWebView before
+  going in.
+- **`wrong.mjs` accepts only one filter**: `wrong.mjs paint hitTest` checks only `paint` and says
+  all were caught. Run without a filter before trusting the summary.
+- **A wrong answer can be equivalent to the right one.** "`a` without `href` returns `null` right
+  away" only differs with an `a` inside an `a`, which HTML does not allow to exist. Every wrong
+  answer needs a test that sets it apart, and `swift test` complains when there is none.
+- **`ftp://` is a valid address in the URL standard.** The course only accepts `http` and `https`,
+  and the test says so in its name ("What the course does not take as an address").
+- **`back()` and `forward()` return the current address even without moving**, and `historyAfter`
+  in `testkit.ts` shows `(returned X)` when what came back is not the current one. Without that,
+  returning `null` at the start of the history passed.
 
-## A revisão de conteúdo (20 de dezembro)
+## The content review (December 20)
 
-- **As páginas aleatórias do `conform.swift` não substituem o teste direto.** A revisão mutou a
-  referência regra por regra (um find/replace pequeno em cada uma), e 136 dessas respostas erradas
-  passavam na suíte inteira, com as 300 páginas verdes. Cada regra do enunciado tem uma linha de
-  teste que a mostra e uma entrada em `WrongAnswers.json` (eram 93, são 229).
-- **O `find` de uma resposta errada não leva linha de comentário.** A solução de cada idioma perde
-  os comentários do outro, e um `find` com `// en:` não casa em português. Mexeu na referência:
-  rode `wrong.mjs`, que acusa o `find` que deixou de aparecer uma vez só.
-- **Ramo que nenhuma entrada alcança sai da referência.** `IMPLIED_END` na árvore, o
-  `out.length ? out : ['']` do `resolvePath` e um desvio da cascata não mudavam saída nenhuma, e
-  nenhum teste pode cobrar do aluno o que a referência não faz.
-- **O código inicial falha em todos os testes.** Um teste só de "devolve `null`" passa com o
-  `return null` inicial: junte a ele um caso válido (a porta 65535 ao lado da 99999).
-- **Ajudante que vem pronto tem o mesmo nome e o mesmo texto no código inicial e na referência**
-  (`utf8Bytes`), e um comentário que explica a conta de bits: o aluno lê o código inicial, não o
-  núcleo.
-- **`shownTree` mostra um nó de texto por linha.** Juntar textos vizinhos na saída escondia a
-  resposta errada que criava dois nós de texto seguidos.
-- **Teste de seletor que compara maiúsculas leva `<!DOCTYPE html>`.** No modo quirks o WebKit
-  compara classes e ids sem diferenciar maiúsculas, e o teste gravava o comportamento errado.
-- **O enunciado lista o que vem pronto.** O aluno não abre o `kernel.ts` no app: os tipos vão num
-  bloco de código com linhas de até 40 colunas, e cada função pronta ganha uma linha, debaixo de "O
-  que vem pronto para esta peça:" e antes das dicas.
-- **Nome de classe do WebKit se confere no código dele**, em
-  `raw.githubusercontent.com/WebKit/WebKit/main/Source/WebCore/...`. O `HTMLTreeBuilder` tem um
-  método por tipo de token, e não por modo; não existe um "style sharing resolver" para citar; o
-  `PaintPhase` mora em `rendering/paint`; a cascata está em `style`, e não em `css`; o `LayoutUnit`
-  escreve o 64 como `1 << 6`. O que não deu para conferir saiu do texto.
-- **Exemplo de leitura também passa pelo WebKit.** `<b><p>x</b>y` não deixa o `y` em negrito (a
-  árvore é `<b></b><p><b>x</b>y</p>`); o exemplo certo de elemento de formatação reaberto é
-  `<p><b>x<p>y`. O japonês não precisa de dicionário para quebrar linha (UAX #14), o tailandês sim.
-- **A "tela amarela" do XHTML no Firefox não tem fonte que eu alcance.** A leitura conta o que o
-  WebKit deste Mac faz com um XHTML malformado: uma caixa de erro e a página até o erro.
-- **"Caixa" é a caixa do layout.** Para letras, o texto em português diz "em maiúsculas ou
-  minúsculas", e o laboratório é o Navegador de bolso, não o Pocket Browser.
-- **A pasta de rascunho é dividida entre agentes da mesma sessão.** Dois revisores com um `m1.json`
-  cada um se atropelam: cada um trabalha numa subpasta própria.
+- **The random pages of `conform.swift` do not replace a direct test.** The review mutated the
+  reference rule by rule (a small find/replace in each), and 136 of those wrong answers passed the
+  whole suite, with the 300 pages green. Each rule in the statement has a test line that shows it
+  and an entry in `WrongAnswers.json` (there were 93, there are 229).
+- **The `find` of a wrong answer carries no comment line.** The solution of each language loses the
+  comments of the other, and a `find` with `// en:` does not match in Portuguese. If you touched
+  the reference: run `wrong.mjs`, which reports the `find` that no longer appears exactly once.
+- **A branch no input reaches leaves the reference.** `IMPLIED_END` in the tree, the
+  `out.length ? out : ['']` of `resolvePath` and a detour in the cascade changed no output, and no
+  test can require from the student what the reference does not do.
+- **The starter code fails every test.** A test that only says "returns `null`" passes with the
+  initial `return null`: add a valid case to it (port 65535 next to 99999).
+- **A ready-made helper has the same name and the same text in the starter code and in the
+  reference** (`utf8Bytes`), and a comment that explains the bit math: the student reads the
+  starter code, not the kernel.
+- **`shownTree` shows one text node per line.** Joining neighboring texts in the output hid the
+  wrong answer that created two text nodes in a row.
+- **A selector test that compares letter case carries `<!DOCTYPE html>`.** In quirks mode WebKit
+  compares classes and ids case-insensitively, and the test recorded the wrong behavior.
+- **The statement lists what comes ready.** The student does not open `kernel.ts` in the app: the
+  types go in a code block with lines of up to 40 columns, and each ready-made function gets a
+  line, under "What comes ready for this piece:" and before the hints.
+- **A WebKit class name is checked in its code**, at
+  `raw.githubusercontent.com/WebKit/WebKit/main/Source/WebCore/...`. `HTMLTreeBuilder` has one
+  method per token type, not per mode; there is no "style sharing resolver" to cite; `PaintPhase`
+  lives in `rendering/paint`; the cascade is in `style`, and not in `css`; `LayoutUnit` writes 64
+  as `1 << 6`. What could not be checked left the text.
+- **A reading example goes through WebKit too.** `<b><p>x</b>y` does not leave the `y` bold (the
+  tree is `<b></b><p><b>x</b>y</p>`); the right example of a reopened formatting element is
+  `<p><b>x<p>y`. Japanese needs no dictionary to break lines (UAX #14), Thai does.
+- **Firefox's XHTML "yellow screen" has no source I can reach.** The reading tells what this Mac's
+  WebKit does with a malformed XHTML: an error box and the page up to the error.
+- **"Box" is the layout box.** For letters, the Portuguese text says "em maiúsculas ou
+  minúsculas", and the lab is called Navegador de bolso in Portuguese, not Pocket Browser.
+- **The scratch folder is shared between agents of the same session.** Two reviewers with one
+  `m1.json` each step on each other: each one works in its own subfolder.
 
-## A segunda revisão (21 de dezembro)
+## The second review (December 21)
 
-- **Uma linha só existe com texto ou `<br>`.** `<p><b></b></p>` é um bloco vazio, e as margens
-  passam por ele (`hasLines`). As 500 páginas aleatórias nunca têm um elemento em linha vazio.
-- **`inherit` numa propriedade que tem valor derivado se confere à parte.** A largura e a cor da
-  borda caíam no valor de quem não declarou nada (3px, a `color`), e `font-size: 0` é um token
-  `number`, não uma dimensão.
-- **O atalho vale inteiro ou não vale.** `margin: 5px blue` não muda lado nenhum, e
-  `border: inherit` herda os três valores dos quatro lados.
-- **A margem do `html` desloca a caixa dele.** Quem a aplica é o `render` do `kernel.ts`, porque a
-  peça `blocks` recebe em `at.y` onde a caixa da borda começa.
-- **O padrão de URL codifica o `^` no caminho** (`%5E`), e o WebKit também; os casos do WPT que
-  cabem no curso não têm um `^` no caminho.
-- **As regras do painel Estilo saem ordenadas pela cascata**, e não na ordem das folhas: é o que o
-  texto debaixo da lista diz.
-- **O juiz escreve em inglês; a tela traduz pelo começo da frase** (`PageState.Difference.title`).
-  Um `note` novo no `testkit.ts` precisa do seu começo em `kinds`, senão aparece cru em português.
-- **Os dois cabeçalhos do laboratório têm a mesma altura em toda largura.** Um deles quebrando
-  linha sozinho desce a página daquele lado, e a comparação parece errada.
-- **Candidata da cascata é só a declaração cujo seletor casa.** O texto contava quatro e excluía uma.
-- **As árvores das abas DOM e Caixas saem estruturadas de `page.ts`.** O que vem de uma peça do aluno vai como
-  texto (`String(...)`): um `NaN` vira `null` no JSON, e o painel inteiro deixa de atualizar.
-- **O lado escondido na janela estreita usa `visibility: hidden`, não `display: none`.** A foto do WebKit mede os
-  retângulos do iframe, e sem layout todos dariam zero. A largura do corte (520px) está no `browser.css` e no
-  `page.ts`, e as duas mudam juntas.
-- **A barra chama `__page.open`, e os links `go`.** Só na barra `exemplo.com` é um site; num link é uma página ao lado.
-- **As linhas das árvores do painel têm id próprio (`TreeRowID`).** O painel rola até o elemento escolhido
-  pelo id, e um `Int` solto se confundiria com o índice das diferenças, que estão na mesma rolagem.
-- **O testkit mostra o objeto quando a resposta não tem a forma esperada.** Um `shown…` que lê o campo de um
-  token errado escreve `undefined`, e o painel não diz o que veio. `shownToken` e `shownCSSToken` devolvem o
-  objeto; listas de textos chegam ao painel uma linha por item (`lines`, em `harness.ts`).
+- **A line only exists with text or `<br>`.** `<p><b></b></p>` is an empty block, and margins go
+  through it (`hasLines`). The 500 random pages never have an empty inline element.
+- **`inherit` on a property that has a derived value is checked separately.** Border width and
+  color fell back to the value of one who declared nothing (3px, the `color`), and `font-size: 0`
+  is a `number` token, not a dimension.
+- **A shorthand applies as a whole or not at all.** `margin: 5px blue` changes no side, and
+  `border: inherit` inherits the three values of the four sides.
+- **The `html` margin shifts its box.** The one that applies it is `render` in `kernel.ts`, because
+  the `blocks` piece receives in `at.y` where the border box starts.
+- **The URL standard encodes `^` in the path** (`%5E`), and so does WebKit; the WPT cases that fit
+  the course have no `^` in the path.
+- **The rules in the Style panel come out ordered by the cascade**, and not in sheet order: that is
+  what the text under the list says.
+- **The judge writes in English; the screen translates by the start of the sentence**
+  (`PageState.Difference.title`). A new `note` in `testkit.ts` needs its start in `kinds`,
+  otherwise it shows raw in Portuguese.
+- **The two lab headers have the same height at every width.** One of them wrapping a line on its
+  own pushes down the page on that side, and the comparison looks wrong.
+- **A cascade candidate is only the declaration whose selector matches.** The text counted four and
+  excluded one.
+- **The trees of the DOM and Boxes tabs leave `page.ts` structured.** What comes from a student
+  piece goes as text (`String(...)`): a `NaN` becomes `null` in the JSON, and the whole panel stops
+  updating.
+- **The side hidden in the narrow window uses `visibility: hidden`, not `display: none`.** The
+  WebKit snapshot measures the iframe's rectangles, and without layout they would all be zero. The
+  cutoff width (520px) is in `browser.css` and in `page.ts`, and the two change together.
+- **The bar calls `__page.open`, and links `go`.** Only in the bar is `exemplo.com` a site; in a
+  link it is a page alongside.
+- **The rows of the panel trees have their own id (`TreeRowID`).** The panel scrolls to the chosen
+  element by id, and a bare `Int` would be confused with the index of the differences, which are in
+  the same scroll view.
+- **The testkit shows the object when the answer does not have the expected shape.** A `shown…`
+  that reads the field of a wrong token writes `undefined`, and the panel does not say what came.
+  `shownToken` and `shownCSSToken` return the object; lists of texts reach the panel one line per
+  item (`lines`, in `harness.ts`).
 
-## As figuras e as leituras do HTML e do CSS (29 de dezembro)
+## The HTML and CSS figures and readings (December 29)
 
-- **Uma figura que roda uma máquina tem um motor próprio em Swift, e o teste o compara com o de
-  referência.** `TokenizerSketch`, `TreeSketch`, `SelectorSketch`, `CssSketch` e os dos valores passam
-  por todos os casos do html5lib do curso e por milhares de páginas embaralhadas
-  (`MachineFigureTests`, `StyleFigureTests`). Mudou a referência, rode os dois.
-- **A pilha de abertos não é um caminho da árvore.** Um `<title>` depois do `</head>` entra no `head`,
-  que já saiu da pilha. O que vale sempre é que cada elemento da pilha está dentro do de baixo.
-- **Margens de cima não servem para mostrar o que aconteceria se `margin` se herdasse**: elas colapsam,
-  e o resultado é o mesmo. A figura usa `margin-left`.
-- **Uma aspa que falta não é um bom exemplo de recuperação no curso**: a `valid` aceita uma
-  `font-family` estranha, e o estrago não aparece. A figura usa o comentário que não fecha.
-- **`currentcolor` herdado difere do WebKit de propósito.** A `computeStyle` o resolve na hora, e num
-  navegador ele se herda como palavra. A leitura diz isso; não grave página de teste com
-  `border: inherit` sobre um `currentcolor`.
-- **As cores de borda estavam na foto do WebKit e ninguém as comparava**: usar a cor de cima nos quatro
-  lados passava em tudo. Hoje `webkitDifferences` compara a de cima e a da esquerda.
-- **Os números da página inicial citados nas leituras vêm de um teste**
-  (`readingsCountTheHomePageRight`). Mexeu em `site/*/index.html` ou no que a pintura gera, o teste diz
-  qual número da tabela mudou.
+- **A figure that runs a machine has its own engine in Swift, and the test compares it with the
+  reference one.** `TokenizerSketch`, `TreeSketch`, `SelectorSketch`, `CssSketch` and those of the
+  values go through all the course's html5lib cases and through thousands of shuffled pages
+  (`MachineFigureTests`, `StyleFigureTests`). If you changed the reference, run both.
+- **The stack of open elements is not a path in the tree.** A `<title>` after `</head>` goes into
+  the `head`, which has already left the stack. What always holds is that each element on the stack
+  is inside the one below.
+- **Top margins are no good for showing what would happen if `margin` were inherited**: they
+  collapse, and the result is the same. The figure uses `margin-left`.
+- **A missing quote is not a good recovery example in the course**: `valid` accepts a strange
+  `font-family`, and the damage does not show. The figure uses the comment that never closes.
+- **An inherited `currentcolor` differs from WebKit on purpose.** `computeStyle` resolves it right
+  away, and in a browser it is inherited as a keyword. The reading says so; do not record a test
+  page with `border: inherit` over a `currentcolor`.
+- **The border colors were in the WebKit snapshot and nobody compared them**: using the top color on
+  all four sides passed everything. Today `webkitDifferences` compares the top one and the left one.
+- **The home page numbers quoted in the readings come from a test**
+  (`readingsCountTheHomePageRight`). If you touched `site/*/index.html` or what paint generates,
+  the test says which number in the table changed.
 
-## As figuras e as leituras do layout e da pintura (29 de dezembro)
+## The layout and paint figures and readings (December 29)
 
-- **O fundo do `html` ou do `body` pinta a tela, e não a caixa.** Quem faz isso é quem desenha a lista (`canvasColor`, no
-  `kernel.ts`, chamada por `page.ts` e por `paint.swift`). Um item a mais em `paint` derrubaria a peça de quem já a resolveu.
-- **A foto do WebKit sai na escala da tela.** O `paint.swift` comparava uma foto 2x com um canvas 1x e acusava páginas
-  certas; o canvas dele agora segue o `devicePixelRatio`.
-- **O bloco de código das leituras é `ts`, nunca `js`.** A `CodePalette` não conhece `js`, e o `everyCodeFenceHasColor` falha.
-- **`ChangeData.swift` sai do motor.** Mudar `worldwideweb.html`, a cascata, o layout ou a pintura muda os dados da figura
-  `change-cost`; o teste `changeCostFigureCountsWhatTheEngineChanges` roda o mesmo script e diz o que mudou.
+- **The background of `html` or `body` paints the canvas, not the box.** The one that does it is
+  whoever draws the list (`canvasColor`, in `kernel.ts`, called by `page.ts` and by
+  `paint.swift`). One more item in `paint` would break the piece of those who already solved it.
+- **The WebKit snapshot comes out at the screen's scale.** `paint.swift` compared a 2x snapshot
+  with a 1x canvas and reported correct pages; its canvas now follows `devicePixelRatio`.
+- **The code block in the readings is `ts`, never `js`.** `CodePalette` does not know `js`, and
+  `everyCodeFenceHasColor` fails.
+- **`ChangeData.swift` comes out of the engine.** Changing `worldwideweb.html`, the cascade, layout
+  or paint changes the data of the `change-cost` figure; the test
+  `changeCostFigureCountsWhatTheEngineChanges` runs the same script and says what changed.
 
-## O Navegador de bolso e os laços do aluno (29 de dezembro)
+## The Pocket Browser and the student's loops (December 29)
 
-- **Numa página do WebKit não há `Watchdog`.** Um laço sem fim numa peça prendia a página, e o botão da Referência, que
-  roda na mesma página, prendia junto. O `LoopGuard` (`Sources/PieceCore`) põe um relógio em cada laço do aluno e vale
-  para os dois laboratórios que usam `pageScript`, este e o Editor de bolso. Fora dele ficam a expressão regular que
-  retrocede sem fim e a recursão exponencial; por isso o `PocketView` abre um `WKWebView` novo a cada montagem.
-- **O teste de laço sem fim troca a peça inteira.** Achar o corpo de uma função da solução pela primeira `{` cai na
-  anotação de tipo de um parâmetro (`at: { x: number }`), que o sucrase apaga, e o teste passa a rodar a solução intacta.
-- **A coluna da leitura é mais estreita que a figura inteira das etapas.** A 1440 pontos de janela, `url-to-pixel` cai
-  para as catorze etapas empilhadas, com mais de mil pontos. O modo de seguir um pedaço tem desenho próprio, com cerca de
-  300. Meça a altura da foto de 780 e a de 388 antes de pôr passos numa figura alta.
-- **A solução também se confere contra o próprio enunciado.** O `paint` dizia que texto transparente não vira item, e a
-  solução o pintava. Só apareceu ao escrever uma resposta errada para cada frase. `conform.swift` não pega: o pixel é igual.
-- **A soma de pixels do WebKit corta, e o `layoutUnit` arredonda para baixo.** Diferem em -0,3 px, e só para posição
-  negativa. Não crie teste nessa faixa: ele prenderia a divergência.
-- **"Transparente não pinta nada" vale para o fundo, para cada lado da borda e para o texto.** O teste só tinha os dois
-  primeiros, e nenhuma página gravada tem `color: transparent`.
+- **A WebKit page has no `Watchdog`.** An endless loop in a piece hung the page, and the Reference
+  button, which runs on the same page, hung with it. `LoopGuard` (`Sources/PieceCore`) puts a clock
+  on every student loop and applies to the two labs that use `pageScript`, this one and the Pocket
+  Editor. Left out are the regular expression that backtracks endlessly and exponential recursion;
+  that is why `PocketView` opens a new `WKWebView` on each mount.
+- **The endless loop test replaces the whole piece.** Finding the body of a solution function by
+  the first `{` lands on the type annotation of a parameter (`at: { x: number }`), which sucrase
+  erases, and the test ends up running the solution intact.
+- **The reading column is narrower than the full figure of the steps.** At a 1440 point window,
+  `url-to-pixel` falls back to the fourteen stacked steps, over a thousand points. The mode that
+  follows one chunk has its own drawing, about 300. Measure the height of the shot at 780 and at
+  388 before putting steps in a tall figure.
+- **The solution is also checked against its own statement.** `paint` said that transparent text
+  does not become an item, and the solution painted it. It only showed up when writing a wrong
+  answer for each sentence. `conform.swift` does not catch it: the pixel is the same.
+- **WebKit's pixel sum truncates, and `layoutUnit` rounds down.** They differ by -0.3 px, and only
+  for negative positions. Do not create a test in that range: it would pin the divergence.
+- **"Transparent paints nothing" applies to the background, to each side of the border and to the
+  text.** The test only had the first two, and no recorded page has `color: transparent`.

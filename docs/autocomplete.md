@@ -1,63 +1,63 @@
-# Autocomplete no editor de TypeScript
+# Autocomplete in the TypeScript editor
 
-Proposta de 21 de dezembro de 2026, aprovada e feita no mesmo dia, com as recomendações abaixo.
+Proposed on December 21, 2026, approved and done the same day, with the recommendations below.
 
-Digitar `s.` num exercício de Parsers não mostrava os métodos do `Scanner`. O playground web de onde
-o curso veio sugeria os métodos (com o Monaco); o editor nativo (`LearnUI/CodeEditor.swift`) nunca
-teve isso, e a extração tirava do texto a frase que o prometia. Os tipos já existem, em `Resources/parsers/<idioma>/scanner.d.ts`, com a documentação de
-cada método nos dois idiomas, mas nada os liga ao editor.
+Typing `s.` in a Parsers exercise didn't show the `Scanner` methods. The web playground the course
+came from suggested the methods (with Monaco); the native editor (`LearnUI/CodeEditor.swift`) never
+had that, and the extraction removed from the text the sentence that promised it. The types already exist, in `Resources/parsers/<language>/scanner.d.ts`, with the documentation of
+each method in both languages, but nothing connects them to the editor.
 
-## O que muda
+## What changes
 
-- Digitar `.` depois de uma variável de tipo conhecido abre uma lista junto ao cursor. Cada linha
-  tem o nome e a assinatura (`match(p: Pattern): string | null`); embaixo, a
-  documentação do método selecionado.
-- Continuar digitando filtra. ↑ ↓ escolhem, Tab ou ↩ aceitam, Esc fecha. ⌃Espaço abre a lista
-  sem digitar o ponto; ⌥Esc e F5, os atalhos do macOS para completar, fazem o mesmo, porque o ⌃Espaço
-  pode estar tomado pela troca de teclado.
-- Aceitar um método põe os parênteses, com o cursor dentro quando há parâmetro. É um passo só do ⌘Z.
-- Nada aparece dentro de comentário, texto entre aspas ou RegExp, nem quando o tipo não é
-  conhecido: uma lista errada ensina errado.
-- No modo vim a lista só existe no modo Inserir. O primeiro Esc fecha a lista e o segundo sai do modo.
+- Typing `.` after a variable of a known type opens a list next to the cursor. Each row
+  has the name and the signature (`match(p: Pattern): string | null`); below, the
+  documentation of the selected method.
+- Typing on filters. ↑ ↓ choose, Tab or ↩ accept, Esc closes. ⌃Space opens the list
+  without typing the dot; ⌥Esc and F5, the macOS completion shortcuts, do the same, because ⌃Space
+  may be taken by keyboard switching.
+- Accepting a method adds the parentheses, with the cursor inside when there is a parameter. It is a single ⌘Z step.
+- Nothing appears inside a comment, quoted text or RegExp, or when the type is not
+  known: a wrong list teaches the wrong thing.
+- In vim mode the list only exists in Insert mode. The first Esc closes the list and the second leaves the mode.
 
-## Como o tipo é descoberto
+## How the type is found
 
-Pelo texto, sem compilar: a anotação (`let s: Scanner`, `function f(t: Token)`), o
-`new Scanner(…)` e o retorno de um método conhecido (`ts.peek().` é um `Token`). Os 32 exercícios
-de Parsers já declaram `s: Scanner` ou `ts: TokenStream` no código inicial, então o caso relatado
-fica coberto em todos.
+From the text, without compiling: the annotation (`let s: Scanner`, `function f(t: Token)`), the
+`new Scanner(…)` and the return of a known method (`ts.peek().` is a `Token`). All 32 Parsers
+exercises already declare `s: Scanner` or `ts: TokenStream` in the starter code, so the reported case
+is covered in all of them.
 
-`string`, `RegExp`, `Array`, `Map`, `Set`, `Math`, `Number`, `JSON` e outros têm as declarações
-escritas à mão em `Resources/shared/ts/builtins.<idioma>.d.ts`.
+`string`, `RegExp`, `Array`, `Map`, `Set`, `Math`, `Number`, `JSON` and others have their declarations
+written by hand in `Resources/shared/ts/builtins.<language>.d.ts`.
 
-A medida é o gabarito: `CompletionCoverageTests` apaga o que vem depois de cada ponto das soluções
-dos seis cursos e confere se o nome está na lista. Está em mais de 99% dos pontos; o resto é `any` ou
-chave livre de um `Record`.
+The measure is the solutions: `CompletionCoverageTests` deletes what comes after each dot in the solutions
+of the six courses and checks whether the name is in the list. It is at more than 99% of the dots; the rest is `any` or
+a free key of a `Record`.
 
-## Onde fica
+## Where it lives
 
-| Parte | Lugar |
+| Part | Place |
 |---|---|
-| Lê as declarações e responde "o que cabe aqui" | `LearnCore/TypeScript`, sem interface, testado por texto e posição |
-| A lista na tela e as teclas | `LearnUI/CompletionController.swift` e `CompletionPanel.swift` |
-| As declarações de cada curso | o `EditorLanguage` do curso |
+| Reads the declarations and answers "what fits here" | `LearnCore/TypeScript`, no interface, tested by text and position |
+| The list on screen and the keys | `LearnUI/CompletionController.swift` and `CompletionPanel.swift` |
+| Each course's declarations | the course's `EditorLanguage` |
 
-## Decisões em aberto
+## Open decisions
 
-1. **Motor.** Recomendo o leitor próprio descrito acima. A alternativa é embutir o compilador da
-   Microsoft, que acerta qualquer tipo, mas soma uns 8 MB ao app (o `sucrase` de hoje tem 200 KB)
-   e pode demorar a responder a cada tecla. O leitor próprio não entende tipos inferidos mais
-   longos, como o de `const x = a.map(f)[0]`; nesses casos não mostra nada.
-2. **Cursos.** Recomendo os seis que usam TypeScript: Parsers primeiro, depois TCP, Banco de
-   dados, Editor, Navegador e Projeção 3D, com os tipos do `kernel.ts` de cada um. Rust, Go, Shell e SQL
-   ficam de fora.
-3. **Quando abre.** Recomendo só no ponto e no ⌃Espaço. Abrir a cada letra atrapalha quem está
-   aprendendo a escrever a gramática.
+1. **Engine.** I recommend our own reader described above. The alternative is to embed Microsoft's
+   compiler, which gets any type right, but adds about 8 MB to the app (today's `sucrase` is 200 KB)
+   and may take a while to respond to each keystroke. Our own reader doesn't understand longer inferred
+   types, like that of `const x = a.map(f)[0]`; in those cases it shows nothing.
+2. **Courses.** I recommend the six that use TypeScript: Parsers first, then TCP, Database,
+   Editor, Browser and 3D Projection, with the types from each one's `kernel.ts`. Rust, Go, Shell and SQL
+   stay out.
+3. **When it opens.** I recommend only on the dot and on ⌃Space. Opening on every letter gets in the way of
+   someone who is learning to write the grammar.
 
-## Fases
+## Phases
 
-1. O leitor de declarações e de tipos, com testes; a lista na tela; Parsers inteiro.
-2. Os outros cinco cursos, e um parágrafo na página da Biblioteca do Scanner.
+1. The declaration and type reader, with tests; the list on screen; all of Parsers.
+2. The other five courses, and a paragraph on the Scanner Library page.
 
-Cada fase fecha com a suíte, e com a digitação de verdade na VM: `s.`, filtro, Tab, Esc, ⌘Z, com
-e sem o modo vim, claro e escuro, em inglês e português.
+Each phase closes with the suite, and with real typing in the VM: `s.`, filter, Tab, Esc, ⌘Z, with
+and without vim mode, light and dark, in English and Portuguese.
