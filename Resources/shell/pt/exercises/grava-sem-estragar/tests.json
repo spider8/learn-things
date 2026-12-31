@@ -2,51 +2,51 @@
   {
     "name": "ordena no lugar",
     "args": [
-      "convidados.txt"
+      "guests.txt"
     ],
     "files": {
-      "convidados.txt": "dora\nana\ncaio\nbruno\n"
+      "guests.txt": "dora\nana\ncaio\nbruno\n"
     },
     "stdout": "",
     "filesAfter": {
-      "convidados.txt": "ana\nbruno\ncaio\ndora\n"
+      "guests.txt": "ana\nbruno\ncaio\ndora\n"
     }
   },
   {
     "name": "nome com espaço",
     "args": [
-      "lista de compras.txt"
+      "shopping list.txt"
     ],
     "files": {
-      "lista de compras.txt": "b\nc\na\n"
+      "shopping list.txt": "b\nc\na\n"
     },
     "stdout": "",
     "filesAfter": {
-      "lista de compras.txt": "a\nb\nc\n"
+      "shopping list.txt": "a\nb\nc\n"
     }
   },
   {
     "name": "já estava em ordem",
     "args": [
-      "convidados.txt"
+      "guests.txt"
     ],
     "files": {
-      "convidados.txt": "ana\nbruno\n"
+      "guests.txt": "ana\nbruno\n"
     },
     "stdout": "",
     "filesAfter": {
-      "convidados.txt": "ana\nbruno\n"
+      "guests.txt": "ana\nbruno\n"
     }
   },
   {
     "name": "arquivo que não existe",
     "args": [
-      "sumiu.txt"
+      "gone.txt"
     ],
     "stdout": "",
     "status": "nonzero",
     "absent": [
-      "sumiu.txt"
+      "gone.txt"
     ]
   }
 ]

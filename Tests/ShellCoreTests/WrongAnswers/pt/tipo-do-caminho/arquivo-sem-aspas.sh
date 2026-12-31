@@ -1,11 +1,11 @@
 #!/bin/bash
 # Diz o que é o caminho recebido: pasta, arquivo, arquivo vazio ou nada.
-caminho=$1
-if [ -d "$caminho" ]; then
+path=$1
+if [ -d "$path" ]; then
   echo "pasta"
-elif [ -s "$caminho" ]; then
+elif [ -s "$path" ]; then
   echo "arquivo"
-elif [ -f $caminho ]; then
+elif [ -f $path ]; then
   echo "arquivo vazio"
 else
   echo "não existe" >&2

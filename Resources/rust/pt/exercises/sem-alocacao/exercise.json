@@ -1,5 +1,6 @@
 {
   "title": "Recorte sem alocar",
+  "file": "borrow_prefix",
   "concept": "slice de texto",
   "kind": "refactor",
   "summary": "O código copia o texto inteiro para contar os bytes anteriores ao primeiro `:`. Use diretamente o empréstimo, sem alocar nada: um dos testes conta as alocações. Sem separador, conte o texto todo.",

@@ -1,13 +1,13 @@
 package main
 
-type Usuario struct {
-	Nome string
+type User struct {
+	Name string
 }
 
 // Esquece o nome vazio.
-func Saudacao(u *Usuario) string {
+func Greeting(u *User) string {
 	if u == nil {
 		return "Olá, visitante!"
 	}
-	return "Olá, " + u.Nome + "!"
+	return "Olá, " + u.Name + "!"
 }

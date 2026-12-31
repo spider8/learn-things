@@ -1,20 +1,20 @@
-const MEDIA: f64 = 6.0;
+const PASS_MARK: f64 = 6.0;
 
-fn total_aprovados(notas: &[f64]) -> usize {
-    notas.iter().filter(|n| **n >= MEDIA).count()
+fn passed_count(grades: &[f64]) -> usize {
+    grades.iter().filter(|g| **g >= PASS_MARK).count()
 }
 
 // Divide pela quantidade de todas as notas, não só dos aprovados.
-fn media_dos_aprovados(notas: &[f64]) -> Option<f64> {
-    let soma: f64 = notas.iter().filter(|n| **n >= MEDIA).sum();
-    if soma == 0.0 { None } else { Some(soma / notas.len() as f64) }
+fn passing_average(grades: &[f64]) -> Option<f64> {
+    let sum: f64 = grades.iter().filter(|g| **g >= PASS_MARK).sum();
+    if sum == 0.0 { None } else { Some(sum / grades.len() as f64) }
 }
 
-fn nomes_com_inicial(nomes: &[&str], letra: char) -> Vec<String> {
-    nomes
+fn names_starting_with(names: &[&str], letter: char) -> Vec<String> {
+    names
         .iter()
-        .filter(|nome| nome.to_lowercase().starts_with(letra.to_ascii_lowercase()))
-        .map(|nome| nome.to_uppercase())
+        .filter(|name| name.to_lowercase().starts_with(letter.to_ascii_lowercase()))
+        .map(|name| name.to_uppercase())
         .collect()
 }
 

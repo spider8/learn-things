@@ -1,8 +1,9 @@
 {
   "title": "De onde vem o yield",
+  "file": "countdown",
   "concept": "o formato de um iterador",
   "kind": "fix",
-  "summary": "`Regressiva(n)` devolve um iterador que conta de `n` até 1. Quem a escreveu achou que `yield` fosse uma palavra da linguagem, e o arquivo não compila. Em Go, ele é o **parâmetro** da função que o iterador devolve.\n\nFaça compilar, e respeite o `break` de quem usa. Um segundo laço com o mesmo iterador conta de `n` até 1 outra vez.",
+  "summary": "`Countdown(n)` devolve um iterador que conta de `n` até 1. Quem a escreveu achou que `yield` fosse uma palavra da linguagem, e o arquivo não compila. Em Go, ele é o **parâmetro** da função que o iterador devolve.\n\nFaça compilar, e respeite o `break` de quem usa. Um segundo laço com o mesmo iterador conta de `n` até 1 outra vez.",
   "hints": [
     "O compilador diz `undefined: yield`: ninguém declarou esse nome.",
     "O iterador é a função devolvida, e ela recebe o `yield`: `func(yield func(int) bool)`.",

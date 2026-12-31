@@ -1,24 +1,24 @@
-fn maior<T: PartialOrd>(lista: &[T]) -> Option<&T> {
-    let mut resposta = lista.first()?;
-    for item in lista {
-        if item > resposta {
-            resposta = item;
+fn largest<T: PartialOrd>(list: &[T]) -> Option<&T> {
+    let mut answer = list.first()?;
+    for item in list {
+        if item > answer {
+            answer = item;
         }
     }
-    Some(resposta)
+    Some(answer)
 }
 
-fn menor<T: PartialOrd>(lista: &[T]) -> Option<&T> {
-    let mut resposta = lista.first()?;
-    for item in lista {
-        if item < resposta {
-            resposta = item;
+fn smallest<T: PartialOrd>(list: &[T]) -> Option<&T> {
+    let mut answer = list.first()?;
+    for item in list {
+        if item < answer {
+            answer = item;
         }
     }
-    Some(resposta)
+    Some(answer)
 }
 
 fn main() {
-    println!("{:?} {:?}", maior(&[3, 9, 2]), menor(&[3, 9, 2]));
-    println!("{:?} {:?}", maior(&["pera", "uva"]), menor::<f64>(&[]));
+    println!("{:?} {:?}", largest(&[3, 9, 2]), smallest(&[3, 9, 2]));
+    println!("{:?} {:?}", largest(&["pera", "uva"]), smallest::<f64>(&[]));
 }

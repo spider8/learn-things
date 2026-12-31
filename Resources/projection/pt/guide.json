@@ -304,7 +304,7 @@
     ],
     "answer": 1,
     "order": [0, 1, 2],
-    "why": "prazo = 1 + cosc = 0,5. Até lá ele anda do mapa até a borda do globo na fração t / prazo: em t = 0,25 está na metade do caminho. Com um prazo só, ele teria sumido logo em t = 0,01.",
+    "why": "deadline = 1 + cosc = 0,5. Até lá ele anda do mapa até a borda do globo na fração t / deadline: em t = 0,25 está na metade do caminho. Com um prazo só, ele teria sumido logo em t = 0,01.",
     "try": [
       "Arraste t devagar perto de 0: com um prazo só, metade dos pontos some de uma vez.",
       "Pare em t = 0,25 e compare os dois lados.",

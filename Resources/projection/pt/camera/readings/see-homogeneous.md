@@ -37,7 +37,7 @@ O canto `(10, 0, 0, 1)` sai em `(100, 10, 0, 1)`, o lugar a que **Girar um ponto
 As operações viram uma tabela só: as três primeiras colunas dizem para onde vai cada eixo, e a quarta, para onde vai a origem.
 ```
 
-Para juntar duas tabelas, aplique a segunda a cada coluna da primeira. As colunas são três setas e uma origem, com w = 0 nas setas e w = 1 na origem, e se transformam como qualquer vetor e qualquer ponto. Esse é o **produto de matrizes**. Ele se escreve com a operação que acontece primeiro à direita, junto do ponto: em `mover × girar × ponto`, a peça gira e depois se move.
+Para juntar duas tabelas, aplique a segunda a cada coluna da primeira. As colunas são três setas e uma origem, com w = 0 nas setas e w = 1 na origem, e se transformam como qualquer vetor e qualquer ponto. Esse é o **produto de matrizes**. Ele se escreve com a operação que acontece primeiro à direita, junto do ponto: em `move × turn × point`, a peça gira e depois se move.
 
 O ganho está na quantidade. A tabela se monta uma vez por peça a cada quadro. Depois disso, cada canto custa 16 multiplicações, tenha a fila dois passos ou dez.
 

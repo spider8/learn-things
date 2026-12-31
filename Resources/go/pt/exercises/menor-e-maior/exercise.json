@@ -1,11 +1,12 @@
 {
   "title": "A sua própria restrição",
+  "file": "bounds",
   "concept": "declarar um conjunto de tipos",
   "kind": "write",
-  "summary": "`MenorEMaior` recebe uma slice e devolve o menor e o maior valor dela. Tem de servir para `int`, para `float64` e para tipos feitos a partir deles, como `Reais`. A restrição `Numero` está aberta demais: com `any`, o corpo não pode nem comparar.\n\nEscreva a restrição e a função. Com a slice vazia, devolva dois zeros.",
+  "summary": "`Bounds` recebe uma slice e devolve o menor e o maior valor dela. Tem de servir para `int`, para `float64` e para tipos feitos a partir deles, como `Dollars`. A restrição `Number` está aberta demais: com `any`, o corpo não pode nem comparar.\n\nEscreva a restrição e a função. Com a slice vazia, devolva dois zeros.",
   "hints": [
     "Uma restrição lista os tipos separados por `|`. Para aceitar também os tipos feitos a partir de um, ponha `~` na frente.",
     "`interface{ ~int | ~float64 }` deixa entrar os três, e todos têm `<`.",
-    "Comece os dois com `valores[0]`, e não com zero: numa lista só de positivos, o zero seria sempre o menor. Antes, cuide da slice vazia."
+    "Comece os dois com `values[0]`, e não com zero: numa lista só de positivos, o zero seria sempre o menor. Antes, cuide da slice vazia."
   ]
 }

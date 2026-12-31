@@ -35,12 +35,12 @@ package struct CheckedProgram: Sendable, Equatable {
 package enum CheckedPrograms {
     package static func all(_ lang: AppLanguage) -> [CheckedProgram] {
         BuildPipeline.allCases.map { $0.program(lang) } + SemicolonSketch.allCases.flatMap { [$0.program(fixed: false, lang), $0.program(fixed: true, lang)] }
-            + VerbSketch.samples.map(\.program) + [ConversionOrder.program(lang)] + [1, 4, 6].map { FactorialWalk.program($0, lang) }
+            + VerbSketch.samples.map(\.program) + [ConversionOrder.program] + [1, 4, 6].map(FactorialWalk.program)
             + NameLookup.allCases.map { $0.program(lang) } + [ReceiverCopy.program(lang)]
-            + InterfacePair.allCases.map { $0.program(lang) } + [Dispatch.program(lang)] + TypeSwitch.allCases.map { $0.program(lang) }
-            + [DeferPrograms.order(lang), DeferPrograms.result(lang), ClosureProgram.counter(lang)]
+            + InterfacePair.allCases.map(\.program) + [Dispatch.program] + TypeSwitch.allCases.map { $0.program(lang) }
+            + [DeferPrograms.order(lang), DeferPrograms.result, ClosureProgram.counter]
             + [true, false].map { Shadowing.program(declares: $0, lang) } + SwitchWalk.samples(lang).map(\.program)
-            + [LoopWalk.program, LoopVariable.program(lang)] + [true, false].map { TextWalk(lang.t("décor", "pé de")).program(runes: $0) }
+            + [LoopWalk.program, LoopVariable.program] + [true, false].map { TextWalk(lang.t("décor", "pé de")).program(runes: $0) }
             + ErrorQuestion.allCases.flatMap { [$0.program(broken: false, lang), $0.program(broken: true, lang)] }
             + ReadWalk.samples(lang).map(\.program) + JSONField.samples(lang)
             + [PanicPrograms.recovered(lang), PanicPrograms.loose(lang)]

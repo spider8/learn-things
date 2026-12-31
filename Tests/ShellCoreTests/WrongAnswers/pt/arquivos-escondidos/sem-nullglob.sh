@@ -1,5 +1,5 @@
 #!/bin/bash
-contar() { echo "$#"; }
+count() { echo "$#"; }
 cd "$1"
-echo "visíveis: $(contar *)"
-echo "ocultos: $(contar .[!.]*)"
+echo "visíveis: $(count *)"
+echo "ocultos: $(count .[!.]*)"

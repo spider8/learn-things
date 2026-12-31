@@ -22,7 +22,7 @@ enum AsyncFigures: String, FigureGroup {
 
 // MARK: A função que para no meio
 
-/// O programa de `dobrar`, do capítulo, e o que cada linha muda no futuro, na pilha e na saída.
+/// O programa de `double`, do capítulo, e o que cada linha muda no futuro, na pilha e na saída.
 nonisolated struct ParkedCall: Sendable {
     /// As variantes do enum que o compilador monta para a `async fn`.
     enum Stage: Int, CaseIterable, Sendable { case start, parked, done }
@@ -37,21 +37,21 @@ nonisolated struct ParkedCall: Sendable {
 
     let program: String
     let steps: [Step]
-    /// O tamanho de `dobrar(3)`, que o teste mede com o rustc.
+    /// O tamanho de `double(3)`, que o teste mede com o rustc.
     static let bytes = 12
 
     init(_ lang: AppLanguage) {
-        let (name, begins, resumes) = lang == .pt ? ("dobrar", "começa com", "retoma com") : ("double", "starts with", "resumes with")
+        let (begins, resumes) = (lang.t("starts with", "começa com"), lang.t("resumes with", "retoma com"))
         program = """
-        async fn \(name)(n: i32) -> i32 {
+        async fn double(n: i32) -> i32 {
             println!("\(begins) {n}");
-            Pausa(false).await;
+            Pause(false).await;
             println!("\(resumes) {n}");
             n * 2
         }
 
         fn main() {
-            let mut fut = pin!(\(name)(3));
+            let mut fut = pin!(double(3));
             let waker = Waker::noop();
             let mut cx = Context::from_waker(waker);
             let r = fut.as_mut().poll(&mut cx);
@@ -59,20 +59,20 @@ nonisolated struct ParkedCall: Sendable {
             let r = fut.as_mut().poll(&mut cx);
             println!("{r:?}");
         }
-        """.replacingOccurrences(of: "Pausa", with: lang.t("Pause", "Pausa"))
+        """
         let a = "\(begins) 3", b = "\(resumes) 3"
         func step(_ line: Int, _ inside: Bool, _ stage: Stage, _ output: [String], _ en: String, _ pt: String) -> Step {
             Step(line: line, inside: inside, stage: stage, output: output, note: lang.t(en, pt))
         }
         steps = [
             step(9, false, .start, [], "Calling `double(3)` only builds the value. No line of its body has run.",
-                 "Chamar `dobrar(3)` só monta o valor. Nenhuma linha do corpo rodou."),
+                 "Chamar `double(3)` só monta o valor. Nenhuma linha do corpo rodou."),
             step(12, false, .start, [], "The first `poll` starts the body. It gets a frame on the stack, like any call.",
                  "O primeiro `poll` põe o corpo para andar. Ele ganha um quadro na pilha, como qualquer chamada."),
             step(2, true, .start, [a], "The body runs as usual until the first `.await`.",
                  "O corpo roda normalmente até o primeiro `.await`."),
             step(3, true, .parked, [a], "`Pause` answers `Pending`. What the body still needs, `n` and the pause itself, stays inside `fut`, with the place where it stopped.",
-                 "A `Pausa` responde `Pending`. O que o corpo ainda precisa, o `n` e a própria pausa, fica dentro de `fut`, com o lugar em que ele parou."),
+                 "A `Pause` responde `Pending`. O que o corpo ainda precisa, o `n` e a própria pausa, fica dentro de `fut`, com o lugar em que ele parou."),
             step(13, false, .parked, [a, "Pending"], "The frame is gone and `main` has its thread back. It could do anything else here.",
                  "O quadro saiu da pilha e o `main` tem a thread de volta. Ele poderia fazer qualquer outra coisa aqui."),
             step(14, false, .parked, [a, "Pending"], "The second `poll` does not start over: it reads in `fut` where the body stopped.",
@@ -87,16 +87,15 @@ nonisolated struct ParkedCall: Sendable {
     }
 
     /// O que vem antes do programa: os nomes usados e a pausa que espera uma vez.
-    static func preamble(_ lang: AppLanguage) -> String {
-        let name = lang.t("Pause", "Pausa")
+    static var preamble: String {
         return """
         use std::future::Future;
         use std::pin::{Pin, pin};
         use std::task::{Context, Poll, Waker};
 
-        struct \(name)(bool);
+        struct Pause(bool);
 
-        impl Future for \(name) {
+        impl Future for Pause {
             type Output = ();
 
             fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
@@ -137,15 +136,13 @@ private struct ParkedCallFigure: View {
     }
 
     private func frames(inside: Bool) -> [CallFrame] {
-        let name = lang.t("double", "dobrar")
         return [CallFrame("main", slots: [("fut", lang.t("the box below", "a caixa abaixo"))], state: inside ? .waiting("poll") : .running)]
-            + (inside ? [CallFrame(name, id: "body", slots: [], state: .running)] : [])
+            + (inside ? [CallFrame("double", id: "body", slots: [], state: .running)] : [])
     }
 }
 
 /// O valor de uma `async fn`: um enum com uma variante por lugar em que ela pode estar parada.
 private struct FutureBox: View {
-    @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @Namespace private var band
     let stage: ParkedCall.Stage
@@ -181,16 +178,16 @@ private struct FutureBox: View {
 
     private func name(_ stage: ParkedCall.Stage) -> String {
         switch stage {
-        case .start: lang.t("Start", "Início")
-        case .parked: lang.t("AtPause", "NaPausa")
-        case .done: lang.t("Done", "Fim")
+        case .start: "Start"
+        case .parked: "AtPause"
+        case .done: "Done"
         }
     }
 
     private func fields(_ stage: ParkedCall.Stage) -> [String] {
         switch stage {
         case .start: ["n: 3"]
-        case .parked: ["n: 3", lang.t("pause", "pausa")]
+        case .parked: ["n: 3", "pause"]
         case .done: []
         }
     }
@@ -211,19 +208,18 @@ nonisolated enum FutureSize: String, CaseIterable, Sendable {
         }
     }
 
-    func code(_ lang: AppLanguage) -> String {
-        let name = lang.t("work", "tarefa"), pause = lang.t("Pause", "Pausa"), big = lang.t("big", "grande")
+    var code: String {
         let lines = switch self {
-        case .small: ["\(pause)(false).await;", "n"]
-        case .across: ["let \(big) = [1u8; 1000];", "\(pause)(false).await;", "n + i32::from(\(big)[0])"]
-        case .closed: ["{", "    let \(big) = [1u8; 1000];", "    println!(\"{}\", \(big).len());", "}", "\(pause)(false).await;", "n"]
-        case .heap: ["let \(big) = vec![1u8; 1000];", "\(pause)(false).await;", "n + i32::from(\(big)[0])"]
+        case .small: ["Pause(false).await;", "n"]
+        case .across: ["let big = [1u8; 1000];", "Pause(false).await;", "n + i32::from(big[0])"]
+        case .closed: ["{", "    let big = [1u8; 1000];", "    println!(\"{}\", big.len());", "}", "Pause(false).await;", "n"]
+        case .heap: ["let big = vec![1u8; 1000];", "Pause(false).await;", "n + i32::from(big[0])"]
         }
-        return (["async fn \(name)(n: i32) -> i32 {"] + lines.map { "    " + $0 } + ["}"]).joined(separator: "\n")
+        return (["async fn work(n: i32) -> i32 {"] + lines.map { "    " + $0 } + ["}"]).joined(separator: "\n")
     }
 
     /// A linha do `.await`, a contar de 1.
-    var awaitLine: Int { code(.en).components(separatedBy: "\n").firstIndex { $0.contains(".await") }! + 1 }
+    var awaitLine: Int { code.components(separatedBy: "\n").firstIndex { $0.contains(".await") }! + 1 }
 }
 
 private struct FutureSizeFigure: View {
@@ -251,8 +247,8 @@ private struct FutureSizeFigure: View {
 
     private var code: some View {
         ZStack(alignment: .leading) {
-            CodeLines(FutureSize.closed.code(lang), line: nil).hidden().accessibilityHidden(true)
-            CodeLines(kind.code(lang), line: kind.awaitLine)
+            CodeLines(FutureSize.closed.code, line: nil).hidden().accessibilityHidden(true)
+            CodeLines(kind.code, line: kind.awaitLine)
         }
     }
 
@@ -483,13 +479,12 @@ nonisolated struct JoinPlan: Equatable, Sendable {
     var startOfB: Int { mode == .sequence || mode == .created ? a : 0 }
     var total: Int { startOfB == 0 ? max(a, b) : a + b }
 
-    func code(_ lang: AppLanguage) -> String {
-        let wait = lang.t("wait", "esperar")
+    var code: String {
         return switch mode {
-        case .sequence: "\(wait)(\(a)).await;\n\(wait)(\(b)).await;"
-        case .created: "let a = \(wait)(\(a));\nlet b = \(wait)(\(b));\na.await;\nb.await;"
-        case .join: "tokio::join!(\(wait)(\(a)), \(wait)(\(b)));"
-        case .spawn: "let b = tokio::spawn(\(wait)(\(b)));\n\(wait)(\(a)).await;\nb.await?;"
+        case .sequence: "wait(\(a)).await;\nwait(\(b)).await;"
+        case .created: "let a = wait(\(a));\nlet b = wait(\(b));\na.await;\nb.await;"
+        case .join: "tokio::join!(wait(\(a)), wait(\(b)));"
+        case .spawn: "let b = tokio::spawn(wait(\(b)));\nwait(\(a)).await;\nb.await?;"
         }
     }
 }
@@ -512,8 +507,8 @@ private struct JoinFigure: View {
                 (.spawn, "spawn"),
             ])
             ZStack {
-                CodeText(JoinPlan(mode: .created, a: 200, b: 200).code(lang)).hidden().accessibilityHidden(true)
-                CodeText(plan.code(lang))
+                CodeText(JoinPlan(mode: .created, a: 200, b: 200).code).hidden().accessibilityHidden(true)
+                CodeText(plan.code)
             }
             VStack(alignment: .leading, spacing: 8) {
                 row("A", start: 0, length: a, plan, tint: RoleInk.shared)

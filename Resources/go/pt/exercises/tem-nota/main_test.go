@@ -2,25 +2,25 @@ package main
 
 import "testing"
 
-var turma = map[string]int{"Ana": 7, "Bruno": 0, "Carla": 10}
+var class = map[string]int{"Ana": 7, "Bruno": 0, "Carla": 10}
 
 // Quem tem nota
-func TestComNota(t *testing.T) {
-	confira(t, `Situacao(turma, "Ana")`, Situacao(turma, "Ana"), "nota 7")
-	confira(t, `Situacao(turma, "Carla")`, Situacao(turma, "Carla"), "nota 10")
+func TestWithGrade(t *testing.T) {
+	check(t, `Status(turma, "Ana")`, Status(class, "Ana"), "nota 7")
+	check(t, `Status(turma, "Carla")`, Status(class, "Carla"), "nota 10")
 }
 
 // Zero é uma nota
 func TestZero(t *testing.T) {
-	confira(t, `Situacao(turma, "Bruno")`, Situacao(turma, "Bruno"), "nota 0")
+	check(t, `Status(turma, "Bruno")`, Status(class, "Bruno"), "nota 0")
 }
 
 // Quem não está no mapa
-func TestAusente(t *testing.T) {
-	confira(t, `Situacao(turma, "Davi")`, Situacao(turma, "Davi"), "sem nota")
+func TestMissing(t *testing.T) {
+	check(t, `Status(turma, "Davi")`, Status(class, "Davi"), "sem nota")
 }
 
 // Um mapa nil também pode ser lido
-func TestMapaNil(t *testing.T) {
-	confira(t, `Situacao(nil, "Ana")`, Situacao(nil, "Ana"), "sem nota")
+func TestNilMap(t *testing.T) {
+	check(t, `Status(nil, "Ana")`, Status(nil, "Ana"), "sem nota")
 }

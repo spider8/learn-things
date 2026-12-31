@@ -1,15 +1,15 @@
 use std::collections::HashMap;
 
-fn contar(texto: &str) -> HashMap<String, u32> {
-    let mut contagem = HashMap::new();
-    for palavra in texto.split_whitespace() {
-        *contagem.entry(palavra.to_string()).or_insert(0) += 1;
+fn count_words(text: &str) -> HashMap<String, u32> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word.to_string()).or_insert(0) += 1;
     }
-    contagem
+    counts
 }
 
-fn vezes(contagem: &HashMap<String, u32>, palavra: &str) -> u32 {
-    contagem.get(palavra).copied().unwrap_or(0)
+fn times(counts: &HashMap<String, u32>, word: &str) -> u32 {
+    counts.get(word).copied().unwrap_or(0)
 }
 
 fn main() {}

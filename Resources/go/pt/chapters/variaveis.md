@@ -3,28 +3,28 @@
 A forma completa de criar uma variável é com `var`, o nome e o tipo. O tipo vem **depois** do nome, ao contrário de C e Java:
 
 ```go
-var idade int = 32
-var nome string = "Rita"
-var ativo bool = true
-fmt.Println(nome, idade, ativo)
+var age int = 32
+var name string = "Rita"
+var active bool = true
+fmt.Println(name, age, active)
 ```
 
 Quando há um valor inicial, o tipo pode ficar de fora, e o compilador deduz pelo valor. As duas linhas abaixo criam variáveis do mesmo tipo, `float64`:
 
 ```go
-var preco float64 = 9.90
-var desconto = 1.50 // float64, deduzido do valor
-fmt.Println(preco - desconto)
+var price float64 = 9.90
+var discount = 1.50 // float64, deduzido do valor
+fmt.Println(price - discount)
 ```
 
 Vários nomes podem ser declarados juntos, num bloco entre parênteses. É comum no topo de um arquivo, para variáveis do pacote:
 
 ```go
 var (
-	cidade = "Recife"
-	ano    = 2026
+	city = "Recife"
+	year = 2026
 )
-fmt.Println(cidade, ano)
+fmt.Println(city, year)
 ```
 
 ## A forma curta
@@ -32,18 +32,18 @@ fmt.Println(cidade, ano)
 Dentro de uma função, quase sempre se usa a forma curta, `:=`, que declara e atribui de uma vez, deduzindo o tipo:
 
 ```go
-nome := "Rita"
-idade := 32
-altura := 1.68
-fmt.Println(nome, idade, altura)
+name := "Rita"
+age := 32
+height := 1.68
+fmt.Println(name, age, height)
 ```
 
 Repare na diferença entre `:=` e `=`. O primeiro **cria** uma variável; o segundo **muda** o valor de uma que já existe. Usar `:=` com um nome que já existe, sem nenhum nome novo do lado esquerdo, é erro:
 
 ```go,compile_fail,erro:no new variables on left side of :=
-contador := 1
-contador := 2
-fmt.Println(contador)
+counter := 1
+counter := 2
+fmt.Println(counter)
 ```
 
 E a forma curta só existe dentro de funções. Fora delas, no nível do pacote, cada linha tem de começar com uma palavra-chave (`var`, `const`, `func`, `type`, `import`):
@@ -53,10 +53,10 @@ package main
 
 import "fmt"
 
-limite := 10
+limit := 10
 
 func main() {
-	fmt.Println(limite)
+	fmt.Println(limit)
 }
 ```
 
@@ -68,19 +68,19 @@ a, b = b, a
 fmt.Println(a, b)
 ```
 
-Um nome com mais de uma palavra junta as palavras com maiúsculas no meio: `precoUnitario`, e não `preco_unitario`. E o tamanho do nome acompanha o tamanho do trecho em que ele vale. Um `n` basta numa função de três linhas; uma variável usada a função inteira merece uma palavra que diga o que ela guarda.
+Um nome com mais de uma palavra junta as palavras com maiúsculas no meio: `unitPrice`, e não `unit_price`. E o tamanho do nome acompanha o tamanho do trecho em que ele vale. Um `n` basta numa função de três linhas; uma variável usada a função inteira merece uma palavra que diga o que ela guarda.
 
 ## Valor zero
 
 Em Go, não existe variável sem valor. Uma variável declarada sem valor inicial recebe o **valor zero** do seu tipo: `0` para números, `false` para `bool`, `""` (texto vazio) para `string`, e `nil` para ponteiros, slices, mapas e outros tipos que você vai conhecer depois.
 
 ```go
-var quantidade int
-var media float64
-var pronto bool
-var apelido string
-fmt.Println(quantidade, media, pronto)
-fmt.Printf("apelido: %q\n", apelido)
+var quantity int
+var average float64
+var ready bool
+var nickname string
+fmt.Println(quantity, average, ready)
+fmt.Printf("apelido: %q\n", nickname)
 ```
 
 Isso elimina uma classe inteira de erros de C, onde uma variável não inicializada guarda o lixo que estava na memória. E deixa o código mais curto: um contador começa em zero sem você escrever `= 0`.
@@ -124,28 +124,28 @@ Por isso, não compare dois `float64` com `==`: veja se a diferença entre eles 
 Cada variável tem um tipo fixo, decidido na compilação. Uma variável `int` nunca guarda texto:
 
 ```go,compile_fail,erro:cannot use "três"
-var vagas int = 3
-vagas = "três"
-fmt.Println(vagas)
+var seats int = 3
+seats = "três"
+fmt.Println(seats)
 ```
 
 E o Go não converte tipos por conta própria, nem entre números. Somar um `int` com um `float64` é erro, mesmo que a conta pareça óbvia:
 
 ```go,compile_fail,erro:mismatched types int and float64
-itens := 3
-precoUnitario := 2.50
-fmt.Println(itens * precoUnitario)
+items := 3
+unitPrice := 2.50
+fmt.Println(items * unitPrice)
 ```
 
-A conversão é sempre explícita, escrita como se o tipo fosse uma função: `float64(itens)`. Converter de ponto flutuante para inteiro **corta** a parte decimal, sem arredondar:
+A conversão é sempre explícita, escrita como se o tipo fosse uma função: `float64(items)`. Converter de ponto flutuante para inteiro **corta** a parte decimal, sem arredondar:
 
 ```go
-itens := 3
-precoUnitario := 2.50
-total := float64(itens) * precoUnitario
+items := 3
+unitPrice := 2.50
+total := float64(items) * unitPrice
 fmt.Println(total)
-media := 7.9
-fmt.Println(int(media))
+average := 7.9
+fmt.Println(int(average))
 ```
 
 Converter para um tipo menor também corta, e corta bits: fica a ponta de baixo do número, a que cabe. O 300 precisa de nove bits, e um `uint8` guarda oito:
@@ -160,9 +160,9 @@ O resultado é 44, que é 300 sem os 256 do nono bit. O Go não avisa, nem ao co
 Dividir dois inteiros também dá um inteiro, com a parte decimal cortada, e o `%` dá o resto da divisão. Para ter as casas decimais, converta **antes** de dividir:
 
 ```go
-litros, garrafas := 7, 2
-fmt.Println(litros/garrafas, litros%garrafas)
-fmt.Println(float64(litros) / float64(garrafas))
+liters, bottles := 7, 2
+fmt.Println(liters/bottles, liters%bottles)
+fmt.Println(float64(liters) / float64(bottles))
 fmt.Println(-7/2, -7%2)
 ```
 
@@ -178,29 +178,29 @@ Parece burocrático, mas cada conversão escrita é um ponto onde você decidiu 
 
 Uma constante é um valor fixo, conhecido na compilação, declarado com `const`. Não usa `:=` e não pode mudar:
 
-```go,compile_fail,erro:cannot assign to limite
-const limite = 3
-limite = 4
-fmt.Println(limite)
+```go,compile_fail,erro:cannot assign to limit
+const limit = 3
+limit = 4
+fmt.Println(limit)
 ```
 
 O valor de uma constante tem de ser calculável pelo compilador: números, textos, `true`/`false` e contas com eles:
 
 ```go
-const segundosPorDia = 60 * 60 * 24
-const saudacao = "Olá, " + "Go"
-fmt.Println(segundosPorDia, saudacao)
+const secondsPerDay = 60 * 60 * 24
+const greeting = "Olá, " + "Go"
+fmt.Println(secondsPerDay, greeting)
 ```
 
-O resultado de uma chamada de função comum, que só existe quando o programa roda, não serve: `const agora = time.Now()` não compila.
+O resultado de uma chamada de função comum, que só existe quando o programa roda, não serve: `const now = time.Now()` não compila.
 
 Uma constante sem tipo declarado tem uma propriedade curiosa: ela é só um número, e ganha tipo quando é usada. Por isso a mesma constante pode entrar numa conta com `int` e noutra com `float64`, sem conversão:
 
 ```go
-const dobro = 2
-inteiro := 21 * dobro
-decimal := 1.25 * dobro
-fmt.Println(inteiro, decimal)
+const twice = 2
+whole := 21 * twice
+decimal := 1.25 * twice
+fmt.Println(whole, decimal)
 ```
 
 Quando nada em volta pede um tipo, vale o **tipo padrão** do valor. Um número inteiro vira `int`, um número com ponto vira `float64`, uma letra entre aspas simples vira `rune`, um texto vira `string`, e `true` vira `bool`. É por isso que `n := 3` cria um `int`.
@@ -217,16 +217,16 @@ A segunda linha tem uma armadilha. O `7/2` é uma divisão entre dois inteiros, 
 O compilador também confere se o valor cabe no tipo de destino. Um número grande demais para um `uint8`, por exemplo, nem compila:
 
 ```go,compile_fail,erro:overflows
-var nivel uint8 = 300
-fmt.Println(nivel)
+var level uint8 = 300
+fmt.Println(level)
 ```
 
 O mesmo valor calculado durante a execução não é conferido: ele simplesmente dá a volta.
 
 ```go
-var nivel uint8 = 250
-nivel += 10
-fmt.Println(nivel)
+var level uint8 = 250
+level += 10
+fmt.Println(level)
 ```
 
 250 mais 10 daria 260, que não cabe nos 8 bits de um `uint8`, e o que sobra é 4.

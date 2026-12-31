@@ -18,25 +18,18 @@ public struct CombinatorTrace: Sendable {
         }
     }
 
-    public enum Rule: Sendable {
+    public enum Rule: String, Sendable {
         case expr, term, factor, number
 
         /// O nome que a regra tem no código do capítulo.
-        public func name(for language: AppLanguage) -> String {
-            switch self {
-            case .expr: "expr"
-            case .term: language.t("term", "termo")
-            case .factor: language.t("factor", "fator")
-            case .number: language.t("number", "numero")
-            }
-        }
+        public var name: String { rawValue }
     }
 
     public struct Call: Sendable, Identifiable {
         public let id: Int
         public let parent: Int?
         public let depth: Int
-        /// `map`, `seq`, `choice`, `many`, `lazy`, `"+"` ou `numero`.
+        /// `map`, `seq`, `choice`, `many`, `lazy`, `"+"` ou `number`.
         public let label: String
         /// A regra que esta função é, quando ela tem nome na gramática.
         public let rule: Rule?
@@ -77,7 +70,7 @@ public struct CombinatorTrace: Sendable {
     private let language: AppLanguage
     private let numberFirst: Bool
 
-    /// - numberFirst: a ordem do `choice` de `fator`: número antes do parêntese, como no capítulo.
+    /// - numberFirst: a ordem do `choice` de `factor`: número antes do parêntese, como no capítulo.
     public init(_ source: String, numberFirst: Bool = true, language: AppLanguage) {
         input = source.map(String.init)
         self.numberFirst = numberFirst
@@ -129,15 +122,15 @@ public struct CombinatorTrace: Sendable {
                 : t("\(code("token(\"\(text)\")")) finds \(seen) at \(position) and returns \(code("null")).", "\(code("token(\"\(text)\")")) acha \(seen) em \(position) e devolve \(code("null"))."))
         case .number:
             let digit = input.indices.contains(position) ? Int(input[position]) : nil
-            let name = code(Rule.number.name(for: language))
+            let name = code(Rule.number.name)
             return leaf(parser, at: position, parent: parent, returning: digit.map { .init(value: .number($0), end: position + 1) }, digit != nil
                 ? t("\(name) reads the digit at \(position) and returns \(code("\(digit!)")), position \(position + 1).", "\(name) lê o dígito em \(position) e devolve \(code("\(digit!)")), posição \(position + 1).")
                 : t("\(name) finds \(shown(position)) at \(position) and returns \(code("null")).", "\(name) acha \(shown(position)) em \(position) e devolve \(code("null"))."))
         case .lazy(let rule):
             let id = open(parser, at: position, parent: parent)
             say(.call, id, t(
-                "\(code("lazy")) calls its function now, during the parse, and only then reads \(code(rule.name(for: language))).",
-                "\(code("lazy")) chama a função dela agora, durante a análise, e só então lê \(code(rule.name(for: language)))."
+                "\(code("lazy")) calls its function now, during the parse, and only then reads \(code(rule.name)).",
+                "\(code("lazy")) chama a função dela agora, durante a análise, e só então lê \(code(rule.name))."
             ))
             let r = run(grammar(rule), at: position, parent: id)
             close(id, r)
@@ -192,7 +185,7 @@ public struct CombinatorTrace: Sendable {
     private mutating func run(_ parser: Parser, at position: Int, parent: Int?, announcing rule: Rule?) -> Call.Result? {
         guard case .seq(let parts) = parser else { return run(parser, at: position, parent: parent) }
         let id = open(parser, at: position, parent: parent)
-        let who = rule.map { "\(code($0.name(for: language)))" }
+        let who = rule.map { "\(code($0.name))" }
         say(.call, id, who.map {
             t("\($0) is called at \(position). Its \(code("map")) calls \(code("seq")), which runs its parsers one after the other.", "\($0) é chamada em \(position). O \(code("map")) dela chama \(code("seq")), que roda os parsers um depois do outro.")
         } ?? t("\(code("seq")) needs all \(parts.count) parsers to match, starting at \(position).", "\(code("seq")) precisa que os \(parts.count) parsers casem, a partir de \(position)."))
@@ -229,7 +222,7 @@ public struct CombinatorTrace: Sendable {
     private mutating func open(_ parser: Parser, at position: Int, parent: Int?) -> Int {
         let (label, rule, isLeaf): (String, Rule?, Bool) = switch parser {
         case .token(let text): ("\"\(text)\"", nil, true)
-        case .number: (Rule.number.name(for: language), .number, true)
+        case .number: (Rule.number.name, .number, true)
         case .seq: ("seq", nil, false)
         case .choice(_, let rule): ("choice", rule, false)
         case .many: ("many", nil, false)

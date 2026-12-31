@@ -14,7 +14,7 @@ let levelWrongAnswers: [WrongAnswer] = [
         "s.next();"),
     WrongAnswer(.pt, "hora", "lê a hora como um número só",
         #"""
-        digito(); digito();
+        digit(); digit();
           s.expect(':');
         """#,
         #"""
@@ -94,7 +94,7 @@ let levelWrongAnswers: [WrongAnswer] = [
         """#,
         #"""
           const v = bit();
-          return s.check(/[01]/) ? v * 2 + binario() : v;
+          return s.check(/[01]/) ? v * 2 + binary() : v;
         """#),
     WrongAnswer(.en, "binario", "recursion adds the bits on the right",
         #"""
@@ -111,24 +111,24 @@ let levelWrongAnswers: [WrongAnswer] = [
 
     // numero
     WrongAnswer(.pt, "numero", "aceita vários sinais",
-        "s.match('-'); ",
+        "s.match('-');  ",
         "while (s.match('-')); "),
     WrongAnswer(.en, "numero", "accepts several signs",
         "s.match('-'); ",
         "while (s.match('-')); "),
     WrongAnswer(.pt, "numero", "uma casa decimal só",
-        "if (s.match('.')) digitos();",
+        "if (s.match('.')) digits();",
         "if (s.match('.')) s.expect(/[0-9]/, 'x');"),
     WrongAnswer(.en, "numero", "a single decimal place",
         "if (s.match('.')) digits();",
         "if (s.match('.')) s.expect(/[0-9]/, 'x');"),
     WrongAnswer(.pt, "numero", "a parte inteira é opcional",
         #"""
-          inteiro();
+          integer();
 
         """#,
         #"""
-          if (!s.check('.')) inteiro();
+          if (!s.check('.')) integer();
 
         """#),
     WrongAnswer(.en, "numero", "the integer part is optional",
@@ -143,9 +143,9 @@ let levelWrongAnswers: [WrongAnswer] = [
 
     // parenteses
     WrongAnswer(.pt, "parenteses", "só o primeiro grupo de cada nível conta",
-        "max = Math.max(max, grupo());",
+        "max = Math.max(max, group());",
         #"""
-        const g = grupo();
+        const g = group();
             if (max === 0) max = g;
         """#),
     WrongAnswer(.en, "parenteses", "only the first group of each level counts",
@@ -157,22 +157,22 @@ let levelWrongAnswers: [WrongAnswer] = [
 
     // listas
     WrongAnswer(.pt, "listas", "a lista de dentro se desmancha na de fora",
-        "if (s.check('[')) return lista();",
-        "if (s.check('[')) { const v = lista(); return v.length === 1 ? v[0] : v; }"),
+        "if (s.check('[')) return list();",
+        "if (s.check('[')) { const v = list(); return v.length === 1 ? v[0] : v; }"),
     WrongAnswer(.en, "listas", "the inner list dissolves into the outer one",
         "if (s.check('[')) return list();",
         "if (s.check('[')) { const v = list(); return v.length === 1 ? v[0] : v; }"),
     WrongAnswer(.pt, "listas", "um nível de lista dentro da outra",
-        "    while (s.match(',')) itens.push(elemento());",
-        "    if (s.match(',')) itens.push(elemento());"),
+        "    while (s.match(',')) items.push(element());",
+        "    if (s.match(',')) items.push(element());"),
     WrongAnswer(.en, "listas", "one level of nesting only",
         "    while (s.match(',')) items.push(element());",
         "    if (s.match(',')) items.push(element());"),
 
     // comandos
     WrongAnswer(.pt, "comandos", "só o último argumento fica",
-        "while (s.match(',')) args.push(inteiro());",
-        "while (s.match(',')) args[0] = inteiro();"),
+        "while (s.match(',')) args.push(integer());",
+        "while (s.match(',')) args[0] = integer();"),
     WrongAnswer(.en, "comandos", "only the last argument is kept",
         "while (s.match(',')) args.push(integer());",
         "while (s.match(',')) args[0] = integer();"),
@@ -200,12 +200,12 @@ let levelWrongAnswers: [WrongAnswer] = [
         #"""
           while (s.check(/[-+]/)) {
             const op = s.next();
-            const dir = num();
+            const right = num();
         """#,
         #"""
           if (s.check(/[-+]/)) {
             const op = s.next();
-            const dir = expr();
+            const right = expr();
         """#),
     WrongAnswer(.en, "subtracao", "right-associative",
         #"""
@@ -222,8 +222,8 @@ let levelWrongAnswers: [WrongAnswer] = [
         #"""
           while (s.check(/[-+]/)) {
             const op = s.next();
-            const dir = num();
-            v = op === '+' ? v + dir : v - dir;
+            const right = num();
+            v = op === '+' ? v + right : v - right;
           }
         """#,
         #"""
@@ -246,8 +246,8 @@ let levelWrongAnswers: [WrongAnswer] = [
         #"""
           while (s.check(/[-+]/)) {
             const op = s.next();
-            const dir = num();
-            v = op === '+' ? v + dir : v - dir;
+            const right = num();
+            v = op === '+' ? v + right : v - right;
           }
         """#,
         #"""
@@ -267,10 +267,10 @@ let levelWrongAnswers: [WrongAnswer] = [
           while (s.match('+')) v += num();
         """#),
     WrongAnswer(.pt, "subtracao", "o + liga mais forte que o -",
-        "const dir = num();",
+        "const right = num();",
         #"""
-        let dir = num();
-            if (op === '-') while (s.match('+')) dir += num();
+        let right = num();
+            if (op === '-') while (s.match('+')) right += num();
         """#),
     WrongAnswer(.en, "subtracao", "+ binds tighter than -",
         "const right = num();",
@@ -282,17 +282,17 @@ let levelWrongAnswers: [WrongAnswer] = [
     // precedencia
     WrongAnswer(.pt, "precedencia", "um laço para o * e outro para o /",
         #"""
-          let v = fator();
+          let v = factor();
           while (s.check(/[*\/]/)) {
             const op = s.next();
-            const r = fator();
+            const r = factor();
             v = op === '*' ? v * r : v / r;
           }
         """#,
         #"""
-          let v = fator();
-          while (s.match('*')) v *= fator();
-          while (s.match('/')) v /= fator();
+          let v = factor();
+          while (s.match('*')) v *= factor();
+          while (s.match('/')) v /= factor();
         """#),
     WrongAnswer(.en, "precedencia", "one loop for *, another for /",
         #"""
@@ -310,17 +310,17 @@ let levelWrongAnswers: [WrongAnswer] = [
         """#),
     WrongAnswer(.pt, "precedencia", "um laço para o / e outro para o *",
         #"""
-          let v = fator();
+          let v = factor();
           while (s.check(/[*\/]/)) {
             const op = s.next();
-            const r = fator();
+            const r = factor();
             v = op === '*' ? v * r : v / r;
           }
         """#,
         #"""
-          let v = fator();
-          while (s.match('/')) v /= fator();
-          while (s.match('*')) v *= fator();
+          let v = factor();
+          while (s.match('/')) v /= factor();
+          while (s.match('*')) v *= factor();
         """#),
     WrongAnswer(.en, "precedencia", "one loop for /, another for *",
         #"""
@@ -338,17 +338,17 @@ let levelWrongAnswers: [WrongAnswer] = [
         """#),
     WrongAnswer(.pt, "precedencia", "um laço para o + e outro para o -",
         #"""
-          let v = termo();
+          let v = term();
           while (s.check(/[-+]/)) {
             const op = s.next();
-            const r = termo();
+            const r = term();
             v = op === '+' ? v + r : v - r;
           }
         """#,
         #"""
-          let v = termo();
-          while (s.match('+')) v += termo();
-          while (s.match('-')) v -= termo();
+          let v = term();
+          while (s.match('+')) v += term();
+          while (s.match('-')) v -= term();
         """#),
     WrongAnswer(.en, "precedencia", "one loop for +, another for -",
         #"""
@@ -366,17 +366,17 @@ let levelWrongAnswers: [WrongAnswer] = [
         """#),
     WrongAnswer(.pt, "precedencia", "um laço para o - e outro para o +",
         #"""
-          let v = termo();
+          let v = term();
           while (s.check(/[-+]/)) {
             const op = s.next();
-            const r = termo();
+            const r = term();
             v = op === '+' ? v + r : v - r;
           }
         """#,
         #"""
-          let v = termo();
-          while (s.match('-')) v -= termo();
-          while (s.match('+')) v += termo();
+          let v = term();
+          while (s.match('-')) v -= term();
+          while (s.match('+')) v += term();
         """#),
     WrongAnswer(.en, "precedencia", "one loop for -, another for +",
         #"""
@@ -396,12 +396,12 @@ let levelWrongAnswers: [WrongAnswer] = [
         #"""
           while (s.check(/[*\/]/)) {
             const op = s.next();
-            const r = fator();
+            const r = factor();
         """#,
         #"""
           if (s.check(/[*\/]/)) {
             const op = s.next();
-            const r = termo();
+            const r = term();
         """#),
     WrongAnswer(.en, "precedencia", "the term is right-associative",
         #"""
@@ -418,7 +418,7 @@ let levelWrongAnswers: [WrongAnswer] = [
         #"""
           while (s.check(/[-+]/)) {
             const op = s.next();
-            const r = termo();
+            const r = term();
         """#,
         #"""
           if (s.check(/[-+]/)) {
@@ -437,10 +437,10 @@ let levelWrongAnswers: [WrongAnswer] = [
             const r = expr();
         """#),
     WrongAnswer(.pt, "precedencia", "o * liga mais forte que o /",
-        "const r = fator();",
+        "const r = factor();",
         #"""
-        let r = fator();
-            if (op === '/') while (s.match('*')) r *= fator();
+        let r = factor();
+            if (op === '/') while (s.match('*')) r *= factor();
         """#),
     WrongAnswer(.en, "precedencia", "* binds tighter than /",
         "const r = factor();",
@@ -449,10 +449,10 @@ let levelWrongAnswers: [WrongAnswer] = [
             if (op === '/') while (s.match('*')) r *= factor();
         """#),
     WrongAnswer(.pt, "precedencia", "o + liga mais forte que o -",
-        "const r = termo();",
+        "const r = term();",
         #"""
-        let r = termo();
-            if (op === '-') while (s.match('+')) r += termo();
+        let r = term();
+            if (op === '-') while (s.match('+')) r += term();
         """#),
     WrongAnswer(.en, "precedencia", "+ binds tighter than -",
         "const r = term();",
@@ -464,16 +464,16 @@ let levelWrongAnswers: [WrongAnswer] = [
     // potencia
     WrongAnswer(.pt, "potencia", "um laço para o * e outro para o /",
         #"""
-          let v = unario(), op;
+          let v = unary(), op;
           while ((op = tok(/[*\/]/))) {
-            const r = unario();
+            const r = unary();
             v = op === '*' ? v * r : v / r;
           }
         """#,
         #"""
-          let v = unario();
-          while (tok('*')) v *= unario();
-          while (tok('/')) v /= unario();
+          let v = unary();
+          while (tok('*')) v *= unary();
+          while (tok('/')) v /= unary();
         """#),
     WrongAnswer(.en, "potencia", "one loop for *, another for /",
         #"""
@@ -490,16 +490,16 @@ let levelWrongAnswers: [WrongAnswer] = [
         """#),
     WrongAnswer(.pt, "potencia", "um laço para o + e outro para o -",
         #"""
-          let v = termo(), op;
+          let v = term(), op;
           while ((op = tok(/[-+]/))) {
-            const r = termo();
+            const r = term();
             v = op === '+' ? v + r : v - r;
           }
         """#,
         #"""
-          let v = termo();
-          while (tok('+')) v += termo();
-          while (tok('-')) v -= termo();
+          let v = term();
+          while (tok('+')) v += term();
+          while (tok('-')) v -= term();
         """#),
     WrongAnswer(.en, "potencia", "one loop for +, another for -",
         #"""
@@ -517,11 +517,11 @@ let levelWrongAnswers: [WrongAnswer] = [
     WrongAnswer(.pt, "potencia", "o termo associa à direita",
         #"""
           while ((op = tok(/[*\/]/))) {
-            const r = unario();
+            const r = unary();
         """#,
         #"""
           if ((op = tok(/[*\/]/))) {
-            const r = termo();
+            const r = term();
         """#),
     WrongAnswer(.en, "potencia", "the term is right-associative",
         #"""
@@ -535,7 +535,7 @@ let levelWrongAnswers: [WrongAnswer] = [
     WrongAnswer(.pt, "potencia", "a soma associa à direita",
         #"""
           while ((op = tok(/[-+]/))) {
-            const r = termo();
+            const r = term();
         """#,
         #"""
           if ((op = tok(/[-+]/))) {
@@ -551,14 +551,14 @@ let levelWrongAnswers: [WrongAnswer] = [
             const r = expr();
         """#),
     WrongAnswer(.pt, "potencia", "o menos unário leva a soma inteira",
-        "if (tok('-')) return -unario();",
+        "if (tok('-')) return -unary();",
         "if (tok('-')) return -expr();"),
     WrongAnswer(.en, "potencia", "the unary minus takes the whole sum",
         "if (tok('-')) return -unary();",
         "if (tok('-')) return -expr();"),
     WrongAnswer(.pt, "potencia", "o menos do expoente não leva a potência",
-        "return base ** unario();",
-        "return base ** (tok('-') ? -primario() : unario());"),
+        "return base ** unary();",
+        "return base ** (tok('-') ? -primary() : unary());"),
     WrongAnswer(.en, "potencia", "the minus in the exponent leaves the power out",
         "return base ** unary();",
         "return base ** (tok('-') ? -primary() : unary());"),
@@ -567,15 +567,15 @@ let levelWrongAnswers: [WrongAnswer] = [
     WrongAnswer(.pt, "posfixo", "os prefixos saem na ordem trocada",
         #"""
           const op = s.match(/[-!]/);
-          if (op) return { op, arg: unario() };
-          return posfixo();
+          if (op) return { op, arg: unary() };
+          return postfix();
         """#,
         #"""
           const ops: string[] = [];
           for (let op; (op = s.match(/[-!]/)); ) ops.push(op);
-          let no = posfixo();
-          for (const op of ops) no = { op, arg: no };
-          return no;
+          let node = postfix();
+          for (const op of ops) node = { op, arg: node };
+          return node;
         """#),
     WrongAnswer(.en, "posfixo", "prefixes come out in reverse order",
         #"""
@@ -833,11 +833,11 @@ let levelWrongAnswers: [WrongAnswer] = [
     WrongAnswer(.pt, "calculadora", "o termo associa à direita",
         #"""
           while ((t = ts.match('op', '*') || ts.match('op', '/'))) {
-            const r = unario();
+            const r = unary();
         """#,
         #"""
           if ((t = ts.match('op', '*') || ts.match('op', '/'))) {
-            const r = termo();
+            const r = term();
         """#),
     WrongAnswer(.en, "calculadora", "the term is right-associative",
         #"""
@@ -850,16 +850,16 @@ let levelWrongAnswers: [WrongAnswer] = [
         """#),
     WrongAnswer(.pt, "calculadora", "um laço para o * e outro para o /",
         #"""
-          let v = unario(), t;
+          let v = unary(), t;
           while ((t = ts.match('op', '*') || ts.match('op', '/'))) {
-            const r = unario();
+            const r = unary();
             v = t.value === '*' ? v * r : v / r;
           }
         """#,
         #"""
-          let v = unario();
-          while (ts.match('op', '*')) v *= unario();
-          while (ts.match('op', '/')) v /= unario();
+          let v = unary();
+          while (ts.match('op', '*')) v *= unary();
+          while (ts.match('op', '/')) v /= unary();
         """#),
     WrongAnswer(.en, "calculadora", "one loop for *, another for /",
         #"""
@@ -876,16 +876,16 @@ let levelWrongAnswers: [WrongAnswer] = [
         """#),
     WrongAnswer(.pt, "calculadora", "um laço para o + e outro para o -",
         #"""
-          let v = termo(), t;
+          let v = term(), t;
           while ((t = ts.match('op', '+') || ts.match('op', '-'))) {
-            const r = termo();
+            const r = term();
             v = t.value === '+' ? v + r : v - r;
           }
         """#,
         #"""
-          let v = termo();
-          while (ts.match('op', '+')) v += termo();
-          while (ts.match('op', '-')) v -= termo();
+          let v = term();
+          while (ts.match('op', '+')) v += term();
+          while (ts.match('op', '-')) v -= term();
         """#),
     WrongAnswer(.en, "calculadora", "one loop for +, another for -",
         #"""
@@ -903,7 +903,7 @@ let levelWrongAnswers: [WrongAnswer] = [
     WrongAnswer(.pt, "calculadora", "a soma associa à direita",
         #"""
           while ((t = ts.match('op', '+') || ts.match('op', '-'))) {
-            const r = termo();
+            const r = term();
         """#,
         #"""
           if ((t = ts.match('op', '+') || ts.match('op', '-'))) {
@@ -919,7 +919,7 @@ let levelWrongAnswers: [WrongAnswer] = [
             const r = expr();
         """#),
     WrongAnswer(.pt, "calculadora", "o menos unário leva a soma inteira",
-        "if (ts.match('op', '-')) return -unario();",
+        "if (ts.match('op', '-')) return -unary();",
         "if (ts.match('op', '-')) return -expr();"),
     WrongAnswer(.en, "calculadora", "the unary minus takes the whole sum",
         "if (ts.match('op', '-')) return -unary();",
@@ -931,8 +931,8 @@ let levelWrongAnswers: [WrongAnswer] = [
         """#,
         #"""
           if (ts.match('op', '(')) {
-            const v = termo();
-            if (ts.check('op', '-')) return v - (ts.next(), termo()) + (ts.expect('op', ')'), 0);
+            const v = term();
+            if (ts.check('op', '-')) return v - (ts.next(), term()) + (ts.expect('op', ')'), 0);
         """#),
     WrongAnswer(.en, "calculadora", "a parenthesis cannot hold another",
         #"""
@@ -949,13 +949,13 @@ let levelWrongAnswers: [WrongAnswer] = [
     WrongAnswer(.pt, "json", "vírgula sobrando na lista",
         #"""
             do {
-              arr.push(valor());
+              arr.push(value());
         """#,
         #"""
             do {
               s.skipWs();
               if (s.check(']')) break;
-              arr.push(valor());
+              arr.push(value());
         """#),
     WrongAnswer(.en, "json", "trailing comma in an array",
         #"""
@@ -970,13 +970,13 @@ let levelWrongAnswers: [WrongAnswer] = [
         """#),
     WrongAnswer(.pt, "json", "só objeto ou lista na raiz",
         #"""
-          const v = valor();
+          const v = value();
           s.skipWs();
         """#,
         #"""
           s.skipWs();
           if (!s.check(/[{\[]/)) s.error('x');
-          const v = valor();
+          const v = value();
           s.skipWs();
         """#),
     WrongAnswer(.en, "json", "only an object or array at the root",
@@ -1057,24 +1057,24 @@ let levelWrongAnswers: [WrongAnswer] = [
           return quant ? { rep: a, quant } : a;
         """#),
     WrongAnswer(.pt, "regex", "a alternativa associa à direita",
-        "while (s.match('|')) opcoes.push(concat());",
-        "if (s.match('|')) opcoes.push(alt());"),
+        "while (s.match('|')) options.push(concat());",
+        "if (s.match('|')) options.push(alt());"),
     WrongAnswer(.en, "regex", "alternation is right-associative",
         "while (s.match('|')) options.push(concat());",
         "if (s.match('|')) options.push(alt());"),
 
     // setas
     WrongAnswer(.pt, "setas", "a multiplicação associa à direita",
-        "while (tok('*')) e = ['*', e, atomo()];",
-        "if (tok('*')) e = ['*', e, produto()];"),
+        "while (tok('*')) e = ['*', e, atom()];",
+        "if (tok('*')) e = ['*', e, product()];"),
     WrongAnswer(.en, "setas", "multiplication is right-associative",
         "while (tok('*')) e = ['*', e, atom()];",
         "if (tok('*')) e = ['*', e, product()];"),
     WrongAnswer(.pt, "setas", "um laço para o + e outro para o -",
-        "while ((op = tok(/[-+]/))) e = [op, e, produto()];",
+        "while ((op = tok(/[-+]/))) e = [op, e, product()];",
         #"""
-        while (tok('+')) e = ['+', e, produto()];
-          while (tok('-')) e = ['-', e, produto()];
+        while (tok('+')) e = ['+', e, product()];
+          while (tok('-')) e = ['-', e, product()];
         """#),
     WrongAnswer(.en, "setas", "one loop for +, another for -",
         "while ((op = tok(/[-+]/))) e = [op, e, product()];",
@@ -1083,10 +1083,10 @@ let levelWrongAnswers: [WrongAnswer] = [
           while (tok('-')) e = ['-', e, product()];
         """#),
     WrongAnswer(.pt, "setas", "um laço para o - e outro para o +",
-        "while ((op = tok(/[-+]/))) e = [op, e, produto()];",
+        "while ((op = tok(/[-+]/))) e = [op, e, product()];",
         #"""
-        while (tok('-')) e = ['-', e, produto()];
-          while (tok('+')) e = ['+', e, produto()];
+        while (tok('-')) e = ['-', e, product()];
+          while (tok('+')) e = ['+', e, product()];
         """#),
     WrongAnswer(.en, "setas", "one loop for -, another for +",
         "while ((op = tok(/[-+]/))) e = [op, e, product()];",
@@ -1098,16 +1098,16 @@ let levelWrongAnswers: [WrongAnswer] = [
     // potencia
     WrongAnswer(.pt, "potencia", "um laço para o / e outro para o *",
         #"""
-          let v = unario(), op;
+          let v = unary(), op;
           while ((op = tok(/[*\/]/))) {
-            const r = unario();
+            const r = unary();
             v = op === '*' ? v * r : v / r;
           }
         """#,
         #"""
-          let v = unario();
-          while (tok('/')) v /= unario();
-          while (tok('*')) v *= unario();
+          let v = unary();
+          while (tok('/')) v /= unary();
+          while (tok('*')) v *= unary();
         """#),
     WrongAnswer(.en, "potencia", "one loop for /, another for *",
         #"""
@@ -1124,16 +1124,16 @@ let levelWrongAnswers: [WrongAnswer] = [
         """#),
     WrongAnswer(.pt, "potencia", "um laço para o - e outro para o +",
         #"""
-          let v = termo(), op;
+          let v = term(), op;
           while ((op = tok(/[-+]/))) {
-            const r = termo();
+            const r = term();
             v = op === '+' ? v + r : v - r;
           }
         """#,
         #"""
-          let v = termo();
-          while (tok('-')) v -= termo();
-          while (tok('+')) v += termo();
+          let v = term();
+          while (tok('-')) v -= term();
+          while (tok('+')) v += term();
         """#),
     WrongAnswer(.en, "potencia", "one loop for -, another for +",
         #"""
@@ -1152,16 +1152,16 @@ let levelWrongAnswers: [WrongAnswer] = [
     // calculadora
     WrongAnswer(.pt, "calculadora", "um laço para o / e outro para o *",
         #"""
-          let v = unario(), t;
+          let v = unary(), t;
           while ((t = ts.match('op', '*') || ts.match('op', '/'))) {
-            const r = unario();
+            const r = unary();
             v = t.value === '*' ? v * r : v / r;
           }
         """#,
         #"""
-          let v = unario();
-          while (ts.match('op', '/')) v /= unario();
-          while (ts.match('op', '*')) v *= unario();
+          let v = unary();
+          while (ts.match('op', '/')) v /= unary();
+          while (ts.match('op', '*')) v *= unary();
         """#),
     WrongAnswer(.en, "calculadora", "one loop for /, another for *",
         #"""
@@ -1178,16 +1178,16 @@ let levelWrongAnswers: [WrongAnswer] = [
         """#),
     WrongAnswer(.pt, "calculadora", "um laço para o - e outro para o +",
         #"""
-          let v = termo(), t;
+          let v = term(), t;
           while ((t = ts.match('op', '+') || ts.match('op', '-'))) {
-            const r = termo();
+            const r = term();
             v = t.value === '+' ? v + r : v - r;
           }
         """#,
         #"""
-          let v = termo();
-          while (ts.match('op', '-')) v -= termo();
-          while (ts.match('op', '+')) v += termo();
+          let v = term();
+          while (ts.match('op', '-')) v -= term();
+          while (ts.match('op', '+')) v += term();
         """#),
     WrongAnswer(.en, "calculadora", "one loop for -, another for +",
         #"""
@@ -1205,8 +1205,8 @@ let levelWrongAnswers: [WrongAnswer] = [
 
     // setas
     WrongAnswer(.pt, "setas", "a soma associa à direita",
-        "while ((op = tok(/[-+]/))) e = [op, e, produto()];",
-        "if ((op = tok(/[-+]/))) e = [op, e, soma()];"),
+        "while ((op = tok(/[-+]/))) e = [op, e, product()];",
+        "if ((op = tok(/[-+]/))) e = [op, e, sum()];"),
     WrongAnswer(.en, "setas", "the sum is right-associative",
         "while ((op = tok(/[-+]/))) e = [op, e, product()];",
         "if ((op = tok(/[-+]/))) e = [op, e, sum()];"),
@@ -1239,7 +1239,7 @@ let levelWrongAnswers: [WrongAnswer] = [
 
     // panico
     WrongAnswer(.pt, "panico", "para no primeiro erro",
-        "      sincroniza();",
+        "      sync();",
         "      return r;"),
     WrongAnswer(.en, "panico", "stops at the first error",
         "      sync();",
@@ -1247,14 +1247,14 @@ let levelWrongAnswers: [WrongAnswer] = [
 
     // lexer-maximo
     WrongAnswer(.pt, "lexer-maximo", "o ponto sozinho conta como número",
-        "s.pos = marca.fim;",
-        "if (marca.tipo !== 'NUM') s.pos = marca.fim;"),
+        "s.pos = mark.end;",
+        "if (mark.type !== 'NUM') s.pos = mark.end;"),
     WrongAnswer(.en, "lexer-maximo", "a lone dot counts as part of the number",
         "s.pos = mark.end;",
         "if (mark.type !== 'NUM') s.pos = mark.end;"),
     WrongAnswer(.pt, "lexer-maximo", "a marca é a primeira, e não a última",
-        "if (aceita[estado]) marca",
-        "if (aceita[estado] && !marca) marca"),
+        "if (accepts[state]) mark",
+        "if (accepts[state] && !mark) mark"),
     WrongAnswer(.en, "lexer-maximo", "the mark is the first, not the last",
         "if (accepts[state]) mark",
         "if (accepts[state] && !mark) mark"),
@@ -1275,14 +1275,14 @@ let levelWrongAnswers: [WrongAnswer] = [
 
     // ll1-laco
     WrongAnswer(.pt, "ll1-laco", "não confere o terminal do topo",
-        "if (topo !== ts.peek().type) ts.error('esperava ' + topo);",
+        "if (top !== ts.peek().type) ts.error('esperava ' + top);",
         ""),
     WrongAnswer(.en, "ll1-laco", "never checks the terminal on top",
         "if (top !== ts.peek().type) ts.error('expected ' + top);",
         ""),
     WrongAnswer(.pt, "ll1-laco", "não empilha a marca do fim",
-        "pilha = ['$', 'E'];",
-        "pilha = ['E'];"),
+        "stack = ['$', 'E'];",
+        "stack = ['E'];"),
     WrongAnswer(.en, "ll1-laco", "never pushes the end marker",
         "stack = ['$', 'E'];",
         "stack = ['E'];"),
@@ -1290,13 +1290,13 @@ let levelWrongAnswers: [WrongAnswer] = [
     // lr-fecho
     WrongAnswer(.pt, "lr-fecho", "o fecho perde os itens que chegaram",
         #"""
-        return estado;
+        return state;
         }
 
         // O
         """#,
         #"""
-        return estado.slice(itens.length);
+        return state.slice(items.length);
         }
 
         // O
@@ -1315,38 +1315,38 @@ let levelWrongAnswers: [WrongAnswer] = [
         // The
         """#),
     WrongAnswer(.pt, "lr-fecho", "o ponto não anda",
-        "ponto: i.ponto + 1",
-        "ponto: i.ponto"),
+        "dot: i.dot + 1",
+        "dot: i.dot"),
     WrongAnswer(.en, "lr-fecho", "the dot does not move",
         "dot: i.dot + 1",
         "dot: i.dot"),
 
     // lr-laco
     WrongAnswer(.pt, "lr-laco", "os operandos saem trocados",
-        "valores.splice(valores.length - tamanho)",
-        "valores.splice(valores.length - tamanho).reverse()"),
+        "values.splice(values.length - length)",
+        "values.splice(values.length - length).reverse()"),
     WrongAnswer(.en, "lr-laco", "the operands come out swapped",
         "values.splice(values.length - length)",
         "values.splice(values.length - length).reverse()"),
     WrongAnswer(.pt, "lr-laco", "tira um estado só",
-        "estados.length -= tamanho; ",
-        "estados.length -= 1; "),
+        "states.length -= length; ",
+        "states.length -= 1; "),
     WrongAnswer(.en, "lr-laco", "pops a single state",
         "states.length -= length; ",
         "states.length -= 1; "),
 
     // packrat
     WrongAnswer(.pt, "packrat", "a memória vale só para a expressão",
-        "memo.set(chave, resposta);",
-        "if (regra.nome === 'expr') memo.set(chave, resposta);"),
+        "memo.set(key, result);",
+        "if (rule.name === 'expr') memo.set(key, result);"),
     WrongAnswer(.en, "packrat", "the memory only serves the expression",
         "memo.set(key, result);",
         "if (rule.name === 'expr') memo.set(key, result);"),
     WrongAnswer(.pt, "packrat", "a memória se apaga a cada chamada de fora",
-        "const chave",
+        "const key",
         #"""
         if (pos === 0) memo.clear();
-          const chave
+          const key
         """#),
     WrongAnswer(.en, "packrat", "the memory is wiped at position zero",
         "const key",
@@ -1357,14 +1357,14 @@ let levelWrongAnswers: [WrongAnswer] = [
 
     // earley
     WrongAnswer(.pt, "earley", "não prevê a partir do que completou",
-        "if (regras[prox]) { ",
-        "if (regras[prox] && item.ponto === 0) { "),
+        "if (rules[next]) {  ",
+        "if (rules[next] && item.dot === 0) { "),
     WrongAnswer(.en, "earley", "never predicts from what was completed",
         "if (rules[next]) { ",
         "if (rules[next] && item.dot === 0) { "),
     WrongAnswer(.pt, "earley", "origem trocada ao ler",
-        "{ ...item, ponto: item.ponto + 1 }",
-        "{ ...item, ponto: item.ponto + 1, origem: k }"),
+        "{ ...item, dot: item.dot + 1 }",
+        "{ ...item, dot: item.dot + 1, origin: k }"),
     WrongAnswer(.en, "earley", "the origin changes on scan",
         "{ ...item, dot: item.dot + 1 }",
         "{ ...item, dot: item.dot + 1, origin: k }"),

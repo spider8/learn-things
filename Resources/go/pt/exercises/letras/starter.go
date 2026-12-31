@@ -1,6 +1,6 @@
 package main
 
-// Letras devolve quantas letras (runas) o texto tem.
-func Letras(s string) int {
+// Letters devolve quantas letras (runas) o texto tem.
+func Letters(s string) int {
 	return 0
 }

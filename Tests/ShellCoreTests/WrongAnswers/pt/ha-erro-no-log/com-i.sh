@@ -1,8 +1,8 @@
 #!/bin/bash
 # Diz se o nível do argumento (INFO, WARN, ERROR...) aparece em app.log.
-nivel=$1
-if grep -i -q "$nivel" app.log; then
-  echo "app.log tem $nivel"
+level=$1
+if grep -i -q "$level" app.log; then
+  echo "app.log tem $level"
 else
-  echo "app.log não tem $nivel"
+  echo "app.log não tem $level"
 fi

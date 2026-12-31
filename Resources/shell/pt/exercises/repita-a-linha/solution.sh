@@ -1,3 +1,3 @@
 #!/bin/bash
-IFS= read -r linha
-echo "[$linha]"
+IFS= read -r line
+echo "[$line]"

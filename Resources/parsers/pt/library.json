@@ -13,12 +13,12 @@
   {
    "grammar": "{ A }",
    "situation": "Repetir enquanto o próximo símbolo começa um A. Quem consome é A().",
-   "code": "while (s.check(inicioDeA)) A();"
+   "code": "while (s.check(startOfA)) A();"
   },
   {
    "grammar": "A | B",
    "situation": "Escolher o caminho pelo próximo símbolo. Quem consome é a regra escolhida.",
-   "code": "if (s.check(inicioDeA)) A();\nelse B();"
+   "code": "if (s.check(startOfA)) A();\nelse B();"
   },
   {
    "grammar": "A { \",\" A }",
@@ -34,14 +34,14 @@
  "mistakes": [
   {
    "title": "<code>check</code> onde devia ser <code>match</code>",
-   "code": "if (s.check('-')) negativo = true;",
+   "code": "if (s.check('-')) negative = true;",
    "why": "O <code>-</code> continua na entrada, e o próximo <code>expect(/[0-9]/)</code> falha apontando para ele. Num laço, <code>while (s.check(','))</code> sem consumir a vírgula repete para sempre (ou a regra seguinte tropeça nela).",
    "fix": "Se é você que consome, troque por <code>match</code>."
   },
   {
    "title": "<code>match</code> onde devia ser <code>check</code>",
-   "code": "if (s.match('[')) return lista();",
-   "why": "O <code>[</code> é consumido aqui, e <code>lista()</code>, que começa com <code>expect('[')</code>, não o encontra mais.",
+   "code": "if (s.match('[')) return list();",
+   "why": "O <code>[</code> é consumido aqui, e <code>list()</code>, que começa com <code>expect('[')</code>, não o encontra mais.",
    "fix": "Se outra função vai consumir, só olhe: <code>check</code>."
   },
   {
@@ -52,7 +52,7 @@
   },
   {
    "title": "Esquecer o <code>expectEnd</code>",
-   "code": "hora();\nreturn true;",
+   "code": "time();\nreturn true;",
    "why": "O parser reconhece um começo válido e para: <code>12:300</code> passa como hora.",
    "fix": "Termine <code>parse</code> com <code>s.expectEnd()</code>."
   },
@@ -91,7 +91,7 @@
    "what": "Consome um caractere, qualquer que seja, e o devolve.",
    "returns": "o caractere consumido",
    "use": "Quando um <code>check</code> ou <code>peek</code> anterior já garantiu que o caractere serve.",
-   "example": "while (s.check(/[0-9]/)) digitos += s.next();",
+   "example": "while (s.check(/[0-9]/)) digits += s.next();",
    "care": "Não confere nada: um caractere errado é consumido do mesmo jeito. No fim do texto, lança <code>ParseError</code>."
   },
   {
@@ -111,7 +111,7 @@
    "what": "Testa se <code>p</code> casa exatamente na posição atual, <b>sem consumir</b>.",
    "returns": "o texto que casaria, ou <code>null</code>",
    "use": "Decidir um laço ou um ramo quando <b>outra função</b> vai consumir: a condição de <code>{ A }</code> e de <code>A | B</code>.",
-   "example": "while (s.check(/[0-9]/)) digito();\nif (s.check('[')) return lista();",
+   "example": "while (s.check(/[0-9]/)) digit();\nif (s.check('[')) return list();",
    "care": "Se depois do <code>check</code> ninguém consome, o cursor não anda."
   },
   {
@@ -121,12 +121,12 @@
    "what": "Se <code>p</code> casa, consome e devolve o texto. Se não casa, devolve <code>null</code> e não mexe em nada.",
    "returns": "o texto consumido, ou <code>null</code>",
    "use": "Partes <b>opcionais</b> que você mesmo consome, como <code>[ \"-\" ]</code>, e separadores, como a vírgula de <code>{ \",\" A }</code>.",
-   "example": "const negativo = s.match('-') !== null;\nwhile (s.match(',')) itens.push(elemento());",
+   "example": "const negative = s.match('-') !== null;\nwhile (s.match(',')) items.push(element());",
    "care": "Num símbolo obrigatório, a falta passa em silêncio. Aí é <code>expect</code>."
   },
   {
    "key": "Scanner.expect",
-   "signature": "expect(p: string | RegExp, nome?: string): string",
+   "signature": "expect(p: string | RegExp, what?: string): string",
    "kind": "consome ou lança",
    "what": "Como <code>match</code>, mas <b>obrigatório</b>: se <code>p</code> não casa, lança <code>ParseError</code> na posição atual, com a mensagem “esperava …, encontrou …”.",
    "returns": "o texto consumido (nunca <code>null</code>)",
@@ -161,7 +161,7 @@
    "what": "Lança <code>ParseError</code> com a sua mensagem, por padrão na posição atual.",
    "returns": "nunca retorna",
    "use": "Quando nenhuma alternativa serve e a mensagem pronta do <code>expect</code> não diz o bastante.",
-   "example": "if (s.check('[')) return lista();\nif (s.check(/[-0-9]/)) return inteiro();\ns.error('esperava um inteiro ou uma lista');",
+   "example": "if (s.check('[')) return list();\nif (s.check(/[-0-9]/)) return integer();\ns.error('esperava um inteiro ou uma lista');",
    "care": "Passe <code>pos</code> para apontar outro lugar, como o início de um nome que se revelou inválido."
   }
  ],
@@ -191,7 +191,7 @@
    "difference": "Compara como o <code>ts.check</code> e, se casar, consome. Serve para tokens opcionais e separadores, como no Scanner."
   },
   {
-   "scanner": "expect(p, nome?)",
+   "scanner": "expect(p, what?)",
    "scannerReturns": "texto",
    "tokenStream": "ts.expect(type, value?): Token",
    "difference": "Compara como o <code>ts.check</code> e consome; se não casar, lança <code>ParseError</code>. Serve para tokens obrigatórios, como no Scanner."

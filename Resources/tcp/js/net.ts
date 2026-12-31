@@ -127,7 +127,7 @@ var __net = (() => {
       httpRequest(['GET ' + target + ' HTTP/1.1', 'Host: 192.168.7.10', 'User-Agent: ana/1.0', 'Accept: */*']);
     const echo = t(
       'name=ana\r\nmessage=first line\r\nsecond line',
-      'nome=ana\r\nrecado=primeira linha\r\nsegunda linha',
+      'name=ana\r\nnote=primeira linha\r\nsegunda linha',
     );
     const http = (title: string, request: string, limit = 6000, lose?: Scenario['lose']): Scenario => ({
       title,
@@ -206,7 +206,7 @@ var __net = (() => {
       'http-errors': http('GET /refuse', get('/refuse')),
       'http-chunked': http('GET /stream/5', get('/stream/5')),
       'http-binary': http('GET /globe.png', get('/globe.png')),
-      'http-long': http(t('GET /book with loss', 'GET /livro com perda'), get(t('/book', '/livro')), 12000, (v, ctx) =>
+      'http-long': http(t('GET /book with loss', 'GET /book com perda'), get('/book'), 12000, (v, ctx) =>
         ctx.link === 'wan' && ctx.from === 'web' && v.tcp?.relSeq === 2001 && v.tcp.len > 0 && !v.tcp.retransmit),
       'http-bad': http(t('Malformed request', 'Pedido malformado'), httpRequest(['get /index.html HTTP/1.0', 'Host: 192.168.7.10'])),
       'http-custom': http(t('Your request', 'Seu pedido'), custom ?? get('/')),
@@ -260,7 +260,7 @@ var __net = (() => {
       for (let i = 0; i < GLOBE_PNG.length; i += 2) png += String.fromCharCode(parseInt(GLOBE_PNG.slice(i, i + 2), 16));
       return respond(200, 'image/png', png);
     }
-    if (target === t('/book', '/livro')) {
+    if (target === '/book') {
       const line = t(TEXT_EN, TEXT_PT);
       let text = '';
       for (let i = 1; text.length < 6000; i++) text += String(i).padStart(3, '0') + ' ' + line + '\n';

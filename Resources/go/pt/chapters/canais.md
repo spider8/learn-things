@@ -3,15 +3,15 @@
 Um programa que busca cinco páginas, uma depois da outra, passa quase o tempo todo parado, esperando a rede. Se ele puder esperar pelas cinco ao mesmo tempo, leva o tempo da mais lenta, e não a soma. Em Go, isso se faz com uma **goroutine**: uma função que roda ao mesmo tempo que o resto do programa. Basta escrever `go` antes da chamada:
 
 ```go
-func Contar(nome string) {
+func Count(name string) {
 	for i := range 3 {
-		fmt.Println(nome, i)
+		fmt.Println(name, i)
 		time.Sleep(time.Millisecond)
 	}
 }
 
-go Contar("goroutine")
-Contar("main")
+go Count("goroutine")
+Count("main")
 time.Sleep(10 * time.Millisecond)
 ```
 
@@ -28,12 +28,12 @@ Goroutines são baratas. Cada uma começa com 2 KB de pilha, que cresce quando p
 Um **canal** é um cano tipado por onde goroutines trocam valores. Ele é criado com `make`, e a seta `<-` mostra a direção do dado: `c <- v` envia, `v := <-c` recebe.
 
 ```go
-func Dobrar(n int, resultado chan int) {
-	resultado <- n * 2
+func Double(n int, result chan int) {
+	result <- n * 2
 }
 
 c := make(chan int)
-go Dobrar(21, c)
+go Double(21, c)
 fmt.Println(<-c)
 ```
 
@@ -64,12 +64,12 @@ A mesma conta explica o limite da detecção: ela só vale quando estão **todas
 Um tamanho no `make` cria um canal com **buffer**: os envios só esperam quando o buffer está cheio, e os recebimentos, quando está vazio.
 
 ```go
-fila := make(chan string, 2)
-fila <- "primeiro"
-fila <- "segundo"
-fmt.Println(len(fila), cap(fila))
-fmt.Println(<-fila)
-fmt.Println(<-fila)
+queue := make(chan string, 2)
+queue <- "primeiro"
+queue <- "segundo"
+fmt.Println(len(queue), cap(queue))
+fmt.Println(<-queue)
+fmt.Println(<-queue)
 ```
 
 Na figura, comece com capacidade 0 e envie: quem envia para com o valor na mão. Depois compare com 2, e termine deixando a `main` sozinha dos dois lados.
@@ -89,15 +89,15 @@ O buffer serve para absorver rajadas: quem produz não precisa parar a cada valo
 Quem envia pode **fechar** o canal com `close`, para avisar que não vem mais nada. Do outro lado, o `for range` sobre um canal recebe valores até o canal ser fechado e esvaziado:
 
 ```go
-func Contagem(de int, c chan int) {
-	for i := de; i > 0; i-- {
+func Countdown(from int, c chan int) {
+	for i := from; i > 0; i-- {
 		c <- i
 	}
 	close(c)
 }
 
 c := make(chan int)
-go Contagem(3, c)
+go Countdown(3, c)
 for n := range c {
 	fmt.Println(n)
 }
@@ -141,16 +141,16 @@ Fechar é opcional. Um canal esquecido aberto não segura recurso nenhum, e o co
 O fechamento também serve de aviso para muitos ao mesmo tempo. Um envio acorda **uma** goroutine; o `close` acorda **todas** as que esperam no canal. Como não há dado para mandar, o canal costuma ser de `struct{}`, um tipo que não ocupa byte nenhum:
 
 ```go
-largada := make(chan struct{})
+start := make(chan struct{})
 var wg sync.WaitGroup
 for i := range 3 {
 	wg.Go(func() {
-		<-largada
+		<-start
 		fmt.Println("corredor", i, "saiu")
 	})
 }
 fmt.Println("todos prontos")
-close(largada)
+close(start)
 wg.Wait()
 ```
 
@@ -161,13 +161,13 @@ A linha `todos prontos` sai sempre primeiro, e as três outras, em qualquer orde
 Um parâmetro pode declarar que a função só envia (`chan<- int`) ou só recebe (`<-chan int`). O compilador recusa o uso na direção errada, e quem lê a assinatura já sabe o papel de cada um:
 
 ```go,compile_fail,erro:cannot receive from send-only channel
-func Produzir(saida chan<- int) {
-	saida <- 1
-	fmt.Println(<-saida)
+func Produce(out chan<- int) {
+	out <- 1
+	fmt.Println(<-out)
 }
 
 c := make(chan int, 1)
-Produzir(c)
+Produce(c)
 ```
 
 Um `chan int` comum se converte sozinho para qualquer uma das duas direções na chamada. O caminho de volta não existe: quem recebeu só a ponta de envio não consegue ler. O compilador também recusa o `close` num canal só de recebimento, e com isso a regra de que quem recebe não fecha deixa de depender da memória de alguém.
@@ -183,21 +183,21 @@ Ligue os canais e rode o `select`: vence um dos prontos, sorteado.
 Com `time.After`, que devolve um canal que recebe um valor depois de um tempo, o `select` vira um prazo:
 
 ```go
-lento := make(chan string, 1)
+slow := make(chan string, 1)
 go func() {
 	time.Sleep(50 * time.Millisecond)
-	lento <- "resposta"
+	slow <- "resposta"
 }()
 
 select {
-case r := <-lento:
+case r := <-slow:
 	fmt.Println(r)
 case <-time.After(10 * time.Millisecond):
 	fmt.Println("desisti de esperar")
 }
 ```
 
-O buffer de 1 em `lento` evita um vazamento. Depois da desistência, ninguém mais lê o canal: sem o buffer, a goroutine ficaria presa no envio para sempre; com ele, a resposta cabe, e a goroutine termina.
+O buffer de 1 em `slow` evita um vazamento. Depois da desistência, ninguém mais lê o canal: sem o buffer, a goroutine ficaria presa no envio para sempre; com ele, a resposta cabe, e a goroutine termina.
 
 ```figure goroutine-leak
 Ninguém mais lê o canal: sem o buffer, a goroutine fica presa para sempre.
@@ -226,7 +226,7 @@ a, b := make(chan int), make(chan int)
 go func() { a <- 1; a <- 2; close(a) }()
 go func() { b <- 10; close(b) }()
 
-soma := 0
+sum := 0
 for a != nil || b != nil {
 	select {
 	case v, ok := <-a:
@@ -234,16 +234,16 @@ for a != nil || b != nil {
 			a = nil
 			continue
 		}
-		soma += v
+		sum += v
 	case v, ok := <-b:
 		if !ok {
 			b = nil
 			continue
 		}
-		soma += v
+		sum += v
 	}
 }
-fmt.Println(soma)
+fmt.Println(sum)
 ```
 
 ## Esperar várias goroutines
@@ -252,14 +252,14 @@ Para esperar um grupo de goroutines terminar, o pacote `sync` tem o `WaitGroup`.
 
 ```go
 var wg sync.WaitGroup
-resultados := make([]int, 5)
+results := make([]int, 5)
 for i := range 5 {
 	wg.Go(func() {
-		resultados[i] = i * i
+		results[i] = i * i
 	})
 }
 wg.Wait()
-fmt.Println(resultados)
+fmt.Println(results)
 ```
 
 Cada goroutine escreve numa posição diferente da slice, então não há disputa.
@@ -282,7 +282,7 @@ Quando várias goroutines escrevem **no mesmo** lugar, é preciso mais do que es
 
 ## O que um canal garante
 
-No exemplo do `WaitGroup`, a `main` lê `resultados` sem trava nenhuma. Por que ela pode confiar no que lê? A pergunta não é boba: cada núcleo tem o seu cache, e o compilador pode trocar escritas de lugar. Sem uma regra, uma goroutine poderia ver o que a outra escreveu fora de ordem, ou não ver.
+No exemplo do `WaitGroup`, a `main` lê `results` sem trava nenhuma. Por que ela pode confiar no que lê? A pergunta não é boba: cada núcleo tem o seu cache, e o compilador pode trocar escritas de lugar. Sem uma regra, uma goroutine poderia ver o que a outra escreveu fora de ordem, ou não ver.
 
 A regra se chama **acontece antes**, e está no modelo de memória do Go. Tudo que uma goroutine fez antes de um envio está visível para quem recebeu aquele valor. O mesmo vale em outros três encontros:
 
@@ -296,14 +296,14 @@ A regra se chama **acontece antes**, e está no modelo de memória do Go. Tudo q
 Então um canal entrega duas coisas: o valor, e a certeza sobre tudo que veio antes dele. No exemplo abaixo, a frase não passa pelo canal, e mesmo assim a `main` a lê com segurança:
 
 ```go
-var frase string
-pronto := make(chan struct{})
+var sentence string
+ready := make(chan struct{})
 go func() {
-	frase = "olá"
-	close(pronto)
+	sentence = "olá"
+	close(ready)
 }()
-<-pronto
-fmt.Println(frase)
+<-ready
+fmt.Println(sentence)
 ```
 
 O tempo não está na tabela. Dormir 100 milissegundos parece mais que suficiente para a goroutine escrever, e quase sempre é, mas nada liga a escrita de uma à leitura da outra. Isso é uma **corrida de dados**, e o detector do Go a acusa mesmo quando a saída vem certa:

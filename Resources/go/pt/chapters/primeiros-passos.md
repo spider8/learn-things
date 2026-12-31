@@ -44,8 +44,8 @@ fmt.Println(40 + 2)
 Go é uma linguagem **compilada**: antes de rodar, o código inteiro é lido, conferido e traduzido para instruções da máquina. Em linguagens interpretadas, como Python, quem executa o seu código é outro programa, o interpretador, que faz esse trabalho enquanto tudo já está rodando.
 
 ```text
-$ go build -o ola .      # compila a pasta atual num executável chamado ola
-$ ./ola
+$ go build -o hello .    # compila a pasta atual num executável chamado hello
+$ ./hello
 Olá, Gopher!
 
 $ go run .               # compila num lugar temporário e roda em seguida
@@ -116,8 +116,8 @@ fmt.Println("mas esta sim") // e um comentário pode vir no fim da linha
 O comentário logo acima de uma função, começando pelo nome dela, é o seu **comentário de documentação**. Ferramentas como o `go doc` e o site pkg.go.dev mostram esse texto como a documentação da função:
 
 ```go,ignore
-// Dobro devolve o dobro de n.
-func Dobro(n int) int {
+// Double devolve o dobro de n.
+func Double(n int) int {
 	return n * 2
 }
 ```
@@ -153,9 +153,9 @@ Cada exercício é um arquivo Go com uma tarefa: fazer compilar, implementar uma
 
 ```go,ignore
 // Dois vira quatro
-func TestDois(t *testing.T) {
-	confira(t, "Dobro(2)", Dobro(2), 4)
+func TestTwo(t *testing.T) {
+	check(t, "Double(2)", Double(2), 4)
 }
 ```
 
-O `confira` é uma pequena função de apoio deste app: compara o valor que sua função devolveu com o esperado e, se forem diferentes, mostra os dois lado a lado no painel de testes. O capítulo sobre pacotes volta aos testes com calma; por enquanto, basta saber ler um.
+O `check` é uma pequena função de apoio deste app: compara o valor que sua função devolveu com o esperado e, se forem diferentes, mostra os dois lado a lado no painel de testes. O capítulo sobre pacotes volta aos testes com calma; por enquanto, basta saber ler um.

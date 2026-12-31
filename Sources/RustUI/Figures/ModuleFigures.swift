@@ -32,17 +32,16 @@ nonisolated struct ModuleMap {
 
     let items: [Item]
 
-    init(_ lang: AppLanguage) {
-        let place = lang.t("restaurant", "restaurante"), kitchen = lang.t("kitchen", "cozinha"), hall = lang.t("dining_room", "salao")
+    init() {
         items = [
-            Item(path: [place], isPublic: false, isModule: true),
-            Item(path: [place, lang.t("open", "abrir")], isPublic: true, isModule: false),
-            Item(path: [place, lang.t("name", "nome")], isPublic: false, isModule: false),
-            Item(path: [place, kitchen], isPublic: false, isModule: true),
-            Item(path: [place, kitchen, lang.t("light", "acender")], isPublic: true, isModule: false),
-            Item(path: [place, hall], isPublic: true, isModule: true),
-            Item(path: [place, hall, lang.t("set_up", "arrumar")], isPublic: true, isModule: false),
-            Item(path: [place, hall, lang.t("tables", "mesas")], isPublic: true, isModule: false),
+            Item(path: ["restaurant"], isPublic: false, isModule: true),
+            Item(path: ["restaurant", "open"], isPublic: true, isModule: false),
+            Item(path: ["restaurant", "name"], isPublic: false, isModule: false),
+            Item(path: ["restaurant", "kitchen"], isPublic: false, isModule: true),
+            Item(path: ["restaurant", "kitchen", "light"], isPublic: true, isModule: false),
+            Item(path: ["restaurant", "dining_room"], isPublic: true, isModule: true),
+            Item(path: ["restaurant", "dining_room", "set_up"], isPublic: true, isModule: false),
+            Item(path: ["restaurant", "dining_room", "tables"], isPublic: true, isModule: false),
         ]
     }
 
@@ -69,7 +68,7 @@ private struct ModuleTreeFigure: View {
     @State private var viewer = 0
     @State private var picked = 1
 
-    private var map: ModuleMap { ModuleMap(lang) }
+    private var map: ModuleMap { ModuleMap() }
     private var module: [String] { map.viewers[viewer] }
 
     var body: some View {

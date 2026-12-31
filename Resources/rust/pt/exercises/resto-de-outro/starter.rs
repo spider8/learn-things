@@ -1,12 +1,12 @@
-struct Pedido {
-    cliente: String,
-    itens: u32,
-    pago: bool,
+struct Order {
+    customer: String,
+    items: u32,
+    paid: bool,
 }
 
 fn main() {
-    let primeiro = Pedido { cliente: String::from("Rui"), itens: 2, pago: false };
-    let segundo = Pedido { pago: true, ..primeiro };
-    println!("{} {}", segundo.cliente, segundo.pago);
-    println!("{} {}", primeiro.itens, primeiro.pago);
+    let first = Order { customer: String::from("Rui"), items: 2, paid: false };
+    let second = Order { paid: true, ..first };
+    println!("{} {}", second.customer, second.paid);
+    println!("{} {}", first.items, first.paid);
 }

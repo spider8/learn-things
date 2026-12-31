@@ -45,15 +45,13 @@ nonisolated struct Overlap: Hashable, Sendable {
     func names(_ lang: AppLanguage) -> Names {
         switch function {
         case .longest:
-            let name = lang.t("longest", "mais_longo")
-            return Names(function: name, outer: lang.t("fruit", "fruta"), inner: lang.t("other", "outra"), result: lang.t("result", "resultado"),
-                         signature: "fn \(name)<'a>(a: &'a str, b: &'a str) -> &'a str",
+            return Names(function: "longest", outer: "fruit", inner: "other", result: "result",
+                         signature: "fn longest<'a>(a: &'a str, b: &'a str) -> &'a str",
                          outerText: lang.t("pineapple", "abacaxi"), innerText: lang.t("fig", "uva"))
         case .before:
-            let name = lang.t("before", "antes_de")
-            return Names(function: name, outer: lang.t("line", "linha"), inner: lang.t("sep", "sep"), result: lang.t("key", "chave"),
-                         signature: "fn \(name)<'a>(\(lang.t("text", "texto")): &'a str, \(lang.t("separator", "separador")): &str) -> &'a str",
-                         outerText: lang.t("name=Ana", "nome=Ana"), innerText: "=")
+            return Names(function: "before", outer: "line", inner: "sep", result: "key",
+                         signature: "fn before<'a>(text: &'a str, separator: &str) -> &'a str",
+                         outerText: "name=Ana", innerText: "=")
         }
     }
 
@@ -129,22 +127,21 @@ nonisolated struct Elision: Hashable, Sendable {
     enum Example: String, CaseIterable, Sendable { case one, two, method }
 
     let example: Example
-    let lang: AppLanguage
 
     /// O que vem antes e depois do `&` de cada parâmetro que é referência.
     var parameters: [(before: String, after: String)] {
         switch example {
-        case .one: [("\(lang.t("text", "texto")): ", "str")]
+        case .one: [("text: ", "str")]
         case .two: [("a: ", "str"), ("b: ", "str")]
-        case .method: [("", "self"), ("\(lang.t("separator", "separador")): ", "str")]
+        case .method: [("", "self"), ("separator: ", "str")]
         }
     }
 
     var name: String {
         switch example {
-        case .one: lang.t("first", "primeira")
-        case .two: lang.t("longest", "mais_longo")
-        case .method: lang.t("word", "palavra")
+        case .one: "first"
+        case .two: "longest"
+        case .method: "word"
         }
     }
 
@@ -176,9 +173,9 @@ private struct ElisionFigure: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            FigurePicker(label: lang.t("Signature", "Assinatura"), selection: $example, options: Elision.Example.allCases.map { ($0, Elision(example: $0, lang: lang).name) })
+            FigurePicker(label: lang.t("Signature", "Assinatura"), selection: $example, options: Elision.Example.allCases.map { ($0, Elision(example: $0).name) })
             SameHeight(example, among: Elision.Example.allCases) { example in
-                let elision = Elision(example: example, lang: lang)
+                let elision = Elision(example: example)
                 FigureSteps(notes: notes(elision)) { ElisionStage(elision: elision, step: $0) }
             }
         }

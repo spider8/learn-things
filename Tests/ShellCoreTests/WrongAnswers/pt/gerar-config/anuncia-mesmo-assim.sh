@@ -3,15 +3,15 @@ if [ $# -ne 2 ]; then
   echo "uso: $0 nome porta" >&2
   exit 2
 fi
-arquivo=$1.conf
-if [ -e "$arquivo" ]; then
-  echo "já existe: $arquivo" >&2
+file=$1.conf
+if [ -e "$file" ]; then
+  echo "já existe: $file" >&2
   exit 1
 fi
-cat > "$arquivo" <<FIM
+cat > "$file" <<END
 [$1]
-porta = $2
+port = $2
 log = /var/log/$1.log
-senha = \$SENHA
-FIM
-echo "criado: $arquivo"
+password = \$PASSWORD
+END
+echo "criado: $file"

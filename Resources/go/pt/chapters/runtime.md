@@ -15,21 +15,21 @@ O mecanismo é direto. No começo de quase toda função há uma conferência: c
 Por isso uma recursão funda, que em outras linguagens derruba o programa, funciona:
 
 ```go
-func Fundo(n int) int {
+func Deep(n int) int {
 	if n == 0 {
 		return 0
 	}
-	return 1 + Fundo(n-1)
+	return 1 + Deep(n-1)
 }
 
-fmt.Println(Fundo(1_000_000))
+fmt.Println(Deep(1_000_000))
 ```
 
 O limite existe: 1 GB por goroutine, num sistema de 64 bits. Uma recursão que não para chega lá em um segundo ou dois, e o programa morre com `fatal error: stack overflow`, que nem o `recover` segura. Se você vir essa mensagem, falta o caso que encerra a recursão.
 
 ## De onde sai a memória do heap
 
-O capítulo de ponteiros mostrou quando uma variável vai para o heap. Falta dizer o que acontece ali. Pedir memória ao sistema operacional a cada `&Ponto{}` seria lento. O runtime pede pedaços grandes e os divide em casas de tamanhos fixos: 8 bytes, 16, 24, 32, 48, 64, e assim por diante, cerca de setenta medidas até 32 KB. Um objeto vai para a menor casa em que cabe.
+O capítulo de ponteiros mostrou quando uma variável vai para o heap. Falta dizer o que acontece ali. Pedir memória ao sistema operacional a cada `&Point{}` seria lento. O runtime pede pedaços grandes e os divide em casas de tamanhos fixos: 8 bytes, 16, 24, 32, 48, 64, e assim por diante, cerca de setenta medidas até 32 KB. Um objeto vai para a menor casa em que cabe.
 
 A sobra se perde. Um array de 33 bytes ocupa uma casa de 48, como você pode medir:
 
@@ -41,16 +41,16 @@ import (
 	"runtime"
 )
 
-var fora *[33]byte
+var outside *[33]byte
 
 func main() {
-	var antes, depois runtime.MemStats
-	runtime.ReadMemStats(&antes)
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
 	for range 1000 {
-		fora = new([33]byte)
+		outside = new([33]byte)
 	}
-	runtime.ReadMemStats(&depois)
-	fmt.Println((depois.TotalAlloc-antes.TotalAlloc)/1000, "bytes cada um")
+	runtime.ReadMemStats(&after)
+	fmt.Println((after.TotalAlloc-before.TotalAlloc)/1000, "bytes cada um")
 }
 ```
 
@@ -94,7 +94,7 @@ O ponto fraco aparece quando o vivo cresce de repente. Um programa com 600 MB vi
 
 O teto é uma meta, e não uma garantia. Se quase tudo o que cabe nele está vivo, não há o que recolher, e coletar sem parar só travaria o programa. O runtime limita o coletor a cerca de metade da CPU e deixa a memória passar. Um limite um pouco abaixo da memória do contêiner é um bom uso; um limite apertado demais esconde um programa que precisa de mais memória.
 
-Os dois são variáveis de ambiente, sem recompilar nada: `GOGC=200 GOMEMLIMIT=900MiB ./servidor`.
+Os dois são variáveis de ambiente, sem recompilar nada: `GOGC=200 GOMEMLIMIT=900MiB ./server`.
 
 ## O que ainda vaza
 
@@ -115,7 +115,7 @@ import (
 	"slices"
 )
 
-func vivo() uint64 {
+func live() uint64 {
 	runtime.GC()
 	var m runtime.MemStats
 	runtime.ReadMemStats(&m)
@@ -123,18 +123,18 @@ func vivo() uint64 {
 }
 
 func main() {
-	var guardados [][]byte
+	var kept [][]byte
 	for range 100 {
-		arquivo := make([]byte, 1<<20)
-		guardados = append(guardados, arquivo[:16])
+		file := make([]byte, 1<<20)
+		kept = append(kept, file[:16])
 	}
-	fmt.Println(vivo() >= 100)
+	fmt.Println(live() >= 100)
 
-	for i, g := range guardados {
-		guardados[i] = slices.Clone(g)
+	for i, k := range kept {
+		kept[i] = slices.Clone(k)
 	}
-	fmt.Println(vivo() < 10)
-	runtime.KeepAlive(guardados)
+	fmt.Println(live() < 10)
+	runtime.KeepAlive(kept)
 }
 ```
 
@@ -153,26 +153,26 @@ import (
 	"testing"
 )
 
-var partes = strings.Fields(strings.Repeat("go ", 200))
-var saida string
+var parts = strings.Fields(strings.Repeat("go ", 200))
+var out string
 
 func main() {
-	somando := testing.AllocsPerRun(100, func() {
-		texto := ""
-		for _, p := range partes {
-			texto += p
+	adding := testing.AllocsPerRun(100, func() {
+		text := ""
+		for _, p := range parts {
+			text += p
 		}
-		saida = texto
+		out = text
 	})
-	construindo := testing.AllocsPerRun(100, func() {
+	building := testing.AllocsPerRun(100, func() {
 		var b strings.Builder
 		b.Grow(400)
-		for _, p := range partes {
+		for _, p := range parts {
 			b.WriteString(p)
 		}
-		saida = b.String()
+		out = b.String()
 	})
-	fmt.Println(somando, construindo)
+	fmt.Println(adding, building)
 }
 ```
 

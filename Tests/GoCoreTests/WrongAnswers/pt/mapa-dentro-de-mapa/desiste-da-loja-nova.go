@@ -1,8 +1,8 @@
 package main
 
-func Registrar(vendas map[string]map[string]int, loja, produto string, quantidade int) {
-	if vendas[loja] == nil {
+func Record(sales map[string]map[string]int, store, product string, quantity int) {
+	if sales[store] == nil {
 		return
 	}
-	vendas[loja][produto] += quantidade
+	sales[store][product] += quantity
 }

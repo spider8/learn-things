@@ -7,16 +7,16 @@ Arrays têm tamanho fixo, decidido na compilação. As coleções da biblioteca 
 Um `Vec<T>` é uma lista de itens do mesmo tipo `T`. Cria-se vazio, com `Vec::new()`, ou já com itens, com a macro `vec!`:
 
 ```rust
-let mut tarefas: Vec<String> = Vec::new();
-tarefas.push(String::from("lavar a louça"));
-tarefas.push(String::from("regar as plantas"));
+let mut tasks: Vec<String> = Vec::new();
+tasks.push(String::from("lavar a louça"));
+tasks.push(String::from("regar as plantas"));
 
-let mut notas = vec![7, 9, 4];
-notas.push(10);
-println!("{} tarefas, {} notas: {notas:?}", tarefas.len(), notas.len());
+let mut grades = vec![7, 9, 4];
+grades.push(10);
+println!("{} tarefas, {} notas: {grades:?}", tasks.len(), grades.len());
 ```
 
-A anotação em `tarefas` diz o tipo, mas aqui o compilador o deduziria pelos `push`. Ela só é obrigatória quando nada no resto do código diz o que o `Vec` vazio vai guardar. Com `vec![7, 9, 4]`, o compilador deduz `Vec<i32>`.
+A anotação em `tasks` diz o tipo, mas aqui o compilador o deduziria pelos `push`. Ela só é obrigatória quando nada no resto do código diz o que o `Vec` vazio vai guardar. Com `vec![7, 9, 4]`, o compilador deduz `Vec<i32>`.
 
 Por dentro, um `Vec` é como um `String`: na pilha, ponteiro, `len` e `cap`; no heap, os itens lado a lado. O `cap` é o espaço já reservado. Enquanto há lugar, um `push` só escreve no próximo espaço livre. Quando acaba, o `Vec` pede um bloco maior, e em geral isso quer dizer copiar todos os itens para lá e devolver o antigo, como o capítulo *Referências e empréstimos* mostrou:
 
@@ -33,33 +33,33 @@ A biblioteca garante essa média, e não o número 2, que pode mudar. Quem já s
 Há dois jeitos, e a diferença importa:
 
 ```rust
-let notas = vec![7, 9, 4];
-let segunda = notas[1];          // 9
-let talvez = notas.get(1);       // Some(9)
-let fora = notas.get(10);        // None
-println!("{segunda} {talvez:?} {fora:?}");
+let grades = vec![7, 9, 4];
+let second = grades[1];          // 9
+let maybe = grades.get(1);       // Some(9)
+let outside = grades.get(10);        // None
+println!("{second} {maybe:?} {outside:?}");
 ```
 
-`notas[10]` entra em pânico, como num array. `get` devolve um `Option`, e o caso em que o item não existe vira um `None` para tratar. Use o índice quando um item fora do lugar seria um defeito do programa, e `get` quando a posição vem de fora e pode mesmo não existir.
+`grades[10]` entra em pânico, como num array. `get` devolve um `Option`, e o caso em que o item não existe vira um `None` para tratar. Use o índice quando um item fora do lugar seria um defeito do programa, e `get` quando a posição vem de fora e pode mesmo não existir.
 
 ## Percorrer um Vec
 
 O `for` percorre um `Vec` de três jeitos, conforme o que se faz com os itens:
 
 ```rust
-let mut precos = vec![10, 25, 40];
+let mut prices = vec![10, 25, 40];
 
-for p in &precos {          // só lê: p é &i32
+for p in &prices {          // só lê: p é &i32
     print!("{p} ");
 }
 println!();
 
-for p in &mut precos {      // altera: p é &mut i32
+for p in &mut prices {      // altera: p é &mut i32
     *p += 5;
 }
-println!("{precos:?}");
+println!("{prices:?}");
 
-for p in precos {           // consome: p é i32, e precos deixa de valer
+for p in prices {           // consome: p é i32, e precos deixa de valer
     print!("{p} ");
 }
 println!();
@@ -67,17 +67,17 @@ println!();
 
 O `*p` é a *desreferência*: `p` é uma referência, e `*p` é o valor para onde ela aponta. Para ler, o Rust costuma pôr o `*` sozinho; para atribuir por uma `&mut`, ele precisa estar escrito.
 
-Um `Vec` guarda itens de um tipo só. Para uma lista que mistura formas, use um enum com uma variante por forma: `Vec<Pagamento>` guarda pagamentos em dinheiro, Pix e cartão juntos.
+Um `Vec` guarda itens de um tipo só. Para uma lista que mistura formas, use um enum com uma variante por forma: `Vec<Payment>` guarda pagamentos em dinheiro, Pix e cartão juntos.
 
 ## String por dentro
 
 Um `String` é um `Vec<u8>` com uma promessa: os bytes formam UTF-8 válido. Por isso o tamanho é em bytes, e uma letra acentuada ocupa mais de um:
 
 ```rust,playground
-let palavra = String::from("ação");
-println!("{} bytes", palavra.len());
-println!("{} caracteres", palavra.chars().count());
-for c in palavra.chars() {
+let word = String::from("ação");
+println!("{} bytes", word.len());
+println!("{} caracteres", word.chars().count());
+for c in word.chars() {
     print!("[{c}]");
 }
 println!();
@@ -86,19 +86,19 @@ println!();
 `chars()` percorre os caracteres, cada um um `char`, que no texto ocupa de 1 a 4 bytes e que quase sempre é uma letra inteira; o capítulo *Slices* mostrou as exceções. `bytes()` percorre os bytes. Para juntar textos, há três ferramentas:
 
 ```rust
-let mut saudacao = String::from("bom");
-saudacao.push_str(" dia");          // acrescenta uma &str
-saudacao.push('!');                 // acrescenta um char
+let mut greeting = String::from("bom");
+greeting.push_str(" dia");          // acrescenta uma &str
+greeting.push('!');                 // acrescenta um char
 
-let nome = String::from("Ana");
-let frase = saudacao + ", " + &nome;  // saudacao é movida para frase
-println!("{frase}");
+let name = String::from("Ana");
+let sentence = greeting + ", " + &name;  // saudacao é movida para frase
+println!("{sentence}");
 
-let outra = format!("{nome} chegou às {}h", 9);  // não move nada
-println!("{outra}");
+let other = format!("{name} chegou às {}h", 9);  // não move nada
+println!("{other}");
 ```
 
-O `+` toma a posse do `String` da esquerda e acrescenta uma `&str` da direita, por isso o `&nome`. Depois dele, `saudacao` não vale mais. Para juntar vários pedaços sem pensar em quem é movido, o `format!` é mais claro.
+O `+` toma a posse do `String` da esquerda e acrescenta uma `&str` da direita, por isso o `&name`. Depois dele, `greeting` não vale mais. Para juntar vários pedaços sem pensar em quem é movido, o `format!` é mais claro.
 
 ## HashMap
 
@@ -108,17 +108,17 @@ Um `HashMap<K, V>` guarda pares de chave e valor e acha o valor de uma chave sem
 use std::collections::HashMap;
 
 fn main() {
-    let mut estoque: HashMap<String, u32> = HashMap::new();
-    estoque.insert(String::from("banana"), 12);
-    estoque.insert(String::from("maçã"), 5);
-    estoque.insert(String::from("banana"), 20);   // substitui o 12
+    let mut stock: HashMap<String, u32> = HashMap::new();
+    stock.insert(String::from("banana"), 12);
+    stock.insert(String::from("maçã"), 5);
+    stock.insert(String::from("banana"), 20);   // substitui o 12
 
-    match estoque.get("banana") {
-        Some(qtd) => println!("bananas: {qtd}"),
+    match stock.get("banana") {
+        Some(qty) => println!("bananas: {qty}"),
         None => println!("sem bananas"),
     }
-    println!("{:?}", estoque.get("uva"));
-    println!("{} produtos", estoque.len());
+    println!("{:?}", stock.get("uva"));
+    println!("{} produtos", stock.len());
 }
 ```
 
@@ -130,14 +130,14 @@ O caso mais comum é atualizar um valor que talvez ainda não exista, como ao co
 use std::collections::HashMap;
 
 fn main() {
-    let texto = "o rato roeu a roupa do rei de roma o rato";
-    let mut contagem: HashMap<&str, u32> = HashMap::new();
-    for palavra in texto.split_whitespace() {
-        *contagem.entry(palavra).or_insert(0) += 1;
+    let text = "o rato roeu a roupa do rei de roma o rato";
+    let mut counts: HashMap<&str, u32> = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
     }
-    let mut pares: Vec<_> = contagem.iter().collect();
-    pares.sort();
-    println!("{pares:?}");
+    let mut pairs: Vec<_> = counts.iter().collect();
+    pairs.sort();
+    println!("{pairs:?}");
 }
 ```
 
@@ -156,8 +156,8 @@ Duas chaves diferentes podem cair no mesmo lugar, uma **colisão**. Por isso o m
 ```rust,compile_fail,E0599
 use std::collections::HashMap;
 
-let mut precos: HashMap<f64, i32> = HashMap::new();
-precos.insert(1.5, 3);
+let mut prices: HashMap<f64, i32> = HashMap::new();
+prices.insert(1.5, 3);
 ```
 
 O rustc diz que o `insert` existe, *but its trait bounds were not satisfied*, e lista o que faltou: `f64: Eq` e `f64: Hash`. É o E0599, o mesmo de um método que não existe, porque o `insert` só existe para quem tem as duas traits. Sem o tipo escrito na declaração, ou com `HashMap::from([(1.5, 3)])`, a mesma falta aparece como E0277, *the trait bound `{float}: Eq` is not satisfied*. O conserto é outra chave: o preço em centavos, num inteiro, serve.

@@ -40,41 +40,39 @@ package struct InitSketch: Sendable {
     package let packages: [Package]
 
     package init(_ program: Program, _ lang: AppLanguage) {
-        let shop = lang.t("shop", "loja"), price = lang.t("price", "preco"), rate = lang.t("Rate", "Taxa")
-        let total = lang.t("total", "total"), cost = lang.t("price", "preco"), amount = lang.t("amount", "quantidade")
-        let label = lang.t("label", "aviso"), unit = lang.t("dollars", "reais")
+        let unit = lang.t("dollars", "reais")
         switch program {
         case .chain:
             packages = [
-                Package(name: "main", imports: shop, rows: [
-                    Row(code: "var \(label) = fmt.Sprint(\(shop).Total)", variable: label, value: "230"),
-                    Row(code: "func init() { \(label) += \" \(unit)\" }", variable: label, value: "230 \(unit)"),
-                    Row(code: "func main() { fmt.Println(\(label)) }", variable: nil, value: "230 \(unit)"),
+                Package(name: "main", imports: "shop", rows: [
+                    Row(code: "var label = fmt.Sprint(shop.Total)", variable: "label", value: "230"),
+                    Row(code: "func init() { label += \" \(unit)\" }", variable: "label", value: "230 \(unit)"),
+                    Row(code: "func main() { fmt.Println(label) }", variable: nil, value: "230 \(unit)"),
                 ]),
-                Package(name: shop, imports: price, rows: [
-                    Row(code: "var Total = 100 + \(price).\(rate)", variable: "Total", value: "115"),
+                Package(name: "shop", imports: "price", rows: [
+                    Row(code: "var Total = 100 + price.Rate", variable: "Total", value: "115"),
                     Row(code: "func init() { Total *= 2 }", variable: "Total", value: "230"),
                 ]),
-                Package(name: price, imports: nil, rows: [
-                    Row(code: "var \(rate) = 10", variable: rate, value: "10"),
-                    Row(code: "func init() { \(rate) += 5 }", variable: rate, value: "15"),
+                Package(name: "price", imports: nil, rows: [
+                    Row(code: "var Rate = 10", variable: "Rate", value: "10"),
+                    Row(code: "func init() { Rate += 5 }", variable: "Rate", value: "15"),
                 ]),
             ]
         case .dependent:
             packages = [
                 Package(name: "main", imports: nil, rows: [
-                    Row(code: "var \(total) = \(cost) * \(amount)", variable: total, value: "15", needs: [1, 2]),
-                    Row(code: "var \(cost) = 5", variable: cost, value: "5"),
-                    Row(code: "var \(amount) = 3", variable: amount, value: "3"),
-                    Row(code: "func init() { \(total) *= 2 }", variable: total, value: "30"),
-                    Row(code: "func main() { fmt.Println(\(total)) }", variable: nil, value: "30"),
+                    Row(code: "var total = price * amount", variable: "total", value: "15", needs: [1, 2]),
+                    Row(code: "var price = 5", variable: "price", value: "5"),
+                    Row(code: "var amount = 3", variable: "amount", value: "3"),
+                    Row(code: "func init() { total *= 2 }", variable: "total", value: "30"),
+                    Row(code: "func main() { fmt.Println(total) }", variable: nil, value: "30"),
                 ]),
             ]
         case .cycle:
             packages = [
-                Package(name: "main", imports: shop, rows: [Row(code: "func main() { fmt.Println(\(shop).Total) }", variable: nil, value: "")]),
-                Package(name: shop, imports: price, rows: [Row(code: "var Total = 100 + \(price).\(rate)", variable: "Total", value: "")]),
-                Package(name: price, imports: shop, rows: [Row(code: "var \(rate) = \(shop).Total / 10", variable: rate, value: "")]),
+                Package(name: "main", imports: "shop", rows: [Row(code: "func main() { fmt.Println(shop.Total) }", variable: nil, value: "")]),
+                Package(name: "shop", imports: "price", rows: [Row(code: "var Total = 100 + price.Rate", variable: "Total", value: "")]),
+                Package(name: "price", imports: "shop", rows: [Row(code: "var Rate = shop.Total / 10", variable: "Rate", value: "")]),
             ]
         }
     }

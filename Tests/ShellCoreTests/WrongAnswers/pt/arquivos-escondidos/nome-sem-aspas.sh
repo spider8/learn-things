@@ -1,7 +1,7 @@
 #!/bin/bash
 shopt -s nullglob
-contar() { echo "$#"; }
+count() { echo "$#"; }
 cd $1
-echo "visíveis: $(contar *)"
+echo "visíveis: $(count *)"
 # O .[!.]* pula o . e o ..; o ..?* pega um nome que comece com dois pontos.
-echo "ocultos: $(contar .[!.]* ..?*)"
+echo "ocultos: $(count .[!.]* ..?*)"

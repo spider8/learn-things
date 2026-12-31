@@ -33,7 +33,7 @@ public actor ShellRunner: CodeRunner {
 
     /// Cada exemplo roda numa pasta própria, com os arquivos de exemplo do curso dentro.
     public func run(example: CodeExample, course: Course) async -> RunOutcome {
-        let outcome = await run(example.source, fileName: ShellLanguage().exampleFile(in: language), files: course.dataFiles)
+        let outcome = await run(example.source, fileName: ShellLanguage().exampleFile, files: course.dataFiles)
         return ShellLanguage.localize(outcome, of: example)
     }
 
@@ -75,7 +75,7 @@ public actor ShellRunner: CodeRunner {
             for index in trace.stages.indices {
                 group.addTask {
                     let script = trace.script(through: index)
-                    let outcome = await self.run(script, fileName: ShellLanguage().exampleFile(in: self.language), files: files)
+                    let outcome = await self.run(script, fileName: ShellLanguage().exampleFile, files: files)
                     return StageResult(index: index, command: trace.stages[index], process: outcome.process)
                 }
             }

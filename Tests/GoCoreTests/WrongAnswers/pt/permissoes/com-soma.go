@@ -1,28 +1,28 @@
 package main
 
-// Permissao é um conjunto de permissões, uma por bit.
-type Permissao uint8
+// Permission é um conjunto de permissões, uma por bit.
+type Permission uint8
 
 const (
-	Ler Permissao = 1 << iota
-	Escrever
-	Executar
+	Read Permission = 1 << iota
+	Write
+	Execute
 )
 
-// Tem diz se todas as permissões de q estão em p.
-func (p Permissao) Tem(q Permissao) bool {
+// Has diz se todas as permissões de q estão em p.
+func (p Permission) Has(q Permission) bool {
 	return p&q == q
 }
 
-// Com devolve p com as permissões de q ligadas.
-func (p Permissao) Com(q Permissao) Permissao {
-	if p.Tem(q) {
+// With devolve p com as permissões de q ligadas.
+func (p Permission) With(q Permission) Permission {
+	if p.Has(q) {
 		return p
 	}
 	return p + q
 }
 
-// Sem devolve p com as permissões de q desligadas.
-func (p Permissao) Sem(q Permissao) Permissao {
+// Without devolve p com as permissões de q desligadas.
+func (p Permission) Without(q Permission) Permission {
 	return p &^ q
 }

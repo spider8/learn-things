@@ -246,8 +246,8 @@ test('Posições fora do intervalo lançam erro', (t, P) => {
   insert(t, f, 0, rowCell(P, 1, 4));
   t.expect('cell(1) lança erro', () => throws(() => f.page.cell(1)), true);
   t.expect('cell(-1) lança erro', () => throws(() => f.page.cell(-1)), true);
-  t.expect('insertCell(2, célula) lança erro', () => throws(() => f.page.insertCell(2, rowCell(P, 2, 4))), true);
-  t.expect('insertCell(-1, célula) lança erro', () => throws(() => f.page.insertCell(-1, rowCell(P, 2, 4))), true);
+  t.expect('insertCell(2, cell) lança erro', () => throws(() => f.page.insertCell(2, rowCell(P, 2, 4))), true);
+  t.expect('insertCell(-1, cell) lança erro', () => throws(() => f.page.insertCell(-1, rowCell(P, 2, 4))), true);
   t.expect('removeCell(1) lança erro', () => throws(() => f.page.removeCell(1)), true);
   t.expect('removeCell(-1) lança erro', () => throws(() => f.page.removeCell(-1)), true);
   const low = open(t, P, 3, 13);

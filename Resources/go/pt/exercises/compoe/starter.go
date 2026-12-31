@@ -1,7 +1,7 @@
 package main
 
-// Compoe devolve uma função que aplica f e, no resultado, g: Compoe(f, g)(x) vale g(f(x)).
-func Compoe(f, g func(int) int) func(int) int {
+// Compose devolve uma função que aplica f e, no resultado, g: Compose(f, g)(x) vale g(f(x)).
+func Compose(f, g func(int) int) func(int) int {
 	return func(x int) int {
 		return x
 	}

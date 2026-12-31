@@ -1,11 +1,12 @@
 {
   "title": "A senha certa que dá erro",
+  "file": "typed_nil_error",
   "concept": "um ponteiro nil dentro de um error não é nil",
   "kind": "write",
-  "summary": "`Entrar` recusa toda senha: quem chama confere `if err != nil`, e a condição é verdadeira até para uma senha boa. O arquivo compila, e `conferir` parece certa. Conserte para `Entrar` devolver `nil` quando a senha é aceita, e continuar devolvendo um `*ErroDeSenha` quando é recusada.",
+  "summary": "`LogIn` recusa toda senha: quem chama confere `if err != nil`, e a condição é verdadeira até para uma senha boa. O arquivo compila, e `validate` parece certa. Conserte para `LogIn` devolver `nil` quando a senha é aceita, e continuar devolvendo um `*PasswordError` quando é recusada.",
   "hints": [
-    "O que `conferir` devolve para uma senha boa? E que tipo esse valor tem quando entra no resultado de `Entrar`?",
-    "Um `error` só é `nil` quando não tem tipo nem valor. Aqui ele carrega o tipo `*ErroDeSenha`, com um ponteiro `nil` dentro.",
-    "Faça `conferir` devolver `error`: aí o `return nil` dela já é um erro `nil` de verdade."
+    "O que `validate` devolve para uma senha boa? E que tipo esse valor tem quando entra no resultado de `LogIn`?",
+    "Um `error` só é `nil` quando não tem tipo nem valor. Aqui ele carrega o tipo `*PasswordError`, com um ponteiro `nil` dentro.",
+    "Faça `validate` devolver `error`: aí o `return nil` dela já é um erro `nil` de verdade."
   ]
 }

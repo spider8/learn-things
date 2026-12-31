@@ -2,30 +2,30 @@
   {
     "name": "Poucas vendas",
     "args": [
-      "poucas.csv"
+      "few.csv"
     ],
     "files": {
-      "poucas.csv": "data,regiao,produto,quantidade,preco\n2026-12-01,Sul,caderno,12,1.00\n2026-12-02,Norte,caneta,40,1.00\n2026-12-03,Sul,caderno,4,1.00\n2026-12-04,Sudeste,caneta,7,1.00\n2026-12-05,Sul,caneta,150,1.00\n"
+      "few.csv": "date,region,product,quantity,price\n2026-12-01,Sul,caderno,12,1.00\n2026-12-02,Norte,caneta,40,1.00\n2026-12-03,Sul,caderno,4,1.00\n2026-12-04,Sudeste,caneta,7,1.00\n2026-12-05,Sul,caneta,150,1.00\n"
     },
     "stdout": "Regiões, da que tem mais vendas para a que tem menos:\nSul\nNorte\nSudeste\nVendas de cada produto, da maior quantidade para a menor:\ncaderno,12\ncaderno,4\ncaneta,150\ncaneta,40\ncaneta,7\n"
   },
   {
     "name": "Onze vendas numa região",
     "args": [
-      "muitas.csv"
+      "many.csv"
     ],
     "files": {
-      "muitas.csv": "data,regiao,produto,quantidade,preco\n2026-12-01,Norte,caderno,1,1.00\n2026-12-02,Norte,caderno,2,1.00\n2026-12-03,Norte,caderno,3,1.00\n2026-12-04,Norte,caderno,4,1.00\n2026-12-05,Norte,caderno,5,1.00\n2026-12-06,Norte,caderno,6,1.00\n2026-12-07,Norte,caderno,7,1.00\n2026-12-08,Norte,caderno,8,1.00\n2026-12-09,Norte,caderno,9,1.00\n2026-12-10,Norte,caderno,10,1.00\n2026-12-11,Norte,caderno,11,1.00\n2026-12-20,Sul,caneta,9,1.00\n2026-12-21,Sul,caneta,10,1.00\n"
+      "many.csv": "date,region,product,quantity,price\n2026-12-01,Norte,caderno,1,1.00\n2026-12-02,Norte,caderno,2,1.00\n2026-12-03,Norte,caderno,3,1.00\n2026-12-04,Norte,caderno,4,1.00\n2026-12-05,Norte,caderno,5,1.00\n2026-12-06,Norte,caderno,6,1.00\n2026-12-07,Norte,caderno,7,1.00\n2026-12-08,Norte,caderno,8,1.00\n2026-12-09,Norte,caderno,9,1.00\n2026-12-10,Norte,caderno,10,1.00\n2026-12-11,Norte,caderno,11,1.00\n2026-12-20,Sul,caneta,9,1.00\n2026-12-21,Sul,caneta,10,1.00\n"
     },
     "stdout": "Regiões, da que tem mais vendas para a que tem menos:\nNorte\nSul\nVendas de cada produto, da maior quantidade para a menor:\ncaderno,11\ncaderno,10\ncaderno,9\ncaderno,8\ncaderno,7\ncaderno,6\ncaderno,5\ncaderno,4\ncaderno,3\ncaderno,2\ncaderno,1\ncaneta,10\ncaneta,9\n"
   },
   {
     "name": "Uma região só na primeira venda, e um espaço no nome do arquivo",
     "args": [
-      "vendas novas.csv"
+      "new sales.csv"
     ],
     "files": {
-      "vendas novas.csv": "data,regiao,produto,quantidade,preco\n2026-12-01,Oeste,caneta,10,2.50\n2026-12-02,Norte,lapis,5,1.20\n2026-12-02,Norte,caneta,1,2.50\n"
+      "new sales.csv": "date,region,product,quantity,price\n2026-12-01,Oeste,caneta,10,2.50\n2026-12-02,Norte,lapis,5,1.20\n2026-12-02,Norte,caneta,1,2.50\n"
     },
     "stdout": "Regiões, da que tem mais vendas para a que tem menos:\nNorte\nOeste\nVendas de cada produto, da maior quantidade para a menor:\ncaneta,10\ncaneta,1\nlapis,5\n"
   }

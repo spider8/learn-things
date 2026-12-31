@@ -2,46 +2,46 @@ use super::*;
 
 /// Aceita a implementação correta
 #[test]
-fn caso_1() {
-    verificar_desconto(|preco| if preco >= 100 { preco - preco / 10 } else { preco });
+fn case_1() {
+    check_discount(|price| if price >= 100 { price - price / 10 } else { price });
 }
 
 /// Detecta quem esquece o desconto
 #[test]
 #[should_panic]
-fn caso_2() {
+fn case_2() {
     // Versão errada: cobra sempre o preço cheio.
-    verificar_desconto(|preco| preco);
+    check_discount(|price| price);
 }
 
 /// Detecta desconto em toda compra
 #[test]
 #[should_panic]
-fn caso_3() {
+fn case_3() {
     // Versão errada: dá o desconto em toda compra, até nas pequenas.
-    verificar_desconto(|preco| preco - preco / 10);
+    check_discount(|price| price - price / 10);
 }
 
 /// Detecta quem começa depois de 100
 #[test]
 #[should_panic]
-fn caso_4() {
+fn case_4() {
     // Versão errada: só dá o desconto acima de 100, e não a partir de 100.
-    verificar_desconto(|preco| if preco > 100 { preco - preco / 10 } else { preco });
+    check_discount(|price| if price > 100 { price - price / 10 } else { price });
 }
 
 /// Detecta quem começa cedo demais
 #[test]
 #[should_panic]
-fn caso_5() {
+fn case_5() {
     // Versão errada: dá o desconto a partir de 50.
-    verificar_desconto(|preco| if preco >= 50 { preco - preco / 10 } else { preco });
+    check_discount(|price| if price >= 50 { price - price / 10 } else { price });
 }
 
 /// Detecta desconto de 20%
 #[test]
 #[should_panic]
-fn caso_6() {
+fn case_6() {
     // Versão errada: dá 20% de desconto, e não 10%.
-    verificar_desconto(|preco| if preco >= 100 { preco - preco / 5 } else { preco });
+    check_discount(|price| if price >= 100 { price - price / 5 } else { price });
 }

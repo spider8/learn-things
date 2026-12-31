@@ -1,5 +1,6 @@
 {
   "title": "Aceitar os dois",
+  "file": "initials",
   "concept": "&str em vez de &String",
   "kind": "fix",
   "summary": "As duas funções só leem o texto, mas pedem `&String`, e por isso não aceitam um texto entre aspas: o `main` e os testes não compilam.\n\nConserte as assinaturas para que as funções aceitem tanto `&String` quanto `\"texto entre aspas\"`, sem mudar o `main` e sem criar `String` a partir dos literais.",

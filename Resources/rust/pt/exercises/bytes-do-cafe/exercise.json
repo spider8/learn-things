@@ -1,5 +1,6 @@
 {
   "title": "O tamanho do café",
+  "file": "coffee_bytes",
   "concept": "bytes e caracteres",
   "kind": "predict",
   "summary": "Compare os comprimentos do texto e do último trecho.",

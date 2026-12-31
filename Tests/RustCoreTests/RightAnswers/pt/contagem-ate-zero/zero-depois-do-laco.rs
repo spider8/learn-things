@@ -1,12 +1,12 @@
-fn contar(n: u32) -> Vec<u32> {
-    let mut numeros = Vec::new();
+fn count_down(n: u32) -> Vec<u32> {
+    let mut numbers = Vec::new();
     let mut i = n;
     while i > 0 {
-        numeros.push(i);
+        numbers.push(i);
         i -= 1;
     }
-    numeros.push(0);
-    numeros
+    numbers.push(0);
+    numbers
 }
 
 fn main() {}

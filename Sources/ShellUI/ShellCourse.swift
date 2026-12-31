@@ -97,7 +97,7 @@ private let shellSamples = PlaygroundSamples(.shell)
 extension PlaygroundSpec {
     @MainActor static var shell: PlaygroundSpec {
         var spec = PlaygroundSpec(
-            fileName: { $0.t("playground.sh", "rascunho.sh") },
+            fileName: { _ in "playground.sh" },
             samples: shellSamples,
             eyebrow: { app, file in "\(file) · bash \(app.toolchainState.toolchain.map { ($0 as? ShellToolchain)?.shortVersion ?? "" } ?? "")" },
             runHelp: { file in Words("Run \(file) with bash", "Rodar \(file) com o bash") },

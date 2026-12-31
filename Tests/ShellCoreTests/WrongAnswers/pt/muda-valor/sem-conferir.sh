@@ -1,5 +1,5 @@
 #!/bin/bash
-arquivo=$1
-chave=$2
-valor=$3
-sed -i '' "s|^$chave = .*|$chave = $valor|" "$arquivo"
+file=$1
+key=$2
+value=$3
+sed -i '' "s|^$key = .*|$key = $value|" "$file"

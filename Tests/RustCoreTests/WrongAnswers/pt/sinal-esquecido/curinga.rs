@@ -1,20 +1,20 @@
-enum Entrega {
-    Moto,
-    Carro,
-    Bicicleta,
+enum Delivery {
+    Motorbike,
+    Car,
+    Bicycle,
 }
 
 // O _ esconde a bicicleta num valor que não é o dela.
-fn prazo_em_minutos(e: &Entrega) -> u32 {
-    match e {
-        Entrega::Moto => 30,
+fn minutes_to_deliver(d: &Delivery) -> u32 {
+    match d {
+        Delivery::Motorbike => 30,
         _ => 45,
     }
 }
 
-fn taxa_em_centavos(e: &Entrega) -> u32 {
-    match e {
-        Entrega::Moto => 800,
+fn fee_in_cents(d: &Delivery) -> u32 {
+    match d {
+        Delivery::Motorbike => 800,
         _ => 1_200,
     }
 }

@@ -1,5 +1,6 @@
 {
   "title": "Posições que pulam",
+  "file": "range_positions",
   "concept": "o for range sobre uma string anda de runa em runa",
   "kind": "predict",
   "summary": "O programa percorre a palavra `nó!` com `for range` e imprime, em cada volta, a posição e a letra. Diga o que ele imprime.",

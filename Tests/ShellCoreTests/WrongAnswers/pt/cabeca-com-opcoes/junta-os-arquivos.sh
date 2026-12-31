@@ -1,19 +1,19 @@
 #!/bin/bash
-linhas=10
-titulo=0
+lines=10
+title=0
 while [ $# -gt 0 ]; do
   case $1 in
     -n)
-      if [ $# -lt 2 ]; then echo "uso: cabeca-com-opcoes.sh [-n linhas] [-v] arquivo..." >&2; exit 2; fi
-      linhas=$2
+      if [ $# -lt 2 ]; then echo "uso: head-with-options.sh [-n linhas] [-v] arquivo..." >&2; exit 2; fi
+      lines=$2
       shift 2 ;;
-    -v) titulo=1; shift ;;
+    -v) title=1; shift ;;
     --) shift; break ;;
-    -*) echo "uso: cabeca-com-opcoes.sh [-n linhas] [-v] arquivo..." >&2; exit 2 ;;
+    -*) echo "uso: head-with-options.sh [-n linhas] [-v] arquivo..." >&2; exit 2 ;;
     *) break ;;
   esac
 done
-for arquivo in $*; do
-  if [ "$titulo" -eq 1 ]; then echo "== $arquivo"; fi
-  head -n "$linhas" -- "$arquivo"
+for file in $*; do
+  if [ "$title" -eq 1 ]; then echo "== $file"; fi
+  head -n "$lines" -- "$file"
 done

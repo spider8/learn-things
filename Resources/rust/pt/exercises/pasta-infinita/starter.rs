@@ -1,18 +1,18 @@
-// Faça compilar: uma Pasta contém outra Pasta.
+// Faça compilar: uma Folder contém outra Folder.
 
-struct Pasta {
-    nome: String,
-    dentro: Option<Pasta>,
+struct Folder {
+    name: String,
+    inside: Option<Folder>,
 }
 
-fn caminho(pasta: &Pasta) -> String {
-    match &pasta.dentro {
-        Some(sub) => format!("{}/{}", pasta.nome, caminho(sub)),
-        None => pasta.nome.clone(),
+fn path(folder: &Folder) -> String {
+    match &folder.inside {
+        Some(sub) => format!("{}/{}", folder.name, path(sub)),
+        None => folder.name.clone(),
     }
 }
 
 fn main() {
-    let fotos = Pasta { nome: String::from("fotos"), dentro: None };
-    println!("{}", caminho(&fotos));
+    let photos = Folder { name: String::from("photos"), inside: None };
+    println!("{}", path(&photos));
 }

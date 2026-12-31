@@ -1,5 +1,6 @@
 {
   "title": "Número como condição",
+  "file": "condition",
   "concept": "if e tipos",
   "kind": "predict",
   "summary": "Em muitas linguagens, um número diferente de zero conta como verdadeiro. Leia o programa e, **antes** de compilar, escolha o que acontece.",
@@ -10,7 +11,7 @@
     "options": [
       {
         "id": "tem",
-        "label": "Compila e imprime `tem no estoque`"
+        "label": "Compila e imprime `tem no stock`"
       },
       {
         "id": "esgotado",
@@ -29,6 +30,6 @@
     "expect": {
       "error": "E0308"
     },
-    "explanation": "A condição de um `if` tem de ser um `bool`, e Rust não converte números para `bool` por conta própria. O compilador recusa o programa com E0308, *expected `bool`, found integer*. Para dizer \"tem estoque\", escreva a comparação: `if estoque > 0`."
+    "explanation": "A condição de um `if` tem de ser um `bool`, e Rust não converte números para `bool` por conta própria. O compilador recusa o programa com E0308, *expected `bool`, found integer*. Para dizer \"tem estoque\", escreva a comparação: `if stock > 0`."
   }
 }

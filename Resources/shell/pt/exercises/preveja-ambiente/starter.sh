@@ -1,6 +1,6 @@
 #!/bin/bash
-cor=azul
-export forma=lisa
-bash -c 'echo "[$cor] [$forma]"; forma=curva'
-cor=verde bash -c 'echo "[$cor]"'
-echo "[$cor] [$forma]"
+color=azul
+export shape=lisa
+bash -c 'echo "[$color] [$shape]"; shape=curva'
+color=verde bash -c 'echo "[$color]"'
+echo "[$color] [$shape]"

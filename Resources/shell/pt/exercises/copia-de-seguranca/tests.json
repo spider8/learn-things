@@ -2,86 +2,86 @@
   {
     "name": "Sem destino, acrescenta .bak",
     "args": [
-      "notas.txt"
+      "notes.txt"
     ],
     "files": {
-      "notas.txt": "ana 8.5 7.0 9.0\n"
+      "notes.txt": "ana 8.5 7.0 9.0\n"
     },
-    "stdout": "copiado: notas.txt -> notas.txt.bak\n",
+    "stdout": "copiado: notes.txt -> notes.txt.bak\n",
     "filesAfter": {
-      "notas.txt.bak": "ana 8.5 7.0 9.0\n"
+      "notes.txt.bak": "ana 8.5 7.0 9.0\n"
     },
     "absent": [
-      "origem.bak"
+      "source.bak"
     ]
   },
   {
     "name": "Com destino",
     "args": [
-      "notas.txt",
-      "copia.txt"
+      "notes.txt",
+      "copy.txt"
     ],
     "files": {
-      "notas.txt": "ana 8.5 7.0 9.0\n"
+      "notes.txt": "ana 8.5 7.0 9.0\n"
     },
-    "stdout": "copiado: notas.txt -> copia.txt\n",
+    "stdout": "copiado: notes.txt -> copy.txt\n",
     "filesAfter": {
-      "copia.txt": "ana 8.5 7.0 9.0\n"
+      "copy.txt": "ana 8.5 7.0 9.0\n"
     }
   },
   {
     "name": "Original com espaço no nome",
     "args": [
-      "minhas notas.txt"
+      "my notes.txt"
     ],
     "files": {
-      "minhas notas.txt": "ana 8.5 7.0 9.0\n"
+      "my notes.txt": "ana 8.5 7.0 9.0\n"
     },
-    "stdout": "copiado: minhas notas.txt -> minhas notas.txt.bak\n",
+    "stdout": "copiado: my notes.txt -> my notes.txt.bak\n",
     "filesAfter": {
-      "minhas notas.txt.bak": "ana 8.5 7.0 9.0\n"
+      "my notes.txt.bak": "ana 8.5 7.0 9.0\n"
     }
   },
   {
     "name": "Destino com espaço no nome",
     "args": [
-      "notas.txt",
-      "cópia de hoje.txt"
+      "notes.txt",
+      "today's copy.txt"
     ],
     "files": {
-      "notas.txt": "ana 8.5 7.0 9.0\n"
+      "notes.txt": "ana 8.5 7.0 9.0\n"
     },
-    "stdout": "copiado: notas.txt -> cópia de hoje.txt\n",
+    "stdout": "copiado: notes.txt -> today's copy.txt\n",
     "filesAfter": {
-      "cópia de hoje.txt": "ana 8.5 7.0 9.0\n"
+      "today's copy.txt": "ana 8.5 7.0 9.0\n"
     }
   },
   {
     "name": "O original não existe: nada de anunciar",
     "args": [
-      "sumiu.txt"
+      "gone.txt"
     ],
     "stdout": "",
-    "stderr": "sumiu.txt",
+    "stderr": "gone.txt",
     "status": 1,
     "absent": [
-      "sumiu.txt.bak"
+      "gone.txt.bak"
     ]
   },
   {
     "name": "O cp não consegue criar o destino: nada de anunciar",
     "args": [
-      "notas.txt",
-      "sem-pasta/copia.txt"
+      "notes.txt",
+      "no-folder/copy.txt"
     ],
     "files": {
-      "notas.txt": "ana 8.5 7.0 9.0\n"
+      "notes.txt": "ana 8.5 7.0 9.0\n"
     },
     "stdout": "",
-    "stderr": "sem-pasta/copia.txt",
+    "stderr": "no-folder/copy.txt",
     "status": 1,
     "absent": [
-      "sem-pasta/copia.txt"
+      "no-folder/copy.txt"
     ]
   }
 ]

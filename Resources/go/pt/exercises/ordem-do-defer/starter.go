@@ -3,10 +3,10 @@ package main
 import "fmt"
 
 func main() {
-	refeicao := "café"
-	defer fmt.Println("1:", refeicao)
-	refeicao = "almoço"
-	defer fmt.Println("2:", refeicao)
-	refeicao = "jantar"
-	fmt.Println("3:", refeicao)
+	meal := "café"
+	defer fmt.Println("1:", meal)
+	meal = "almoço"
+	defer fmt.Println("2:", meal)
+	meal = "jantar"
+	fmt.Println("3:", meal)
 }

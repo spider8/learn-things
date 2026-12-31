@@ -2,8 +2,8 @@ package main
 
 import "fmt"
 
-// ParaTexto devolve o valor como texto para uma planilha.
-func ParaTexto(v any) string {
+// ToText devolve o valor como texto para uma planilha.
+func ToText(v any) string {
 	switch x := v.(type) {
 	case nil:
 		return "vazio"

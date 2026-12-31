@@ -1,5 +1,5 @@
 package main
 
-// Trocar troca os valores das variáveis apontadas por a e b.
-func Trocar(a, b *int) {
+// Swap troca os valores das variáveis apontadas por a e b.
+func Swap(a, b *int) {
 }

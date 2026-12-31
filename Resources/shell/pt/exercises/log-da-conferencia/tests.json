@@ -2,57 +2,57 @@
   {
     "name": "Dois que existem e um que falta",
     "args": [
-      "notas.txt",
-      "nada.txt",
-      "vendas.csv"
+      "grades.txt",
+      "missing.txt",
+      "sales.csv"
     ],
     "files": {
-      "notas.txt": "x\n",
-      "vendas.csv": "y\n"
+      "grades.txt": "x\n",
+      "sales.csv": "y\n"
     },
     "stdout": "conferidos: 3\n",
     "filesAfter": {
-      "conferencia.log": "ok: notas.txt\nfalta: nada.txt\nok: vendas.csv\n"
+      "check.log": "ok: grades.txt\nfalta: missing.txt\nok: sales.csv\n"
     }
   },
   {
     "name": "Todos existem",
     "args": [
-      "notas.txt"
+      "grades.txt"
     ],
     "files": {
-      "notas.txt": "x\n"
+      "grades.txt": "x\n"
     },
     "stdout": "conferidos: 1\n",
     "filesAfter": {
-      "conferencia.log": "ok: notas.txt\n"
+      "check.log": "ok: grades.txt\n"
     }
   },
   {
     "name": "Começa o log do zero",
     "args": [
-      "nada.txt"
+      "missing.txt"
     ],
     "files": {
-      "conferencia.log": "antigo\n"
+      "check.log": "antigo\n"
     },
     "stdout": "conferidos: 1\n",
     "filesAfter": {
-      "conferencia.log": "falta: nada.txt\n"
+      "check.log": "falta: missing.txt\n"
     }
   },
   {
     "name": "Um arquivo vazio, nomes com espaço e com %",
     "args": [
-      "tem 50% de desconto.txt",
-      "sem 50% de desconto.txt"
+      "my 50% off.txt",
+      "no 50% off.txt"
     ],
     "files": {
-      "tem 50% de desconto.txt": ""
+      "my 50% off.txt": ""
     },
     "stdout": "conferidos: 2\n",
     "filesAfter": {
-      "conferencia.log": "ok: tem 50% de desconto.txt\nfalta: sem 50% de desconto.txt\n"
+      "check.log": "ok: my 50% off.txt\nfalta: no 50% off.txt\n"
     }
   }
 ]

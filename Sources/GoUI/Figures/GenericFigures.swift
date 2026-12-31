@@ -44,15 +44,13 @@ private struct TypeSetFigure: View {
         .animation(still ? nil : .smooth(duration: 0.35), value: constraint)
     }
 
-    private func name(_ sample: Sample) -> String { sample == .reais ? lang.t("Dollars", "Reais") : sample.rawValue }
-
     private func chip(_ sample: Sample) -> some View {
         let isIn = constraint.admits(sample), shape = RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous)
         return HStack(spacing: 5) {
             Image(systemName: isIn ? "checkmark" : "xmark")
                 .font(Theme.scaled(10, scale: scale, maxFactor: 1.4, weight: .bold))
                 .foregroundStyle(isIn ? Theme.pass : Theme.tertiary)
-            Text(verbatim: name(sample))
+            Text(verbatim: sample.rawValue)
                 .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4, weight: isIn ? .semibold : .regular, design: .monospaced))
                 .foregroundStyle(isIn ? Theme.text : Theme.secondary)
         }
@@ -62,7 +60,7 @@ private struct TypeSetFigure: View {
         .background(Theme.pass.opacity(isIn ? 0.18 : 0), in: shape)
         .overlay(shape.strokeBorder(isIn ? Theme.pass.opacity(0.8) : Theme.hairline, style: StrokeStyle(lineWidth: 1, dash: isIn ? [] : [3, 3])))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(name(sample))
+        .accessibilityLabel(sample.rawValue)
         .accessibilityValue(isIn ? lang.t("gets in", "entra") : lang.t("stays out", "fica de fora"))
     }
 
@@ -73,7 +71,7 @@ private struct TypeSetFigure: View {
             Text(verbatim: "a \(operation.rawValue) b")
                 .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
                 .foregroundStyle(blocker == nil ? Theme.text : Theme.secondary)
-            Text(blocker.map { lang.t("\(name($0)) can't", "\(name($0)) não faz") } ?? lang.t("compiles", "compila"))
+            Text(blocker.map { lang.t("\($0.rawValue) can't", "\($0.rawValue) não faz") } ?? lang.t("compiles", "compila"))
                 .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, weight: .medium))
                 .foregroundStyle(tint)
                 .lineLimit(2)
@@ -95,7 +93,7 @@ private struct TypeSetFigure: View {
         case .ordered:
             lang.t("Everything left has an order. `+` works too, because strings can be joined; `*` doesn't, because of them.", "O que sobrou tem ordem. O `+` também vale, porque textos se juntam; o `*` não, por causa deles.")
         case .exact:
-            lang.t("Only these two types, exactly. All the arithmetic is allowed, but `\(name(.reais))`, which is made from `float64`, stays out.", "Só esses dois tipos, exatos. Toda conta vale, mas o `\(name(.reais))`, que é feito de `float64`, fica de fora.")
+            lang.t("Only these two types, exactly. All the arithmetic is allowed, but `Dollars`, which is made from `float64`, stays out.", "Só esses dois tipos, exatos. Toda conta vale, mas o `Dollars`, que é feito de `float64`, fica de fora.")
         case .underlying:
             lang.t("The `~` lets in the types made from these two. Fewer types than `any`, and far more to do with them.", "O `~` deixa entrar os tipos feitos a partir desses dois. São menos tipos que em `any`, e muito mais para fazer com eles.")
         }
@@ -131,11 +129,11 @@ private struct InferenceSteps: View {
     let example: FigureProgram.Inference
 
     var body: some View {
-        let program = example.program(lang)
+        let program = example.program
         FigureSteps(notes: steps.map(\.note)) { index in
             let step = steps[index]
             VStack(spacing: 14) {
-                CodeLines(example.signature(lang), line: nil)
+                CodeLines(example.signature, line: nil)
                 CodeStage(program.code, line: step.line, fails: step.fails) {
                     VStack(alignment: .leading, spacing: 12) {
                         if !matches.isEmpty { pairs(lit: step.match, filled: step.filled) }

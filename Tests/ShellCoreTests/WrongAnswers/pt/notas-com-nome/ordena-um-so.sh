@@ -1,2 +1,2 @@
 #!/bin/bash
-sort medias.txt | join - nomes.txt
+sort averages.txt | join - names.txt

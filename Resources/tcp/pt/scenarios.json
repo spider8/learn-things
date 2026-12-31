@@ -40,7 +40,7 @@
     "summary": "Um PNG de 150 bytes: zeros, 0x89 e CRLF dentro do corpo, delimitado só pelo Content-Length."
   },
   "http-long": {
-    "title": "GET /livro com perda",
+    "title": "GET /book com perda",
     "summary": "Uma resposta de 6 KB em sete segmentos; o terceiro se perde na WAN. O parser só vê bytes em ordem."
   },
   "http-bad": {

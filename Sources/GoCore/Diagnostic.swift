@@ -3,7 +3,7 @@ import Foundation
 import LearnCore
 
 /// As mensagens do compilador e do `go vet`, lidas da saída de texto do `go`:
-/// `./dobro.go:6:2: declared and not used: x`. O vet vem como `.checker`: num exercício o
+/// `./double.go:6:2: declared and not used: x`. O vet vem como `.checker`: num exercício o
 /// `go test` recusa o código por ele; no Rascunho o programa roda assim mesmo, com avisos.
 extension Diagnostic {
     /// Lê a saída de erro do `go build`, do `go test -c` ou do `go vet`. `sources` dá o texto de
@@ -23,7 +23,7 @@ extension Diagnostic {
         for raw in output.components(separatedBy: "\n") {
             let line = raw.trimmingCharacters(in: CharacterSet(charactersIn: "\r"))
             if line.isEmpty { continue }
-            // `# exercicio [exercicio.test]` abre a compilação; `# [exercicio]`, o vet.
+            // `# exercise [exercise.test]` abre a compilação; `# [exercise]`, o vet.
             if line.hasPrefix("# ") {
                 inVet = line.hasPrefix("# [")
                 continue
@@ -49,7 +49,7 @@ extension Diagnostic {
         var out: [Diagnostic] = []
         for item in pending {
             // O vet às vezes prefixa "vet: " na mensagem, e escreve os tipos do aluno com o nome do
-            // módulo do app: `exercicio.Placar contains sync.Mutex`.
+            // módulo do app: `exercise.Scoreboard contains sync.Mutex`.
             let message = item.message.trimmingPrefix("vet: ").replacingOccurrences(of: GoRunner.module + ".", with: "")
             out.append(Diagnostic(
                 id: out.count,

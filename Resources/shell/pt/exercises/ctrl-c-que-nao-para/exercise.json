@@ -1,11 +1,12 @@
 {
   "title": "O Ctrl-C que não para",
+  "file": "stubborn-steps.sh",
   "concept": "Um trap de INT que não termina o script",
   "kind": "fix",
-  "summary": "Este script roda três passos, junta a saída deles em `parcial.txt` e, no fim, renomeia o arquivo para `relatorio.txt`. O `trap` está lá para apagar o arquivo parcial se alguém apertar Ctrl-C. Ele apaga, mas o script **continua**: roda o passo seguinte e entrega um relatório pela metade.\n\nConserte. Depois de um Ctrl-C, o script não pode rodar mais nenhum passo, não pode deixar `parcial.txt` nem `relatorio.txt`, e tem de terminar com o código 130. Sem Ctrl-C, tudo continua como está.\n\nNos testes, quem faz o papel do teclado é o próprio passo: ele manda o INT para o script e para si mesmo, como o Terminal faria.",
+  "summary": "Este script roda três passos, junta a saída deles em `partial.txt` e, no fim, renomeia o arquivo para `report.txt`. O `trap` está lá para apagar o arquivo parcial se alguém apertar Ctrl-C. Ele apaga, mas o script **continua**: roda o passo seguinte e entrega um relatório pela metade.\n\nConserte. Depois de um Ctrl-C, o script não pode rodar mais nenhum passo, não pode deixar `partial.txt` nem `report.txt`, e tem de terminar com o código 130. Sem Ctrl-C, tudo continua como está.\n\nNos testes, quem faz o papel do teclado é o próprio passo: ele manda o INT para o script e para si mesmo, como o Terminal faria.",
   "hints": [
     "O `trap` trocou a reação padrão ao INT, que era morrer. Os comandos dele não mandam sair, e o bash segue para a próxima volta do laço.",
     "Há dois consertos. Um é terminar o `trap` com a saída: `exit 130`, ou `trap - INT; kill -s INT $$`.",
-    "O outro é mais simples: `trap 'rm -f parcial.txt' EXIT`. O EXIT roda em qualquer saída, e o INT volta a matar o script. No fim normal, `parcial.txt` já mudou de nome, e o `rm -f` não reclama."
+    "O outro é mais simples: `trap 'rm -f partial.txt' EXIT`. O EXIT roda em qualquer saída, e o INT volta a matar o script. No fim normal, `partial.txt` já mudou de nome, e o `rm -f` não reclama."
   ]
 }

@@ -1,5 +1,6 @@
 {
   "title": "A faixa que passa do fim",
+  "file": "predict-range.sh",
   "concept": "head e tail quando a faixa não cabe",
   "kind": "predict",
   "summary": "Sem rodar, diga o que este script imprime. O arquivo tem seis linhas, e a faixa pedida vai da 4 à 8.",

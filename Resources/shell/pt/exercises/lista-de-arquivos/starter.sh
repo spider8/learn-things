@@ -1,16 +1,16 @@
 #!/bin/bash
 # Mostra quantos arquivos .txt da pasta citam a palavra do argumento, e quais são.
-encontrados=""
-for arquivo in *.txt; do
-  if grep -q "$1" "$arquivo"; then
-    encontrados="$encontrados $arquivo"
+found=""
+for file in *.txt; do
+  if grep -q "$1" "$file"; then
+    found="$found $file"
   fi
 done
 n=0
-for arquivo in $encontrados; do
+for file in $found; do
   n=$((n + 1))
 done
 echo "encontrados: $n"
-for arquivo in $encontrados; do
-  echo "  $arquivo"
+for file in $found; do
+  echo "  $file"
 done

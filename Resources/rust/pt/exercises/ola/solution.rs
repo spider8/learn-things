@@ -1,7 +1,7 @@
-fn saudacao(nome: &str) -> String {
-    format!("Olá, {nome}!")
+fn greeting(name: &str) -> String {
+    format!("Olá, {name}!")
 }
 
 fn main() {
-    println!("{}", saudacao("Ferris"));
+    println!("{}", greeting("Ferris"));
 }

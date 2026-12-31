@@ -1,5 +1,6 @@
 {
   "title": "Um TERM no meio do caminho",
+  "file": "term-halfway.sh",
   "concept": "trap com e sem saída",
   "kind": "predict",
   "summary": "O script arma dois `trap` e manda um TERM para si mesmo. Sem rodar, diga o que ele imprime e com que código termina.",

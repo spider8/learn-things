@@ -2,7 +2,7 @@ package main
 
 import "io"
 
-func Tamanho(r io.Reader) (int, error) {
+func Size(r io.Reader) (int, error) {
 	b := make([]byte, 4096)
 	total := 0
 	for {

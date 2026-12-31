@@ -3,11 +3,11 @@ package main
 import "testing"
 
 // Espaços e maiúsculas
-func TestLimpa(t *testing.T) {
-	confira(t, `Limpar("  Olá GOPHER ")`, Limpar("  Olá GOPHER "), "olá gopher")
+func TestCleans(t *testing.T) {
+	check(t, `Clean("  Olá GOPHER ")`, Clean("  Olá GOPHER "), "olá gopher")
 }
 
 // Espaços do meio ficam
-func TestMeio(t *testing.T) {
-	confira(t, `Limpar("a  b")`, Limpar("a  b"), "a  b")
+func TestMiddle(t *testing.T) {
+	check(t, `Clean("a  b")`, Clean("a  b"), "a  b")
 }

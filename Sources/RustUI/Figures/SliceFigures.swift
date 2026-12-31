@@ -91,8 +91,7 @@ private struct CutterFigure: View {
     }
 
     private var code: String {
-        let name = lang.t("sentence", "frase")
-        return asks ? "\(name).get(\(start)..\(end))" : "&\(name)[\(start)..\(end)]"
+        return asks ? "sentence.get(\(start)..\(end))" : "&sentence[\(start)..\(end)]"
     }
 
     private var outcome: RustcSays.Outcome {
@@ -202,12 +201,11 @@ nonisolated enum TextHome: CaseIterable {
     static func word(_ lang: AppLanguage) -> String { lang.t("café", "olá") }
 
     func code(_ lang: AppLanguage) -> String {
-        let name = lang.t("name", "nome")
         return switch self {
         case .literal: "\"\(Self.word(lang))\""
         case .owned: "String::from(\"\(Self.word(lang))\")"
-        case .reference: "&\(name)"
-        case .slice: "&\(name)[..]"
+        case .reference: "&name"
+        case .slice: "&name[..]"
         }
     }
 
@@ -264,7 +262,7 @@ private struct StringsFigure: View {
             strip(bytes, cell: cell, high, lit: home.hasOwner).opacity(home.hasOwner ? 1 : 0).pin(heap + 3, first)
 
             // O dono, quando existe.
-            value(lang.t("name", "nome"), type: "String", size: 24, fields: ["ptr", "len \(bytes.count)", "cap \(bytes.count)"], field: field, high, tint: RustInk.second)
+            value("name", type: "String", size: 24, fields: ["ptr", "len \(bytes.count)", "cap \(bytes.count)"], field: field, high, tint: RustInk.second)
                 .opacity(home.hasOwner ? 1 : 0)
                 .pin(stack, first)
             arrow(CGPoint(x: stack + column + 1, y: mid(first)), CGPoint(x: heap - 1, y: mid(first)), RustInk.second, width, low).opacity(home.hasOwner ? 1 : 0)
@@ -281,8 +279,8 @@ private struct StringsFigure: View {
 
             // O que a função recebe.
             Rectangle().fill(Theme.hairline).pin(CGRect(x: stack, y: third - 24 * s, width: column, height: 1))
-            CodeLabel(lang.t("shout", "gritar"), color: Theme.secondary, size: 11, strong: true).pin(stack + column / 2, third - 19 * s, .top)
-            value(lang.t("text", "texto"), type: "&str", size: 16, fields: ["ptr", "len \(bytes.count)"], field: field, high, tint: RustInk.text)
+            CodeLabel("shout", color: Theme.secondary, size: 11, strong: true).pin(stack + column / 2, third - 19 * s, .top)
+            value("text", type: "&str", size: 16, fields: ["ptr", "len \(bytes.count)"], field: field, high, tint: RustInk.text)
                 .opacity(home == .owned ? 0 : 1)
                 .pin(stack, third)
             SmallLabel("E0308", color: Theme.fail, strong: true).opacity(home == .owned ? 1 : 0).pin(stack + column / 2, mid(third), .center)
@@ -337,9 +335,9 @@ private struct StringsFigure: View {
         case .literal: lang.t("The bytes came with the program, inside the file. The variable is a slice that points there, and there is no `String` anywhere.",
                               "Os bytes vieram com o programa, dentro do arquivo. A variável é uma slice que aponta para lá, e não há `String` nenhum.")
         case .owned: lang.t("The bytes were copied to the heap, and `name` owns them. A function that asks for `&str` does not take `name` itself: that would hand over the owner.",
-                            "Os bytes foram copiados para o heap, e `nome` é o dono. Uma função que pede `&str` não aceita o próprio `nome`: isso seria entregar o dono.")
+                            "Os bytes foram copiados para o heap, e `name` é o dono. Uma função que pede `&str` não aceita o próprio `name`: isso seria entregar o dono.")
         case .reference: lang.t("Two hops: the reference leads to `name`, and `name` leads to the bytes. In the call, the compiler follows the first hop and passes only the second.",
-                                "Dois saltos: a referência leva a `nome`, e `nome` leva aos bytes. Na chamada, o compilador segue o primeiro salto e passa só o segundo.")
+                                "Dois saltos: a referência leva a `name`, e `name` leva aos bytes. Na chamada, o compilador segue o primeiro salto e passa só o segundo.")
         case .slice: lang.t("A slice of the whole text goes straight to the bytes. It is exactly what the function gets in the other cases.",
                             "Uma slice do texto inteiro vai direto aos bytes. É exatamente o que a função recebe nos outros casos.")
         }

@@ -1,6 +1,6 @@
 package main
 
-func Cabecalho(arquivo []byte, n int) []byte {
-	n = min(n, len(arquivo))
-	return arquivo[:n:n]
+func Header(file []byte, n int) []byte {
+	n = min(n, len(file))
+	return file[:n:n]
 }

@@ -58,12 +58,12 @@
       "-n",
       "1",
       "-v",
-      "minhas notas.txt"
+      "my notes.txt"
     ],
     "files": {
-      "minhas notas.txt": "oi\n"
+      "my notes.txt": "oi\n"
     },
-    "stdout": "== minhas notas.txt\noi\n"
+    "stdout": "== my notes.txt\noi\n"
   },
   {
     "name": "depois do --, é arquivo",
@@ -71,11 +71,11 @@
       "-n",
       "1",
       "--",
-      "-estranho.txt",
+      "-odd.txt",
       "b.txt"
     ],
     "files": {
-      "-estranho.txt": "1\n2\n",
+      "-odd.txt": "1\n2\n",
       "b.txt": "x\ny\n"
     },
     "stdout": "1\nx\n"
@@ -107,11 +107,11 @@
     "name": "um % no nome",
     "args": [
       "-v",
-      "50% de desconto.txt"
+      "50% off.txt"
     ],
     "files": {
-      "50% de desconto.txt": "oi\n"
+      "50% off.txt": "oi\n"
     },
-    "stdout": "== 50% de desconto.txt\noi\n"
+    "stdout": "== 50% off.txt\noi\n"
   }
 ]

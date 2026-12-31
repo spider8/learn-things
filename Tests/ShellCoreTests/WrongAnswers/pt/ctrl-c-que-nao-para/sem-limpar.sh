@@ -1,6 +1,6 @@
 #!/bin/bash
 for n in 1 2 3; do
-  bash "passo$n.sh" >> parcial.txt
+  bash "step$n.sh" >> partial.txt
 done
-mv parcial.txt relatorio.txt
+mv partial.txt report.txt
 echo "pronto"

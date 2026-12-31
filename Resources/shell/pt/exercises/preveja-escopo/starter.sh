@@ -1,10 +1,10 @@
 #!/bin/bash
-nivel=fora
-mudar() { nivel=mudado; }
-testar() {
-  local nivel=dentro
-  mudar
-  echo "$nivel"
+level=fora
+change() { level=mudado; }
+try_it() {
+  local level=inside
+  change
+  echo "$level"
 }
-testar
-echo "$nivel"
+try_it
+echo "$level"

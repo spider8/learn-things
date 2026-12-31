@@ -2,18 +2,18 @@ package main
 
 import "sync"
 
-type Contador struct {
+type Counter struct {
 	mu    sync.Mutex
 	total int
 }
 
-func (c *Contador) Incrementar() {
+func (c *Counter) Increment() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.total++
 }
 
 // A leitura sem trava: o detector acusa a corrida com quem incrementa.
-func (c *Contador) Valor() int {
+func (c *Counter) Value() int {
 	return c.total
 }

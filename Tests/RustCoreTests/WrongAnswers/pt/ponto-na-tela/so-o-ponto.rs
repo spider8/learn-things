@@ -1,22 +1,22 @@
 use std::fmt;
 
-struct Ponto {
+struct Point {
     x: i32,
     y: i32,
 }
 
-struct Segmento {
-    inicio: Ponto,
-    fim: Ponto,
+struct Segment {
+    start: Point,
+    end: Point,
 }
 
-impl fmt::Display for Ponto {
+impl fmt::Display for Point {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "({}, {})", self.x, self.y)
     }
 }
 
 fn main() {
-    let s = Segmento { inicio: Ponto { x: 0, y: 0 }, fim: Ponto { x: 3, y: -4 } };
-    println!("{} {}", s.inicio, s.fim);
+    let s = Segment { start: Point { x: 0, y: 0 }, end: Point { x: 3, y: -4 } };
+    println!("{} {}", s.start, s.end);
 }

@@ -2,57 +2,57 @@
   {
     "name": "Um arquivo com conteúdo",
     "args": [
-      "notas.txt"
+      "notes.txt"
     ],
     "files": {
-      "notas.txt": "ana 8.5 7.0 9.0\n"
+      "notes.txt": "ana 8.5 7.0 9.0\n"
     },
     "stdout": "arquivo\n"
   },
   {
     "name": "Um arquivo vazio",
     "args": [
-      "vazio.txt"
+      "empty.txt"
     ],
     "files": {
-      "vazio.txt": ""
+      "empty.txt": ""
     },
     "stdout": "arquivo vazio\n"
   },
   {
     "name": "Uma pasta",
     "args": [
-      "fotos"
+      "photos"
     ],
     "files": {
-      "fotos/praia.jpg": "x"
+      "photos/beach.jpg": "x"
     },
     "stdout": "pasta\n"
   },
   {
     "name": "Arquivo com espaço no nome",
     "args": [
-      "minhas notas.txt"
+      "my notes.txt"
     ],
     "files": {
-      "minhas notas.txt": "ana 8.5 7.0 9.0\n"
+      "my notes.txt": "ana 8.5 7.0 9.0\n"
     },
     "stdout": "arquivo\n"
   },
   {
     "name": "Pasta com espaço no nome",
     "args": [
-      "fotos de viagem"
+      "trip photos"
     ],
     "files": {
-      "fotos de viagem/praia.jpg": "x"
+      "trip photos/beach.jpg": "x"
     },
     "stdout": "pasta\n"
   },
   {
     "name": "Caminho que não existe",
     "args": [
-      "nada.txt"
+      "nothing.txt"
     ],
     "stdout": "",
     "stderr": "não existe",
@@ -61,10 +61,10 @@
   {
     "name": "Um arquivo vazio com espaço no nome",
     "args": [
-      "minha lista.txt"
+      "my list.txt"
     ],
     "files": {
-      "minha lista.txt": ""
+      "my list.txt": ""
     },
     "stdout": "arquivo vazio\n"
   }

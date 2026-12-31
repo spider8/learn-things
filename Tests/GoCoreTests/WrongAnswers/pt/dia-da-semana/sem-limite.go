@@ -1,20 +1,20 @@
 package main
 
-type Dia int
+type Day int
 
 const (
-	Domingo Dia = iota
-	Segunda
-	Terca
-	Quarta
-	Quinta
-	Sexta
-	Sabado
+	Sunday Day = iota
+	Monday
+	Tuesday
+	Wednesday
+	Thursday
+	Friday
+	Saturday
 )
 
-var nomes = []string{"domingo", "segunda", "terca", "quarta", "quinta", "sexta", "sabado"}
+var names = []string{"domingo", "segunda", "terca", "quarta", "quinta", "sexta", "sabado"}
 
-// Não confere o intervalo: Dia(9) é um pânico.
-func (d Dia) String() string {
-	return nomes[d]
+// Não confere o intervalo: Day(9) é um pânico.
+func (d Day) String() string {
+	return names[d]
 }

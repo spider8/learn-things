@@ -2,29 +2,29 @@ use super::*;
 
 /// Verde, amarelo, vermelho e de volta ao verde
 #[test]
-fn ciclo() {
-    assert_eq!(Sinal::Verde.proximo(), Sinal::Amarelo);
-    assert_eq!(Sinal::Amarelo.proximo(), Sinal::Vermelho);
-    assert_eq!(Sinal::Vermelho.proximo(), Sinal::Verde);
+fn cycle() {
+    assert_eq!(Light::Green.next(), Light::Yellow);
+    assert_eq!(Light::Yellow.next(), Light::Red);
+    assert_eq!(Light::Red.next(), Light::Green);
 }
 
 /// Quanto tempo cada sinal dura
 #[test]
-fn tempos() {
-    assert_eq!(Sinal::Verde.segundos(), 40);
-    assert_eq!(Sinal::Amarelo.segundos(), 5);
-    assert_eq!(Sinal::Vermelho.segundos(), 45);
+fn durations() {
+    assert_eq!(Light::Green.seconds(), 40);
+    assert_eq!(Light::Yellow.seconds(), 5);
+    assert_eq!(Light::Red.seconds(), 45);
 }
 
 /// Um ciclo completo dura 90 segundos
 #[test]
-fn ciclo_completo() {
-    let mut sinal = Sinal::Verde;
+fn full_cycle() {
+    let mut light = Light::Green;
     let mut total = 0;
     for _ in 0..3 {
-        total += sinal.segundos();
-        sinal = sinal.proximo();
+        total += light.seconds();
+        light = light.next();
     }
     assert_eq!(total, 90);
-    assert_eq!(sinal, Sinal::Verde);
+    assert_eq!(light, Light::Green);
 }

@@ -29,14 +29,13 @@ nonisolated enum Capture: String, CaseIterable, Sendable {
         var name: String { ["Fn", "FnMut", "FnOnce"][rawValue] }
     }
 
-    func body(_ lang: AppLanguage) -> String {
-        let name = lang.t("name", "nome"), clicks = lang.t("clicks", "cliques")
+    var body: String {
         return switch self {
         case .nothing: "|x: i32| x + 1"
-        case .reads: "|| \(name).len()"
-        case .changes: "|| \(clicks) += 1"
-        case .consumes: "|| \(name)"
-        case .moves: "move || \(name).len()"
+        case .reads: "|| name.len()"
+        case .changes: "|| clicks += 1"
+        case .consumes: "|| name"
+        case .moves: "move || name.len()"
         }
     }
 
@@ -74,13 +73,13 @@ private struct CaptureFigure: View {
     @Namespace private var value
     @State private var capture = Capture.reads
 
-    private var name: String { lang.t("name", "nome") }
-    private var clicks: String { lang.t("clicks", "cliques") }
+    private var name: String { "name" }
+    private var clicks: String { "clicks" }
     private var moved: Bool { capture.field == .owned }
 
     var body: some View {
         VStack(spacing: 16) {
-            FigurePicker(label: "Closure", selection: $capture, options: Capture.allCases.map { ($0, $0.body(lang)) })
+            FigurePicker(label: "Closure", selection: $capture, options: Capture.allCases.map { ($0, $0.body) })
             HStack(alignment: .top, spacing: 44 * scale.figureScale) {
                 variables
                 closure

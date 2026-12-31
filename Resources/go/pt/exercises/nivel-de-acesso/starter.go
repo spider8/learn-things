@@ -3,8 +3,8 @@ package main
 import "fmt"
 
 func main() {
-	nivel := 2
-	switch nivel {
+	level := 2
+	switch level {
 	case 1:
 		fmt.Println("leitura")
 	case 2:

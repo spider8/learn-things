@@ -3,22 +3,22 @@
 Um mapa associa chaves a valores: o tipo `map[string]int` guarda números indexados por texto. Um literal lista os pares, e o acesso é com colchetes, como numa slice:
 
 ```go
-idades := map[string]int{
+ages := map[string]int{
 	"Ana":   31,
 	"Bruno": 27,
 }
-idades["Carla"] = 45
-fmt.Println(idades["Ana"], len(idades))
+ages["Carla"] = 45
+fmt.Println(ages["Ana"], len(ages))
 ```
 
 Atribuir a uma chave que já existe troca o valor; a uma chave nova, cria o par. O `delete` remove uma chave, e não reclama se ela não existir:
 
 ```go
-estoque := map[string]int{"café": 3, "pão": 10}
-estoque["café"] = 2
-delete(estoque, "pão")
-delete(estoque, "bolo")
-fmt.Println(estoque)
+stock := map[string]int{"café": 3, "pão": 10}
+stock["café"] = 2
+delete(stock, "pão")
+delete(stock, "bolo")
+fmt.Println(stock)
 ```
 
 O `fmt` imprime os mapas com as chaves em ordem, para a saída ser previsível. O mapa em si não tem ordem nenhuma, como mostra a seção sobre percorrer.
@@ -28,12 +28,12 @@ O `fmt` imprime os mapas com as chaves em ordem, para a saída ser previsível. 
 Ler uma chave que não está no mapa não é erro nem pânico: devolve o valor zero do tipo do valor. Isso é cômodo para contar, mas não distingue "a chave vale zero" de "a chave não existe". Para isso há a segunda forma da leitura, que devolve também um `bool`:
 
 ```go
-notas := map[string]int{"Ana": 0}
-fmt.Println(notas["Ana"], notas["Bruno"])
+grades := map[string]int{"Ana": 0}
+fmt.Println(grades["Ana"], grades["Bruno"])
 
-nota, ok := notas["Bruno"]
-fmt.Println(nota, ok)
-if _, ok := notas["Ana"]; ok {
+grade, ok := grades["Bruno"]
+fmt.Println(grade, ok)
+if _, ok := grades["Ana"]; ok {
 	fmt.Println("a Ana fez a prova")
 }
 ```
@@ -45,48 +45,48 @@ O nome `ok` é convenção, e o formato `if v, ok := m[k]; ok` aparece o tempo t
 Como a chave ausente vale zero, contar ocorrências fica em uma linha: `m[k]++` funciona mesmo na primeira vez que `k` aparece.
 
 ```go
-texto := "o rato roeu a roupa do rei de roma"
-contagem := map[rune]int{}
-for _, letra := range texto {
-	if letra != ' ' {
-		contagem[letra]++
+text := "o rato roeu a roupa do rei de roma"
+count := map[rune]int{}
+for _, letter := range text {
+	if letter != ' ' {
+		count[letter]++
 	}
 }
-fmt.Println(contagem['r'], contagem['o'], contagem['z'])
+fmt.Println(count['r'], count['o'], count['z'])
 ```
 
 O segundo uso mais comum é o **conjunto**: um mapa em que só interessa se a chave está lá. O Go não tem um tipo próprio para isso. Com `map[string]bool`, a pergunta é a própria leitura, porque a chave ausente vale `false`:
 
 ```go
-pedidos := []string{"café", "bolo", "café", "suco", "bolo", "café"}
-visto := map[string]bool{}
-for _, p := range pedidos {
-	if visto[p] {
+orders := []string{"café", "bolo", "café", "suco", "bolo", "café"}
+seen := map[string]bool{}
+for _, o := range orders {
+	if seen[o] {
 		continue
 	}
-	visto[p] = true
-	fmt.Println(p)
+	seen[o] = true
+	fmt.Println(o)
 }
 ```
 
-Em código de outros você verá também `map[string]struct{}`, com `visto[p] = struct{}{}` para guardar e `_, ok := visto[p]` para perguntar. A struct vazia ocupa zero bytes, e num conjunto de milhões de chaves isso economiza memória. No resto, o `bool` se lê melhor.
+Em código de outros você verá também `map[string]struct{}`, com `seen[o] = struct{}{}` para guardar e `_, ok := seen[o]` para perguntar. A struct vazia ocupa zero bytes, e num conjunto de milhões de chaves isso economiza memória. No resto, o `bool` se lê melhor.
 
 ## make e o mapa nil
 
 Um mapa também nasce com `make`, que aceita um tamanho inicial como dica para evitar realocações:
 
 ```go
-precos := make(map[string]float64, 100)
-precos["café"] = 4.5
-fmt.Println(precos)
+prices := make(map[string]float64, 100)
+prices["café"] = 4.5
+fmt.Println(prices)
 ```
 
 O valor zero de um mapa é `nil`. Um mapa `nil` pode ser lido (tudo vale zero) e percorrido (não há nada), mas **escrever** nele é um pânico:
 
 ```go,should_panic
-var cadastro map[string]int
-fmt.Println(cadastro["Ana"], len(cadastro))
-cadastro["Ana"] = 31
+var registry map[string]int
+fmt.Println(registry["Ana"], len(registry))
+registry["Ana"] = 31
 ```
 
 Diferente do `append`, que cria o array quando a slice é `nil`, um mapa precisa existir antes da primeira escrita. Crie com `make` ou com um literal vazio, `map[string]int{}`.
@@ -96,11 +96,11 @@ Diferente do `append`, que cria o array quando a slice é `nil`, um mapa precisa
 O `for range` sobre um mapa entrega chave e valor, numa ordem que o Go sorteia de propósito a cada laço, para ninguém depender dela:
 
 ```go
-capitais := map[string]string{
+capitals := map[string]string{
 	"PE": "Recife", "BA": "Salvador", "CE": "Fortaleza",
 }
-for uf, cidade := range capitais {
-	fmt.Println(uf, cidade)
+for country, city := range capitals {
+	fmt.Println(country, city)
 }
 ```
 
@@ -109,11 +109,11 @@ Rode o exemplo algumas vezes: a ordem muda.
 Quando a ordem importa (para mostrar na tela, para um teste), pegue as chaves, ordene e percorra a lista ordenada. Os pacotes `maps` e `slices` fazem isso em uma linha:
 
 ```go
-capitais := map[string]string{
+capitals := map[string]string{
 	"PE": "Recife", "BA": "Salvador", "CE": "Fortaleza",
 }
-for _, uf := range slices.Sorted(maps.Keys(capitais)) {
-	fmt.Println(uf, capitais[uf])
+for _, country := range slices.Sorted(maps.Keys(capitals)) {
+	fmt.Println(country, capitals[country])
 }
 ```
 
@@ -122,15 +122,15 @@ O `maps.Keys` não devolve uma slice, e sim um **iterador**: uma função que en
 Dá para mudar o mapa durante o laço, com duas regras. **Apagar** é seguro: um par apagado antes da vez dele não aparece mais. **Criar** é permitido, mas o par novo pode aparecer ou não no resto do laço, e isso muda de uma execução para outra. Não escreva código que dependa da resposta.
 
 ```go
-estoque := map[string]int{"café": 3, "pão": 0, "bolo": 0}
-for produto, quantidade := range estoque {
-	if quantidade == 0 {
-		delete(estoque, produto)
+stock := map[string]int{"café": 3, "pão": 0, "bolo": 0}
+for product, quantity := range stock {
+	if quantity == 0 {
+		delete(stock, product)
 	}
 }
-fmt.Println(estoque)
-clear(estoque)
-fmt.Println(len(estoque))
+fmt.Println(stock)
+clear(stock)
+fmt.Println(len(stock))
 ```
 
 O `clear` esvazia o mapa de uma vez, sem laço.
@@ -140,17 +140,17 @@ O `clear` esvazia o mapa de uma vez, sem laço.
 Um mapa é, por dentro, um ponteiro para uma estrutura no heap. Atribuir um mapa a outra variável ou passá-lo para uma função não copia os pares: as duas variáveis veem o mesmo mapa.
 
 ```go
-func Zerar(m map[string]int) {
+func Reset(m map[string]int) {
 	for k := range m {
 		m[k] = 0
 	}
 }
 
-pontos := map[string]int{"Ana": 10, "Bruno": 7}
-copia := pontos
-copia["Carla"] = 3
-Zerar(pontos)
-fmt.Println(pontos)
+points := map[string]int{"Ana": 10, "Bruno": 7}
+alias := points
+alias["Carla"] = 3
+Reset(points)
+fmt.Println(points)
 ```
 
 Para uma cópia independente, use `maps.Clone`, que cria outro mapa e copia os pares:
@@ -166,19 +166,19 @@ A cópia tem um nível só. Se os valores são slices ou outros mapas, os dois m
 A chave tem de ser de um tipo **comparável** com `==`: números, textos, `bool`, ponteiros, canais, arrays e structs feitas só desses tipos. Uma interface também serve, mas guardar nela um valor que não se compara, como uma slice, é um pânico. Slices, mapas e funções não são comparáveis e não podem ser chave:
 
 ```go,compile_fail,erro:invalid map key type
-visitas := map[[]string]int{}
-fmt.Println(visitas)
+visits := map[[]string]int{}
+fmt.Println(visits)
 ```
 
 Uma struct como chave resolve o caso de chave composta, sem precisar juntar textos:
 
 ```go
-type Posicao struct{ Linha, Coluna int }
+type Position struct{ Row, Column int }
 
-tabuleiro := map[Posicao]string{}
-tabuleiro[Posicao{0, 0}] = "X"
-tabuleiro[Posicao{1, 2}] = "O"
-fmt.Println(tabuleiro[Posicao{1, 2}], len(tabuleiro))
+board := map[Position]string{}
+board[Position{0, 0}] = "X"
+board[Position{1, 2}] = "O"
+fmt.Println(board[Position{1, 2}], len(board))
 ```
 
 ## Mapas de mapas e de slices
@@ -186,18 +186,18 @@ fmt.Println(tabuleiro[Posicao{1, 2}], len(tabuleiro))
 O valor de um mapa pode ser qualquer coisa, inclusive outro mapa ou uma slice. Com mapas aninhados, lembre que o mapa de dentro também começa `nil` e precisa ser criado antes da primeira escrita:
 
 ```go
-turmas := map[string][]string{}
-turmas["manhã"] = append(turmas["manhã"], "Ana")
-turmas["manhã"] = append(turmas["manhã"], "Bruno")
-turmas["tarde"] = append(turmas["tarde"], "Carla")
-fmt.Println(turmas)
+classes := map[string][]string{}
+classes["manhã"] = append(classes["manhã"], "Ana")
+classes["manhã"] = append(classes["manhã"], "Bruno")
+classes["tarde"] = append(classes["tarde"], "Carla")
+fmt.Println(classes)
 
-vendas := map[string]map[string]int{}
-if vendas["Recife"] == nil {
-	vendas["Recife"] = map[string]int{}
+sales := map[string]map[string]int{}
+if sales["Recife"] == nil {
+	sales["Recife"] = map[string]int{}
 }
-vendas["Recife"]["café"] += 3
-fmt.Println(vendas)
+sales["Recife"]["café"] += 3
+fmt.Println(sales)
 ```
 
 O `append` numa slice `nil` funciona, e por isso o mapa de slices não precisa de cuidado especial. O mapa de mapas precisa do `if`.
@@ -205,13 +205,13 @@ O `append` numa slice `nil` funciona, e por isso o mapa de slices não precisa d
 Com structs, há outro cuidado. Ler um campo direto do mapa funciona, mas mudar só esse campo não compila:
 
 ```go,compile_fail,erro:cannot assign to struct field
-type Produto struct{ Preco, Quantidade int }
+type Product struct{ Price, Quantity int }
 
-estoque := map[string]Produto{"café": {Preco: 12, Quantidade: 3}}
-estoque["café"].Quantidade = 2
+stock := map[string]Product{"café": {Price: 12, Quantity: 3}}
+stock["café"].Quantity = 2
 ```
 
-O elemento de um mapa pode mudar de lugar quando o mapa cresce, como mostra a última seção, e por isso o Go não deixa mexer num pedaço dele. Tire a struct, altere e grave de volta: `p := estoque["café"]`, `p.Quantidade = 2`, `estoque["café"] = p`.
+O elemento de um mapa pode mudar de lugar quando o mapa cresce, como mostra a última seção, e por isso o Go não deixa mexer num pedaço dele. Tire a struct, altere e grave de volta: `p := stock["café"]`, `p.Quantity = 2`, `stock["café"] = p`.
 
 ## Mapas e goroutines
 

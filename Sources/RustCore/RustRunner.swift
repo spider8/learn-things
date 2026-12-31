@@ -35,12 +35,12 @@ public actor RustRunner: CodeRunner {
         defer { try? FileManager.default.removeItem(at: dir) }
 
         // O módulo de testes entra numa linha no fim: as linhas do aluno ficam com os mesmos números,
-        // e um erro nos testes aponta para `testes.rs` (`tests.rs` no inglês). A linha não tem aspas,
+        // e um erro nos testes aponta para `tests.rs`. A linha não tem aspas,
         // que fechariam um texto que o aluno deixou aberto e criariam erros que não são dele.
-        let module = RustLanguage.testModule(exercise)
+        let module = RustLanguage.testModule
         let source = code + (code.hasSuffix("\n") ? "" : "\n")
             + "#[cfg(test)] mod \(module);\n"
-        let binary = dir.appendingPathComponent("testes-bin")
+        let binary = dir.appendingPathComponent("tests-bin")
         do {
             try source.write(to: dir.appendingPathComponent(exercise.fileName), atomically: true, encoding: .utf8)
             try exercise.testSource.write(to: dir.appendingPathComponent(module + ".rs"), atomically: true, encoding: .utf8)
@@ -88,7 +88,7 @@ public actor RustRunner: CodeRunner {
     /// de novo, com os números de linha, e procurar no backtrace a chamada que saiu do arquivo dele.
     private func callersOfLibraryPanics(_ results: [TestResult], exercise: Exercise, module: String, in dir: URL) async -> [TestResult] {
         guard results.contains(where: { $0.location.map(TestOutput.isLibrary) == true }) else { return results }
-        let binary = dir.appendingPathComponent("testes-com-linhas")
+        let binary = dir.appendingPathComponent("tests-with-lines")
         let compile = try? await rustc(["--test", exercise.fileName, "-C", "debuginfo=line-tables-only", "-o", binary.path], in: dir)
         var out = results
         for (i, result) in results.enumerated() {
@@ -441,7 +441,7 @@ enum TestOutput {
         return nil
     }
 
-    /// O trecho entre `---- testes::nome stdout ----` e o resumo final.
+    /// O trecho entre `---- tests::nome stdout ----` e o resumo final.
     static func section(_ stdout: String, test: String) -> String? {
         guard let start = stdout.range(of: "---- \(test) stdout ----\n") else { return nil }
         let rest = stdout[start.upperBound...]

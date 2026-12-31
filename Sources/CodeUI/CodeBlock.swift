@@ -40,7 +40,7 @@ struct CodeBlock: View {
                     .padding(12)
                 } else if let outcome {
                     Divider().overlay(Theme.hairline)
-                    RunOutput(outcome: outcome, fileName: app.engine.exampleFile(in: app.language), compact: true)
+                    RunOutput(outcome: outcome, fileName: app.engine.exampleFile, compact: true)
                         .padding(12)
                 }
             }

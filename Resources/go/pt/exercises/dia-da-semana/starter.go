@@ -1,19 +1,19 @@
 package main
 
-// Dia é um dia da semana.
-type Dia int
+// Day é um dia da semana.
+type Day int
 
 const (
-	Domingo Dia = iota
-	Segunda
-	Terca
-	Quarta
-	Quinta
-	Sexta
-	Sabado
+	Sunday Day = iota
+	Monday
+	Tuesday
+	Wednesday
+	Thursday
+	Friday
+	Saturday
 )
 
-// String devolve o nome do dia, ou Dia(n) para um valor fora da lista.
-func (d Dia) String() string {
+// String devolve o nome do dia, ou Day(n) para um valor fora da lista.
+func (d Day) String() string {
 	return ""
 }

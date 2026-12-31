@@ -33,18 +33,18 @@ O estrago anda em duas direções. A largura desce, e mudar a do pai suja os fil
 Esperar o fim do quadro só funciona se ninguém perguntar antes. Se o script muda um estilo e em seguida lê `offsetHeight`, a resposta depende da mudança, e o navegador tem de refazer o layout na hora, no meio do script. É o **layout forçado**. Este laço aumenta cada parágrafo em 10 pixels:
 
 ```ts
-for (const p of paragrafos) {
-  const altura = p.offsetHeight;
-  p.style.height = altura + 10 + 'px';
+for (const p of paragraphs) {
+  const height = p.offsetHeight;
+  p.style.height = height + 10 + 'px';
 }
 ```
 
 Cada volta lê e escreve. A leitura da segunda volta encontra o layout sujo pela escrita da primeira, e a da terceira, pela da segunda. São tantos layouts quantos parágrafos. O conserto é separar os dois: ler todas as alturas e só depois escrever.
 
 ```ts
-const alturas = paragrafos.map(p => p.offsetHeight);
-paragrafos.forEach((p, i) => {
-  p.style.height = alturas[i] + 10 + 'px';
+const heights = paragraphs.map(p => p.offsetHeight);
+paragraphs.forEach((p, i) => {
+  p.style.height = heights[i] + 10 + 'px';
 });
 ```
 

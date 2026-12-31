@@ -1,16 +1,16 @@
-fn contar_vogais(texto: &str) -> usize {
+fn count_vowels(text: &str) -> usize {
     let mut total = 0;
-    let mut contar = |c: char| {
+    let mut count = |c: char| {
         if c.to_lowercase().any(|v| "aeiouáéíóúàèìòùâêîôûãõäëïöü".contains(v)) {
             total += 1;
         }
     };
-    for c in texto.chars() {
-        contar(c);
+    for c in text.chars() {
+        count(c);
     }
     total
 }
 
 fn main() {
-    println!("{}", contar_vogais("Programação em Rust"));
+    println!("{}", count_vowels("Programação em Rust"));
 }

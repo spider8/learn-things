@@ -8,37 +8,37 @@ Uma consulta ao cache recebe `&self`. Queremos contar os acessos sem exigir que 
 use std::cell::Cell;
 
 struct Cache {
-    acessos: Cell<u32>,
+    hits: Cell<u32>,
 }
 
 impl Cache {
-    fn registrar(&self) {
-        self.acessos.set(self.acessos.get() + 1);
+    fn hit(&self) {
+        self.hits.set(self.hits.get() + 1);
     }
 }
 
 fn main() {
-    let cache = Cache { acessos: Cell::new(0) };
-    let leitor = &cache;
-    leitor.registrar();
-    cache.registrar();
-    let anterior = cache.acessos.replace(0);
-    println!("{anterior} {}", leitor.acessos.get());
+    let cache = Cache { hits: Cell::new(0) };
+    let reader = &cache;
+    reader.hit();
+    cache.hit();
+    let previous = cache.hits.replace(0);
+    println!("{previous} {}", reader.hits.get());
 }
 ```
 
-`leitor` continua apontando para o mesmo cache. `anterior` conserva o número 2 mesmo depois de zerarmos o campo. O desenho representa o campo dentro da estrutura.
+`reader` continua apontando para o mesmo cache. `previous` conserva o número 2 mesmo depois de zerarmos o campo. O desenho representa o campo dentro da estrutura.
 
 ```memoria
---- registrar() × 2
+--- hit() × 2
 main
-  cache: acessos = 2
-  leitor: -> main.cache
+  cache: hits = 2
+  reader: -> main.cache
 --- replace(0)
 main
-  cache: acessos = 0
-  leitor: -> main.cache
-  anterior: 2
+  cache: hits = 0
+  reader: -> main.cache
+  previous: 2
 ```
 
 Isso não quebra a promessa do `&`? A promessa existe para proteger quem segura uma referência **para dentro** do valor: se alguém guarda um `&` para o terceiro item de um `Vec`, o `Vec` não pode mudar de lugar. O `Cell` nunca entrega uma referência para dentro de si. Ele só copia o valor para fora ou troca o valor inteiro, e sem ninguém apontando para o conteúdo não há o que ficar inválido.
@@ -50,9 +50,9 @@ use std::cell::Cell;
 use std::thread;
 
 fn main() {
-    let acessos = Cell::new(0);
+    let hits = Cell::new(0);
     thread::scope(|s| {
-        s.spawn(|| acessos.set(1));
+        s.spawn(|| hits.set(1));
     });
 }
 ```
@@ -69,10 +69,10 @@ Há casos em que o compilador não consegue provar que um empréstimo é seguro,
 use std::cell::RefCell;
 
 fn main() {
-    let saldo = RefCell::new(100);
-    let leitura = saldo.borrow();
-    *saldo.borrow_mut() -= 30;
-    println!("{leitura}");
+    let balance = RefCell::new(100);
+    let reading = balance.borrow();
+    *balance.borrow_mut() -= 30;
+    println!("{reading}");
 }
 ```
 
@@ -94,13 +94,13 @@ Quando a disputa por acesso é uma possibilidade normal, `try_borrow_mut()` devo
 use std::cell::RefCell;
 
 fn main() {
-    let saldo = RefCell::new(100);
-    let leitura = saldo.borrow();
-    let antes = *leitura;
-    assert!(saldo.try_borrow_mut().is_err());
-    drop(leitura);
-    *saldo.borrow_mut() -= 30;
-    println!("{antes} {}", saldo.borrow());
+    let balance = RefCell::new(100);
+    let reading = balance.borrow();
+    let before = *reading;
+    assert!(balance.try_borrow_mut().is_err());
+    drop(reading);
+    *balance.borrow_mut() -= 30;
+    println!("{before} {}", balance.borrow());
 }
 ```
 
@@ -109,31 +109,31 @@ A guarda que dá problema é a que você não vê. Uma guarda criada no meio de 
 ```rust,should_panic
 use std::cell::RefCell;
 
-struct Botao {
-    cliques: RefCell<Vec<u32>>,
+struct Button {
+    clicks: RefCell<Vec<u32>>,
 }
 
-impl Botao {
-    fn avisar(&self) {
-        for clique in self.cliques.borrow().iter() {
-            self.ouvinte(*clique);
+impl Button {
+    fn notify(&self) {
+        for click in self.clicks.borrow().iter() {
+            self.listener(*click);
         }
     }
 
-    fn ouvinte(&self, clique: u32) {
-        self.cliques.borrow_mut().push(clique + 1);
+    fn listener(&self, click: u32) {
+        self.clicks.borrow_mut().push(click + 1);
     }
 }
 
 fn main() {
-    let botao = Botao { cliques: RefCell::new(vec![1]) };
-    botao.avisar();
+    let button = Button { clicks: RefCell::new(vec![1]) };
+    button.notify();
 }
 ```
 
-`avisar` ainda está lendo a lista quando `ouvinte` tenta escrever nela: *RefCell already borrowed*. Cada função, sozinha, está certa, e o pânico só aparece quando uma chama a outra. O conserto é tirar de dentro o que você precisa **antes** de chamar alguém: `let copia = self.cliques.borrow().clone();` numa linha só, e o `for` anda na cópia. A guarda morre no ponto e vírgula.
+`notify` ainda está lendo a lista quando `listener` tenta escrever nela: *RefCell already borrowed*. Cada função, sozinha, está certa, e o pânico só aparece quando uma chama a outra. O conserto é tirar de dentro o que você precisa **antes** de chamar alguém: `let copy = self.clicks.borrow().clone();` numa linha só, e o `for` anda na cópia. A guarda morre no ponto e vírgula.
 
-O nome da variável também decide. `let _ = saldo.borrow_mut();` solta a guarda na mesma hora, porque `_` não guarda nada; `let _guarda = saldo.borrow_mut();` a mantém até o fim do bloco.
+O nome da variável também decide. `let _ = balance.borrow_mut();` solta a guarda na mesma hora, porque `_` não guarda nada; `let _guard = balance.borrow_mut();` a mantém até o fim do bloco.
 
 ## Vários donos do mesmo carrinho
 
@@ -144,14 +144,14 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 fn main() {
-    let carrinho = Rc::new(RefCell::new(Vec::new()));
-    let da_ana = Rc::clone(&carrinho);
-    let do_rui = Rc::clone(&carrinho);
+    let cart = Rc::new(RefCell::new(Vec::new()));
+    let anas = Rc::clone(&cart);
+    let bens = Rc::clone(&cart);
 
-    da_ana.borrow_mut().push("café");
-    do_rui.borrow_mut().push("pão");
+    anas.borrow_mut().push("café");
+    bens.borrow_mut().push("pão");
 
-    println!("{:?}", carrinho.borrow());
+    println!("{:?}", cart.borrow());
 }
 ```
 

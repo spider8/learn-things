@@ -27,7 +27,7 @@ public enum Highlighter {
             spans.append(HighlightSpan(range: NSRange(location: start, length: end - start), kind: kind))
         }
         func at(_ j: Int) -> UInt16 { j >= 0 && j < u.count ? u[j] : 0 }
-        /// A palavra anterior, pulando espaços: decide se `Nome` depois de `type` ou de `]` é tipo.
+        /// A palavra anterior, pulando espaços: decide se `Name` depois de `type` ou de `]` é tipo.
         var previousWord = ""
 
         while i < u.count {
@@ -100,7 +100,7 @@ public enum Highlighter {
                     add(start, i, .type)
                 } else if let first = word.unicodeScalars.first, CharacterSet.uppercaseLetters.contains(first),
                           !calls, at(start - 1) != 0x2E || at(j) == 0x7B {
-                    // `Ponto{`, `*Ponto`, `[]Ponto`: um nome exportado que não é chamado nem
+                    // `Point{`, `*Point`, `[]Point`: um nome exportado que não é chamado nem
                     // vem depois de um ponto (campo) costuma ser um tipo.
                     add(start, i, .type)
                 } else if calls {

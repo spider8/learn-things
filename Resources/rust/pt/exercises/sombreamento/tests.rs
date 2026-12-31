@@ -2,18 +2,18 @@ use super::*;
 
 /// Lê um número com espaços em volta
 #[test]
-fn le_com_espacos() {
-    assert_eq!(ler_numero("  42 "), 42);
+fn reads_with_spaces() {
+    assert_eq!(read_number("  42 "), 42);
 }
 
 /// Lê um número sem espaços
 #[test]
-fn le_sem_espacos() {
-    assert_eq!(ler_numero("7"), 7);
+fn reads_without_spaces() {
+    assert_eq!(read_number("7"), 7);
 }
 
 /// Lê um número negativo
 #[test]
-fn le_negativo() {
-    assert_eq!(ler_numero(" -15"), -15);
+fn reads_negative() {
+    assert_eq!(read_number(" -15"), -15);
 }

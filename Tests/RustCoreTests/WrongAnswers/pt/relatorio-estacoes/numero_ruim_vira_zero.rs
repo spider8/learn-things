@@ -1,24 +1,24 @@
 use std::collections::BTreeMap;
 
-fn relatorio(texto: &str) -> Result<Vec<(String, i64)>, usize> {
-    let mut totais: BTreeMap<&str, i64> = BTreeMap::new();
-    for (i, linha) in texto.lines().enumerate() {
-        let numero = i + 1;
-        let linha = linha.trim();
-        if linha.is_empty() {
+fn report(text: &str) -> Result<Vec<(String, i64)>, usize> {
+    let mut totals: BTreeMap<&str, i64> = BTreeMap::new();
+    for (idx, line) in text.lines().enumerate() {
+        let line_no = idx + 1;
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
             continue;
         }
-        let (nome, resto) = linha.split_once(',').ok_or(numero)?;
-        let nome = nome.trim();
-        if nome.is_empty() {
-            return Err(numero);
+        let (name, raw) = trimmed.split_once(',').ok_or(line_no)?;
+        let name = name.trim();
+        if name.is_empty() {
+            return Err(line_no);
         }
-        let valor: i32 = resto.trim().parse().unwrap_or(0);
-        *totais.entry(nome).or_insert(0) += i64::from(valor);
+        let value: i32 = raw.trim().parse().unwrap_or(0);
+        *totals.entry(name).or_insert(0) += i64::from(value);
     }
-    Ok(totais.into_iter().map(|(k, v)| (k.to_string(), v)).collect())
+    Ok(totals.into_iter().map(|(k, v)| (k.to_string(), v)).collect())
 }
 
 fn main() {
-    println!("{:?}", relatorio("Sol,12\n\nLua,-3\nSol,8"));
+    println!("{:?}", report("Sol,12\n\nLua,-3\nSol,8"));
 }

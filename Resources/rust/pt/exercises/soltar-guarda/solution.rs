@@ -1,6 +1,6 @@
 use std::cell::RefCell;
 
-fn anexar(v: &RefCell<Vec<i32>>, x: i32) -> usize {
+fn append(v: &RefCell<Vec<i32>>, x: i32) -> usize {
     {
         let mut guard = v.borrow_mut();
         guard.push(x);
@@ -10,5 +10,5 @@ fn anexar(v: &RefCell<Vec<i32>>, x: i32) -> usize {
 
 fn main() {
     let v = RefCell::new(vec![]);
-    println!("{}", anexar(&v, 5));
+    println!("{}", append(&v, 5));
 }

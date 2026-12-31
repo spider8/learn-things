@@ -1,8 +1,9 @@
 {
   "title": "Quantos bytes?",
+  "file": "how_many_bytes",
   "concept": "o contrato do Read: use os n bytes, depois olhe o erro",
   "kind": "write",
-  "summary": "`Tamanho` lê a fonte até o fim com um balde de 8 bytes, sem guardar o conteúdo, e devolve quantos bytes passaram.\n\n- Chegar ao fim não é erro: devolva `nil`.\n- Em qualquer outra falha, devolva o que já foi contado e o erro.\n- Uma fonte pode entregar bytes na mesma chamada em que devolve o erro, e eles contam.",
+  "summary": "`Size` lê a fonte até o fim com um balde de 8 bytes, sem guardar o conteúdo, e devolve quantos bytes passaram.\n\n- Chegar ao fim não é erro: devolva `nil`.\n- Em qualquer outra falha, devolva o que já foi contado e o erro.\n- Uma fonte pode entregar bytes na mesma chamada em que devolve o erro, e eles contam.",
   "hints": [
     "São três passos em cada volta, nesta ordem: ler, somar `n`, olhar o erro.",
     "`io.EOF` pede um `if` só dele, antes do `if err != nil`."

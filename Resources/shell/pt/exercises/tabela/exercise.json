@@ -1,5 +1,6 @@
 {
   "title": "Tabela de preços",
+  "file": "table.sh",
   "concept": "printf com largura e alinhamento",
   "kind": "write",
   "summary": "Use o `printf` para imprimir esta tabela, com o nome em 10 colunas alinhado à esquerda, um espaço, e o valor em 7 colunas alinhado à direita:\n\n```text\nproduto      valor\ncaneta        2.50\ncaderno      18.90\nmochila     129.00\n```",

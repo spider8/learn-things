@@ -293,7 +293,7 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
   funções do `calc.gram`, com os nomes dele no idioma (`theDescentFollowsCalcGram`), e as três técnicas
   têm de montar a mesma árvore com o menos em qualquer lugar (`everyTechniqueAgreesOnTheUnaryMinus`).
 - **O aviso de recursão e o laço da descida saem do mesmo lugar**, `GrammarAnalysis.descentLoop`. Com um
-  critério em cada, o aviso falava de `termo` e a descida rodava até o fim.
+  critério em cada, o aviso falava de `term` e a descida rodava até o fim.
 - **O enunciado no topo do exercício (painel fechado) fica num `ViewThatFits` vertical.** Com `fixedSize`
   fora de uma rolagem, a altura mínima dele passava de 4000 pt, e a 800×700 com o texto a 1,5 a coluna
   subia para baixo da barra.

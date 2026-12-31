@@ -2,15 +2,15 @@ package main
 
 import "strings"
 
-func PorInicial(nomes []string) map[string][]string {
-	grupos := map[string][]string{}
-	for _, nome := range nomes {
-		chave := ""
-		for _, r := range nome {
-			chave = strings.ToUpper(string(r))
+func ByInitial(names []string) map[string][]string {
+	groups := map[string][]string{}
+	for _, name := range names {
+		key := ""
+		for _, r := range name {
+			key = strings.ToUpper(string(r))
 			break
 		}
-		grupos[chave] = append(grupos[chave], nome)
+		groups[key] = append(groups[key], name)
 	}
-	return grupos
+	return groups
 }

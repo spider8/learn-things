@@ -2,8 +2,8 @@
 
 package main
 
-// Adicionar devolve a lista com o item no fim.
-func Adicionar(lista []string, item string) []string {
-	append(lista, item)
-	return lista
+// Add devolve a lista com o item no fim.
+func Add(list []string, item string) []string {
+	append(list, item)
+	return list
 }

@@ -1,20 +1,20 @@
 // Faça compilar: constantes precisam do tipo escrito.
 
-const PONTOS_POR_ACERTO = 10;
-const BONUS_GABARITO = 5;
+const POINTS_PER_ANSWER = 10;
+const PERFECT_BONUS = 5;
 
-fn pontos(acertos: u32) -> u32 {
-    acertos * PONTOS_POR_ACERTO
+fn points(correct: u32) -> u32 {
+    correct * POINTS_PER_ANSWER
 }
 
-fn pontos_com_bonus(acertos: u32, perguntas: u32) -> u32 {
-    if acertos == perguntas {
-        pontos(acertos) + BONUS_GABARITO
+fn points_with_bonus(correct: u32, questions: u32) -> u32 {
+    if correct == questions {
+        points(correct) + PERFECT_BONUS
     } else {
-        pontos(acertos)
+        points(correct)
     }
 }
 
 fn main() {
-    println!("{}", pontos_com_bonus(10, 10));
+    println!("{}", points_with_bonus(10, 10));
 }

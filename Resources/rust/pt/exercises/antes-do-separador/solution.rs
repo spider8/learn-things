@@ -1,16 +1,16 @@
-fn antes_de<'a>(texto: &'a str, separador: &str) -> &'a str {
-    match texto.find(separador) {
-        Some(i) => &texto[..i],
-        None => texto,
+fn before<'a>(text: &'a str, separator: &str) -> &'a str {
+    match text.find(separator) {
+        Some(i) => &text[..i],
+        None => text,
     }
 }
 
 fn main() {
-    let linha = String::from("cidade=Recife");
-    let chave;
+    let line = String::from("city=Recife");
+    let key;
     {
-        let separador = String::from("=");
-        chave = antes_de(&linha, &separador);
+        let separator = String::from("=");
+        key = before(&line, &separator);
     }
-    println!("{chave}");
+    println!("{key}");
 }

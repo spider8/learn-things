@@ -9,10 +9,10 @@ Rust tem um tipo inteiro para cada tamanho, com e sem sinal. O nome diz tudo: `i
 Sem outra pista, um inteiro é `i32`. Os literais aceitam sublinhados para separar milhares e um sufixo com o tipo:
 
 ```rust
-let populacao = 215_300_000u64;
+let population = 215_300_000u64;
 let byte = 0xFFu8;          // hexadecimal: 255
-let mascara = 0b1010_1010;  // binário: 170, um i32
-println!("{populacao} {byte} {mascara}");
+let mask = 0b1010_1010;  // binário: 170, um i32
+println!("{population} {byte} {mask}");
 println!("u8 vai de {} a {}", u8::MIN, u8::MAX);
 ```
 
@@ -21,10 +21,10 @@ Num `u8`, os oito bits valem 128, 64, 32, 16, 8, 4, 2 e 1, e o número é a soma
 Os números com vírgula são `f64` (o padrão) e `f32`. Eles guardam a parte decimal como uma soma de metades: 1/2, 1/4, 1/8 e assim por diante. Alguns números simples em base 10 não cabem numa soma dessas, e `0.1` é um deles. O que fica guardado é o valor mais próximo, e o erro aparece numa conta:
 
 ```rust
-let soma = 0.1 + 0.2;
-println!("{soma}");                             // 0.30000000000000004
-println!("{}", soma == 0.3);                    // false
-println!("{}", (soma - 0.3_f64).abs() < 1e-9);  // true
+let sum = 0.1 + 0.2;
+println!("{sum}");                             // 0.30000000000000004
+println!("{}", sum == 0.3);                    // false
+println!("{}", (sum - 0.3_f64).abs() < 1e-9);  // true
 ```
 
 Por isso não se comparam decimais com `==`, e sim com uma tolerância, como na última linha. E dinheiro se guarda em centavos, num inteiro: R$ 0,10 é o número 10, exato.
@@ -32,10 +32,10 @@ Por isso não se comparam decimais com `==`, e sim com uma tolerância, como na 
 O `bool` é `true` ou `false`. E o `char` guarda um **valor escalar Unicode**, entre aspas simples, ocupando 4 bytes. Uma letra acentuada como `é` e a maioria dos emojis cabem num `char`; alguns desenhos que parecem um só, como as bandeiras, são sequências de vários:
 
 ```rust
-let media = 7.5;            // f64
-let letra = 'ç';
-let caranguejo = '🦀';
-println!("{media} {letra} {caranguejo}");
+let average = 7.5;            // f64
+let letter = 'ç';
+let crab = '🦀';
+println!("{average} {letter} {crab}");
 ```
 
 ## Quando a conta não cabe
@@ -43,13 +43,13 @@ println!("{media} {letra} {caranguejo}");
 Somar 1 a um `u8` que vale 255 não tem resposta que caiba em 8 bits. O que acontece depende do modo de compilação. Em modo de depuração, o modo do `cargo run` e do app, o programa para com um `panic!`:
 
 ```rust,should_panic
-fn somar(a: u8, b: u8) -> u8 {
+fn add(a: u8, b: u8) -> u8 {
     a + b
 }
 
 fn main() {
-    println!("{}", somar(200, 50));
-    println!("{}", somar(200, 100));
+    println!("{}", add(200, 50));
+    println!("{}", add(200, 100));
 }
 ```
 
@@ -67,19 +67,19 @@ println!("{}", a.wrapping_add(100));     // 44: dá a volta, de propósito
 Passe do 255 e veja o que cada método decide.
 ```
 
-O `checked_` devolve um `Option`, que é `Some(valor)` ou `None`. É o jeito de Rust de dizer "talvez não tenha resultado", e ganha um capítulo próprio mais adiante.
+O `checked_` devolve um `Option`, que é `Some(value)` ou `None`. É o jeito de Rust de dizer "talvez não tenha resultado", e ganha um capítulo próprio mais adiante.
 
 ## Conversões são explícitas
 
 Rust não converte um tipo numérico em outro sozinho, nem de `i32` para `i64`, em que nada se perderia. Somar um `u8` com um `u32` é erro de compilação. Quem converte é você, com `as`:
 
 ```rust
-let idade: u8 = 30;
-let dias: u32 = idade as u32 * 365;
-let nota = 8.7_f64;
-println!("{dias} dias");
-println!("{}", nota as i32);         // 8: corta a parte decimal
-println!("{}", nota.round() as i32); // 9: arredonda antes
+let age: u8 = 30;
+let days: u32 = age as u32 * 365;
+let grade = 8.7_f64;
+println!("{days} dias");
+println!("{}", grade as i32);         // 8: corta a parte decimal
+println!("{}", grade.round() as i32); // 9: arredonda antes
 println!("{}", 300_i32 as u8);       // 44: guarda só os 8 bits de baixo
 ```
 
@@ -89,35 +89,35 @@ O `as` nunca falha, e por isso pode perder informação. De um inteiro grande pa
 Entre inteiros, o `as` guarda os bits de baixo e joga fora o resto. Toque num bit para virá-lo.
 ```
 
-Quando a conversão não perde nada, prefira `u32::from(idade)`, que só compila nesses casos. E divisão entre inteiros dá inteiro: `7 / 2` é `3`. Para ter `3.5`, converta antes de dividir.
+Quando a conversão não perde nada, prefira `u32::from(age)`, que só compila nesses casos. E divisão entre inteiros dá inteiro: `7 / 2` é `3`. Para ter `3.5`, converta antes de dividir.
 
 ## Tuplas e arrays
 
 Uma tupla junta alguns valores, de tipos que podem ser diferentes, num valor só. Os elementos são lidos pela posição ou desmontados com um `let`:
 
 ```rust
-let ponto: (i32, i32) = (3, -2);
-let pessoa = ("Ana", 31, 1.68);
-println!("x = {}, y = {}", ponto.0, ponto.1);
-let (nome, idade, altura) = pessoa;
-println!("{nome}, {idade} anos, {altura} m");
+let point: (i32, i32) = (3, -2);
+let person = ("Ana", 31, 1.68);
+println!("x = {}, y = {}", point.0, point.1);
+let (name, age, height) = person;
+println!("{name}, {age} anos, {height} m");
 ```
 
 Um array tem um número fixo de elementos, todos do mesmo tipo. O tipo dele diz os dois: `[i32; 5]` são cinco `i32`.
 
 ```rust
-let dias = ["seg", "ter", "qua", "qui", "sex"];
+let days = ["seg", "ter", "qua", "qui", "sex"];
 let zeros = [0u8; 4];       // quatro zeros
-println!("{} dias, o primeiro é {}", dias.len(), dias[0]);
+println!("{} dias, o primeiro é {}", days.len(), days[0]);
 println!("{:?}", zeros);
 ```
 
 Ler fora dos limites não lê lixo da memória, como em C: o programa confere o índice e para com um `panic!`.
 
 ```rust,should_panic
-let notas = [7, 9, 6];
-let i = notas.len();
-println!("{}", notas[i]);
+let grades = [7, 9, 6];
+let i = grades.len();
+println!("{}", grades[i]);
 ```
 
 Para listas que crescem, Rust tem o `Vec`, que aparece no capítulo *Vec, String e HashMap*.
@@ -127,8 +127,8 @@ Para listas que crescem, Rust tem o `Vec`, que aparece no capítulo *Vec, String
 Funções são declaradas com `fn`, e os nomes seguem o estilo `snake_case`. Cada parâmetro precisa do tipo escrito; o tipo do valor devolvido vem depois de `->`:
 
 ```rust
-fn area(largura: f64, altura: f64) -> f64 {
-    largura * altura
+fn area(width: f64, height: f64) -> f64 {
+    width * height
 }
 
 fn main() {
@@ -145,9 +145,9 @@ Repare que `area` não tem `return`. Em Rust, quase tudo é uma **expressão**: 
 
 ```rust
 let total = {
-    let preco = 40;
-    let frete = 12;
-    preco + frete
+    let price = 40;
+    let shipping = 12;
+    price + shipping
 };
 println!("{total}");
 ```
@@ -161,12 +161,12 @@ O valor sai pela última linha sem ponto e vírgula.
 A mesma regra vale para o corpo de uma função. Um ponto e vírgula a mais no fim, e a função passa a não devolver nada:
 
 ```rust,compile_fail,E0308
-fn dobro(n: i32) -> i32 {
+fn double(n: i32) -> i32 {
     n * 2;
 }
 
 fn main() {
-    println!("{}", dobro(4));
+    println!("{}", double(4));
 }
 ```
 
@@ -179,13 +179,13 @@ O `return` existe e serve para sair mais cedo de uma função. No fim do corpo, 
 Como o `if` produz um valor, ele substitui o operador ternário de outras linguagens:
 
 ```rust
-fn classificar(nota: f64) -> &'static str {
-    if nota >= 7.0 { "aprovado" } else if nota >= 4.0 { "recuperação" } else { "reprovado" }
+fn classify(grade: f64) -> &'static str {
+    if grade >= 7.0 { "aprovado" } else if grade >= 4.0 { "recuperação" } else { "reprovado" }
 }
 
 fn main() {
-    for nota in [8.5, 5.0, 2.5] {
-        println!("{nota}: {}", classificar(nota));
+    for grade in [8.5, 5.0, 2.5] {
+        println!("{grade}: {}", classify(grade));
     }
 }
 ```

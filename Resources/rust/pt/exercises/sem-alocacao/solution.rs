@@ -1,7 +1,7 @@
-fn largura(s: &str) -> usize {
+fn width(s: &str) -> usize {
     s.find(':').unwrap_or(s.len())
 }
 
 fn main() {
-    println!("{}", largura("café:9"));
+    println!("{}", width("café:9"));
 }

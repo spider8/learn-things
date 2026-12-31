@@ -1,15 +1,16 @@
 {
   "title": "O bloco do banco, sem laço",
-  "concept": "faixa de endereços /ini/,/fim/ com sed -n",
+  "file": "block-without-loop.sh",
+  "concept": "faixa de endereços /start/,/end/ com sed -n",
   "kind": "refactor",
-  "summary": "Este script imprime o bloco do banco de dados de um arquivo de configuração: da linha `# Banco de dados` até a primeira linha vazia depois dela, as duas incluídas.\n\n```text\n$ bash bloco-sem-laco.sh servidor.conf\n# Banco de dados\nbanco = pedidos\nusuario_banco = app\n# senha = nunca-guarde-aqui\n\n```\n\nFunciona, mas usa um laço `while` e uma variável para lembrar se está dentro do bloco. Reescreva sem `while` nem `until`, com o mesmo resultado.",
+  "summary": "Este script imprime o bloco do banco de dados de um arquivo de configuração: da linha `# Banco de dados` até a primeira linha vazia depois dela, as duas incluídas.\n\n```text\n$ bash block-without-loop.sh server.conf\n# Banco de dados\ndatabase = pedidos\ndb_user = app\n# password = nunca-guarde-aqui\n\n```\n\nFunciona, mas usa um laço `while` e uma variável para lembrar se está dentro do bloco. Reescreva sem `while` nem `until`, com o mesmo resultado.",
   "hints": [
-    "O `sed` aceita uma faixa de linhas entre duas regex: `/começo/,/fim/`.",
+    "O `sed` aceita uma faixa de linhas entre duas regex: `/start/,/end/`.",
     "A linha vazia é `^$`. Com `-n`, só sai o que o `p` imprimir.",
     "`sed -n '/^# Banco de dados$/,/^$/p' \"$1\"`"
   ],
   "data": [
-    "servidor.conf"
+    "server.conf"
   ],
   "forbidden": [
     {

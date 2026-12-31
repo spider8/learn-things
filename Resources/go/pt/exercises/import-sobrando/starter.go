@@ -6,6 +6,6 @@ import (
 )
 
 func main() {
-	nome := "gopher"
-	fmt.Println("Olá,", nome)
+	name := "gopher"
+	fmt.Println("Olá,", name)
 }

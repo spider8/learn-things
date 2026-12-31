@@ -4,12 +4,12 @@ Uma **closure** é uma função sem nome, escrita onde vai ser usada. Os parâme
 
 ```rust
 fn main() {
-    let dobro = |x: i32| x * 2;
-    let somar = |a: i32, b: i32| -> i32 {
+    let double = |x: i32| x * 2;
+    let add = |a: i32, b: i32| -> i32 {
         let total = a + b;
         total
     };
-    println!("{} {}", dobro(21), somar(2, 3));
+    println!("{} {}", double(21), add(2, 3));
 }
 ```
 
@@ -19,13 +19,13 @@ A diferença para uma função comum é que uma closure **enxerga as variáveis 
 
 ```rust
 fn main() {
-    let limite = 10;
-    let acima = |x: i32| x > limite;
-    println!("{} {}", acima(3), acima(15));
+    let limit = 10;
+    let above = |x: i32| x > limit;
+    println!("{} {}", above(3), above(15));
 }
 ```
 
-Uma `fn` dentro do `main` não poderia ler `limite`. A closure *captura* a variável.
+Uma `fn` dentro do `main` não poderia ler `limit`. A closure *captura* a variável.
 
 ## Como uma closure captura
 
@@ -37,28 +37,28 @@ Ela captura do jeito mais leve que o corpo permite, com as mesmas regras de empr
 
 ```rust
 fn main() {
-    let mut cliques = 0;
-    let mut clicar = || cliques += 1;
-    clicar();
-    clicar();
-    println!("{cliques} cliques");
+    let mut clicks = 0;
+    let mut click = || clicks += 1;
+    click();
+    click();
+    println!("{clicks} cliques");
 }
 ```
 
-Enquanto `clicar` existir e ainda for usada, ela segura a `&mut` de `cliques`. Ler `cliques` no meio disso é o E0502 do capítulo *Referências e empréstimos*:
+Enquanto `click` existir e ainda for usada, ela segura a `&mut` de `clicks`. Ler `clicks` no meio disso é o E0502 do capítulo *Referências e empréstimos*:
 
 ```rust,compile_fail,E0502
 fn main() {
-    let mut cliques = 0;
-    let mut clicar = || cliques += 1;
-    println!("{cliques} cliques");
-    clicar();
+    let mut clicks = 0;
+    let mut click = || clicks += 1;
+    println!("{clicks} cliques");
+    click();
 }
 ```
 
-A palavra `move` antes das barras faz a closure tomar a posse de tudo o que usa, mesmo que só leia. É o que se usa quando a closure vai viver mais que a função que a criou, como no capítulo *Threads e comunicação*. Um valor `Copy` é copiado para dentro: com `move`, um `cliques += 1` mudaria a cópia da closure, e o `cliques` de fora continuaria em 0.
+A palavra `move` antes das barras faz a closure tomar a posse de tudo o que usa, mesmo que só leia. É o que se usa quando a closure vai viver mais que a função que a criou, como no capítulo *Threads e comunicação*. Um valor `Copy` é copiado para dentro: com `move`, um `clicks += 1` mudaria a cópia da closure, e o `clicks` de fora continuaria em 0.
 
-A captura é por campo. Usar `config.nome` dentro da closure empresta só esse campo, e o resto de `config` continua livre.
+A captura é por campo. Usar `config.name` dentro da closure empresta só esse campo, e o resto de `config` continua livre.
 
 ## A closure é uma struct
 
@@ -73,17 +73,17 @@ Duas perguntas que se confundem ficam separadas aí. O `move` decide **como** a 
 Como cada closure é uma struct própria, cada uma tem um tipo que só o compilador sabe escrever, mesmo que duas tenham o mesmo texto. Para devolver uma, diga o que ela faz em vez do tipo: `impl Fn(i32) -> i32`.
 
 ```rust
-fn somador(k: i32) -> impl Fn(i32) -> i32 {
+fn adder(k: i32) -> impl Fn(i32) -> i32 {
     move |x| x + k
 }
 
 fn main() {
-    let mais_dez = somador(10);
-    println!("{} {}", mais_dez(1), size_of_val(&mais_dez));
+    let plus_ten = adder(10);
+    println!("{} {}", plus_ten(1), size_of_val(&plus_ten));
 }
 ```
 
-Ela ocupa 4 bytes, os do `k` que levou consigo. Sem o `move`, o campo seria um `&k`, e `k` morre quando `somador` termina: é o erro E0373.
+Ela ocupa 4 bytes, os do `k` que levou consigo. Sem o `move`, o campo seria um `&k`, e `k` morre quando `adder` termina: é o erro E0373.
 
 ## Closures como parâmetro
 
@@ -96,14 +96,14 @@ Para receber uma closure, a função diz que tipo de chamada ela aceita, com uma
 Cada uma aceita também as anteriores: quem pede `FnOnce` recebe qualquer closure, e quem pede `Fn` só recebe as que não alteram nem consomem nada. Ao escrever uma função, peça o mínimo de que ela precisa: se chama a closure uma vez só, `FnOnce`.
 
 ```rust,playground
-fn aplicar_duas_vezes(f: impl Fn(i32) -> i32, x: i32) -> i32 {
+fn apply_twice(f: impl Fn(i32) -> i32, x: i32) -> i32 {
     f(f(x))
 }
 
 fn main() {
-    let somar_dez = |n| n + 10;
-    println!("{}", aplicar_duas_vezes(somar_dez, 1));
-    println!("{}", aplicar_duas_vezes(|n| n * n, 3));
+    let add_ten = |n| n + 10;
+    println!("{}", apply_twice(add_ten, 1));
+    println!("{}", apply_twice(|n| n * n, 3));
 }
 ```
 
@@ -111,9 +111,9 @@ A biblioteca padrão usa isso em todo lugar. `sort_by_key` ordena por uma chave 
 
 ```rust
 fn main() {
-    let mut nomes = vec!["Valentina", "Bia", "Rui", "Ana Clara"];
-    nomes.sort_by_key(|nome| nome.len());
-    println!("{nomes:?}");
+    let mut names = vec!["Valentina", "Bia", "Rui", "Ana Clara"];
+    names.sort_by_key(|name| name.len());
+    println!("{names:?}");
 }
 ```
 
@@ -132,8 +132,8 @@ Cada `next` devolve `Some(item)` até a sequência acabar, e então `None`. O `t
 
 ```rust
 fn main() {
-    let notas = vec![7, 9];
-    let mut it = notas.iter();
+    let grades = vec![7, 9];
+    let mut it = grades.iter();
     println!("{:?}", it.next());
     println!("{:?}", it.next());
     println!("{:?}", it.next());
@@ -162,28 +162,28 @@ Os métodos de `Iterator` se dividem em dois grupos. Os **adaptadores** transfor
 
 ```rust
 fn main() {
-    let precos = vec![12.0, 45.5, 8.25, 30.0];
+    let prices = vec![12.0, 45.5, 8.25, 30.0];
 
-    let total: f64 = precos.iter().sum();
-    let caros = precos.iter().filter(|p| **p > 20.0).count();
-    let com_desconto: Vec<f64> = precos.iter().map(|p| p * 0.9).collect();
-    let tem_barato = precos.iter().any(|p| *p < 10.0);
+    let total: f64 = prices.iter().sum();
+    let expensive = prices.iter().filter(|p| **p > 20.0).count();
+    let discounted: Vec<f64> = prices.iter().map(|p| p * 0.9).collect();
+    let has_cheap = prices.iter().any(|p| *p < 10.0);
 
-    println!("{total} {caros} {com_desconto:?} {tem_barato}");
+    println!("{total} {expensive} {discounted:?} {has_cheap}");
 }
 ```
 
 O `**p` e o `*p` aparecem porque `iter()` entrega referências, e `filter` empresta cada item mais uma vez. Quando a conta incomoda, `.copied()` logo depois do `iter()` transforma cada `&f64` em `f64`.
 
-O `collect` precisa saber em que coleção juntar, e é por isso que `com_desconto` tem o tipo escrito. Ele também sabe juntar texto: `.collect::<String>()` cola uma sequência de letras ou de textos.
+O `collect` precisa saber em que coleção juntar, e é por isso que `discounted` tem o tipo escrito. Ele também sabe juntar texto: `.collect::<String>()` cola uma sequência de letras ou de textos.
 
 E sabe juntar `Result`. Se cada item pode falhar, peça um `Result` com a lista dentro, e o `collect` para no primeiro erro:
 
 ```rust
 fn main() {
-    let boas: Result<Vec<i32>, _> = ["7", "9"].iter().map(|s| s.parse::<i32>()).collect();
-    let ruins: Result<Vec<i32>, _> = ["7", "x", "9"].iter().map(|s| s.parse::<i32>()).collect();
-    println!("{boas:?} {ruins:?}");
+    let good: Result<Vec<i32>, _> = ["7", "9"].iter().map(|s| s.parse::<i32>()).collect();
+    let bad: Result<Vec<i32>, _> = ["7", "x", "9"].iter().map(|s| s.parse::<i32>()).collect();
+    println!("{good:?} {bad:?}");
 }
 ```
 
@@ -222,13 +222,13 @@ Com textos é a mesma coisa. Este junta as iniciais das palavras de mais de duas
 
 ```rust
 fn main() {
-    let texto = "a chuva molhou o jardim de maria";
-    let iniciais: String = texto
+    let text = "a chuva molhou o jardim de maria";
+    let initials: String = text
         .split_whitespace()
-        .filter(|p| p.len() > 2)
-        .map(|p| p.chars().next().unwrap().to_ascii_uppercase())
+        .filter(|w| w.len() > 2)
+        .map(|w| w.chars().next().unwrap().to_ascii_uppercase())
         .collect();
-    println!("{iniciais}");
+    println!("{initials}");
 }
 ```
 
@@ -237,26 +237,26 @@ fn main() {
 Qualquer tipo com um `next` vira iterador, e ganha todos os adaptadores e consumidores de graça:
 
 ```rust
-struct Contagem {
-    atual: u32,
-    fim: u32,
+struct Counter {
+    current: u32,
+    end: u32,
 }
 
-impl Iterator for Contagem {
+impl Iterator for Counter {
     type Item = u32;
 
     fn next(&mut self) -> Option<u32> {
-        if self.atual >= self.fim {
+        if self.current >= self.end {
             return None;
         }
-        self.atual += 1;
-        Some(self.atual)
+        self.current += 1;
+        Some(self.current)
     }
 }
 
 fn main() {
-    let soma: u32 = Contagem { atual: 0, fim: 5 }.filter(|n| n % 2 == 1).sum();
-    println!("{soma}");
+    let sum: u32 = Counter { current: 0, end: 5 }.filter(|n| n % 2 == 1).sum();
+    println!("{sum}");
 }
 ```
 

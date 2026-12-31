@@ -14,8 +14,8 @@ O `i++` merece um comentário. Em Go, `++` e `--` são **comandos**, e não expr
 
 ```go,compile_fail,erro:syntax error
 i := 0
-proximo := i++
-fmt.Println(proximo)
+next := i++
+fmt.Println(next)
 ```
 
 Parece uma restrição pequena, e é proposital: em C, expressões como `a[i++] = i` têm resultado difícil de prever, e Go simplesmente não deixa escrevê-las.
@@ -26,12 +26,12 @@ Qualquer das três partes pode ficar de fora. Sem a primeira e a última, sobra 
 
 ```go
 n := 1000
-divisoes := 0
+divisions := 0
 for n > 1 {
 	n /= 2
-	divisoes++
+	divisions++
 }
-fmt.Println(divisoes, "divisões por 2 até chegar em", n)
+fmt.Println(divisions, "divisões por 2 até chegar em", n)
 ```
 
 Esse formato é o natural quando você não sabe de antemão quantas voltas vão ser, só quando parar. A condição continua tendo de ser um `bool`, como a do `if`: `for n` não compila.
@@ -41,7 +41,7 @@ Esse formato é o natural quando você não sabe de antemão quantas voltas vão
 Sem nenhuma das três partes, o `for` repete para sempre. A saída fica por conta de um `break`, que encerra o laço, ou de um `return`, que encerra a função inteira:
 
 ```go
-func PrimeiroDivisor(n int) int {
+func FirstDivisor(n int) int {
 	d := 2
 	for {
 		if n%d == 0 {
@@ -51,7 +51,7 @@ func PrimeiroDivisor(n int) int {
 	}
 }
 
-fmt.Println(PrimeiroDivisor(91), PrimeiroDivisor(97))
+fmt.Println(FirstDivisor(91), FirstDivisor(97))
 ```
 
 Repare que a função não precisa de um `return` depois do laço: o compilador sabe que um `for` sem condição e sem `break` nunca termina, e que portanto o fim do corpo é inalcançável.
@@ -88,9 +88,9 @@ O `continue` funciona bem como o "sair cedo" do capítulo de condicionais, só q
 Um laço pode ter outro dentro. O de dentro dá todas as suas voltas a cada volta do de fora:
 
 ```go
-for linha := 1; linha <= 3; linha++ {
-	for coluna := 1; coluna <= 4; coluna++ {
-		fmt.Printf("%4d", linha*coluna)
+for row := 1; row <= 3; row++ {
+	for col := 1; col <= 4; col++ {
+		fmt.Printf("%4d", row*col)
 	}
 	fmt.Println()
 }
@@ -99,12 +99,12 @@ for linha := 1; linha <= 3; linha++ {
 Um `break` ou um `continue` sempre se refere ao laço mais interno em que está. Para sair dos dois laços de uma vez, dê um **rótulo** ao de fora, um nome seguido de dois-pontos, e use esse nome no `break`:
 
 ```go
-busca:
+search:
 for a := 1; a <= 9; a++ {
 	for b := a; b <= 9; b++ {
 		if a*b == 24 && a+b == 10 {
 			fmt.Println("achei:", a, b)
-			break busca
+			break search
 		}
 	}
 }
@@ -153,14 +153,14 @@ O mesmo texto percorrido de byte em byte e de runa em runa.
 Quando só a runa interessa, troque a posição por `_`. Uma variável declarada no `for` e nunca usada é erro, como qualquer outra:
 
 ```go
-frase := "pão de queijo"
-letras := 0
-for _, r := range frase {
+phrase := "pão de queijo"
+letters := 0
+for _, r := range phrase {
 	if r != ' ' {
-		letras++
+		letters++
 	}
 }
-fmt.Println(letras, "letras em", len(frase), "bytes")
+fmt.Println(letters, "letras em", len(phrase), "bytes")
 ```
 
 E `for i := range s`, com uma variável só, dá apenas as posições. Se o texto tiver bytes que não formam UTF-8 válido, o `range` entrega a runa especial `U+FFFD`, o losango com interrogação, no lugar de cada byte estragado, e segue em frente.
@@ -170,13 +170,13 @@ E `for i := range s`, com uma variável só, dá apenas as posições. Se o text
 Desde o Go 1.22, a variável de um `for` é **nova a cada volta**: cada volta tem a sua cópia de `i`, que começa com o valor que a anterior deixou. Antes, havia uma variável só para o laço inteiro, e qualquer closure criada dentro do laço enxergava essa mesma variável, que no fim valia o último número.
 
 ```go
-var primeira func() int
+var first func() int
 for i := 0; i < 3; i++ {
 	if i == 0 {
-		primeira = func() int { return i }
+		first = func() int { return i }
 	}
 }
-fmt.Println(primeira())
+fmt.Println(first())
 ```
 
 Hoje o programa imprime `0`: a closure guardou o `i` da primeira volta, que nunca mudou. Até o Go 1.21, ele imprimia `3`, o valor da variável única depois da última volta. Era um dos erros mais comuns da linguagem, principalmente com goroutines criadas dentro de laços, e a mudança veio para eliminá-lo.

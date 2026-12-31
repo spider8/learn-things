@@ -1,3 +1,3 @@
 #!/bin/bash
-pasta=$1
-find "$pasta" -type f | grep -v lixo | wc -l | tr -d ' '
+folder=$1
+find "$folder" -type f | grep -v trash | wc -l | tr -d ' '

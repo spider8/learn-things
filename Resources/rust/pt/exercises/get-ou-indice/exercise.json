@@ -1,5 +1,6 @@
 {
   "title": "Quarto da fila",
+  "file": "fourth_in_line",
   "concept": "get e índice em Vec",
   "kind": "predict",
   "summary": "A fila tem três pessoas, nas posições 0, 1 e 2. O programa pede a posição 3 de dois jeitos.",
@@ -29,6 +30,6 @@
     "expect": {
       "panics": true
     },
-    "explanation": "`fila.get(3)` devolve `Option<&&str>` e, como não há quarto item, `None`, que o `{:?}` imprime. `fila[3]` não tem como devolver \"nada\": ele entra em pânico com *index out of bounds: the len is 3 but the index is 3*, e o `fim` nunca aparece. O compilador não confere o índice porque o tamanho de um `Vec` só se conhece rodando."
+    "explanation": "`queue.get(3)` devolve `Option<&&str>` e, como não há quarto item, `None`, que o `{:?}` imprime. `queue[3]` não tem como devolver \"nada\": ele entra em pânico com *index out of bounds: the len is 3 but the index is 3*, e o `fim` nunca aparece. O compilador não confere o índice porque o tamanho de um `Vec` só se conhece rodando."
   }
 }

@@ -12,10 +12,10 @@
   {
     "name": "Um nome com espaço",
     "args": [
-      "minhas férias.jpg",
-      "notas.txt"
+      "summer trip.jpg",
+      "grades.txt"
     ],
-    "stdout": "notas.txt\nminhas férias.jpg\n",
+    "stdout": "grades.txt\nsummer trip.jpg\n",
     "status": "any"
   },
   {

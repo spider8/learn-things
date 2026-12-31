@@ -1,5 +1,6 @@
 {
   "title": "O último remetente",
+  "file": "closed_channel",
   "concept": "mensagens pendentes em mpsc",
   "kind": "predict",
   "summary": "O remetente já saiu de cena. O que as duas leituras recebem?",

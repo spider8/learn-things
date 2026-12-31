@@ -36,10 +36,10 @@ nonisolated struct FindSketch: Sendable {
     let entries: [Entry]
     let visits: [Visit]
 
-    init(_ command: Command, _ lang: AppLanguage) {
+    init(_ command: Command) {
         self.command = command
-        entries = Self.folder(lang)
-        let trash = Self.trash(lang)
+        entries = Self.folder
+        let trash = Self.trash
         var cut: [String] = []
         visits = entries.map { entry in
             if cut.contains(where: { entry.path.hasPrefix($0 + "/") }) { return .skipped }
@@ -59,18 +59,17 @@ nonisolated struct FindSketch: Sendable {
         }
     }
 
-    static func trash(_ lang: AppLanguage) -> String { lang.t("photos/trash", "fotos/lixo") }
+    static let trash = "photos/trash"
 
     /// Em ordem alfabética. A ordem de visita é a do sistema de arquivos.
-    static func folder(_ lang: AppLanguage) -> [Entry] {
-        lang.t("photos/|photos/2025/|photos/2025/IMG_0042.JPG|photos/2025/beach.jpg|photos/2026/|photos/2026/christmas/|photos/2026/christmas/dinner.jpeg|photos/2026/christmas/tree.png|photos/2026/new year party.jpg|photos/2026/video.mov|photos/readme.txt|photos/trash/|photos/trash/a.tmp|photos/trash/b.tmp",
-               "fotos/|fotos/2025/|fotos/2025/IMG_0042.JPG|fotos/2025/praia.jpg|fotos/2026/|fotos/2026/festa de ano.jpg|fotos/2026/natal/|fotos/2026/natal/arvore.png|fotos/2026/natal/ceia.jpeg|fotos/2026/video.mov|fotos/leia-me.txt|fotos/lixo/|fotos/lixo/a.tmp|fotos/lixo/b.tmp")
+    static var folder: [Entry] {
+        "photos/|photos/2025/|photos/2025/IMG_0042.JPG|photos/2025/beach.jpg|photos/2026/|photos/2026/christmas/|photos/2026/christmas/dinner.jpeg|photos/2026/christmas/tree.png|photos/2026/new year party.jpg|photos/2026/video.mov|photos/readme.txt|photos/trash/|photos/trash/a.tmp|photos/trash/b.tmp"
             .split(separator: "|").map { path in
                 Entry(path: String(path.hasSuffix("/") ? path.dropLast() : path), isFolder: path.hasSuffix("/"), size: path.hasSuffix(".mov") ? 30000 : 0)
             }
     }
 
-    static func tests(_ command: Command, _ lang: AppLanguage) -> String {
+    static func tests(_ command: Command) -> String {
         switch command {
         case .all: ""
         case .name: "-name '*.jpg'"
@@ -78,13 +77,13 @@ nonisolated struct FindSketch: Sendable {
         case .folders: "-type d"
         case .big: "-type f -size +10k"
         case .shallow: "-maxdepth 1"
-        case .prune: "-path \(trash(lang)) -prune -o -type f -print"
-        case .pruneOnly: "-path \(trash(lang)) -prune -o -type f"
+        case .prune: "-path \(trash) -prune -o -type f -print"
+        case .pruneOnly: "-path \(trash) -prune -o -type f"
         }
     }
 
-    static func text(_ command: Command, _ lang: AppLanguage) -> String {
-        ["find", lang.t("photos", "fotos"), tests(command, lang)].filter { !$0.isEmpty }.joined(separator: " ")
+    static func text(_ command: Command) -> String {
+        ["find", "photos", tests(command)].filter { !$0.isEmpty }.joined(separator: " ")
     }
 }
 
@@ -94,8 +93,8 @@ private struct FindWalkFigure: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            FigurePicker(label: lang.t("Command", "Comando"), selection: $command, options: FindSketch.Command.allCases.map { ($0, FindSketch.text($0, lang)) })
-            FindSteps(sketch: FindSketch(command, lang)).id(command)
+            FigurePicker(label: lang.t("Command", "Comando"), selection: $command, options: FindSketch.Command.allCases.map { ($0, FindSketch.text($0)) })
+            FindSteps(sketch: FindSketch(command)).id(command)
         }
     }
 }
@@ -155,7 +154,7 @@ private struct FindSteps: View {
 
     private func note(_ index: Int) -> String {
         let entry = sketch.entries[index], name = "`\(entry.name)`", prints = sketch.visits[index] == .printed
-        let trash = FindSketch.trash(lang)
+        let trash = FindSketch.trash
         switch sketch.command {
         case .all: return lang.t("With no test at all, \(name) comes out\(entry.isFolder ? ", and then `find` goes down into it" : "").", "Sem teste nenhum, \(name) sai\(entry.isFolder ? ", e depois o `find` desce por ela" : "").")
         case .name, .anyCase:
@@ -343,7 +342,7 @@ nonisolated struct XargsSketch: Sendable, Equatable {
         }
     }
 
-    static func names(_ lang: AppLanguage) -> [String] { [lang.t("new year party.jpg", "festa de ano.jpg"), lang.t("mom's cake.jpg", "copo d'água.jpg"), lang.t("tree.png", "arvore.png")] }
+    static let names = ["new year party.jpg", "mom's cake.jpg", "tree.png"]
 }
 
 private struct XargsFigure: View {
@@ -353,8 +352,8 @@ private struct XargsFigure: View {
     @State private var name = SampleText.sample(0)
 
     var body: some View {
-        let samples = XargsSketch.names(lang), second = name.text(samples)
-        let names = [lang.t("beach.jpg", "praia.jpg"), second, lang.t("dinner.jpeg", "ceia.jpeg")].filter { !$0.isEmpty }
+        let samples = XargsSketch.names, second = name.text(samples)
+        let names = ["beach.jpg", second, "dinner.jpeg"].filter { !$0.isEmpty }
         let sketch = XargsSketch(names, mode: mode)
         VStack(spacing: 14) {
             FigurePicker(label: "xargs", selection: $mode, options: [(.plain, "xargs"), (.null, "-print0 | xargs -0"), (.pairs, "xargs -n 2"), (.each, "xargs -I {}")])

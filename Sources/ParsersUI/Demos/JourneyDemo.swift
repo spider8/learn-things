@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "Da fila à árvore": a declaração `let total = preco * (1 + taxa);` vira caracteres, tokens,
+/// "Da fila à árvore": a declaração `let total = price * (1 + rate);` vira caracteres, tokens,
 /// tokens sem espaços e, por fim, uma árvore. No original o texto de cada etapa passa com a
 /// rolagem; aqui as etapas são botões, e o texto da escolhida fica ao lado da figura.
 struct JourneyDemo: View {
@@ -87,7 +87,7 @@ private struct CharacterRow: View {
         var gone = false
     }
 
-    private static let enParts = [
+    private static let parts = [
         Part(text: "let", kind: "kw"), Part(text: " ", kind: nil), Part(text: "total", kind: "id"), Part(text: " ", kind: nil),
         Part(text: "=", kind: "op", gone: true), Part(text: " ", kind: nil), Part(text: "price", kind: "id"), Part(text: " ", kind: nil),
         Part(text: "*", kind: "op"), Part(text: " ", kind: nil), Part(text: "(", kind: "punct", gone: true), Part(text: "1", kind: "num"),
@@ -95,26 +95,13 @@ private struct CharacterRow: View {
         Part(text: ")", kind: "punct", gone: true), Part(text: ";", kind: "punct", gone: true),
     ]
 
-    private static let ptParts = [
-        Part(text: "let", kind: "kw"), Part(text: " ", kind: nil), Part(text: "total", kind: "id"), Part(text: " ", kind: nil),
-        Part(text: "=", kind: "op", gone: true), Part(text: " ", kind: nil), Part(text: "preco", kind: "id"), Part(text: " ", kind: nil),
-        Part(text: "*", kind: "op"), Part(text: " ", kind: nil), Part(text: "(", kind: "punct", gone: true), Part(text: "1", kind: "num"),
-        Part(text: " ", kind: nil), Part(text: "+", kind: "op"), Part(text: " ", kind: nil), Part(text: "taxa", kind: "id"),
-        Part(text: ")", kind: "punct", gone: true), Part(text: ";", kind: "punct", gone: true),
-    ]
-
-    private var parts: [Part] {
-        language == .pt ? Self.ptParts : Self.enParts
-    }
-
     var body: some View {
-        let currentParts = parts
         GeometryReader { geo in
-            let weights = currentParts.map { $0.kind == nil && stage >= 3 ? 0.35 : CGFloat($0.text.count) }
+            let weights = Self.parts.map { $0.kind == nil && stage >= 3 ? 0.35 : CGFloat($0.text.count) }
             let unit = geo.size.width / weights.reduce(0, +)
             HStack(spacing: 0) {
-                ForEach(currentParts.indices, id: \.self) { i in
-                    cells(currentParts[i])
+                ForEach(Self.parts.indices, id: \.self) { i in
+                    cells(Self.parts[i])
                         .frame(width: weights[i] * unit)
                 }
             }

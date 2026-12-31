@@ -1,10 +1,10 @@
 #!/bin/bash
 ehco oi
 echo "$?"
-echo 'exit 3' > sair.sh
-./sair.sh
+echo 'exit 3' > leave.sh
+./leave.sh
 echo "$?"
-bash sair.sh
+bash leave.sh
 echo "$?"
 bash -c 'exit 256'
 echo "$?"

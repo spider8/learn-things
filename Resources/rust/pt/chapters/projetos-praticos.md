@@ -10,43 +10,43 @@ Uma calculadora confiável separa a leitura do texto da avaliação matemática.
 
 ```rust,playground
 #[derive(Debug, PartialEq)]
-enum Token { Num(f64), Mais, Menos, Vezes, Div, Abre, Fecha }
+enum Token { Num(f64), Plus, Minus, Star, Slash, LParen, RParen }
 
-fn tokenizar(entrada: &str) -> Result<Vec<Token>, String> {
+fn tokenize(input: &str) -> Result<Vec<Token>, String> {
     let mut out = Vec::new();
-    let bytes = entrada.as_bytes();
+    let bytes = input.as_bytes();
     let mut i = 0;
     while i < bytes.len() {
         match bytes[i] {
             b' ' | b'\t' => i += 1,
-            b'+' => { out.push(Token::Mais); i += 1; }
-            b'-' => { out.push(Token::Menos); i += 1; }
-            b'*' => { out.push(Token::Vezes); i += 1; }
-            b'/' => { out.push(Token::Div); i += 1; }
-            b'(' => { out.push(Token::Abre); i += 1; }
-            b')' => { out.push(Token::Fecha); i += 1; }
+            b'+' => { out.push(Token::Plus); i += 1; }
+            b'-' => { out.push(Token::Minus); i += 1; }
+            b'*' => { out.push(Token::Star); i += 1; }
+            b'/' => { out.push(Token::Slash); i += 1; }
+            b'(' => { out.push(Token::LParen); i += 1; }
+            b')' => { out.push(Token::RParen); i += 1; }
             b'0'..=b'9' | b'.' => {
-                let inicio = i;
+                let start = i;
                 while i < bytes.len() && (bytes[i].is_ascii_digit() || bytes[i] == b'.') {
                     i += 1;
                 }
-                let n: f64 = entrada[inicio..i].parse().map_err(|_| "número inválido".to_string())?;
+                let n: f64 = input[start..i].parse().map_err(|_| "número inválido".to_string())?;
                 out.push(Token::Num(n));
             }
-            _ => return Err(format!("entrada inesperada: {}", entrada[i..].chars().next().unwrap())),
+            _ => return Err(format!("entrada inesperada: {}", input[i..].chars().next().unwrap())),
         }
     }
     Ok(out)
 }
 
 fn main() {
-    println!("{:?}", tokenizar("(2 + 3) * 4.5"));
+    println!("{:?}", tokenize("(2 + 3) * 4.5"));
 }
 ```
 
-O laço anda byte a byte, e só avança por bytes ASCII. Por isso `i` está sempre no começo de um caractere, e `entrada[i..]` nunca corta uma letra ao meio na hora de montar o erro.
+O laço anda byte a byte, e só avança por bytes ASCII. Por isso `i` está sempre no começo de um caractere, e `input[i..]` nunca corta uma letra ao meio na hora de montar o erro.
 
-Na avaliação, cada nível de precedência ganha uma função. `expressao` cuida de `+` e `-`, `termo` cuida de `*` e `/`, e `fator` lê um número ou um parêntese. Cada uma pede os seus dois lados à função de baixo, e é só isso que faz `2 + 3 * 4` dar 14: quando `expressao` pede o que vem depois do `+`, `termo` já devolve `3 * 4` pronto.
+Na avaliação, cada nível de precedência ganha uma função. `expression` cuida de `+` e `-`, `term` cuida de `*` e `/`, e `factor` lê um número ou um parêntese. Cada uma pede os seus dois lados à função de baixo, e é só isso que faz `2 + 3 * 4` dar 14: quando `expression` pede o que vem depois do `+`, `term` já devolve `3 * 4` pronto.
 
 Operadores da mesma precedência agrupam da esquerda para a direita: `10 - 3 - 2` é `(10 - 3) - 2`, ou seja, 5. Uma função que lê o primeiro termo e chama a si mesma para o resto calcula `10 - (3 - 2)`, que é 9; um laço que acumula o resultado acerta.
 
@@ -64,25 +64,25 @@ Em sistemas financeiros, ponto flutuante (`f64`) acumula erros de arredondamento
 use std::collections::BTreeMap;
 
 #[derive(Debug, PartialEq, Eq)]
-enum Movimento { Deposito(i64), Saque(i64), Transferencia { de: String, para: String, valor: i64 } }
+enum Entry { Deposit(i64), Withdraw(i64), Transfer { from: String, to: String, amount: i64 } }
 
 fn main() {
-    let mut saldos = BTreeMap::from([("Ana".to_string(), 10_000_i64), ("Bia".to_string(), 2_500)]);
-    let (de, para, valor) = ("Ana", "Bia", 3_000);
-    let pode = valor > 0
-        && de != para
-        && saldos.contains_key(para)
-        && saldos.get(de).is_some_and(|&saldo| saldo >= valor);
-    if pode {
-        *saldos.get_mut(de).unwrap() -= valor;
-        *saldos.get_mut(para).unwrap() += valor;
+    let mut balances = BTreeMap::from([("Ana".to_string(), 10_000_i64), ("Bia".to_string(), 2_500)]);
+    let (from, to, amount) = ("Ana", "Bia", 3_000);
+    let allowed = amount > 0
+        && from != to
+        && balances.contains_key(to)
+        && balances.get(from).is_some_and(|&balance| balance >= amount);
+    if allowed {
+        *balances.get_mut(from).unwrap() -= amount;
+        *balances.get_mut(to).unwrap() += amount;
     }
-    let historico = [
-        Movimento::Deposito(10_000),
-        Movimento::Saque(500),
-        Movimento::Transferencia { de: de.into(), para: para.into(), valor },
+    let ledger = [
+        Entry::Deposit(10_000),
+        Entry::Withdraw(500),
+        Entry::Transfer { from: from.into(), to: to.into(), amount },
     ];
-    println!("{saldos:?} | {historico:?}");
+    println!("{balances:?} | {ledger:?}");
 }
 ```
 
@@ -92,7 +92,7 @@ O exemplo confere as duas contas antes de debitar a origem: se a de destino não
 Confira tudo antes de mexer em qualquer saldo.
 ```
 
-Os `unwrap` não falham porque `pode` já garantiu que as duas existem. No exercício há mais uma conferência, a do crédito que passaria do maior `i64`.
+Os `unwrap` não falham porque `allowed` já garantiu que as duas existem. No exercício há mais uma conferência, a do crédito que passaria do maior `i64`.
 
 ## 3. Analisador de texto
 
@@ -102,14 +102,14 @@ Contar palavras em textos reais exige respeito a Unicode: letras acentuadas como
 use std::collections::HashMap;
 
 fn main() {
-    let texto = "Água, água! Café e água.";
+    let text = "Água, água! Café e água.";
     let mut freq: HashMap<String, usize> = HashMap::new();
-    for bruta in texto.split_whitespace() {
-        let limpa: String = bruta
+    for raw in text.split_whitespace() {
+        let clean: String = raw
             .trim_matches(|c: char| !c.is_alphanumeric())
             .to_lowercase();
-        if !limpa.is_empty() {
-            *freq.entry(limpa).or_insert(0) += 1;
+        if !clean.is_empty() {
+            *freq.entry(clean).or_insert(0) += 1;
         }
     }
     let mut ranking: Vec<_> = freq.into_iter().collect();
@@ -126,15 +126,15 @@ Um gerenciador útil sobrevive ao fechamento do programa. Em vez de inventar um 
 
 ```rust
 #[derive(Debug, PartialEq, Eq)]
-struct Tarefa { id: u32, feita: bool, titulo: String }
+struct Task { id: u32, done: bool, title: String }
 
-fn serializar(t: &Tarefa) -> String {
-    format!("{}|{}|{}", t.id, if t.feita { "x" } else { " " }, t.titulo)
+fn serialize(t: &Task) -> String {
+    format!("{}|{}|{}", t.id, if t.done { "x" } else { " " }, t.title)
 }
 
 fn main() {
-    let t = Tarefa { id: 1, feita: true, titulo: "Escrever testes".into() };
-    println!("{}", serializar(&t));
+    let t = Task { id: 1, done: true, title: "Escrever testes".into() };
+    println!("{}", serialize(&t));
 }
 ```
 
@@ -148,22 +148,22 @@ Quando há vários arquivos independentes para inspecionar, dividir a lista em l
 use std::thread;
 
 fn main() {
-    let arquivos = [("a.txt", "um dois\ntrês"), ("b.txt", "quatro cinco seis"), ("c.txt", "sete")];
-    let por_lote = arquivos.len().div_ceil(2); // no máximo dois lotes
+    let files = [("a.txt", "um dois\ntrês"), ("b.txt", "quatro cinco seis"), ("c.txt", "sete")];
+    let per_batch = files.len().div_ceil(2); // no máximo dois lotes
     let mut handles = Vec::new();
-    for lote in arquivos.chunks(por_lote) {
-        let lote = lote.to_vec();
+    for batch in files.chunks(per_batch) {
+        let batch = batch.to_vec();
         handles.push(thread::spawn(move || {
-            let mut parcial = Vec::new();
-            for (nome, conteudo) in lote {
-                parcial.push((nome, conteudo.split_whitespace().count()));
+            let mut partial = Vec::new();
+            for (name, content) in batch {
+                partial.push((name, content.split_whitespace().count()));
             }
-            parcial
+            partial
         }));
     }
-    let mut totais: Vec<_> = handles.into_iter().flat_map(|h| h.join().unwrap()).collect();
-    totais.sort_by_key(|(nome, _)| *nome);
-    println!("{totais:?}");
+    let mut totals: Vec<_> = handles.into_iter().flat_map(|h| h.join().unwrap()).collect();
+    totals.sort_by_key(|(name, _)| *name);
+    println!("{totals:?}");
 }
 ```
 
@@ -172,7 +172,7 @@ Repare no padrão: cada thread recebe um lote só dela, e só no final reunimos 
 O tamanho do lote é a divisão arredondada **para cima**, porque para baixo sobrariam arquivos. O arredondamento tem um efeito que surpreende: às vezes saem menos lotes do que as threads pedidas.
 
 ```figure chunks-to-threads
-Lotes de `teto(arquivos / threads)`: às vezes sobra thread.
+Lotes de `ceil(files / threads)`: às vezes sobra thread.
 ```
 
 Isso não é erro, e uma lista vazia pede cuidado: `chunks(0)` entra em pânico, então trate zero arquivos antes de dividir.

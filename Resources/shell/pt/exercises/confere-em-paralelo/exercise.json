@@ -1,12 +1,13 @@
 {
   "title": "Conferir em paralelo",
+  "file": "check-in-parallel.sh",
   "concept": "&, $! e o wait que conta as falhas",
   "kind": "write",
-  "summary": "Escreva um script que receba comandos como argumentos, um por argumento, rode **todos ao mesmo tempo** e diga quantos falharam:\n\n```text\n$ bash confere-em-paralelo.sh \"sleep 1\" \"test -e nada\" \"sleep 1\"\nfalharam: 1\n```\n\nCada argumento é uma linha de comando inteira; `bash -c \"$comando\"` a executa. Se algum falhou, termine com o código 1. Se todos deram certo, imprima `falharam: 0` e termine com 0. Três comandos de um segundo têm de levar perto de um segundo, e não três.",
+  "summary": "Escreva um script que receba comandos como argumentos, um por argumento, rode **todos ao mesmo tempo** e diga quantos falharam:\n\n```text\n$ bash check-in-parallel.sh \"sleep 1\" \"test -e nothing\" \"sleep 1\"\nfalharam: 1\n```\n\nCada argumento é uma linha de comando inteira; `bash -c \"$command\"` a executa. Se algum falhou, termine com o código 1. Se todos deram certo, imprima `falharam: 0` e termine com 0. Três comandos de um segundo têm de levar perto de um segundo, e não três.",
   "hints": [
-    "`bash -c \"$comando\" &` põe um comando em segundo plano, e `$!` é o número dele. Você precisa dos números de todos, e `$!` só guarda o último.",
+    "`bash -c \"$command\" &` põe um comando em segundo plano, e `$!` é o número dele. Você precisa dos números de todos, e `$!` só guarda o último.",
     "Num primeiro laço, comece os comandos e junte os números numa variável: `pids=\"$pids $!\"`. Num segundo laço, espere por cada um.",
-    "`wait` sozinho devolve 0 mesmo com falhas. `wait \"$pid\" || falhas=$((falhas + 1))` olha o código de cada filho.",
-    "No fim, `[ \"$falhas\" -eq 0 ]` como última linha já dá o código certo."
+    "`wait` sozinho devolve 0 mesmo com falhas. `wait \"$pid\" || failures=$((failures + 1))` olha o código de cada filho.",
+    "No fim, `[ \"$failures\" -eq 0 ]` como última linha já dá o código certo."
   ]
 }

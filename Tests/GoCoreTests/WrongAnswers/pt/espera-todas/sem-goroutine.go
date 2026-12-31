@@ -1,11 +1,11 @@
 package main
 
-var quadrado = func(n int) int { return n * n }
+var square = func(n int) int { return n * n }
 
-func SomaDosQuadrados(v []int) int {
+func SumOfSquares(v []int) int {
 	total := 0
 	for _, n := range v {
-		total += quadrado(n)
+		total += square(n)
 	}
 	return total
 }

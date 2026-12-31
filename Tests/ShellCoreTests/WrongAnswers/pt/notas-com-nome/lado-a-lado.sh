@@ -1,2 +1,2 @@
 #!/bin/bash
-paste -d' ' <(sort medias.txt) <(sort nomes.txt)
+paste -d' ' <(sort averages.txt) <(sort names.txt)

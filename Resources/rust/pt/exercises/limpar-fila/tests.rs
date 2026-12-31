@@ -2,39 +2,39 @@ use super::*;
 
 /// Preserva a ordem e os espaços do texto
 #[test]
-fn caso_1() {
+fn case_1() {
     let mut v = vec![" A ".into(), "\t".into(), "".into(), "B".into()];
-    limpar(&mut v);
+    clean(&mut v);
     assert_eq!(v, [" A ", "B"]);
 }
 
 /// Só espaços
 #[test]
-fn caso_2() {
+fn case_2() {
     let mut v = vec!["  ".into()];
-    limpar(&mut v);
+    clean(&mut v);
     assert!(v.is_empty());
 }
 
 /// Nenhum outro vetor é criado
 #[test]
-fn sem_alocar() {
+fn no_allocation() {
     let mut v: Vec<String> = vec![" A ".into(), "".into(), "B".into()];
-    let antes = ALOCACOES.get();
-    limpar(&mut v);
-    assert_eq!(ALOCACOES.get() - antes, 0, "alocações durante `limpar`");
+    let before = ALLOCATIONS.get();
+    clean(&mut v);
+    assert_eq!(ALLOCATIONS.get() - before, 0, "alocações durante `clean`");
 }
 
 // Conta as alocações de cada thread, para um teste não ver as do outro.
-struct Contador;
+struct Counter;
 
 thread_local! {
-    static ALOCACOES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static ALLOCATIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
-unsafe impl std::alloc::GlobalAlloc for Contador {
+unsafe impl std::alloc::GlobalAlloc for Counter {
     unsafe fn alloc(&self, layout: std::alloc::Layout) -> *mut u8 {
-        ALOCACOES.set(ALOCACOES.get() + 1);
+        ALLOCATIONS.set(ALLOCATIONS.get() + 1);
         unsafe { std::alloc::System.alloc(layout) }
     }
     unsafe fn dealloc(&self, ptr: *mut u8, layout: std::alloc::Layout) {
@@ -43,4 +43,4 @@ unsafe impl std::alloc::GlobalAlloc for Contador {
 }
 
 #[global_allocator]
-static ALOCADOR: Contador = Contador;
+static ALLOCATOR: Counter = Counter;

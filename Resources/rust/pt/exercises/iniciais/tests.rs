@@ -2,20 +2,20 @@ use super::*;
 
 /// Aceita um String emprestado
 #[test]
-fn de_string() {
-    let nome = String::from("Ada King Lovelace");
-    assert_eq!(iniciais(&nome), "AKL");
+fn from_string() {
+    let name = String::from("Ada King Lovelace");
+    assert_eq!(initials(&name), "AKL");
 }
 
 /// Aceita texto entre aspas
 #[test]
-fn de_literal() {
-    assert_eq!(iniciais("Grace Brewster Hopper"), "GBH");
+fn from_literal() {
+    assert_eq!(initials("Grace Brewster Hopper"), "GBH");
 }
 
 /// Conta palavras de qualquer texto
 #[test]
-fn conta() {
-    assert_eq!(quantas_palavras("um dois três"), 3);
-    assert_eq!(quantas_palavras(&String::from("só")), 1);
+fn counts() {
+    assert_eq!(word_count("um dois três"), 3);
+    assert_eq!(word_count(&String::from("só")), 1);
 }

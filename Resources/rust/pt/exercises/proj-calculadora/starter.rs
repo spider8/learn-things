@@ -1,14 +1,14 @@
 #[derive(Debug, PartialEq, Eq)]
-enum ErroCalc {
-    DivisaoPorZero,
-    SintaxeInvalida,
+enum CalcError {
+    DivisionByZero,
+    InvalidSyntax,
 }
 
-fn avaliar(expr: &str) -> Result<f64, ErroCalc> {
+fn evaluate(expr: &str) -> Result<f64, CalcError> {
     let _ = expr;
-    Err(ErroCalc::SintaxeInvalida)
+    Err(CalcError::InvalidSyntax)
 }
 
 fn main() {
-    println!("{:?}", avaliar("(2 + 3) * 4"));
+    println!("{:?}", evaluate("(2 + 3) * 4"));
 }

@@ -11,11 +11,11 @@ import Testing
         let code = """
             package main
 
-            type Posicao struct{ Linha, Coluna int }
-            type Tabuleiro map[Posicao]string
+            type Position struct{ Row, Column int }
+            type Board map[Position]string
 
-            func Marcar(t Tabuleiro, linha, coluna int, jogada string) {
-            \tt[Posicao{linha, coluna}] = jogada
+            func Mark(b Board, row, column int, move string) {
+            \tb[Position{row, column}] = move
             }
             """
         let outcome = await GoRunner(toolchain: toolchain!, language: .pt).test(exercise, code: code, course: course)

@@ -2,12 +2,12 @@ package main
 
 import "fmt"
 
-type Ficha struct{ Nome string }
+type Card struct{ Name string }
 
 func main() {
-	fichas := []Ficha{{"Ana"}}
-	p := &fichas[0]
-	fichas = append(fichas, Ficha{"Bia"})
-	p.Nome = "Zé"
-	fmt.Println(fichas[0].Nome, p.Nome)
+	cards := []Card{{"Ana"}}
+	p := &cards[0]
+	cards = append(cards, Card{"Bia"})
+	p.Name = "Zé"
+	fmt.Println(cards[0].Name, p.Name)
 }

@@ -2,29 +2,29 @@ package main
 
 import "math"
 
-type Forma interface {
+type Shape interface {
 	Area() float64
 }
 
-type Retangulo struct {
-	Largura, Altura float64
+type Rectangle struct {
+	Width, Height float64
 }
 
-func (r Retangulo) Area() float64 { return r.Largura * r.Altura }
+func (r Rectangle) Area() float64 { return r.Width * r.Height }
 
-type Circulo struct {
-	Raio float64
+type Circle struct {
+	Radius float64
 }
 
-func (c Circulo) Area() float64 { return math.Pi * c.Raio * c.Raio }
+func (c Circle) Area() float64 { return math.Pi * c.Radius * c.Radius }
 
 // Pergunta o tipo com asserções: cada forma nova ainda obriga a mexer em Area.
-func Area(f Forma) float64 {
-	if r, ok := f.(Retangulo); ok {
-		return r.Largura * r.Altura
+func Area(f Shape) float64 {
+	if r, ok := f.(Rectangle); ok {
+		return r.Width * r.Height
 	}
-	if c, ok := f.(Circulo); ok {
-		return math.Pi * c.Raio * c.Raio
+	if c, ok := f.(Circle); ok {
+		return math.Pi * c.Radius * c.Radius
 	}
 	return 0
 }

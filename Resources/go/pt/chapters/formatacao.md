@@ -7,12 +7,12 @@ O pacote `fmt` tem três funções de impressão que você vai usar o tempo todo
 - `fmt.Printf` recebe um **modelo** e preenche as lacunas com os valores, na ordem.
 
 ```go
-nome := "Rita"
-idade := 32
-fmt.Println("nome:", nome, "idade:", idade)
+name := "Rita"
+age := 32
+fmt.Println("nome:", name, "idade:", age)
 fmt.Print("sem ", "quebra ", "de linha")
 fmt.Print("\n")
-fmt.Printf("%s tem %d anos\n", nome, idade)
+fmt.Printf("%s tem %d anos\n", name, age)
 ```
 
 Cada `%` no modelo do `Printf` é um **verbo**: diz como o valor correspondente vira texto. O `Printf` não acrescenta quebra de linha: o `\n` no fim do modelo é você quem escreve.
@@ -38,10 +38,10 @@ Os mais comuns:
 O `%v` funciona com qualquer coisa e é o que o `Println` usa por baixo. O `%T` é ótimo para tirar dúvidas sobre o que o compilador deduziu:
 
 ```go
-preco := 9.9
-quantidade := 3
-fmt.Printf("%v é %T e %v é %T\n", preco, preco, quantidade, quantidade)
-fmt.Printf("total: %.2f\n", preco*float64(quantidade))
+price := 9.9
+quantity := 3
+fmt.Printf("%v é %T e %v é %T\n", price, price, quantity, quantity)
+fmt.Printf("total: %.2f\n", price*float64(quantity))
 fmt.Printf("%q\n", "com \"aspas\" e\ttab")
 fmt.Printf("desconto de 10%%\n")
 ```
@@ -67,9 +67,9 @@ Toda função de impressão tem uma irmã com `S` na frente (de *string*), que d
 
 ```go
 item := "café"
-preco := 4.5
-linha := fmt.Sprintf("%s: R$ %.2f", item, preco)
-fmt.Println(len(linha), linha)
+price := 4.5
+line := fmt.Sprintf("%s: R$ %.2f", item, price)
+fmt.Println(len(line), line)
 ```
 
 Existe também `fmt.Errorf`, que monta uma mensagem de erro do mesmo jeito. Ela volta no capítulo sobre erros.
@@ -79,8 +79,8 @@ Existe também `fmt.Errorf`, que monta uma mensagem de erro do mesmo jeito. Ela 
 O compilador não olha dentro do texto do modelo: para ele, `"%d"` é um texto como outro qualquer. Um verbo trocado compila e, quando roda, imprime uma marcação de erro no meio da saída:
 
 ```go,aviso
-nome := "Rita"
-fmt.Printf("olá, %d\n", nome)
+name := "Rita"
+fmt.Printf("olá, %d\n", name)
 ```
 
 O `%!d(string=Rita)` quer dizer: o verbo `%d` recebeu um valor do tipo `string`. Um verbo sem valor imprime `%!s(MISSING)`, e um valor sem verbo, `%!(EXTRA string=x)`. É aqui que entra o `go vet`, que conhece os verbos do `fmt` e aponta o problema antes de o programa rodar. Neste app, o aviso aparece no editor. Nos exercícios, o `go test` roda essa parte do `go vet` antes dos testes, e um verbo errado impede os testes de rodar.
@@ -118,9 +118,9 @@ fmt.Println(s)
 Para falar de letras, Go tem a **runa**: o tipo `rune`, que é um `int32` com o número Unicode de um caractere. Um literal de runa usa aspas simples:
 
 ```go
-letra := 'ã'
-fmt.Println(letra)
-fmt.Printf("%c %T %U\n", letra, letra, letra)
+letter := 'ã'
+fmt.Println(letter)
+fmt.Printf("%c %T %U\n", letter, letter, letter)
 ```
 
 Falta saber como quem lê os bytes descobre onde uma letra começa. O começo de cada byte diz. Um byte que começa com `0` é uma runa inteira. O primeiro byte de uma runa de dois bytes começa com `110`, o de três com `1110` e o de quatro com `11110`, e todo byte de continuação começa com `10`. O que sobra depois dessas marcas são os bits do número. O `ã` é `c3 a3`, que em binário é `11000011 10100011`: tirando o `110` e o `10`, ficam `00011` e `100011`, que juntos dão 227, o `U+00E3` do exemplo.
@@ -141,16 +141,16 @@ fmt.Println(len(s), len([]rune(s)), utf8.RuneCountInString(s))
 Uma runa nem sempre é o que o leitor enxerga como um caractere. Alguns emojis são um desenho só na tela, feito de várias runas:
 
 ```go
-familia := "👨‍👩‍👧"
-fmt.Println(len(familia), utf8.RuneCountInString(familia))
+family := "👨‍👩‍👧"
+fmt.Println(len(family), utf8.RuneCountInString(family))
 ```
 
 São três pessoas e dois caracteres invisíveis que as juntam: cinco runas, em 18 bytes. Para texto comum em português, contar runas costuma bastar, com uma exceção que aparece no Mac. O `é` tem duas formas em Unicode: uma runa só, `U+00E9`, ou um `e` seguido de um acento solto, `U+0301`. Na tela elas são iguais, e para o `==` são textos diferentes:
 
 ```go
-junto, separado := "\u00e9", "e\u0301"
-fmt.Println(junto, separado, junto == separado)
-fmt.Println(len(junto), len(separado))
+joined, split := "\u00e9", "e\u0301"
+fmt.Println(joined, split, joined == split)
+fmt.Println(len(joined), len(split))
 ```
 
 Nomes de arquivo podem vir na segunda forma. Antes de comparar textos de origens diferentes, é preciso **normalizar** os dois, isto é, passá-los para a mesma forma, trabalho do pacote `golang.org/x/text/unicode/norm`.
@@ -180,10 +180,10 @@ Num Mac com chip da Apple, as mil voltas levaram 96 microssegundos com o `+=` e 
 O pacote `strings` tem as outras operações do dia a dia:
 
 ```go
-nome := "  Rita Lee  "
-limpo := strings.TrimSpace(nome)
-fmt.Println(strings.ToUpper(limpo))
-fmt.Println(strings.Contains(limpo, "Lee"), strings.HasPrefix(limpo, "Ri"))
+name := "  Rita Lee  "
+clean := strings.TrimSpace(name)
+fmt.Println(strings.ToUpper(clean))
+fmt.Println(strings.Contains(clean, "Lee"), strings.HasPrefix(clean, "Ri"))
 fmt.Println(strings.Repeat("=", 10))
 fmt.Println(strings.ReplaceAll("a-b-c", "-", "/"))
 ```
@@ -192,7 +192,7 @@ Para converter entre texto e número, use o pacote `strconv`. O `strconv.Itoa` e
 
 ```go
 n := 42
-texto := strconv.Itoa(n)
-fmt.Println(texto + "!")
+text := strconv.Itoa(n)
+fmt.Println(text + "!")
 fmt.Println(fmt.Sprint(n) + "?")
 ```

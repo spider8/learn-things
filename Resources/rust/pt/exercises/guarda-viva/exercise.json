@@ -1,5 +1,6 @@
 {
   "title": "O leitor ainda está aqui",
+  "file": "live_guard",
   "concept": "RefCell e duração da guarda",
   "kind": "predict",
   "summary": "A leitura terminou. A escrita pode começar?",

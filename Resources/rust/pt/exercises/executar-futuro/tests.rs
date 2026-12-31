@@ -6,25 +6,25 @@ use std::task::{Context, Poll, Wake, Waker};
 
 /// Devolve Pending N vezes antes de Ready
 #[test]
-fn caso_1() {
-    assert_eq!(rodar_contando(Espera { restantes: 3, valor: 99 }), (99, 4));
-    assert_eq!(rodar_contando(Espera { restantes: 0, valor: 7 }), (7, 1));
+fn case_1() {
+    assert_eq!(run_counting(Delay { remaining: 3, value: 99 }), (99, 4));
+    assert_eq!(run_counting(Delay { remaining: 0, value: 7 }), (7, 1));
 }
 
 /// Funciona com qualquer async fn
 #[test]
-fn caso_2() {
+fn case_2() {
     async fn calc() -> i32 {
-        let a = Espera { restantes: 2, valor: 20 }.await;
-        let b = Espera { restantes: 1, valor: 22 }.await;
+        let a = Delay { remaining: 2, value: 20 }.await;
+        let b = Delay { remaining: 1, value: 22 }.await;
         a + b
     }
-    assert_eq!(rodar_contando(calc()), (42, 4));
+    assert_eq!(run_counting(calc()), (42, 4));
 }
 
-struct Contador(AtomicUsize);
+struct Counter(AtomicUsize);
 
-impl Wake for Contador {
+impl Wake for Counter {
     fn wake(self: Arc<Self>) {
         self.wake_by_ref();
     }
@@ -36,14 +36,14 @@ impl Wake for Contador {
 
 /// Acorda o waker uma vez a cada Pending
 #[test]
-fn caso_3() {
-    let contador = Arc::new(Contador(AtomicUsize::new(0)));
-    let waker = Waker::from(contador.clone());
+fn case_3() {
+    let counter = Arc::new(Counter(AtomicUsize::new(0)));
+    let waker = Waker::from(counter.clone());
     let mut cx = Context::from_waker(&waker);
-    let mut espera = pin!(Espera { restantes: 2, valor: 5 });
-    assert_eq!(espera.as_mut().poll(&mut cx), Poll::Pending);
-    assert_eq!(contador.0.load(Ordering::SeqCst), 1);
-    assert_eq!(espera.as_mut().poll(&mut cx), Poll::Pending);
-    assert_eq!(contador.0.load(Ordering::SeqCst), 2);
-    assert_eq!(espera.as_mut().poll(&mut cx), Poll::Ready(5));
+    let mut delay = pin!(Delay { remaining: 2, value: 5 });
+    assert_eq!(delay.as_mut().poll(&mut cx), Poll::Pending);
+    assert_eq!(counter.0.load(Ordering::SeqCst), 1);
+    assert_eq!(delay.as_mut().poll(&mut cx), Poll::Pending);
+    assert_eq!(counter.0.load(Ordering::SeqCst), 2);
+    assert_eq!(delay.as_mut().poll(&mut cx), Poll::Ready(5));
 }

@@ -1,19 +1,19 @@
 package main
 
-// Presenca conta as passagens de cada pessoa, vindas de várias goroutines.
-type Presenca struct {
+// Attendance conta as passagens de cada pessoa, vindas de várias goroutines.
+type Attendance struct {
 }
 
-// NovaPresenca devolve uma lista vazia, pronta para uso.
-func NovaPresenca() *Presenca {
-	return &Presenca{}
+// NewAttendance devolve uma lista vazia, pronta para uso.
+func NewAttendance() *Attendance {
+	return &Attendance{}
 }
 
-// Marcar anota uma passagem de nome.
-func (p *Presenca) Marcar(nome string) {
+// Mark anota uma passagem de nome.
+func (a *Attendance) Mark(name string) {
 }
 
-// Vezes devolve quantas passagens nome tem.
-func (p *Presenca) Vezes(nome string) int {
+// Count devolve quantas passagens nome tem.
+func (a *Attendance) Count(name string) int {
 	return 0
 }

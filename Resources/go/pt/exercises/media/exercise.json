@@ -1,8 +1,9 @@
 {
   "title": "Média de três notas",
+  "file": "average_of_three",
   "concept": "conversão explícita entre int e float64",
   "kind": "write",
-  "summary": "Implemente `MediaDeTres`, que recebe três notas inteiras e devolve a média com as casas decimais. A média de 7, 8 e 10 é 8,333…, e não 8.\n\nLembre que o Go não mistura `int` com `float64` sem conversão.",
+  "summary": "Implemente `AverageOfThree`, que recebe três notas inteiras e devolve a média com as casas decimais. A média de 7, 8 e 10 é 8,333…, e não 8.\n\nLembre que o Go não mistura `int` com `float64` sem conversão.",
   "hints": [
     "Somar três `int` dá um `int`, e dividir um `int` por `3` corta as casas decimais: `25 / 3` é `8`.",
     "Converta **antes** de dividir: `float64(a+b+c) / 3`. Converter depois, `float64((a+b+c) / 3)`, já chega tarde."

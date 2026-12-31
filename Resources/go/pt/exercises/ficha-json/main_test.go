@@ -5,46 +5,46 @@ import (
 	"testing"
 )
 
-func leia(t *testing.T, ficha string) (Livro, string) {
+func read(t *testing.T, card string) (Book, string) {
 	t.Helper()
-	l, err := LerLivro([]byte(ficha))
+	b, err := ReadBook([]byte(card))
 	if err == nil {
-		return l, "nil"
+		return b, "nil"
 	}
-	return l, err.Error()
+	return b, err.Error()
 }
 
 // Uma ficha completa
-func TestCompleta(t *testing.T) {
-	l, erro := leia(t, `{"titulo": "Duna", "num_paginas": 412}`)
-	confira(t, "o erro", erro, "nil")
-	confira(t, "o título", l.Titulo, "Duna")
-	confira(t, "as páginas", l.Paginas, 412)
+func TestComplete(t *testing.T) {
+	b, failure := read(t, `{"title": "Duna", "page_count": 412}`)
+	check(t, "o erro", failure, "nil")
+	check(t, "o título", b.Title, "Duna")
+	check(t, "as páginas", b.Pages, 412)
 }
 
 // Uma ficha sem as páginas e com uma chave a mais
-func TestSemPaginas(t *testing.T) {
-	l, erro := leia(t, `{"titulo": "Duna", "editora": "Aleph"}`)
-	confira(t, "o erro", erro, "nil")
-	confira(t, "o título", l.Titulo, "Duna")
-	confira(t, "as páginas", l.Paginas, 0)
+func TestNoPages(t *testing.T) {
+	b, failure := read(t, `{"title": "Duna", "publisher": "Aleph"}`)
+	check(t, "o erro", failure, "nil")
+	check(t, "o título", b.Title, "Duna")
+	check(t, "as páginas", b.Pages, 0)
 }
 
 // Uma ficha sem título
-func TestSemTitulo(t *testing.T) {
-	_, erro := leia(t, `{"num_paginas": 412}`)
-	confira(t, "o erro", erro, "livro sem título")
+func TestNoTitle(t *testing.T) {
+	_, failure := read(t, `{"page_count": 412}`)
+	check(t, "o erro", failure, "livro sem título")
 }
 
 // Um valor do tipo errado
-func TestTipoErrado(t *testing.T) {
-	l, erro := leia(t, `{"titulo": "Duna", "num_paginas": "muitas"}`)
-	confira(t, "devolveu um erro", erro != "nil", true)
-	confira(t, "o livro", l, Livro{})
+func TestWrongType(t *testing.T) {
+	b, failure := read(t, `{"title": "Duna", "page_count": "muitas"}`)
+	check(t, "devolveu um erro", failure != "nil", true)
+	check(t, "o livro", b, Book{})
 }
 
 // Um JSON sem os dois-pontos
-func TestDoisPontos(t *testing.T) {
-	_, erro := leia(t, `{"titulo" "Duna"}`)
-	confira(t, "o erro do encoding/json chegou: "+erro, strings.Contains(erro, "invalid character"), true)
+func TestColon(t *testing.T) {
+	_, failure := read(t, `{"titulo" "Duna"}`)
+	check(t, "o erro do encoding/json chegou: "+failure, strings.Contains(failure, "invalid character"), true)
 }

@@ -1,9 +1,9 @@
 use std::error::Error;
 
-fn total(preco: &str, quantidade: &str) -> Result<f64, Box<dyn Error>> {
-    let preco = preco.trim().parse::<f64>().map_err(|_| "preço inválido")?;
-    let quantidade = quantidade.trim().parse::<u32>()?;
-    Ok(preco * f64::from(quantidade))
+fn total(price: &str, quantity: &str) -> Result<f64, Box<dyn Error>> {
+    let price = price.trim().parse::<f64>().map_err(|_| "preço inválido")?;
+    let quantity = quantity.trim().parse::<u32>()?;
+    Ok(price * f64::from(quantity))
 }
 
 fn main() {

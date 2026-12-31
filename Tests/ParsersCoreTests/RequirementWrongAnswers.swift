@@ -15,11 +15,11 @@ let requirementWrongAnswers: [WrongAnswer] = [
     // numero
     WrongAnswer(.pt, "numero", "aceita espaço no fim",
         #"""
-          numero();
+          number();
           s.expectEnd();
         """#,
         #"""
-          numero();
+          number();
           s.skipWs();
           s.expectEnd();
         """#),
@@ -34,10 +34,10 @@ let requirementWrongAnswers: [WrongAnswer] = [
           s.expectEnd();
         """#),
     WrongAnswer(.pt, "numero", "aceita espaço no começo",
-        "  const inicio = s.pos;",
+        "  const start = s.pos;",
         #"""
           s.skipWs();
-          const inicio = s.pos;
+          const start = s.pos;
         """#),
     WrongAnswer(.en, "numero", "accepts a space at the start",
         "  const start = s.pos;",
@@ -46,16 +46,16 @@ let requirementWrongAnswers: [WrongAnswer] = [
           const start = s.pos;
         """#),
     WrongAnswer(.pt, "numero", "aceita vírgula decimal",
-        "if (s.match('.')) digitos();",
-        "if (s.match(/[.,]/)) digitos();"),
+        "if (s.match('.')) digits();",
+        "if (s.match(/[.,]/)) digits();"),
     WrongAnswer(.en, "numero", "accepts a decimal comma",
         "if (s.match('.')) digits();",
         "if (s.match(/[.,]/)) digits();"),
 
     // listas
     WrongAnswer(.pt, "listas", "pula o espaço depois da vírgula",
-        "while (s.match(',')) itens.push(elemento());",
-        "while (s.match(',')) { s.skipWs(); itens.push(elemento()); }"),
+        "while (s.match(',')) items.push(element());",
+        "while (s.match(',')) { s.skipWs(); items.push(element()); }"),
     WrongAnswer(.en, "listas", "skips the space after the comma",
         "while (s.match(',')) items.push(element());",
         "while (s.match(',')) { s.skipWs(); items.push(element()); }"),
@@ -91,21 +91,21 @@ let requirementWrongAnswers: [WrongAnswer] = [
         "while (s.check(/[0-9.]/)) s.next();"),
     WrongAnswer(.pt, "listas", "aceita o sinal de mais",
         #"""
-        /[-0-9]/)) return inteiro();
+        /[-0-9]/)) return integer();
           s.error('esperava um inteiro ou uma lista');
         }
 
-        function inteiro(): number {
-          const inicio = s.pos;
+        function integer(): number {
+          const start = s.pos;
           s.match('-');
         """#,
         #"""
-        /[-+0-9]/)) return inteiro();
+        /[-+0-9]/)) return integer();
           s.error('esperava um inteiro ou uma lista');
         }
 
-        function inteiro(): number {
-          const inicio = s.pos;
+        function integer(): number {
+          const start = s.pos;
           s.match(/[-+]/);
         """#),
     WrongAnswer(.en, "listas", "accepts a plus sign",
@@ -144,8 +144,8 @@ let requirementWrongAnswers: [WrongAnswer] = [
             s.skipWs();
         """#),
     WrongAnswer(.pt, "comandos", "pula o espaço depois da vírgula",
-        "while (s.match(',')) args.push(inteiro());",
-        "while (s.match(',')) { s.skipWs(); args.push(inteiro()); }"),
+        "while (s.match(',')) args.push(integer());",
+        "while (s.match(',')) { s.skipWs(); args.push(integer()); }"),
     WrongAnswer(.en, "comandos", "skips the space after the comma",
         "while (s.match(',')) args.push(integer());",
         "while (s.match(',')) { s.skipWs(); args.push(integer()); }"),
@@ -162,9 +162,9 @@ let requirementWrongAnswers: [WrongAnswer] = [
         "/[0-9]+/",
         "/0|[1-9][0-9]*/"),
     WrongAnswer(.pt, "comandos", "aceita ; no fim",
-        "  const c = comando();",
+        "  const c = command();",
         #"""
-          const c = comando();
+          const c = command();
           s.match(';');
         """#),
     WrongAnswer(.en, "comandos", "accepts ; at the end",
@@ -205,24 +205,24 @@ let requirementWrongAnswers: [WrongAnswer] = [
         #"""
           while (s.check(/[*\/]/)) {
             const op = s.next();
-            const r = fator();
+            const r = factor();
             v = op === '*' ? v * r : v / r;
           }
           return v;
         }
 
-        function fator(): number {
+        function factor(): number {
         """#,
         #"""
           while (s.skipWs(), s.check(/[*\/]/)) {
             const op = s.next();
-            const r = fator();
+            const r = factor();
             v = op === '*' ? v * r : v / r;
           }
           return v;
         }
 
-        function fator(): number {
+        function factor(): number {
           s.skipWs();
         """#),
     WrongAnswer(.en, "precedencia", "skips the spaces",
@@ -250,10 +250,10 @@ let requirementWrongAnswers: [WrongAnswer] = [
           s.skipWs();
         """#),
     WrongAnswer(.pt, "precedencia", "aceita menos unário",
-        "function fator(): number {",
+        "function factor(): number {",
         #"""
-        function fator(): number {
-          if (s.match('-')) return -fator();
+        function factor(): number {
+          if (s.match('-')) return -factor();
         """#),
     WrongAnswer(.en, "precedencia", "accepts a unary minus",
         "function factor(): number {",
@@ -262,9 +262,9 @@ let requirementWrongAnswers: [WrongAnswer] = [
           if (s.match('-')) return -factor();
         """#),
     WrongAnswer(.pt, "precedencia", "aceita mais unário",
-        "function fator(): number {",
+        "function factor(): number {",
         #"""
-        function fator(): number {
+        function factor(): number {
           s.match('+');
         """#),
     WrongAnswer(.en, "precedencia", "accepts a unary plus",
@@ -334,15 +334,15 @@ let requirementWrongAnswers: [WrongAnswer] = [
             } else if (s.match('[')) {
               const i = expr();
               s.expect(']');
-              no = { indice: i, de: no };
+              node = { index: i, of: node };
             } else if (s.match('(')) {
         """#,
         #"""
-            } else if (!('num' in no) && s.match('[')) {
+            } else if (!('num' in node) && s.match('[')) {
               const i = expr();
               s.expect(']');
-              no = { indice: i, de: no };
-            } else if (!('num' in no) && s.match('(')) {
+              node = { index: i, of: node };
+            } else if (!('num' in node) && s.match('(')) {
         """#),
     WrongAnswer(.en, "posfixo", "a number takes no suffix",
         #"""
@@ -544,8 +544,8 @@ let requirementWrongAnswers: [WrongAnswer] = [
 
     // operadores
     WrongAnswer(.pt, "operadores", "a condição precisa ser exatamente true",
-        "left = left ? sim : nao;",
-        "left = left === true ? sim : nao;"),
+        "left = left ? yes : no;",
+        "left = left === true ? yes : no;"),
     WrongAnswer(.en, "operadores", "the condition must be exactly true",
         "left = left ? yes : no;",
         "left = left === true ? yes : no;"),
@@ -624,8 +624,8 @@ let requirementWrongAnswers: [WrongAnswer] = [
         #"/[0-9]+(\.[0-9]+)?/"#,
         "/[0-9]+([.][0-9]+)?(e[0-9]+)?/"),
     WrongAnswer(.pt, "calculadora", "o menos no expoente deixa a potência de fora",
-        "return base ** unario();",
-        "return base ** (ts.match('op', '-') ? -primario() : potencia());"),
+        "return base ** unary();",
+        "return base ** (ts.match('op', '-') ? -primary() : power());"),
     WrongAnswer(.en, "calculadora", "the minus in the exponent leaves the power out",
         "return base ** unary();",
         "return base ** (ts.match('op', '-') ? -primary() : power());"),
@@ -836,7 +836,7 @@ let requirementWrongAnswers: [WrongAnswer] = [
         """#,
         #"""
             const c = s.next();
-            if (c === 'w') return { classe: [['a', 'z'], ['A', 'Z'], ['0', '9'], ['_', '_']], neg: false };
+            if (c === 'w') return { class: [['a', 'z'], ['A', 'Z'], ['0', '9'], ['_', '_']], neg: false };
 
         """#),
     WrongAnswer(.en, "regex", "\\w becomes a class",
@@ -856,7 +856,7 @@ let requirementWrongAnswers: [WrongAnswer] = [
         """#,
         #"""
             const c = s.next();
-            if (c === 'D') return { classe: [['0', '9']], neg: true };
+            if (c === 'D') return { class: [['0', '9']], neg: true };
 
         """#),
     WrongAnswer(.en, "regex", "\\D becomes a negated class",
@@ -894,10 +894,10 @@ let requirementWrongAnswers: [WrongAnswer] = [
         #"/[*+?\]^$]/"#,
         #"/[*+?\]^${}]/"#),
     WrongAnswer(.pt, "regex", "a faixa não termina em escape",
-        "  const ate = cchar();",
+        "  const to = cchar();",
         #"""
           if (s.check('\\')) s.error('x');
-          const ate = cchar();
+          const to = cchar();
         """#),
     WrongAnswer(.en, "regex", "a range cannot end in an escape",
         "  const to = cchar();",
@@ -907,12 +907,12 @@ let requirementWrongAnswers: [WrongAnswer] = [
         """#),
     WrongAnswer(.pt, "regex", "o escape não abre faixa",
         #"""
-          const de = cchar();
+          const from = cchar();
           if (!s.match('-'))
         """#,
         #"""
           const esc = s.check('\\');
-          const de = cchar();
+          const from = cchar();
           if (esc || !s.match('-'))
         """#),
     WrongAnswer(.en, "regex", "an escape cannot open a range",
@@ -946,19 +946,19 @@ let requirementWrongAnswers: [WrongAnswer] = [
 
         """#),
     WrongAnswer(.pt, "regex", "a ordem da faixa ignora maiúsculas",
-        "  if (ate < de)",
-        "  if (ate.toLowerCase() < de.toLowerCase())"),
+        "  if (to < from)",
+        "  if (to.toLowerCase() < from.toLowerCase())"),
     WrongAnswer(.en, "regex", "the range order ignores case",
         "  if (to < from)",
         "  if (to.toLowerCase() < from.toLowerCase())"),
 
     // setas
     WrongAnswer(.pt, "setas", "a seta cabe em qualquer operando",
-        "function atomo(): Expr {",
+        "function atom(): Expr {",
         #"""
-        function atomo(): Expr {
-          const ps = tenta(cabecalho);
-          if (ps !== null) return { params: ps, corpo: expr() };
+        function atom(): Expr {
+          const ps = attempt(header);
+          if (ps !== null) return { params: ps, body: expr() };
         """#),
     WrongAnswer(.en, "setas", "an arrow fits in any operand",
         "function atom(): Expr {",
@@ -1000,10 +1000,10 @@ let requirementWrongAnswers: [WrongAnswer] = [
           s.expect('>');
         """#),
     WrongAnswer(.pt, "setas", "aceita divisão",
-        "  while (tok('*')) e = ['*', e, atomo()];",
+        "  while (tok('*')) e = ['*', e, atom()];",
         #"""
           let op;
-          while ((op = tok(/[*\/]/))) e = [op, e, atomo()];
+          while ((op = tok(/[*\/]/))) e = [op, e, atom()];
         """#),
     WrongAnswer(.en, "setas", "accepts division",
         "  while (tok('*')) e = ['*', e, atom()];",
@@ -1012,10 +1012,10 @@ let requirementWrongAnswers: [WrongAnswer] = [
           while ((op = tok(/[*\/]/))) e = [op, e, atom()];
         """#),
     WrongAnswer(.pt, "setas", "aceita menos unário",
-        "function atomo(): Expr {",
+        "function atom(): Expr {",
         #"""
-        function atomo(): Expr {
-          if (tok('-')) return ['-', 0, atomo()];
+        function atom(): Expr {
+          if (tok('-')) return ['-', 0, atom()];
         """#),
     WrongAnswer(.en, "setas", "accepts a unary minus",
         "function atom(): Expr {",
@@ -1024,8 +1024,8 @@ let requirementWrongAnswers: [WrongAnswer] = [
           if (tok('-')) return ['-', 0, atom()];
         """#),
     WrongAnswer(.pt, "setas", "aceita corpo entre chaves",
-        "corpo: expr() };   /",
-        "corpo: tok('{') ? (() => { const e = expr(); s.skipWs(); s.expect('}'); return e; })() : expr() };   // past"),
+        "body: expr() };   /",
+        "body: tok('{') ? (() => { const e = expr(); s.skipWs(); s.expect('}'); return e; })() : expr() };   // past"),
     WrongAnswer(.en, "setas", "accepts a body in braces",
         "body: expr() };   // past",
         "body: tok('{') ? (() => { const e = expr(); s.skipWs(); s.expect('}'); return e; })() : expr() };   // past"),
@@ -1069,11 +1069,11 @@ let requirementWrongAnswers: [WrongAnswer] = [
         #"      value = s.match(/[^"]*/)!.trim();"#),
     WrongAnswer(.pt, "mini", "o let declara antes de ler a expressão",
         #"""
-        amb.vars.set(i.nome, avalia(i.e, amb)); break;
+        env.vars.set(i.name, evalExpr(i.e, env)); break;
               case 'set'
         """#,
         #"""
-        amb.vars.set(i.nome, undefined); amb.vars.set(i.nome, avalia(i.e, amb)); break;
+        env.vars.set(i.name, undefined); env.vars.set(i.name, evalExpr(i.e, env)); break;
               case 'set'
         """#),
     WrongAnswer(.en, "mini", "let declares before reading the expression",
@@ -1086,8 +1086,8 @@ let requirementWrongAnswers: [WrongAnswer] = [
               case 'set'
         """#),
     WrongAnswer(.pt, "mini", "o while exige booleano",
-        "while (avalia(i.cond, amb)) executa",
-        "while (avalia(i.cond, amb) === true) executa"),
+        "while (evalExpr(i.cond, env)) exec",
+        "while (evalExpr(i.cond, env) === true) exec"),
     WrongAnswer(.en, "mini", "while wants a boolean",
         "while (evalExpr(i.cond, env)) exec",
         "while (evalExpr(i.cond, env) === true) exec"),
@@ -1112,7 +1112,7 @@ let requirementWrongAnswers: [WrongAnswer] = [
     WrongAnswer(.pt, "mini", "aceita comando vazio",
         "  ts.error('esperava uma instrução');",
         #"""
-          if (ts.match('op', ';')) return { k: 'print', es: [] } as Instr;
+          if (ts.match('op', ';')) return { k: 'print', es: [] } as Stmt;
           ts.error('esperava uma instrução');
         """#),
     WrongAnswer(.en, "mini", "accepts an empty statement",
@@ -1158,16 +1158,16 @@ let requirementWrongAnswers: [WrongAnswer] = [
         "value = Number(m); }",
         "value = m.includes('.') ? (m as unknown as number) : Number(m); }"),
     WrongAnswer(.pt, "mini", "a condição do while enxerga o bloco",
-        "        while (avalia(i.cond, amb)) executa([i.corpo], amb, saida);",
-        "        { const inner: Ambiente = { vars: new Map(), pai: amb }; while (avalia(i.cond, inner)) executa(i.corpo.corpo, inner, saida); }"),
+        "        while (evalExpr(i.cond, env)) exec([i.body], env, output);",
+        "        { const inner: Env = { vars: new Map(), parent: env }; while (evalExpr(i.cond, inner)) exec(i.body.body, inner, output); }"),
     WrongAnswer(.en, "mini", "the while condition sees the block",
         "        while (evalExpr(i.cond, env)) exec([i.body], env, output);",
         "        { const inner: Env = { vars: new Map(), parent: env }; while (evalExpr(i.cond, inner)) exec(i.body.body, inner, output); }"),
 
     // first-follow
     WrongAnswer(.pt, "first-follow", "uma passada por regra",
-        "  while (passada());",
-        "  for (const _ of regras) passada();"),
+        "  while (pass());",
+        "  for (const _ of rules) pass();"),
     WrongAnswer(.en, "first-follow", "one pass per rule",
         "  while (pass());",
         "  for (const _ of rules) pass();"),

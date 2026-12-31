@@ -1,5 +1,6 @@
 {
   "title": "Número como condição",
+  "file": "stock_check",
   "concept": "o if só aceita bool",
   "kind": "predict",
   "summary": "Em muitas linguagens, um número diferente de zero conta como verdadeiro. Leia o programa e, **antes** de rodar, escolha o que acontece.",
@@ -15,6 +16,6 @@
     ],
     "answer": "erro",
     "expect": { "error": "non-boolean condition in if statement" },
-    "explanation": "A condição de um `if` tem de ser um `bool`, e o Go não converte números para `bool` por conta própria. O programa nem compila. Para dizer \"tem estoque\", escreva a comparação: `if estoque > 0`."
+    "explanation": "A condição de um `if` tem de ser um `bool`, e o Go não converte números para `bool` por conta própria. O programa nem compila. Para dizer \"tem estoque\", escreva a comparação: `if stock > 0`."
   }
 }

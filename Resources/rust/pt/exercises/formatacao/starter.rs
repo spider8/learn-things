@@ -1,14 +1,14 @@
 // Implemente: as duas funções devolvem um texto montado com format!.
 
-fn ficha(nome: &str, idade: u32, altura: f64) -> String {
+fn profile(name: &str, age: u32, height: f64) -> String {
     String::new()
 }
 
-fn coluna(texto: &str) -> String {
+fn column(text: &str) -> String {
     String::new()
 }
 
 fn main() {
-    println!("{}", ficha("Ana", 31, 1.68));
-    println!("{}", coluna("Rust"));
+    println!("{}", profile("Ana", 31, 1.68));
+    println!("{}", column("Rust"));
 }

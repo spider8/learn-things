@@ -1,5 +1,6 @@
 {
   "title": "Ler através de um ponteiro cru",
+  "file": "unsafe_block",
   "concept": "ponteiros crus e E0133",
   "kind": "fix",
   "summary": "O código cria um ponteiro cru `*const i32` a partir de uma referência válida e tenta desreferenciá-lo fora de um bloco `unsafe`, causando `E0133`. Envolva a desreferência em `unsafe { ... }` com um comentário `// SAFETY:` explicando por que o ponteiro é válido.",

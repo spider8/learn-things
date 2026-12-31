@@ -1,15 +1,15 @@
 package main
 
-type Intervalo struct {
-	Inicio int
-	Fim    int
+type Interval struct {
+	Start int
+	End   int
 }
 
-func (i Intervalo) Duracao() int {
-	return i.Fim - i.Inicio
+func (i Interval) Duration() int {
+	return i.End - i.Start
 }
 
 // Só confere se o outro começa dentro deste: esquece o caso em que o outro começa antes.
-func (i Intervalo) Sobrepoe(outro Intervalo) bool {
-	return outro.Inicio >= i.Inicio && outro.Inicio < i.Fim
+func (i Interval) Overlaps(other Interval) bool {
+	return other.Start >= i.Start && other.Start < i.End
 }

@@ -1,16 +1,16 @@
-fn maior<T: PartialOrd>(lista: &[T]) -> Option<&T> {
-    let mut resposta = lista.first()?;
-    for item in lista {
-        if item > resposta {
-            resposta = item;
+fn largest<T: PartialOrd>(list: &[T]) -> Option<&T> {
+    let mut answer = list.first()?;
+    for item in list {
+        if item > answer {
+            answer = item;
         }
     }
-    Some(resposta)
+    Some(answer)
 }
 
 // Copiou o maior e esqueceu de virar a comparação.
-fn menor<T: PartialOrd>(lista: &[T]) -> Option<&T> {
-    maior(lista)
+fn smallest<T: PartialOrd>(list: &[T]) -> Option<&T> {
+    largest(list)
 }
 
 fn main() {}

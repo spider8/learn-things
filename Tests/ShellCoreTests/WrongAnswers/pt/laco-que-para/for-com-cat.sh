@@ -1,4 +1,4 @@
 #!/bin/bash
-for maquina in $(cat maquinas.txt); do
-  bash consulta.sh "$maquina"
+for machine in $(cat machines.txt); do
+  bash check.sh "$machine"
 done

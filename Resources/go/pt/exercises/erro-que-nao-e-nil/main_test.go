@@ -6,31 +6,31 @@ import (
 )
 
 // Uma senha boa entra
-func TestBoa(t *testing.T) {
-	confira(t, `Entrar("abacaxi-azul") == nil`, Entrar("abacaxi-azul") == nil, true)
+func TestGood(t *testing.T) {
+	check(t, `LogIn("abacaxi-azul") == nil`, LogIn("abacaxi-azul") == nil, true)
 }
 
 // Oito letras bastam
-func TestOito(t *testing.T) {
-	confira(t, `Entrar("12345678") == nil`, Entrar("12345678") == nil, true)
+func TestEight(t *testing.T) {
+	check(t, `LogIn("12345678") == nil`, LogIn("12345678") == nil, true)
 }
 
 // Uma senha curta é recusada
-func TestCurta(t *testing.T) {
-	err := Entrar("abc")
-	confira(t, `o erro de Entrar("abc") existe`, err != nil, true)
+func TestShort(t *testing.T) {
+	err := LogIn("abc")
+	check(t, `o erro de LogIn("abc") existe`, err != nil, true)
 	if err != nil {
-		confira(t, "a mensagem", err.Error(), "senha recusada: curta demais")
+		check(t, "a mensagem", err.Error(), "senha recusada: curta demais")
 	}
 }
 
-// O erro continua sendo um *ErroDeSenha
-func TestTipo(t *testing.T) {
-	var recusa *ErroDeSenha
-	confira(t, "errors.As acha o *ErroDeSenha", errors.As(Entrar("abc"), &recusa), true)
+// O erro continua sendo um *PasswordError
+func TestType(t *testing.T) {
+	var rejected *PasswordError
+	check(t, "errors.As acha o *PasswordError", errors.As(LogIn("abc"), &rejected), true)
 }
 
 // Sete letras ainda são poucas
-func TestSete(t *testing.T) {
-	confira(t, `Entrar("1234567") == nil`, Entrar("1234567") == nil, false)
+func TestSeven(t *testing.T) {
+	check(t, `LogIn("1234567") == nil`, LogIn("1234567") == nil, false)
 }

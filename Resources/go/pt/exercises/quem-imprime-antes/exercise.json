@@ -1,10 +1,11 @@
 {
   "title": "Quem imprime antes",
+  "file": "taking_turns",
   "concept": "o laço e o iterador se revezam",
   "kind": "predict",
   "summary": "O iterador avisa antes de entregar cada letra, e o laço avisa quando a usa. O laço sai na segunda. Diga em que ordem os avisos aparecem.",
   "hints": [
-    "Chamar `Letras()` roda o laço de dentro, ou só devolve a função que o contém?",
+    "Chamar `Letters()` roda o laço de dentro, ou só devolve a função que o contém?",
     "Cada `yield` roda o corpo do laço uma vez e só depois volta."
   ],
   "prediction": {
@@ -30,6 +31,6 @@
     "expect": {
       "output": "pronto; produz a; usa a; produz b; usa b; \n"
     },
-    "explanation": "`Letras()` só devolve a função: nada é produzido até o `for range` chamá-la, e por isso `pronto` vem primeiro. Daí em diante os dois se revezam. Cada `yield` roda o corpo do laço uma vez. No `break`, o `yield` devolve `false`, o iterador volta, e a letra `c` nunca é produzida."
+    "explanation": "`Letters()` só devolve a função: nada é produzido até o `for range` chamá-la, e por isso `pronto` vem primeiro. Daí em diante os dois se revezam. Cada `yield` roda o corpo do laço uma vez. No `break`, o `yield` devolve `false`, o iterador volta, e a letra `c` nunca é produzida."
   }
 }

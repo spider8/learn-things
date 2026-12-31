@@ -1,6 +1,6 @@
 fn main() {
-    let fila = vec!["Ana", "Bia", "Caio"];
-    println!("{:?}", fila.get(3));
-    println!("{}", fila[3]);
+    let queue = vec!["Ana", "Bia", "Caio"];
+    println!("{:?}", queue.get(3));
+    println!("{}", queue[3]);
     println!("fim");
 }

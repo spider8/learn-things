@@ -1,6 +1,6 @@
 package main
 
-// Lugares devolve quantas pessoas cabem no estádio.
-func Lugares() int16 {
+// Seats devolve quantas pessoas cabem no estádio.
+func Seats() int16 {
 	return 32767
 }

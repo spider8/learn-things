@@ -21,7 +21,7 @@ O que vem pronto para esta peça:
 - Procure uma coluna por vez a partir de `pos.col`, sem nunca testar a coluna do próprio cursor. Para `t` e `T`, volte uma coluna na direção do cursor no fim.
 - Para o pulo depois do `t`: ao repetir `t` ou `T` com contagem 1 ou nenhuma, ignore o primeiro achado se ele for o caractere logo ao lado.
 - Para o `%`, um `Walker` atravessa linhas: ande com `inc()` a partir de um parêntese de abrir (ou `dec()` de um de fechar), somando 1 a cada parêntese igual ao do começo e subtraindo 1 a cada par, até chegar ao par na profundidade 0.
-- `N%` vai para a linha `ceil(N × linhas / 100)`, contando de 1, no primeiro não branco, e é por linha. Acima de 100 falha.
+- `N%` vai para a linha `ceil(N × lines / 100)`, contando de 1, no primeiro não branco, e é por linha. Acima de 100 falha.
 
 ## Reading: Pulos curtos
 `f` e `t` são os movimentos mais precisos que o Vim tem: duas teclas até qualquer caractere da linha que você está vendo. Junto com um operador eles viram as edições de todo dia, `ct(` para mudar o nome de uma função, `dt,` para apagar um argumento, `yf;` para copiar até o fim de uma instrução.

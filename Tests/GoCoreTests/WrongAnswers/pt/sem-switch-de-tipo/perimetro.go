@@ -2,27 +2,27 @@ package main
 
 import "math"
 
-type Forma interface {
+type Shape interface {
 	Area() float64
 }
 
-type Retangulo struct {
-	Largura, Altura float64
+type Rectangle struct {
+	Width, Height float64
 }
 
-func (r Retangulo) Area() float64 {
-	return r.Largura * r.Altura
+func (r Rectangle) Area() float64 {
+	return r.Width * r.Height
 }
 
-type Circulo struct {
-	Raio float64
+type Circle struct {
+	Radius float64
 }
 
 // Troca a fórmula: 2πr é o comprimento da circunferência, e não a área.
-func (c Circulo) Area() float64 {
-	return 2 * math.Pi * c.Raio
+func (c Circle) Area() float64 {
+	return 2 * math.Pi * c.Radius
 }
 
-func Area(f Forma) float64 {
-	return f.Area()
+func Area(s Shape) float64 {
+	return s.Area()
 }

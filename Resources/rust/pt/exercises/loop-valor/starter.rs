@@ -1,9 +1,9 @@
 fn main() {
-    let mut pontos = 0;
+    let mut points = 0;
     let total = loop {
-        pontos += 3;
-        if pontos > 10 {
-            break pontos * 2;
+        points += 3;
+        if points > 10 {
+            break points * 2;
         }
     };
     println!("{total}");

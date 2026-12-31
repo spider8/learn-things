@@ -51,13 +51,13 @@ private struct SplitFigure: View {
     var body: some View {
         VStack(spacing: 16) {
             HStack(spacing: 16) {
-                Toggle(isOn: $cut.asserts) { Mono("assert!(\(lang.t("mid", "meio")) <= len)") }.figureControls()
+                Toggle(isOn: $cut.asserts) { Mono("assert!(mid <= len)") }.figureControls()
                 FigurePicker(label: lang.t("Profile", "Perfil"), selection: $cut.release, options: [(false, lang.t("Debug", "Depuração")), (true, "Release")])
                     .disabled(cut.asserts)
             }
             memory
             HStack(spacing: 8) {
-                Mono("\(lang.t("mid", "meio")) = \(cut.mid)", color: accent, weight: .bold).frame(width: 72 * scale.figureScale, alignment: .trailing)
+                Mono("mid = \(cut.mid)", color: accent, weight: .bold).frame(width: 72 * scale.figureScale, alignment: .trailing)
                 Slider(value: Binding(get: { Double(cut.mid) }, set: { cut.mid = Int($0.rounded()) }), in: 0...5, step: 1)
                     .labelsHidden().figureControls().frame(width: 200)
                     .accessibilityLabel(lang.t("Where to cut", "Onde cortar"))
@@ -109,8 +109,8 @@ private struct SplitFigure: View {
             }
             .frame(width: unit * 6, height: 14 * scale.figureScale)
             VStack(alignment: .leading, spacing: 3) {
-                line(lang.t("left", "esq"), "ptr", lengths?.left)
-                line(lang.t("right", "dir"), "ptr.add(\(cut.mid))", lengths?.right)
+                line("left", "ptr", lengths?.left)
+                line("right", "ptr.add(\(cut.mid))", lengths?.right)
             }
         }
         .figureDescription(note(cut))
@@ -147,7 +147,7 @@ private struct SplitFigure: View {
             lang.t("5 is not `<= 4`, and the `assert!` panics before the `unsafe` block runs.", "5 não é `<= 4`, e o `assert!` entra em pânico antes de o bloco `unsafe` rodar.")
         case .overflow:
             lang.t("In Debug, `len - mid` is 4 - 5 and overflows: a panic, by luck. It is not the function that is protecting you.",
-                   "Em Depuração, `len - meio` é 4 - 5 e estoura: um pânico, por sorte. Não é a função que está protegendo você.")
+                   "Em Depuração, `len - mid` é 4 - 5 e estoura: um pânico, por sorte. Não é a função que está protegendo você.")
         case .undefined:
             lang.t("In Release the subtraction wraps around, and the right half has a length of 18 quintillion. Undefined behavior: nobody can say what happens when it is used.",
                    "Em Release a conta dá a volta, e a metade direita tem 18 quintilhões de comprimento. Comportamento indefinido: ninguém pode dizer o que acontece ao usá-la.")

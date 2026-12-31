@@ -30,7 +30,7 @@ O `-c` conta **linhas**, não ocorrências: uma linha com o padrão duas vezes c
 O `-v` brilha para limpar arquivos. Um arquivo de configuração sem os comentários e sem as linhas vazias sai com dois `grep -v` em sequência. `^` quer dizer "começo da linha" e `^$` é a linha vazia; o próximo guia explica os dois. Clique em **Etapas** para ver cada filtro tirando a sua parte:
 
 ```bash
-grep -v '^#' servidor.conf | grep -v '^$'
+grep -v '^#' server.conf | grep -v '^$'
 ```
 
 ## Onde e o quê: -n e -o
@@ -58,16 +58,16 @@ Ligue as opções e veja o que muda: quais linhas saem, que pedaço delas, e o c
 O padrão casa em qualquer lugar da linha, inclusive no meio de uma palavra. Procurar `Nossa` acha também `Nossas`. Com `-w`, o pedaço que casou precisa estar sozinho, com algo que não seja letra, número ou `_` dos dois lados:
 
 ```bash
-grep -n 'Nossa' poema.txt
-grep -nw 'Nossa' poema.txt
+grep -n 'Nossa' poem.txt
+grep -nw 'Nossa' poem.txt
 ```
 
-`-x` vai além e exige que a linha inteira seja o padrão. `porta = 80` está dentro de `porta = 8080`, mas não é a linha toda. Um padrão vazio com `-x` casa só com linhas vazias, um jeito curto de contá-las:
+`-x` vai além e exige que a linha inteira seja o padrão. `port = 80` está dentro de `port = 8080`, mas não é a linha toda. Um padrão vazio com `-x` casa só com linhas vazias, um jeito curto de contá-las:
 
 ```bash
-grep 'porta = 80' servidor.conf
-grep -x 'porta = 80' servidor.conf || echo "nenhuma linha é exatamente isso"
-grep -cx '' servidor.conf
+grep 'port = 80' server.conf
+grep -x 'port = 80' server.conf || echo "nenhuma linha é exatamente isso"
+grep -cx '' server.conf
 ```
 
 ## Vários padrões: -e e -f
@@ -81,8 +81,8 @@ grep -e WARN -e ERROR app.log
 Quando a lista é grande, ou vem de outro lugar, ela vai para um arquivo, um padrão por linha, e o `-f` lê o arquivo. Aqui, todas as linhas de dois usuários, com as linhas de cada nível contadas no fim. Veja nas **Etapas** o `cut` pegando a terceira coluna, o nível:
 
 ```bash
-printf 'user=carla\nuser=davi\n' > suspeitos.txt
-grep -f suspeitos.txt app.log | cut -d' ' -f3 | sort | uniq -c
+printf 'user=carla\nuser=davi\n' > suspects.txt
+grep -f suspects.txt app.log | cut -d' ' -f3 | sort | uniq -c
 ```
 
 ## Texto fixo: -F
@@ -90,7 +90,7 @@ grep -f suspeitos.txt app.log | cut -d' ' -f3 | sort | uniq -c
 Num padrão, o ponto quer dizer "qualquer caractere", e o colchete abre uma lista de caracteres. Isso surpreende quando você procura um preço, um IP ou uma data. Procurar o preço `2.50` acha também o tamanho `2950` no log de acesso:
 
 ```bash
-grep '2.50' vendas.csv access.log
+grep '2.50' sales.csv access.log
 ```
 
 `-F` trata o padrão como texto fixo: nenhum caractere é especial. Com um colchete sem par, a diferença deixa de ser de resultado e vira erro, porque o `grep` não entende o padrão. O código de saída 2 avisa que algo deu errado, e não que nada foi achado:
@@ -140,18 +140,18 @@ Com mais de um arquivo, o `grep` põe o nome do arquivo na frente de cada result
 
 ```bash
 grep -c ERROR app.log access.log
-grep -l ERROR app.log access.log notas.txt
-grep -L ERROR app.log access.log notas.txt
+grep -l ERROR app.log access.log grades.txt
+grep -L ERROR app.log access.log grades.txt
 ```
 
 `-r` desce pelas pastas. `--include` limita a busca aos arquivos cujo nome casa com o glob, e `-n` mostra a linha. A ordem em que o `grep` visita os arquivos depende do sistema, então o `sort` no fim deixa a saída sempre igual:
 
 ```bash
-mkdir -p projeto/src projeto/docs
-printf 'x=1\n# TODO: validar a entrada\n' > projeto/src/principal.sh
-printf '# TODO: testar com arquivo vazio\nexit 0\n' > projeto/src/util.sh
-printf 'TODO: escrever o manual\n' > projeto/docs/guia.md
-grep -rn --include='*.sh' TODO projeto | sort
+mkdir -p project/src project/docs
+printf 'x=1\n# TODO: validar a entrada\n' > project/src/main.sh
+printf '# TODO: testar com arquivo vazio\nexit 0\n' > project/src/util.sh
+printf 'TODO: escrever o manual\n' > project/docs/guide.md
+grep -rn --include='*.sh' TODO project | sort
 ```
 
 Dê sempre a pasta ao `-r`. Sem ela, o `grep` procura na pasta atual, com tudo o que houver dentro; se é isso mesmo que você quer, escreva `.`, e quem lê o script não precisa adivinhar.
@@ -163,7 +163,7 @@ O `grep` termina com 0 quando achou alguma linha, 1 quando não achou nenhuma e 
 ```bash,erro:No such file or directory
 grep -c ERROR app.log; echo "código: $?"
 grep -c DEBUG app.log; echo "código: $?"
-grep -c ERROR nao-existe.log; echo "código: $?"
+grep -c ERROR missing.log; echo "código: $?"
 ```
 
 Repare que o `-c` imprimiu `0` e mesmo assim terminou com 1. Num `if`, você quer só o código, sem as linhas na tela: é o trabalho do `-q`, que não imprime nada e para de ler na primeira linha que casa:
@@ -183,23 +183,23 @@ grep -m1 -n ERROR app.log
 ## Cola
 
 ```cola
-grep 'padrão' arq   linhas que contêm o padrão
--i                  ignora maiúsculas e minúsculas
--v                  linhas que não contêm o padrão
--c                  só a quantidade de linhas
--n                  número da linha na frente
--o                  só o pedaço que casou, um por linha
--w                  o padrão como palavra inteira
--x                  o padrão como linha inteira
--e p1 -e p2         vários padrões (qualquer um serve)
--f lista.txt        padrões de um arquivo, um por linha
--F                  texto fixo, sem caracteres especiais
--A n  -B n  -C n    n linhas depois / antes / dos dois lados
--h                  sem o nome do arquivo na frente
--l  -L              só os arquivos que têm / não têm o padrão
--r pasta            busca nas pastas, recursivamente
---include='*.sh'    com -r, só arquivos que casam com o glob
--q                  nada na saída, só o código
--m n                para depois de n linhas encontradas
-$?                  0 achou, 1 não achou, 2 erro
+grep 'pattern' file   linhas que contêm o padrão
+-i                    ignora maiúsculas e minúsculas
+-v                    linhas que não contêm o padrão
+-c                    só a quantidade de linhas
+-n                    número da linha na frente
+-o                    só o pedaço que casou, um por linha
+-w                    o padrão como palavra inteira
+-x                    o padrão como linha inteira
+-e p1 -e p2           vários padrões (qualquer um serve)
+-f list.txt           padrões de um arquivo, um por linha
+-F                    texto fixo, sem caracteres especiais
+-A n  -B n  -C n      n linhas depois / antes / dos dois lados
+-h                    sem o nome do arquivo na frente
+-l  -L                só os arquivos que têm / não têm o padrão
+-r folder             busca nas pastas, recursivamente
+--include='*.sh'      com -r, só arquivos que casam com o glob
+-q                    nada na saída, só o código
+-m n                  para depois de n linhas encontradas
+$?                    0 achou, 1 não achou, 2 erro
 ```

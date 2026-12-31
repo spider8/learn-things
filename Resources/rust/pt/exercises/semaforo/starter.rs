@@ -1,26 +1,26 @@
 // Implemente os dois métodos com match.
 
 #[derive(Debug, PartialEq, Clone, Copy)]
-enum Sinal {
-    Verde,
-    Amarelo,
-    Vermelho,
+enum Light {
+    Green,
+    Yellow,
+    Red,
 }
 
-impl Sinal {
-    fn proximo(self) -> Sinal {
+impl Light {
+    fn next(self) -> Light {
         self
     }
 
-    fn segundos(self) -> u32 {
+    fn seconds(self) -> u32 {
         0
     }
 }
 
 fn main() {
-    let mut sinal = Sinal::Verde;
+    let mut light = Light::Green;
     for _ in 0..4 {
-        println!("{sinal:?} por {}s", sinal.segundos());
-        sinal = sinal.proximo();
+        println!("{light:?} por {}s", light.seconds());
+        light = light.next();
     }
 }

@@ -3,11 +3,11 @@ package main
 import "strings"
 
 // Slug devolve o título em minúsculas, com as palavras separadas por hífen.
-func Slug(titulo string) string {
-	return strings.Join(strings.Fields(minuscula(titulo)), "-")
+func Slug(title string) string {
+	return strings.Join(strings.Fields(lower(title)), "-")
 }
 
-func minuscula(s string) string {
+func lower(s string) string {
 	b := []byte(s)
 	for i, c := range b {
 		if c >= 'A' && c <= 'Z' {

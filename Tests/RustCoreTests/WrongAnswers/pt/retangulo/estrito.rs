@@ -1,29 +1,29 @@
 #[derive(Debug, PartialEq)]
-struct Retangulo {
-    largura: u32,
-    altura: u32,
+struct Rectangle {
+    width: u32,
+    height: u32,
 }
 
-impl Retangulo {
-    fn new(largura: u32, altura: u32) -> Self {
-        Self { largura, altura }
+impl Rectangle {
+    fn new(width: u32, height: u32) -> Self {
+        Self { width, height }
     }
 
-    fn quadrado(lado: u32) -> Self {
-        Self::new(lado, lado)
+    fn square(side: u32) -> Self {
+        Self::new(side, side)
     }
 
     fn area(&self) -> u32 {
-        self.largura * self.altura
+        self.width * self.height
     }
 
-    fn perimetro(&self) -> u32 {
-        self.largura + self.altura
+    fn perimeter(&self) -> u32 {
+        self.width + self.height
     }
 
-    fn cabe_dentro_de(&self, outro: &Retangulo) -> bool {
-        (self.largura < outro.largura && self.altura < outro.altura)
-            || (self.altura < outro.largura && self.largura < outro.altura)
+    fn fits_inside(&self, other: &Rectangle) -> bool {
+        (self.width < other.width && self.height < other.height)
+            || (self.height < other.width && self.width < other.height)
     }
 }
 

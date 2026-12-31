@@ -1,5 +1,3 @@
-import LearnCore
-
 /// Um inteiro de oito bits, com ou sem sinal, que dá a volta quando a conta não cabe.
 package struct WrappingByte: Sendable, Equatable {
     package enum Event: Sendable, Equatable {
@@ -42,14 +40,12 @@ package struct WrappingByte: Sendable, Equatable {
 
 /// A conversão depois e antes de dividir.
 package enum ConversionOrder {
-    package static func after(_ lang: AppLanguage) -> String { lang.t("float64(liters / bottles)", "float64(litros / garrafas)") }
-    package static func before(_ lang: AppLanguage) -> String { lang.t("float64(liters) / float64(bottles)", "float64(litros) / float64(garrafas)") }
+    package static let after = "float64(liters / bottles)"
+    package static let before = "float64(liters) / float64(bottles)"
 
-    package static func program(_ lang: AppLanguage) -> CheckedProgram {
-        CheckedProgram("""
-            \(lang.t("liters, bottles", "litros, garrafas")) := 7, 2
-            fmt.Println(\(after(lang)))
-            fmt.Println(\(before(lang)))
-            """, output: "3\n3.5")
-    }
+    package static let program = CheckedProgram("""
+        liters, bottles := 7, 2
+        fmt.Println(\(after))
+        fmt.Println(\(before))
+        """, output: "3\n3.5")
 }

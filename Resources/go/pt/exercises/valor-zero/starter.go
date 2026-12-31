@@ -3,9 +3,9 @@ package main
 import "fmt"
 
 func main() {
-	var vagas int
-	var nota float64
-	var aprovado bool
-	var comentario string
-	fmt.Println(vagas, nota, aprovado, comentario)
+	var seats int
+	var grade float64
+	var passed bool
+	var comment string
+	fmt.Println(seats, grade, passed, comment)
 }

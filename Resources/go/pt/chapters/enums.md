@@ -3,101 +3,101 @@
 Muitas linguagens têm um tipo `enum` para um conjunto fechado de valores: os dias da semana, os estados de um pedido, as cores de um semáforo. Go não tem. O que ele tem é uma combinação de três peças que chega perto: um tipo definido, um bloco de constantes desse tipo e o contador `iota`.
 
 ```go
-type Estado int
+type Status int
 
 const (
-	Pendente Estado = iota
-	Pago
-	Enviado
-	Entregue
+	Pending Status = iota
+	Paid
+	Shipped
+	Delivered
 )
 
-fmt.Println(Pendente, Pago, Enviado, Entregue)
-var e Estado = Enviado
-fmt.Println(e == Enviado)
+fmt.Println(Pending, Paid, Shipped, Delivered)
+var s Status = Shipped
+fmt.Println(s == Shipped)
 ```
 
-Dentro de um bloco `const`, o `iota` vale 0 na primeira constante e sobe um a cada linha de constantes; linhas em branco e comentários não contam. As linhas sem valor repetem a expressão da anterior, então `Pago` é `iota` de novo, agora valendo 1, e assim por diante. Todas são do tipo `Estado`, porque a primeira linha diz o tipo e as outras o herdam.
+Dentro de um bloco `const`, o `iota` vale 0 na primeira constante e sobe um a cada linha de constantes; linhas em branco e comentários não contam. As linhas sem valor repetem a expressão da anterior, então `Paid` é `iota` de novo, agora valendo 1, e assim por diante. Todas são do tipo `Status`, porque a primeira linha diz o tipo e as outras o herdam.
 
 ## Um tipo próprio protege
 
-O tipo `Estado` não é só um apelido para `int`. Uma função que recebe `Estado` recusa um `int` guardado numa variável, e recusa constantes de outro "enum":
+O tipo `Status` não é só um apelido para `int`. Uma função que recebe `Status` recusa um `int` guardado numa variável, e recusa constantes de outro "enum":
 
-```go,compile_fail,erro:as Estado value in argument to Avancar
-type Estado int
+```go,compile_fail,erro:as Status value in argument to Advance
+type Status int
 
 const (
-	Pendente Estado = iota
-	Pago
+	Pending Status = iota
+	Paid
 )
 
-type Prioridade int
+type Priority int
 
-const Alta Prioridade = 2
+const High Priority = 2
 
-func Avancar(e Estado) Estado { return e + 1 }
+func Advance(s Status) Status { return s + 1 }
 
-p := Alta
-fmt.Println(Avancar(p))
+p := High
+fmt.Println(Advance(p))
 ```
 
-A proteção tem um furo: uma **constante sem tipo**, como o literal `7`, se converte sozinha para `Estado`. `Avancar(7)` compila, mesmo não existindo estado 7. Por isso funções que recebem um valor de fora (de um arquivo, de uma requisição) conferem se ele é válido.
+A proteção tem um furo: uma **constante sem tipo**, como o literal `7`, se converte sozinha para `Status`. `Advance(7)` compila, mesmo não existindo estado 7. Por isso funções que recebem um valor de fora (de um arquivo, de uma requisição) conferem se ele é válido.
 
 ## Um texto para cada valor
 
-Impresso, um `Estado` é só um número. Com um método `String() string`, o `fmt` passa a usar o nome, porque o tipo implementa a interface `fmt.Stringer`:
+Impresso, um `Status` é só um número. Com um método `String() string`, o `fmt` passa a usar o nome, porque o tipo implementa a interface `fmt.Stringer`:
 
 ```go
-type Estado int
+type Status int
 
 const (
-	Pendente Estado = iota
-	Pago
-	Enviado
+	Pending Status = iota
+	Paid
+	Shipped
 )
 
-func (e Estado) String() string {
-	switch e {
-	case Pendente:
+func (s Status) String() string {
+	switch s {
+	case Pending:
 		return "pendente"
-	case Pago:
+	case Paid:
 		return "pago"
-	case Enviado:
+	case Shipped:
 		return "enviado"
 	}
-	return fmt.Sprintf("Estado(%d)", int(e))
+	return fmt.Sprintf("Status(%d)", int(s))
 }
 
-fmt.Println(Pago)
-fmt.Printf("pedido %v desde ontem\n", Enviado)
-fmt.Println(Estado(9))
+fmt.Println(Paid)
+fmt.Printf("pedido %v desde ontem\n", Shipped)
+fmt.Println(Status(9))
 ```
 
-O caso de fora do `switch` devolve algo útil para valores inválidos, em vez de um texto vazio. E repare no `int(e)` do `Sprintf`: passar o próprio `e` com `%d` funcionaria, mas com `%v` chamaria `String` de novo, sem fim.
+O caso de fora do `switch` devolve algo útil para valores inválidos, em vez de um texto vazio. E repare no `int(s)` do `Sprintf`: passar o próprio `s` com `%d` funcionaria, mas com `%v` chamaria `String` de novo, sem fim.
 
-Escrito à mão, esse `switch` envelhece: alguém cria uma constante nova, se esquece dele, e o programa passa a imprimir `Estado(3)`. Num projeto de verdade, quem o escreve é a ferramenta `stringer`, do próprio time do Go. Um comentário `//go:generate stringer -type=Estado` no arquivo guarda o comando, e o `go generate` o roda e cria o método a partir das constantes.
+Escrito à mão, esse `switch` envelhece: alguém cria uma constante nova, se esquece dele, e o programa passa a imprimir `Status(3)`. Num projeto de verdade, quem o escreve é a ferramenta `stringer`, do próprio time do Go. Um comentário `//go:generate stringer -type=Status` no arquivo guarda o comando, e o `go generate` o roda e cria o método a partir das constantes.
 
 ## O valor zero tem significado
 
-Toda variável de um tipo começa no valor zero, e para um enum isso é a constante que vale 0. Escolha com cuidado o que fica na primeira posição. Duas saídas comuns: pôr ali o estado inicial natural, como `Pendente`, ou reservá-lo para "não definido", de modo que esquecer de preencher o campo fique visível:
+Toda variável de um tipo começa no valor zero, e para um enum isso é a constante que vale 0. Escolha com cuidado o que fica na primeira posição. Duas saídas comuns: pôr ali o estado inicial natural, como `Pending`, ou reservá-lo para "não definido", de modo que esquecer de preencher o campo fique visível:
 
 ```go
-type Cor int
+type Color int
 
 const (
-	SemCor Cor = iota
-	Vermelho
-	Verde
-	Azul
+	NoColor Color = iota
+	Red
+	Green
+	Blue
 )
 
-type Carro struct {
-	Modelo string
-	Cor    Cor
+type Car struct {
+	Model string
+	Color Color
 }
 
-c := Carro{Modelo: "Fusca"}
-fmt.Println(c.Cor == SemCor)
+c := Car{Model: "Fusca"}
+fmt.Println(c.Color == NoColor)
 ```
 
 ## Pular valores e começar de outro número
@@ -112,16 +112,16 @@ const (
 	GB
 )
 
-type Dia int
+type Day int
 
 const (
-	Domingo Dia = iota + 1
-	Segunda
-	Terca
+	Sunday Day = iota + 1
+	Monday
+	Tuesday
 )
 
 fmt.Println(KB, MB, GB)
-fmt.Println(Domingo, Segunda, Terca)
+fmt.Println(Sunday, Monday, Tuesday)
 ```
 
 A comodidade tem um preço. Os números saem da **posição** das linhas, e não do nome delas. Acrescentar uma constante no meio renumera todas as de baixo:
@@ -134,27 +134,27 @@ Enquanto os valores vivem só dentro do programa, isso não tem importância: el
 
 ## Opções que se combinam
 
-Quando os valores podem valer ao mesmo tempo (as permissões de um arquivo, por exemplo), cada constante ocupa um bit, com `1 << iota`, e as combinações são feitas com `|`. Para conferir se uma opção está ligada, use `&`. Para desligar uma, existe o `&^` ("e não"): `minha &^ Escrever` é `minha` sem o bit de `Escrever`. E o `^` inverte: liga o que estava desligado e desliga o que estava ligado.
+Quando os valores podem valer ao mesmo tempo (as permissões de um arquivo, por exemplo), cada constante ocupa um bit, com `1 << iota`, e as combinações são feitas com `|`. Para conferir se uma opção está ligada, use `&`. Para desligar uma, existe o `&^` ("e não"): `mine &^ Write` é `mine` sem o bit de `Write`. E o `^` inverte: liga o que estava desligado e desliga o que estava ligado.
 
 ```go
-type Permissao uint8
+type Permission uint8
 
 const (
-	Ler Permissao = 1 << iota
-	Escrever
-	Executar
+	Read Permission = 1 << iota
+	Write
+	Execute
 )
 
-func (p Permissao) Tem(outra Permissao) bool {
-	return p&outra != 0
+func (p Permission) Has(other Permission) bool {
+	return p&other != 0
 }
 
-minha := Ler | Escrever
-fmt.Println(Ler, Escrever, Executar, minha)
-fmt.Println(minha.Tem(Escrever), minha.Tem(Executar))
+mine := Read | Write
+fmt.Println(Read, Write, Execute, mine)
+fmt.Println(mine.Has(Write), mine.Has(Execute))
 ```
 
-Esse `Tem` serve para uma opção de cada vez. Com uma combinação, `minha.Tem(Escrever | Executar)`, ele devolve `true` se **alguma** das duas estiver ligada, e não só quando as duas estão. Para exigir todas, compare com o que foi pedido: `p&outra == outra`. A figura começa justamente num caso em que as duas perguntas discordam:
+Esse `Has` serve para uma opção de cada vez. Com uma combinação, `mine.Has(Write | Execute)`, ele devolve `true` se **alguma** das duas estiver ligada, e não só quando as duas estão. Para exigir todas, compare com o que foi pedido: `p&other == other`. A figura começa justamente num caso em que as duas perguntas discordam:
 
 ```figure bit-flags
 Cada opção é um bit: ligue, junte, tire, e veja a diferença entre ter alguma e ter todas.
@@ -165,28 +165,28 @@ Cada opção é um bit: ligue, junte, tire, e veja a diferença entre ter alguma
 Um enum que chega como texto (de um arquivo de configuração, de uma linha de comando) precisa ser convertido e validado. Um mapa do texto para o valor, e um erro para o que não está nele, cobre o caso (num programa de verdade, o mapa ficaria numa variável do pacote, criada uma vez só):
 
 ```go
-type Nivel int
+type Level int
 
 const (
-	Debug Nivel = iota
+	Debug Level = iota
 	Info
-	Alerta
-	Erro
+	Warning
+	Error
 )
 
-func LerNivel(texto string) (Nivel, error) {
-	niveis := map[string]Nivel{
-		"debug": Debug, "info": Info, "alerta": Alerta, "erro": Erro,
+func ParseLevel(text string) (Level, error) {
+	levels := map[string]Level{
+		"debug": Debug, "info": Info, "alerta": Warning, "erro": Error,
 	}
-	n, ok := niveis[strings.ToLower(texto)]
+	l, ok := levels[strings.ToLower(text)]
 	if !ok {
-		return 0, fmt.Errorf("nível desconhecido: %q", texto)
+		return 0, fmt.Errorf("nível desconhecido: %q", text)
 	}
-	return n, nil
+	return l, nil
 }
 
-fmt.Println(LerNivel("ALERTA"))
-fmt.Println(LerNivel("pânico"))
+fmt.Println(ParseLevel("ALERTA"))
+fmt.Println(ParseLevel("pânico"))
 ```
 
 ## O switch não confere se faltou um caso
@@ -194,27 +194,27 @@ fmt.Println(LerNivel("pânico"))
 O compilador do Go não avisa quando um `switch` sobre um enum esquece uma das constantes: o caso esquecido simplesmente não faz nada. Dois hábitos ajudam. Sempre ter um `default` que trate o valor inesperado, com um erro ou um pânico explícito. E, num projeto de verdade, rodar um linter como o `exhaustive`, que faz a conferência que o compilador não faz.
 
 ```go,should_panic
-type Semaforo int
+type TrafficLight int
 
 const (
-	Verde Semaforo = iota
-	Amarelo
-	Vermelho
+	Green TrafficLight = iota
+	Yellow
+	Red
 )
 
-func Proximo(s Semaforo) Semaforo {
-	switch s {
-	case Verde:
-		return Amarelo
-	case Amarelo:
-		return Vermelho
-	case Vermelho:
-		return Verde
+func Next(t TrafficLight) TrafficLight {
+	switch t {
+	case Green:
+		return Yellow
+	case Yellow:
+		return Red
+	case Red:
+		return Green
 	default:
-		panic(fmt.Sprintf("semáforo inválido: %d", int(s)))
+		panic(fmt.Sprintf("semáforo inválido: %d", int(t)))
 	}
 }
 
-fmt.Println(Proximo(Vermelho))
-fmt.Println(Proximo(Semaforo(5)))
+fmt.Println(Next(Red))
+fmt.Println(Next(TrafficLight(5)))
 ```

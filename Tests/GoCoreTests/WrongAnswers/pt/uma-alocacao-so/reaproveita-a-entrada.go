@@ -1,8 +1,8 @@
 package main
 
-func Quadrados(numeros []int) []int {
-	for i, n := range numeros {
-		numeros[i] = n * n
+func Squares(numbers []int) []int {
+	for i, n := range numbers {
+		numbers[i] = n * n
 	}
-	return numeros
+	return numbers
 }

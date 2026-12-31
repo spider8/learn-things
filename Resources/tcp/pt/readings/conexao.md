@@ -38,7 +38,7 @@ Se um ack se perde, o seguinte cobre tudo o que ele cobria. O problema aparece q
 
 No cabeçalho, o número de sequência tem 32 bits. Ele começa no ISN, soma 1 para cada byte, e quando passa de 2³² − 1 volta para 0. Começar sempre do zero seria perigoso: um segmento atrasado de uma conexão antiga, com as mesmas portas, poderia ser aceito por uma conexão nova, e um atacante que adivinha o número esperado consegue forjar segmentos.
 
-A RFC 9293 trata os dois perigos com duas parcelas: `ISN = relógio + F(endereços e portas dos dois lados, segredo)`. O relógio avança um a cada 4 microssegundos e leva umas 4,55 horas para dar a volta, então o número de uma conexão nova já está longe do que os segmentos velhos carregam. A função F mistura uma chave que só a máquina conhece, e um estranho não consegue adivinhar o resultado. Um número só sorteado resolveria o segundo problema, mas não garantiria o primeiro.
+A RFC 9293 trata os dois perigos com duas parcelas: `ISN = clock + F(both sides' addresses and ports, secret)`. O relógio avança um a cada 4 microssegundos e leva umas 4,55 horas para dar a volta, então o número de uma conexão nova já está longe do que os segmentos velhos carregam. A função F mistura uma chave que só a máquina conhece, e um estranho não consegue adivinhar o resultado. Um número só sorteado resolveria o segundo problema, mas não garantiria o primeiro.
 
 A rede de bolso precisa dar o mesmo resultado em toda execução, então os ISNs são fixos: na primeira conexão de cada cenário, ana começa em 4294966796, bia em 3000000000 e web em 1204555300. O de ana está a 500 de 2³² de propósito, para a volta aparecer logo.
 

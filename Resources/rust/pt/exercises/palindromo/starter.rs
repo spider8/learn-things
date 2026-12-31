@@ -1,14 +1,14 @@
 // Implemente as duas funções letra a letra, com chars().
 
-fn inverter(texto: &str) -> String {
+fn reverse(text: &str) -> String {
     String::new()
 }
 
-fn eh_palindromo(frase: &str) -> bool {
+fn is_palindrome(sentence: &str) -> bool {
     false
 }
 
 fn main() {
-    println!("{}", inverter("ação"));
-    println!("{}", eh_palindromo("A sacada da casa"));
+    println!("{}", reverse("ação"));
+    println!("{}", is_palindrome("A sacada da casa"));
 }

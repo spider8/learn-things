@@ -1,6 +1,6 @@
 [
   {
-    "name": "vendas.csv",
+    "name": "sales.csv",
     "args": [],
     "stdout": "Centro-Oeste\nNordeste\nNorte\nSudeste\nSul\n",
     "status": "any"
@@ -8,10 +8,10 @@
   {
     "name": "Outro arquivo",
     "args": [
-      "dezembro.csv"
+      "december.csv"
     ],
     "files": {
-      "dezembro.csv": "data,regiao,produto,quantidade,preco\n2026-12-01,Sul,caneta,10,2.50\n2026-12-02,Norte,lapis,5,1.20\n2026-12-02,Sul,caderno,3,18.90\n2026-12-03,Norte,caneta,8,2.50\n"
+      "december.csv": "date,region,product,quantity,price\n2026-12-01,Sul,caneta,10,2.50\n2026-12-02,Norte,lapis,5,1.20\n2026-12-02,Sul,caderno,3,18.90\n2026-12-03,Norte,caneta,8,2.50\n"
     },
     "stdout": "Norte\nSul\n",
     "status": "any"
@@ -19,10 +19,10 @@
   {
     "name": "Só o cabeçalho",
     "args": [
-      "vazio.csv"
+      "empty.csv"
     ],
     "files": {
-      "vazio.csv": "data,regiao,produto,quantidade,preco\n"
+      "empty.csv": "date,region,product,quantity,price\n"
     },
     "stdout": "",
     "status": "any"
@@ -30,10 +30,10 @@
   {
     "name": "Uma região só na primeira venda, e um espaço no nome do arquivo",
     "args": [
-      "vendas novas.csv"
+      "new sales.csv"
     ],
     "files": {
-      "vendas novas.csv": "data,regiao,produto,quantidade,preco\n2026-12-01,Oeste,caneta,10,2.50\n2026-12-02,Norte,lapis,5,1.20\n2026-12-02,Norte,caneta,1,2.50\n"
+      "new sales.csv": "date,region,product,quantity,price\n2026-12-01,Oeste,caneta,10,2.50\n2026-12-02,Norte,lapis,5,1.20\n2026-12-02,Norte,caneta,1,2.50\n"
     },
     "stdout": "Norte\nOeste\n",
     "status": "any"

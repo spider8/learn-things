@@ -1,6 +1,6 @@
 package main
 
 // Conta bytes.
-func Letras(s string) int {
+func Letters(s string) int {
 	return len(s)
 }

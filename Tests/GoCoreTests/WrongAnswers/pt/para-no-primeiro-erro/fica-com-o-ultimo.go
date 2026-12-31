@@ -5,23 +5,23 @@ import (
 	"sync"
 )
 
-func Todas(ctx context.Context, tarefas []func(context.Context) error) error {
-	ctx, cancelar := context.WithCancel(ctx)
-	defer cancelar()
+func All(ctx context.Context, tasks []func(context.Context) error) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
 
 	var mu sync.Mutex
 	var wg sync.WaitGroup
-	var ultimo error
-	for _, tarefa := range tarefas {
+	var last error
+	for _, task := range tasks {
 		wg.Go(func() {
-			if err := tarefa(ctx); err != nil {
+			if err := task(ctx); err != nil {
 				mu.Lock()
-				ultimo = err
+				last = err
 				mu.Unlock()
-				cancelar()
+				cancel()
 			}
 		})
 	}
 	wg.Wait()
-	return ultimo
+	return last
 }

@@ -2,10 +2,10 @@ package main
 
 import "errors"
 
-func Proteger(f func()) (err error) {
+func Protect(f func()) (err error) {
 	defer func() {
-		if texto, ok := recover().(string); ok {
-			err = errors.New("pânico: " + texto)
+		if text, ok := recover().(string); ok {
+			err = errors.New("pânico: " + text)
 		}
 	}()
 	f()

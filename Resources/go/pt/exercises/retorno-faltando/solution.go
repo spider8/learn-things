@@ -2,9 +2,9 @@ package main
 
 import "strconv"
 
-// Idade converte o texto num número, ou devolve o erro da conversão.
-func Idade(texto string) (int, error) {
-	n, err := strconv.Atoi(texto)
+// Age converte o texto num número, ou devolve o erro da conversão.
+func Age(text string) (int, error) {
+	n, err := strconv.Atoi(text)
 	if err != nil {
 		return 0, err
 	}

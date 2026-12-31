@@ -1,5 +1,6 @@
 {
   "title": "Um preço que parecia decimal",
+  "file": "assert_without_ok",
   "concept": "a asserção de tipo sem ok",
   "kind": "predict",
   "summary": "Um `any` recebe o número `10`, e o programa o recupera como `float64` para tirar um desconto. Diga o que acontece.",
@@ -15,6 +16,6 @@
     ],
     "answer": "panico",
     "expect": { "panics": true, "panic": "interface {} is int, not float64" },
-    "explanation": "Uma constante como `10`, sem ponto decimal, ganha o tipo padrão `int` quando vai para um `any`. A asserção `preco.(float64)` pede um `float64`, o tipo guardado é outro, e a forma de um resultado só não tem como avisar: o programa entra em pânico com `interface conversion: interface {} is int, not float64`. Com `p, ok := preco.(float64)`, `ok` seria falso e `p` valeria `0`. O compilador aceita o programa, porque o tipo dentro de um `any` só é conhecido na execução."
+    "explanation": "Uma constante como `10`, sem ponto decimal, ganha o tipo padrão `int` quando vai para um `any`. A asserção `price.(float64)` pede um `float64`, o tipo guardado é outro, e a forma de um resultado só não tem como avisar: o programa entra em pânico com `interface conversion: interface {} is int, not float64`. Com `p, ok := price.(float64)`, `ok` seria falso e `p` valeria `0`. O compilador aceita o programa, porque o tipo dentro de um `any` só é conhecido na execução."
   }
 }

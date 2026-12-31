@@ -1,16 +1,16 @@
 package main
 
-// Conceito devolve A, B, C ou D para uma nota de 0 a 100, ou "inválida".
-func Conceito(nota int) string {
-	if nota < 0 || nota > 100 {
+// Grade devolve A, B, C ou D para uma nota de 0 a 100, ou "inválida".
+func Grade(score int) string {
+	if score < 0 || score > 100 {
 		return "inválida"
 	}
 	switch {
-	case nota >= 90:
+	case score >= 90:
 		return "A"
-	case nota >= 75:
+	case score >= 75:
 		return "B"
-	case nota >= 60:
+	case score >= 60:
 		return "C"
 	default:
 		return "D"

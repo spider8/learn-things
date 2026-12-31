@@ -2,88 +2,88 @@ use super::*;
 
 /// Uma conta nova começa com saldo zero
 #[test]
-fn nova() {
-    let conta = Conta::new("Bia");
-    assert_eq!(conta.titular, "Bia");
-    assert_eq!(conta.saldo, 0);
+fn new_account() {
+    let account = Account::new("Bia");
+    assert_eq!(account.holder, "Bia");
+    assert_eq!(account.balance, 0);
 }
 
 /// Depósitos somam no saldo
 #[test]
-fn depositos() {
-    let mut conta = Conta::new("Bia");
-    conta.depositar(500);
-    conta.depositar(250);
-    assert_eq!(conta.saldo, 750);
+fn deposits() {
+    let mut account = Account::new("Bia");
+    account.deposit(500);
+    account.deposit(250);
+    assert_eq!(account.balance, 750);
 }
 
 /// Um saque com saldo suficiente desconta e devolve true
 #[test]
-fn saque_ok() {
-    let mut conta = Conta::new("Bia");
-    conta.depositar(1_000);
-    assert!(conta.sacar(400));
-    assert_eq!(conta.saldo, 600);
+fn withdrawal_ok() {
+    let mut account = Account::new("Bia");
+    account.deposit(1_000);
+    assert!(account.withdraw(400));
+    assert_eq!(account.balance, 600);
 }
 
 /// Um saque maior que o saldo é recusado e não mexe no saldo
 #[test]
-fn saque_recusado() {
-    let mut conta = Conta::new("Bia");
-    conta.depositar(100);
-    assert!(!conta.sacar(101));
-    assert_eq!(conta.saldo, 100);
+fn withdrawal_refused() {
+    let mut account = Account::new("Bia");
+    account.deposit(100);
+    assert!(!account.withdraw(101));
+    assert_eq!(account.balance, 100);
 }
 
 /// Dá para sacar o saldo inteiro
 #[test]
-fn saque_total() {
-    let mut conta = Conta::new("Bia");
-    conta.depositar(100);
-    assert!(conta.sacar(100));
-    assert_eq!(conta.saldo, 0);
+fn withdraw_everything() {
+    let mut account = Account::new("Bia");
+    account.deposit(100);
+    assert!(account.withdraw(100));
+    assert_eq!(account.balance, 0);
 }
 
 /// O extrato mostra reais e centavos com dois dígitos
 #[test]
-fn extrato() {
-    let mut conta = Conta::new("Ana");
-    conta.depositar(10_000);
-    conta.sacar(2_550);
-    assert_eq!(conta.extrato(), "Ana: R$ 74,50");
-    let mut outra = Conta::new("Caio");
-    outra.depositar(1_005);
-    assert_eq!(outra.extrato(), "Caio: R$ 10,05");
+fn statement() {
+    let mut account = Account::new("Ana");
+    account.deposit(10_000);
+    account.withdraw(2_550);
+    assert_eq!(account.statement(), "Ana: R$ 74,50");
+    let mut other = Account::new("Caio");
+    other.deposit(1_005);
+    assert_eq!(other.statement(), "Caio: R$ 10,05");
 }
 
 /// Depósitos de zero ou menos não alteram o saldo
 #[test]
-fn depositar_invalido() {
-    let mut conta = Conta::new("Ana");
-    conta.depositar(500);
-    for centavos in [0, -100, i64::MIN] {
-        conta.depositar(centavos);
-        assert_eq!(conta.saldo, 500);
+fn deposit_invalid() {
+    let mut account = Account::new("Ana");
+    account.deposit(500);
+    for cents in [0, -100, i64::MIN] {
+        account.deposit(cents);
+        assert_eq!(account.balance, 500);
     }
 }
 
 /// Saques de zero ou menos são recusados sem alterar o saldo
 #[test]
-fn sacar_invalido() {
-    let mut conta = Conta::new("Ana");
-    conta.depositar(500);
-    for centavos in [0, -100, i64::MIN] {
-        assert!(!conta.sacar(centavos));
-        assert_eq!(conta.saldo, 500);
+fn withdraw_invalid() {
+    let mut account = Account::new("Ana");
+    account.deposit(500);
+    for cents in [0, -100, i64::MIN] {
+        assert!(!account.withdraw(cents));
+        assert_eq!(account.balance, 500);
     }
 }
 
 /// Um centavo só entra e sai
 #[test]
-fn um_centavo() {
-    let mut conta = Conta::new("Ana");
-    conta.depositar(1);
-    assert_eq!(conta.saldo, 1);
-    assert!(conta.sacar(1));
-    assert_eq!(conta.saldo, 0);
+fn one_cent() {
+    let mut account = Account::new("Ana");
+    account.deposit(1);
+    assert_eq!(account.balance, 1);
+    assert!(account.withdraw(1));
+    assert_eq!(account.balance, 0);
 }

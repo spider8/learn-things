@@ -1,8 +1,9 @@
 {
   "title": "Casos que pegam",
+  "file": "catching_cases",
   "concept": "uma tabela de casos que cobre as fronteiras",
   "kind": "write",
-  "summary": "Desta vez, quem escreve o teste é você. A regra do frete de uma loja é esta: um pedido vazio, de valor 0, paga 0; abaixo de 100, o frete custa 15; de 100 em diante, é grátis.\n\n`Casos` devolve a tabela de um teste, com o valor do pedido e o frete esperado em cada linha. O corretor a roda contra uma versão certa da função, que tem de passar em todas, e contra quatro versões com defeito. Cada defeito precisa ser pego por pelo menos uma linha.",
+  "summary": "Desta vez, quem escreve o teste é você. A regra do frete de uma loja é esta: um pedido vazio, de valor 0, paga 0; abaixo de 100, o frete custa 15; de 100 em diante, é grátis.\n\n`Cases` devolve a tabela de um teste, com o valor do pedido e o frete esperado em cada linha. O corretor a roda contra uma versão certa da função, que tem de passar em todas, e contra quatro versões com defeito. Cada defeito precisa ser pego por pelo menos uma linha.",
   "hints": [
     "Um caso no meio de cada faixa não basta: 50 e 200 dão o mesmo resultado em quase todas as versões com defeito.",
     "Onde a regra muda de um lado para o outro? Teste o último valor de um lado e o primeiro do outro.",

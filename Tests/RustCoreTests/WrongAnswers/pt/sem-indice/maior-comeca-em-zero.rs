@@ -1,7 +1,7 @@
 // Sem índices, mas o maior começa em zero: erra com só negativos.
-fn soma_dos_pares(valores: &[i32]) -> i32 {
+fn sum_of_evens(values: &[i32]) -> i32 {
     let mut total = 0;
-    for v in valores {
+    for v in values {
         if v % 2 == 0 {
             total += v;
         }
@@ -9,20 +9,20 @@ fn soma_dos_pares(valores: &[i32]) -> i32 {
     total
 }
 
-fn dobrar_todos(valores: &mut Vec<i32>) {
-    for v in valores {
+fn double_all(values: &mut Vec<i32>) {
+    for v in values {
         *v *= 2;
     }
 }
 
-fn maior(valores: &[i32]) -> Option<i32> {
+fn largest(values: &[i32]) -> Option<i32> {
     let mut m = 0;
-    for v in valores {
+    for v in values {
         if *v > m {
             m = *v;
         }
     }
-    if valores.is_empty() { None } else { Some(m) }
+    if values.is_empty() { None } else { Some(m) }
 }
 
 fn main() {}

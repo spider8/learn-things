@@ -1,11 +1,12 @@
 {
   "title": "Dinheiro que soma",
+  "file": "add_money",
   "concept": "implementar operadores",
   "kind": "fix",
-  "summary": "O `main` calcula dois cafés e um pão, `cafe * 2 + pao`, e `Dinheiro` ainda não tem nenhum dos dois operadores. Implemente:\n\n- `Add`, para somar dois `Dinheiro`;\n- `Mul<i64>`, para multiplicar um `Dinheiro` por uma quantidade.\n\nOs dois devolvem um `Dinheiro` novo.",
+  "summary": "O `main` calcula dois cafés e um pão, `coffee * 2 + bread`, e `Money` ainda não tem nenhum dos dois operadores. Implemente:\n\n- `Add`, para somar dois `Money`;\n- `Mul<i64>`, para multiplicar um `Money` por uma quantidade.\n\nOs dois devolvem um `Money` novo.",
   "hints": [
-    "O E0369 diz que não dá para multiplicar um `Dinheiro` por um inteiro. O `use` das duas traits já está no topo.",
-    "A forma é a do `Ponto` do capítulo: `impl Add for Dinheiro`, com `type Output = Dinheiro;` e `fn add(self, outro: Dinheiro) -> Dinheiro`.",
-    "No `Mul`, o lado direito é outro tipo, e ele vai entre `<` e `>`: `impl Mul<i64> for Dinheiro`, com `fn mul(self, vezes: i64) -> Dinheiro`."
+    "O E0369 diz que não dá para multiplicar um `Money` por um inteiro. O `use` das duas traits já está no topo.",
+    "A forma é a do `Point` do capítulo: `impl Add for Money`, com `type Output = Money;` e `fn add(self, other: Money) -> Money`.",
+    "No `Mul`, o lado direito é outro tipo, e ele vai entre `<` e `>`: `impl Mul<i64> for Money`, com `fn mul(self, times: i64) -> Money`."
   ]
 }

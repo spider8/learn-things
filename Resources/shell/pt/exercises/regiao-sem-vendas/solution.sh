@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
-# Para cada região dos argumentos, mostra quantas vendas ela teve em vendas.csv.
-for regiao in "$@"; do
-  n=$(grep -c ",$regiao," vendas.csv) || [ $? -eq 1 ]
-  echo "$regiao: $n"
+# Para cada região dos argumentos, mostra quantas vendas ela teve em sales.csv.
+for region in "$@"; do
+  n=$(grep -c ",$region," sales.csv) || [ $? -eq 1 ]
+  echo "$region: $n"
 done

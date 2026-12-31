@@ -10,10 +10,10 @@
   {
     "name": "Outro log",
     "args": [
-      "hoje.log"
+      "today.log"
     ],
     "files": {
-      "hoje.log": "2026-12-13 09:00:00 INFO server started on port 8080\n2026-12-13 09:01:10 INFO user=zeca action=login took=99ms\n2026-12-13 09:02:20 WARN user=zeca action=search took=1200ms slow response\n2026-12-13 09:03:30 INFO user=bia action=login took=80ms\n2026-12-13 09:04:40 ERROR user=zeca action=upload took=310ms timeout\n2026-12-13 09:05:50 INFO user=bia action=search took=700ms\n2026-12-13 09:06:00 WARN disk usage at 95%\n"
+      "today.log": "2026-12-13 09:00:00 INFO server started on port 8080\n2026-12-13 09:01:10 INFO user=zeca action=login took=99ms\n2026-12-13 09:02:20 WARN user=zeca action=search took=1200ms slow response\n2026-12-13 09:03:30 INFO user=bia action=login took=80ms\n2026-12-13 09:04:40 ERROR user=zeca action=upload took=310ms timeout\n2026-12-13 09:05:50 INFO user=bia action=search took=700ms\n2026-12-13 09:06:00 WARN disk usage at 95%\n"
     },
     "stdout": "bia 700\nzeca 1200\n",
     "status": "any"
@@ -21,10 +21,10 @@
   {
     "name": "Sem usuários",
     "args": [
-      "vazio.log"
+      "empty.log"
     ],
     "files": {
-      "vazio.log": "2026-12-13 09:00:00 INFO server started on port 8080\n2026-12-13 09:30:00 INFO server stopping\n"
+      "empty.log": "2026-12-13 09:00:00 INFO server started on port 8080\n2026-12-13 09:30:00 INFO server stopping\n"
     },
     "stdout": "",
     "status": "any"
@@ -32,10 +32,10 @@
   {
     "name": "Um arquivo com espaço no nome",
     "args": [
-      "meu app.log"
+      "my app.log"
     ],
     "files": {
-      "meu app.log": "2026-12-13 09:01:10 INFO user=zeca action=login took=99ms\n2026-12-13 09:02:20 INFO user=zeca action=search took=190ms\n2026-12-13 09:03:30 INFO user=bia action=login took=80ms\n"
+      "my app.log": "2026-12-13 09:01:10 INFO user=zeca action=login took=99ms\n2026-12-13 09:02:20 INFO user=zeca action=search took=190ms\n2026-12-13 09:03:30 INFO user=bia action=login took=80ms\n"
     },
     "stdout": "bia 80\nzeca 190\n",
     "status": "any"

@@ -1,17 +1,17 @@
-// Implemente next para que Regressiva conte de inicio até 1, de passo em passo.
+// Implemente next para que Countdown conte de inicio até 1, de passo em passo.
 
-struct Regressiva {
-    atual: u32,
-    passo: u32,
+struct Countdown {
+    current: u32,
+    step: u32,
 }
 
-impl Regressiva {
-    fn new(inicio: u32, passo: u32) -> Regressiva {
-        Regressiva { atual: inicio, passo }
+impl Countdown {
+    fn new(start: u32, step: u32) -> Countdown {
+        Countdown { current: start, step }
     }
 }
 
-impl Iterator for Regressiva {
+impl Iterator for Countdown {
     type Item = u32;
 
     fn next(&mut self) -> Option<u32> {
@@ -20,6 +20,6 @@ impl Iterator for Regressiva {
 }
 
 fn main() {
-    let numeros: Vec<u32> = Regressiva::new(10, 3).collect();
-    println!("{numeros:?}");
+    let numbers: Vec<u32> = Countdown::new(10, 3).collect();
+    println!("{numbers:?}");
 }

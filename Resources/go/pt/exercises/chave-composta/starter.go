@@ -2,10 +2,10 @@
 
 package main
 
-// Tabuleiro guarda a jogada de cada casa, pela linha e pela coluna.
-type Tabuleiro map[[]int]string
+// Board guarda a jogada de cada casa, pela linha e pela coluna.
+type Board map[[]int]string
 
-// Marcar grava a jogada na casa (linha, coluna).
-func Marcar(t Tabuleiro, linha, coluna int, jogada string) {
-	t[[]int{linha, coluna}] = jogada
+// Mark grava a jogada na casa (linha, coluna).
+func Mark(b Board, row, column int, move string) {
+	b[[]int{row, column}] = move
 }

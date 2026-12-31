@@ -1,21 +1,21 @@
 package main
 
 
-// ErroDeCampo diz qual campo do cadastro está vazio.
-type ErroDeCampo struct {
-	Campo string
+// FieldError diz qual campo do cadastro está vazio.
+type FieldError struct {
+	Field string
 }
 
-func (e ErroDeCampo) Error() string {
-	return "campo vazio: " + e.Campo
+func (e FieldError) Error() string {
+	return "campo vazio: " + e.Field
 }
 
-// Cadastrar confere o nome e depois o email.
-func Cadastrar(nome, email string) error {
+// SignUp confere o nome e depois o email.
+func SignUp(name, email string) error {
 	return nil
 }
 
-// CampoComErro diz qual campo falhou, ou "" se o erro for outro.
-func CampoComErro(err error) string {
+// FailedField diz qual campo falhou, ou "" se o erro for outro.
+func FailedField(err error) string {
 	return ""
 }

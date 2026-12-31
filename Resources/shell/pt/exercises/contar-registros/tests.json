@@ -1,48 +1,48 @@
 [
   {
-    "name": "vendas.csv",
+    "name": "sales.csv",
     "args": [
-      "vendas.csv"
+      "sales.csv"
     ],
     "stdout": "registros: 20\n"
   },
   {
     "name": "Três registros",
     "args": [
-      "estoque.csv"
+      "stock.csv"
     ],
     "files": {
-      "estoque.csv": "produto,quantidade\ncaneta,40\nlapis,60\nestojo,7\n"
+      "stock.csv": "product,quantity\ncaneta,40\nlapis,60\nestojo,7\n"
     },
     "stdout": "registros: 3\n"
   },
   {
     "name": "Um registro",
     "args": [
-      "um.csv"
+      "one.csv"
     ],
     "files": {
-      "um.csv": "produto,quantidade\ncaneta,40\n"
+      "one.csv": "product,quantity\ncaneta,40\n"
     },
     "stdout": "registros: 1\n"
   },
   {
     "name": "Só o cabeçalho",
     "args": [
-      "vazio.csv"
+      "empty.csv"
     ],
     "files": {
-      "vazio.csv": "produto,quantidade\n"
+      "empty.csv": "product,quantity\n"
     },
     "stdout": "registros: 0\n"
   },
   {
     "name": "Um arquivo com espaço no nome",
     "args": [
-      "estoque novo.csv"
+      "new stock.csv"
     ],
     "files": {
-      "estoque novo.csv": "produto,quantidade\ncaneta,40\nlapis,60\n"
+      "new stock.csv": "product,quantity\ncaneta,40\nlapis,60\n"
     },
     "stdout": "registros: 2\n"
   }

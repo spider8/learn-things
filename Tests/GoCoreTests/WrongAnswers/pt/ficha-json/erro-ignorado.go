@@ -5,16 +5,16 @@ import (
 	"errors"
 )
 
-type Livro struct {
-	Titulo  string `json:"titulo"`
-	Paginas int    `json:"num_paginas"`
+type Book struct {
+	Title string `json:"title"`
+	Pages int    `json:"page_count"`
 }
 
-func LerLivro(dados []byte) (Livro, error) {
-	var l Livro
-	json.Unmarshal(dados, &l)
-	if l.Titulo == "" {
-		return Livro{}, errors.New("livro sem título")
+func ReadBook(data []byte) (Book, error) {
+	var b Book
+	json.Unmarshal(data, &b)
+	if b.Title == "" {
+		return Book{}, errors.New("livro sem título")
 	}
-	return l, nil
+	return b, nil
 }

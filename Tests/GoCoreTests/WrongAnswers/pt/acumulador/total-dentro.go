@@ -1,10 +1,10 @@
 package main
 
 // Cria o total dentro da função devolvida: ele recomeça a cada chamada.
-func Acumulador(inicial int) func(int) int {
-	return func(valor int) int {
-		total := inicial
-		total += valor
+func Accumulator(initial int) func(int) int {
+	return func(value int) int {
+		total := initial
+		total += value
 		return total
 	}
 }

@@ -109,17 +109,17 @@ class Scanner {
    * @example while (s.check(/[0-9]/)) s.next();
    */
   check(p: Pattern): string | null {
-    return this.#casa(p);
+    return this.#matchAt(p);
   }
 
   /**
    * Se `p` casa na posição atual, consome e devolve o texto casado.
    * Use em partes OPCIONAIS que você mesmo consome: `[ "x" ]` e separadores `{ "," A }`.
    * Se não casa, devolve null e não mexe em nada. Ideal para partes opcionais.
-   * @example if (s.match('-')) negativo = true;
+   * @example if (s.match('-')) negative = true;
    */
   match(p: Pattern): string | null {
-    const m = this.#casa(p);
+    const m = this.#matchAt(p);
     if (m !== null) this.pos += m.length;
     return m;
   }
@@ -127,13 +127,13 @@ class Scanner {
   /**
    * Como `match`, mas obrigatório: se `p` não casar, lança ParseError na posição atual.
    * Use em todo símbolo OBRIGATÓRIO da gramática: o ")" que fecha, o ":" da hora, o ";" final.
-   * @param nome descrição para a mensagem de erro, por exemplo 'um dígito'
+   * @param what descrição para a mensagem de erro, por exemplo 'um dígito'
    * @returns o texto consumido
    * @example const n = Number(s.expect(/[0-9]+/, 'um número'));
    */
-  expect(p: Pattern, nome?: string): string {
+  expect(p: Pattern, what?: string): string {
     const m = this.match(p);
-    if (m === null) this.error('esperava ' + (nome ?? mostra(p)) + ', encontrou ' + descreve(this.peek()));
+    if (m === null) this.error('esperava ' + (what ?? formatPattern(p)) + ', encontrou ' + describeChar(this.peek()));
     return m;
   }
 
@@ -147,7 +147,7 @@ class Scanner {
    * @throws ParseError se ainda sobrar algum caractere
    */
   expectEnd(): void {
-    if (!this.eof()) this.error('esperava fim da entrada, encontrou ' + descreve(this.peek()));
+    if (!this.eof()) this.error('esperava fim da entrada, encontrou ' + describeChar(this.peek()));
   }
 
   /**
@@ -160,14 +160,14 @@ class Scanner {
   }
 
   /** Casa `p` exatamente em `pos` e devolve o texto casado, ou null. */
-  #casa(p: Pattern): string | null {
+  #matchAt(p: Pattern): string | null {
     if (typeof p === 'string') {
       return p !== '' && this.src.startsWith(p, this.pos) ? p : null;
     }
     if (!(p instanceof RegExp)) throw new TypeError('use uma string ou uma RegExp');
     // A flag 'y' (sticky) faz a RegExp casar EXATAMENTE em lastIndex,
     // em vez de procurar mais adiante no texto como faria normalmente.
-    const re = grudenta(p);
+    const re = sticky(p);
     re.lastIndex = this.pos;
     const m = re.exec(this.src);
     return m ? m[0] : null;
@@ -238,7 +238,7 @@ class TokenStream {
 
   /**
    * O próximo token é do tipo `type` (e, se informado, tem o valor `value`)? Não consome.
-   * Use quando outra função vai consumir, como em `if (ts.check('kw', 'if')) return se();`.
+   * Use quando outra função vai consumir, como em `if (ts.check('kw', 'if')) return ifStmt();`.
    * @returns o token, ou null
    */
   check(type: string, value?: any): Token | null {
@@ -263,7 +263,7 @@ class TokenStream {
    */
   expect(type: string, value?: any): Token {
     const t = this.match(type, value);
-    if (!t) this.error('esperava ' + (value !== undefined ? JSON.stringify(value) : type) + ', encontrou ' + descreveToken(this.peek()));
+    if (!t) this.error('esperava ' + (value !== undefined ? JSON.stringify(value) : type) + ', encontrou ' + describeToken(this.peek()));
     return t;
   }
 
@@ -272,7 +272,7 @@ class TokenStream {
    * @throws ParseError se ainda sobrar algum token
    */
   expectEnd(): void {
-    if (!this.eof()) this.error('esperava fim da entrada, encontrou ' + descreveToken(this.peek()));
+    if (!this.eof()) this.error('esperava fim da entrada, encontrou ' + describeToken(this.peek()));
   }
 
   /**
@@ -300,29 +300,29 @@ class TokenStream {
 /* ---------- auxiliares para as mensagens de erro ---------- */
 
 /** @internal Cópias "grudentas" (flag y) de cada RegExp, criadas uma vez só. */
-const cacheGrudentas = new WeakMap<RegExp, RegExp>();
+const stickyCache = new WeakMap<RegExp, RegExp>();
 
 /** @internal */
-function grudenta(p: RegExp): RegExp {
-  let re = cacheGrudentas.get(p);
+function sticky(p: RegExp): RegExp {
+  let re = stickyCache.get(p);
   if (!re) {
     re = new RegExp(p.source, p.flags.replace(/[gy]/g, '') + 'y');
-    cacheGrudentas.set(p, re);
+    stickyCache.set(p, re);
   }
   return re;
 }
 
 /** @internal Como um padrão aparece na mensagem: "x" ou /x/. */
-function mostra(p: Pattern): string {
+function formatPattern(p: Pattern): string {
   return typeof p === 'string' ? JSON.stringify(p) : String(p);
 }
 
 /** @internal Como um caractere aparece na mensagem. */
-function descreve(c: string): string {
+function describeChar(c: string): string {
   return c === '' ? 'fim da entrada' : JSON.stringify(c);
 }
 
 /** @internal Como um token aparece na mensagem. */
-function descreveToken(t: Token): string {
+function describeToken(t: Token): string {
   return !t || t.type === 'eof' ? 'fim da entrada' : t.type + ' ' + JSON.stringify(t.value);
 }

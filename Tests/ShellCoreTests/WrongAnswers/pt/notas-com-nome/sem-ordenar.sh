@@ -1,2 +1,2 @@
 #!/bin/bash
-join medias.txt nomes.txt
+join averages.txt names.txt

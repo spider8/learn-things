@@ -1,31 +1,31 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct Tarefa {
+struct Task {
     id: u32,
-    feita: bool,
-    titulo: String,
+    done: bool,
+    title: String,
 }
 
 #[derive(Debug, PartialEq, Eq)]
-struct QuadroTarefas {
-    itens: Vec<Tarefa>,
-    proximo_id: u32,
+struct TaskBoard {
+    items: Vec<Task>,
+    next_id: u32,
 }
 
-impl QuadroTarefas {
+impl TaskBoard {
     fn new() -> Self {
-        Self { itens: Vec::new(), proximo_id: 1 }
+        Self { items: Vec::new(), next_id: 1 }
     }
 
-    fn adicionar(&mut self, _titulo: &str) -> Option<u32> { None }
-    fn concluir(&mut self, _id: u32) -> bool { false }
-    fn remover(&mut self, _id: u32) -> bool { false }
-    fn pendentes(&self) -> Vec<&Tarefa> { Vec::new() }
-    fn exportar(&self) -> String { String::new() }
-    fn importar(_texto: &str) -> Result<Self, usize> { Ok(Self::new()) }
+    fn add(&mut self, _title: &str) -> Option<u32> { None }
+    fn complete(&mut self, _id: u32) -> bool { false }
+    fn remove(&mut self, _id: u32) -> bool { false }
+    fn pending(&self) -> Vec<&Task> { Vec::new() }
+    fn export(&self) -> String { String::new() }
+    fn import(_text: &str) -> Result<Self, usize> { Ok(Self::new()) }
 }
 
 fn main() {
-    let mut q = QuadroTarefas::new();
-    q.adicionar("Aprender Rust");
-    println!("{}", q.exportar());
+    let mut q = TaskBoard::new();
+    q.add("Aprender Rust");
+    println!("{}", q.export());
 }

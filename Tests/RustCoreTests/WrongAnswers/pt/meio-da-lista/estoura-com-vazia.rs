@@ -1,14 +1,14 @@
-fn soma(valores: &[i32]) -> i32 {
+fn sum(values: &[i32]) -> i32 {
     let mut total = 0;
-    for v in valores {
+    for v in values {
         total += v;
     }
     total
 }
 
 // Sem tratar listas curtas: len() - 1 estoura com zero itens.
-fn sem_as_pontas(valores: &[i32]) -> &[i32] {
-    &valores[1..valores.len() - 1]
+fn without_ends(values: &[i32]) -> &[i32] {
+    &values[1..values.len() - 1]
 }
 
 fn main() {}

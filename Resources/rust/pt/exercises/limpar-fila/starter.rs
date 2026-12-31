@@ -1,13 +1,13 @@
-fn limpar(v: &mut Vec<String>) {
-    let mut saida = Vec::new();
+fn clean(v: &mut Vec<String>) {
+    let mut out = Vec::new();
     for s in v.iter() {
-        if !s.trim().is_empty() { saida.push(s.clone()); }
+        if !s.trim().is_empty() { out.push(s.clone()); }
     }
-    *v = saida;
+    *v = out;
 }
 
 fn main() {
     let mut v = vec!["".into(), "Ana".into()];
-    limpar(&mut v);
+    clean(&mut v);
     println!("{v:?}");
 }

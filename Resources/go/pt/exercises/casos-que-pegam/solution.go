@@ -1,15 +1,15 @@
 package main
 
-// Caso é uma linha da tabela de testes do frete.
-type Caso struct {
-	Nome  string
-	Valor int
-	Quero int
+// Case é uma linha da tabela de testes do frete.
+type Case struct {
+	Name  string
+	Value int
+	Want  int
 }
 
-// Casos devolve a tabela.
-func Casos() []Caso {
-	return []Caso{
+// Cases devolve a tabela.
+func Cases() []Case {
+	return []Case{
 		{"pedido vazio", 0, 0},
 		{"o menor pedido", 1, 15},
 		{"o último que paga", 99, 15},

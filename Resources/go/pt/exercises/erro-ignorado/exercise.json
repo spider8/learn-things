@@ -1,5 +1,6 @@
 {
   "title": "O erro jogado fora",
+  "file": "ignored_error",
   "concept": "o resultado de uma conversão que falhou",
   "kind": "predict",
   "summary": "O programa converte um texto que não é número e descarta o erro com `_`. Diga o que acontece.",

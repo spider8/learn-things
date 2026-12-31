@@ -1,26 +1,26 @@
 use std::io::{self, BufRead};
-use playground::QuadroTarefas;
+use playground::TaskBoard;
 
 fn main() {
-    let mut quadro = QuadroTarefas::new();
-    for linha in io::stdin().lock().lines().map_while(Result::ok) {
-        let linha = linha.trim();
-        if let Some(titulo) = linha.strip_prefix("add ") {
-            if let Some(id) = quadro.adicionar(titulo) {
-                println!("criada #{id}: {titulo}");
+    let mut board = TaskBoard::new();
+    for line in io::stdin().lock().lines().map_while(Result::ok) {
+        let line = line.trim();
+        if let Some(title) = line.strip_prefix("add ") {
+            if let Some(id) = board.add(title) {
+                println!("criada #{id}: {title}");
             }
-        } else if let Some(raw) = linha.strip_prefix("done ") {
+        } else if let Some(raw) = line.strip_prefix("done ") {
             if let Ok(id) = raw.trim().parse::<u32>() {
-                println!("concluída #{id}: {}", quadro.concluir(id));
+                println!("concluída #{id}: {}", board.complete(id));
             }
-        } else if let Some(raw) = linha.strip_prefix("rm ") {
+        } else if let Some(raw) = line.strip_prefix("rm ") {
             if let Ok(id) = raw.trim().parse::<u32>() {
-                println!("removida #{id}: {}", quadro.remover(id));
+                println!("removida #{id}: {}", board.remove(id));
             }
         }
     }
-    let salvo = quadro.exportar();
-    println!("--- Texto exportado ---\n{salvo}");
-    let recarregado = QuadroTarefas::importar(&salvo).unwrap();
-    println!("Pendentes após recarregar: {}", recarregado.pendentes().len());
+    let saved = board.export();
+    println!("--- Texto exportado ---\n{saved}");
+    let reloaded = TaskBoard::import(&saved).unwrap();
+    println!("Pendentes após recarregar: {}", reloaded.pending().len());
 }

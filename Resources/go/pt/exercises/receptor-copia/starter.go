@@ -2,18 +2,18 @@ package main
 
 import "fmt"
 
-type Pessoa struct {
-	Nome  string
-	Idade int
+type Person struct {
+	Name string
+	Age  int
 }
 
-func (p Pessoa) FazerAniversario() {
-	p.Idade++
+func (p Person) HaveBirthday() {
+	p.Age++
 }
 
 func main() {
-	ana := Pessoa{Nome: "Ana", Idade: 30}
-	ana.FazerAniversario()
-	ana.FazerAniversario()
-	fmt.Println(ana.Idade)
+	ana := Person{Name: "Ana", Age: 30}
+	ana.HaveBirthday()
+	ana.HaveBirthday()
+	fmt.Println(ana.Age)
 }

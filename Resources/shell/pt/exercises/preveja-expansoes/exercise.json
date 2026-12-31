@@ -1,5 +1,6 @@
 {
   "title": "Cada um na sua fase",
+  "file": "each-in-its-phase.sh",
   "concept": "a ordem das expansões",
   "kind": "predict",
   "summary": "A pasta tem dois arquivos `.txt`, que o script cria. Sem rodar, diga as cinco linhas que ele imprime.",

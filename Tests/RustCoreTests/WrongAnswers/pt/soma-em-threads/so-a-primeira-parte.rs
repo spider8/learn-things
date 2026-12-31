@@ -1,45 +1,45 @@
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 
-fn iniciar_somas(numeros: Vec<i64>, partes: usize) -> Vec<JoinHandle<i64>> {
+fn start_sums(numbers: Vec<i64>, parts: usize) -> Vec<JoinHandle<i64>> {
     // Perde o último bloco quando a divisão deixa resto.
-    let tamanho = (numeros.len() / partes.max(1)).max(1);
+    let size = (numbers.len() / parts.max(1)).max(1);
     let mut threads = Vec::new();
-    for pedaco in numeros.chunks(tamanho).take(partes) {
-        let pedaco = pedaco.to_vec();
-        threads.push(thread::spawn(move || pedaco.iter().sum::<i64>()));
+    for chunk in numbers.chunks(size).take(parts) {
+        let chunk = chunk.to_vec();
+        threads.push(thread::spawn(move || chunk.iter().sum::<i64>()));
     }
     threads
 }
 
-fn iniciar_contagem(
-    contador: Arc<Mutex<usize>>,
+fn start_counting(
+    counter: Arc<Mutex<usize>>,
     threads: usize,
-    vezes: usize,
+    times: usize,
 ) -> Vec<JoinHandle<()>> {
     let mut handles = Vec::new();
     for _ in 0..threads {
-        let contador = Arc::clone(&contador);
+        let counter = Arc::clone(&counter);
         handles.push(thread::spawn(move || {
-            for _ in 0..vezes {
-                *contador.lock().unwrap() += 1;
+            for _ in 0..times {
+                *counter.lock().unwrap() += 1;
             }
         }));
     }
     handles
 }
 
-fn soma_em_partes(numeros: Vec<i64>, partes: usize) -> i64 {
-    iniciar_somas(numeros, partes).into_iter().map(|h| h.join().unwrap()).sum()
+fn sum_in_parts(numbers: Vec<i64>, parts: usize) -> i64 {
+    start_sums(numbers, parts).into_iter().map(|h| h.join().unwrap()).sum()
 }
 
-fn contar_juntos(threads: usize, vezes: usize) -> usize {
-    let contador = Arc::new(Mutex::new(0));
-    let handles = iniciar_contagem(Arc::clone(&contador), threads, vezes);
+fn count_together(threads: usize, times: usize) -> usize {
+    let counter = Arc::new(Mutex::new(0));
+    let handles = start_counting(Arc::clone(&counter), threads, times);
     for h in handles {
         h.join().unwrap();
     }
-    let total = *contador.lock().unwrap();
+    let total = *counter.lock().unwrap();
     total
 }
 

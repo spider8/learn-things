@@ -7,10 +7,10 @@
     "files": {
       "cache/a.tmp": "x\n",
       "cache/sub/b.tmp": "x\n",
-      "cache/manter.txt": "não apague\n"
+      "cache/keep.txt": "não apague\n"
     },
     "filesAfter": {
-      "cache/manter.txt": "não apague\n"
+      "cache/keep.txt": "não apague\n"
     },
     "absent": [
       "cache/a.tmp",
@@ -23,15 +23,15 @@
       "cache"
     ],
     "files": {
-      "cache/relatório final.tmp": "x\n",
+      "cache/final report.tmp": "x\n",
       "cache/c.tmp": "x\n",
-      "cache/manter.txt": "não apague\n"
+      "cache/keep.txt": "não apague\n"
     },
     "filesAfter": {
-      "cache/manter.txt": "não apague\n"
+      "cache/keep.txt": "não apague\n"
     },
     "absent": [
-      "cache/relatório final.tmp",
+      "cache/final report.tmp",
       "cache/c.tmp"
     ]
   },
@@ -42,10 +42,10 @@
     ],
     "files": {
       "cache/d.tmp": "x\n",
-      "fora.tmp": "não apague\n"
+      "outside.tmp": "não apague\n"
     },
     "filesAfter": {
-      "fora.tmp": "não apague\n"
+      "outside.tmp": "não apague\n"
     },
     "absent": [
       "cache/d.tmp"
@@ -57,10 +57,10 @@
       "cache"
     ],
     "files": {
-      "cache/manter.txt": "não apague\n"
+      "cache/keep.txt": "não apague\n"
     },
     "filesAfter": {
-      "cache/manter.txt": "não apague\n"
+      "cache/keep.txt": "não apague\n"
     }
   },
   {
@@ -69,11 +69,11 @@
       "cache"
     ],
     "files": {
-      "cache/copo d'água.tmp": "x\n",
+      "cache/mom's cake.tmp": "x\n",
       "cache/e.tmp": "x\n"
     },
     "absent": [
-      "cache/copo d'água.tmp",
+      "cache/mom's cake.tmp",
       "cache/e.tmp"
     ]
   },
@@ -83,13 +83,13 @@
       "cache"
     ],
     "files": {
-      "cache/velho.tmp/manter.txt": "y\n",
-      "cache/lista.tmp.txt": "z\n",
+      "cache/old.tmp/keep.txt": "y\n",
+      "cache/list.tmp.txt": "z\n",
       "cache/f.tmp": "x\n"
     },
     "filesAfter": {
-      "cache/velho.tmp/manter.txt": "y\n",
-      "cache/lista.tmp.txt": "z\n"
+      "cache/old.tmp/keep.txt": "y\n",
+      "cache/list.tmp.txt": "z\n"
     },
     "absent": [
       "cache/f.tmp"
@@ -101,11 +101,11 @@
       "cache"
     ],
     "files": {
-      "cache/velho.tmp/": "(pasta vazia)",
+      "cache/old.tmp/": "(pasta vazia)",
       "cache/g.tmp": "x\n"
     },
     "filesAfter": {
-      "cache/velho.tmp/": "(pasta vazia)"
+      "cache/old.tmp/": "(pasta vazia)"
     },
     "absent": [
       "cache/g.tmp"
@@ -118,10 +118,10 @@
     ],
     "files": {
       "cache/a\\b.tmp": "x\n",
-      "cache/manter.txt": "não apague\n"
+      "cache/keep.txt": "não apague\n"
     },
     "filesAfter": {
-      "cache/manter.txt": "não apague\n"
+      "cache/keep.txt": "não apague\n"
     },
     "absent": [
       "cache/a\\b.tmp"

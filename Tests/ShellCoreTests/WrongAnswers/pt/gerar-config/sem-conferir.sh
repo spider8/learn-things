@@ -3,11 +3,11 @@ if [ $# -ne 2 ]; then
   echo "uso: $0 nome porta" >&2
   exit 2
 fi
-arquivo=$1.conf
-cat > "$arquivo" <<FIM
+file=$1.conf
+cat > "$file" <<END
 [$1]
-porta = $2
+port = $2
 log = /var/log/$1.log
-senha = \$SENHA
-FIM
-echo "criado: $arquivo"
+password = \$PASSWORD
+END
+echo "criado: $file"

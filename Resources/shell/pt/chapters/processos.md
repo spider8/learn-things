@@ -28,9 +28,9 @@ O que o shell faz para cada comando externo. Compare com o cd, que não cria pro
 
 A figura mostra de onde vêm os códigos do primeiro capítulo. O 127 e o 126 são da cópia, que não conseguiu virar o programa. Um código acima de 128 quer dizer que um sinal matou o processo antes de ele escolher o seu.
 
-Um embutido, como `cd` ou `read`, roda dentro do próprio bash, sem nada disso. Precisa ser assim: um `cd` feito num filho mudaria a pasta do filho. Também sai mais barato. Neste Mac, mil chamadas de `basename` num laço levaram 1,4 segundo, e a mesma conta com `${caminho##*/}`, que não cria processo, levou 0,005.
+Um embutido, como `cd` ou `read`, roda dentro do próprio bash, sem nada disso. Precisa ser assim: um `cd` feito num filho mudaria a pasta do filho. Também sai mais barato. Neste Mac, mil chamadas de `basename` num laço levaram 1,4 segundo, e a mesma conta com `${path##*/}`, que não cria processo, levou 0,005.
 
-O `exec` também existe como comando. `exec programa` pula o fork: o próprio bash vira o programa, e as linhas de baixo não rodam. Ele aparece no fim de scripts que só preparam o ambiente e entregam o lugar a outro programa.
+O `exec` também existe como comando. `exec program` pula o fork: o próprio bash vira o programa, e as linhas de baixo não rodam. Ele aparece no fim de scripts que só preparam o ambiente e entregam o lugar a outro programa.
 
 ```bash
 echo "preparando"
@@ -46,9 +46,9 @@ Já `bash script.sh` faz o fork **e** o exec. O filho começa do zero como um ba
 
 | Forma | Cria processo? | Vê uma variável não exportada? | Muda o seu shell? |
 | --- | --- | --- | --- |
-| `{ …; }` e `source arquivo` | não | sim | **sim** |
+| `{ …; }` e `source file` | não | sim | **sim** |
 | `( … )`, `$( )`, `&` e pipeline | sim, uma cópia | sim | não |
-| `bash arquivo` | sim, um bash novo | não | não |
+| `bash file` | sim, um bash novo | não | não |
 
 ```figure subshell-or-child
 Os mesmos comandos em seis formas. Veja o que a caixa recebe ao nascer e o que sobra quando ela some.
@@ -57,10 +57,10 @@ Os mesmos comandos em seis formas. Veja o que a caixa recebe ao nascer e o que s
 O subshell serve bem para um `cd` que não deve vazar. Quando os parênteses fecham, o script continua na pasta em que estava:
 
 ```bash
-mkdir -p copia
-( cd copia && echo "dentro: ${PWD##*/}" > onde.txt )
-cat copia/onde.txt
-[ -e onde.txt ] || echo "aqui fora não há onde.txt"
+mkdir -p backup
+( cd backup && echo "dentro: ${PWD##*/}" > where.txt )
+cat backup/where.txt
+[ -e where.txt ] || echo "aqui fora não há where.txt"
 ```
 
 Uma armadilha: dentro de um subshell, `$$` continua mostrando o número do script, porque foi copiado junto com o resto. Ele não serve para dar nomes diferentes a arquivos de subshells diferentes.
@@ -71,26 +71,26 @@ Um `&` no fim do comando diz ao bash para fazer o fork e não esperar. O script 
 
 ```bash
 sleep 0.2 &
-filho=$!
+child=$!
 echo "o sleep está rodando, e eu já estou aqui"
-wait "$filho"
+wait "$child"
 echo "ele terminou com $?"
 ```
 
 É o jeito de fazer várias coisas lentas ao mesmo tempo, como baixar três arquivos. O cuidado está no fim. O `wait` sozinho espera todos os filhos, mas devolve 0 mesmo quando algum falhou. Para saber quem falhou, guarde os números e espere por um de cada vez:
 
 ```bash
-tarefa() { sleep 0.2; [ "$1" -ne 2 ]; }
+task() { sleep 0.2; [ "$1" -ne 2 ]; }
 pids=""
-falhou=0
+failed=0
 for n in 1 2 3; do
-  tarefa "$n" &
+  task "$n" &
   pids="$pids $!"
 done
 for pid in $pids; do
-  wait "$pid" || falhou=$((falhou + 1))
+  wait "$pid" || failed=$((failed + 1))
 done
-echo "falharam: $falhou"
+echo "falharam: $failed"
 ```
 
 O `$pids` está sem aspas de propósito. São só números, e a divisão em palavras é o que faz o laço receber um de cada vez. No próximo capítulo, um array faz esse papel sem depender disso.
@@ -134,7 +134,7 @@ Para encerrar um programa, comece pelo TERM, que é um pedido. Ele dá ao progra
 
 ## Reagir a um sinal: trap
 
-`trap 'comandos' SINAL` troca a reação padrão pelos comandos que você escrever. O `$$` no exemplo faz o script mandar o sinal para si mesmo, no papel de quem apertaria Ctrl-C:
+`trap 'commands' SIGNAL` troca a reação padrão pelos comandos que você escrever. O `$$` no exemplo faz o script mandar o sinal para si mesmo, no papel de quem apertaria Ctrl-C:
 
 ```bash
 trap 'echo "recebi o Ctrl-C"' INT
@@ -181,6 +181,6 @@ O caso comum é um comando que demora mais do que você esperava e prende a jane
 Um job e os seus estados. Aperte as teclas e veja a transcrição: o Ctrl-C só alcança quem está na frente.
 ```
 
-Quando a janela fecha, os jobs dela recebem o HUP e morrem, mesmo os que estavam atrás. Para um trabalho que precisa sobreviver, comece com `nohup comando &`, que o faz ignorar o HUP e guarda a saída em `nohup.out`. Se ele já está rodando, `disown` o tira da lista do shell, e o aviso não é mandado.
+Quando a janela fecha, os jobs dela recebem o HUP e morrem, mesmo os que estavam atrás. Para um trabalho que precisa sobreviver, comece com `nohup command &`, que o faz ignorar o HUP e guarda a saída em `nohup.out`. Se ele já está rodando, `disown` o tira da lista do shell, e o aviso não é mandado.
 
 Dentro de um script esse controle vem desligado, e `fg` e Ctrl-Z não têm uso. Ali o que se usa é `&`, `$!` e `wait`.

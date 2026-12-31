@@ -14,7 +14,7 @@
     "As duas junções guardam a linha de fora atual entre uma chamada de `next()` e outra. O que mais cada uma precisa lembrar para saber onde parou do lado de dentro?",
     "No `NestedLoopJoin.next()`, um laço: enquanto houver uma linha de fora atual, puxe linhas de dentro e devolva o primeiro par cujo `on` é verdadeiro; quando o lado de dentro acabar, pegue a próxima linha de fora e chame `inner.open()` de novo. Quando o lado de fora acabar, devolva `null`.",
     "No `HashJoin.open()`, monte um `Map` de um texto de chave para uma lista de linhas de dentro. Uma função de chave que devolve `null` para NULL e algo como `'n' + v` para números e `'s' + v` para texto separa `1` de `'1'`. No `next()`, guarde a lista de linhas que batem com a linha de fora atual e uma posição nela.",
-    "No `GroupBy.open()`, guarde um `Map` de `JSON.stringify(valoresDaChave)` para `{ key, states }`, com um estado `{ count, sum, best }` por agregação. Crie o grupo vazio logo de saída quando não há chaves. No fim, ordene os grupos com `compareKeys` e transforme cada estado no seu valor."
+    "No `GroupBy.open()`, guarde um `Map` de `JSON.stringify(keyValues)` para `{ key, states }`, com um estado `{ count, sum, best }` por agregação. Crie o grupo vazio logo de saída quando não há chaves. No fim, ordene os grupos com `compareKeys` e transforme cada estado no seu valor."
   ],
   "reading": {
     "title": "Ler o lado de dentro uma vez",

@@ -263,15 +263,15 @@ private struct CheckThenActSteps: View {
                     .frame(height: 28 * scale.figureScale)
                 }
             } middle: {
-                SharedValue(name: lang.t("balance", "saldo"), value: "\(moment.balance)", tint: moment.balance < 0 ? Theme.fail : TokenPalette.number, holder: moment.holder)
+                SharedValue(name: "balance", value: "\(moment.balance)", tint: moment.balance < 0 ? Theme.fail : TokenPalette.number, holder: moment.holder)
             }
         }
     }
 
     private var waits: String { lang.t("waits for the lock", "espera a trava") }
     private var refused: String { lang.t("refused", "recusado") }
-    private var check: String { lang.t("balance >= 80 ?", "saldo >= 80 ?") }
-    private var take: String { lang.t("balance -= 80", "saldo -= 80") }
+    private let check = "balance >= 80 ?"
+    private let take = "balance -= 80"
 
     private var moments: [Moment] {
         whole ? [
@@ -286,9 +286,9 @@ private struct CheckThenActSteps: View {
             Moment(balance: 20, holder: "", lines: ["return true", "return false"], states: [.done, .done], believes: [nil, nil],
                    note: lang.t("B refuses. The check and the change happened under one lock, and nobody got in between.", "B recusa. A conferência e a mudança ficaram sob uma trava só, e ninguém entrou no meio.")),
         ] : [
-            Moment(balance: 100, holder: "", lines: ["Saldo()", "Saldo()"].map(method), states: [.running, .running], believes: [nil, nil],
+            Moment(balance: 100, holder: "", lines: ["Balance()", "Balance()"], states: [.running, .running], believes: [nil, nil],
                    note: lang.t("The balance is 100. Two withdrawals of 80 arrive together, and only one of them fits.", "O saldo é 100. Dois saques de 80 chegam juntos, e só um cabe.")),
-            Moment(balance: 100, holder: "", lines: [check, method("Saldo()")], states: [.running, .running], believes: [100, nil],
+            Moment(balance: 100, holder: "", lines: [check, "Balance()"], states: [.running, .running], believes: [100, nil],
                    note: lang.t("A reads the balance with the lock and lets it go. It saw 100: there is enough.", "A lê o saldo com a trava e a solta. Ela viu 100: dá.")),
             Moment(balance: 100, holder: "", lines: [check, check], states: [.running, .running], believes: [100, 100],
                    note: lang.t("B does the same, also with the lock. It saw 100 too.", "B faz o mesmo, também com a trava. Ela também viu 100.")),
@@ -298,8 +298,6 @@ private struct CheckThenActSteps: View {
                    note: lang.t("B withdraws based on what it saw: the balance is -60. Every access had the lock, and `-race` says nothing.", "B tira pelo que tinha visto: o saldo fica em -60. Todo acesso teve a trava, e o `-race` não diz nada.")),
         ]
     }
-
-    private func method(_ name: String) -> String { lang == .pt ? name : "Balance()" }
 }
 
 // MARK: Duas travas

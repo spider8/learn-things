@@ -1,5 +1,6 @@
 {
   "title": "Zero, mas com qual código?",
+  "file": "predict-grep-count.sh",
   "concept": "grep -c e o código de saída",
   "kind": "predict",
   "summary": "Sem rodar, diga o que este script imprime. Em `app.log`, cinco linhas falam de `checkout` e nenhuma tem `DEBUG`.",

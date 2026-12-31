@@ -1,14 +1,15 @@
 {
   "title": "A ordem dos redirecionamentos",
-  "concept": "> arq 2>&1 e 2>&1 > arq",
+  "file": "predict-order.sh",
+  "concept": "> file 2>&1 e 2>&1 > file",
   "kind": "predict",
-  "summary": "Sem rodar, diga o que este script imprime. A pasta tem `notas.txt`, mas não tem `nada.txt`.",
+  "summary": "Sem rodar, diga o que este script imprime. A pasta tem `grades.txt`, mas não tem `missing.txt`.",
   "hints": [
     "Os redirecionamentos são lidos da esquerda para a direita, e `2>&1` copia o destino que a saída padrão tem naquele momento.",
-    "Cada `>` apaga o arquivo antes de o comando rodar: o `grep` só vê o que o segundo `ls` deixou em `saida.txt`."
+    "Cada `>` apaga o arquivo antes de o comando rodar: o `grep` só vê o que o segundo `ls` deixou em `out.txt`."
   ],
   "data": [
-    "notas.txt"
+    "grades.txt"
   ],
   "prediction": {
     "options": [
@@ -31,8 +32,8 @@
     ],
     "answer": "erro-e-um",
     "expect": {
-      "stdout": "ls: nada.txt: No such file or directory\n1\n"
+      "stdout": "ls: missing.txt: No such file or directory\n1\n"
     },
-    "explanation": "O primeiro `ls` grava as duas linhas em `saida.txt`, a do erro e a do arquivo, e não imprime nada. O segundo começa apagando `saida.txt` de novo. Nele, o `2>&1` vem antes do `>`: a saída de erro copia o destino da saída padrão quando ele ainda é a tela, e só depois a saída padrão vai para o arquivo. A mensagem de erro sai na tela, na saída normal, e `saida.txt` fica só com `notas.txt`. O `grep -c .` conta essa linha: `1`."
+    "explanation": "O primeiro `ls` grava as duas linhas em `out.txt`, a do erro e a do arquivo, e não imprime nada. O segundo começa apagando `out.txt` de novo. Nele, o `2>&1` vem antes do `>`: a saída de erro copia o destino da saída padrão quando ele ainda é a tela, e só depois a saída padrão vai para o arquivo. A mensagem de erro sai na tela, na saída normal, e `out.txt` fica só com `grades.txt`. O `grep -c .` conta essa linha: `1`."
   }
 }

@@ -1,11 +1,17 @@
 // Limita o tempo de forno, e o preparo reaproveita o total.
-const TEMPO_DE_FORNO: u32 = 40;
-const MINUTOS_POR_CAMADA: u32 = 3;
-fn minutos_restantes(no_forno: u32) -> u32 { TEMPO_DE_FORNO - no_forno.min(TEMPO_DE_FORNO) }
-fn tempo_de_preparo(camadas: u32) -> u32 { tempo_total(camadas, 0) }
-fn tempo_total(camadas: u32, no_forno: u32) -> u32 { camadas * MINUTOS_POR_CAMADA + no_forno }
+const BAKE_TIME: u32 = 40;
+const MINUTES_PER_LAYER: u32 = 3;
+fn minutes_left(in_oven: u32) -> u32 {
+    BAKE_TIME - in_oven.min(BAKE_TIME)
+}
+fn prep_time(layers: u32) -> u32 {
+    total_time(layers, 0)
+}
+fn total_time(layers: u32, in_oven: u32) -> u32 {
+    layers * MINUTES_PER_LAYER + in_oven
+}
 fn main() {
-    for camadas in 3..5 {
-        println!("{}", tempo_de_preparo(camadas));
+    for layers in 3..5 {
+        println!("{}", prep_time(layers));
     }
 }

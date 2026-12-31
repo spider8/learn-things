@@ -1,10 +1,11 @@
 {
   "title": "Placar fechado",
+  "file": "locked_scoreboard",
   "concept": "E0624: métodos privados",
   "kind": "fix",
-  "summary": "O placar fica num módulo, e os gols só devem mudar pelos métodos, nunca mexendo nos campos de fora. Mas o `main` não consegue chamar os métodos.\n\nFaça compilar abrindo **só o que o `main` usa**. Os campos `casa` e `visitante` continuam privados.",
+  "summary": "O placar fica num módulo, e os gols só devem mudar pelos métodos, nunca mexendo nos campos de fora. Mas o `main` não consegue chamar os métodos.\n\nFaça compilar abrindo **só o que o `main` usa**. Os campos `home` e `away` continuam privados.",
   "hints": [
     "O E0624 diz que um método é privado: dentro de `impl`, um `fn` sem `pub` só é visível no próprio módulo.",
-    "Ponha `pub` em `gol_da_casa`, `gol_do_visitante` e `texto`."
+    "Ponha `pub` em `home_goal`, `away_goal` e `text`."
   ]
 }

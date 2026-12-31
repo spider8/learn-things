@@ -5,18 +5,18 @@ import (
 	"unsafe"
 )
 
-type Leitura struct {
+type Reading struct {
 	Sensor  int8
-	Valor   int32
-	Bateria int8
+	Value   int32
+	Battery int8
 }
 
-type Arrumada struct {
-	Valor   int32
+type Tidy struct {
+	Value   int32
 	Sensor  int8
-	Bateria int8
+	Battery int8
 }
 
 func main() {
-	fmt.Println(unsafe.Sizeof(Leitura{}), unsafe.Sizeof(Arrumada{}))
+	fmt.Println(unsafe.Sizeof(Reading{}), unsafe.Sizeof(Tidy{}))
 }

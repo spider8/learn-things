@@ -1,5 +1,6 @@
 {
   "title": "A última mensagem",
+  "file": "sorted_channel",
   "concept": "encerramento de um canal",
   "kind": "write",
   "summary": "Receba todas as mensagens até o fechamento do canal. Devolva os valores em ordem crescente, inclusive repetições. Uma pausa entre mensagens não encerra a leitura.",

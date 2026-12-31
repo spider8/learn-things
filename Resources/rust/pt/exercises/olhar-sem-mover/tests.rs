@@ -2,18 +2,18 @@ use super::*;
 
 /// Com nome, a saudação e o número de letras
 #[test]
-fn com_nome() {
-    assert_eq!(cartao(Some(String::from("Ana"))), "olá, Ana (3)");
+fn with_name() {
+    assert_eq!(badge(Some(String::from("Ana"))), "olá, Ana (3)");
 }
 
 /// Sem nome, só a saudação
 #[test]
-fn sem_nome() {
-    assert_eq!(cartao(None), "olá (0)");
+fn without_name() {
+    assert_eq!(badge(None), "olá (0)");
 }
 
 /// Uma letra com acento conta uma vez
 #[test]
-fn com_acento() {
-    assert_eq!(cartao(Some(String::from("José"))), "olá, José (4)");
+fn with_accent() {
+    assert_eq!(badge(Some(String::from("José"))), "olá, José (4)");
 }

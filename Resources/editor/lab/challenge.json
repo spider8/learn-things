@@ -25,27 +25,27 @@
     ]
   },
   "pt": {
-    "text": "cor = verde\nnome = \"de bolso\"\ntitulo = \"editor\"\n",
+    "text": "color = verde\nname = \"de bolso\"\ntitle = \"editor\"\n",
     "steps": [
-      { "keys": "2wcwazul<Esc>", "row": 1, "choices": ["cor = azul", "cor azul verde", "cor = verdeazul"], "answer": 0,
+      { "keys": "2wcwazul<Esc>", "row": 1, "choices": ["color = azul", "color azul verde", "color = verdeazul"], "answer": 0,
         "why": "O 2w para em verde, e o cw troca até o fim dessa palavra." },
       { "keys": "", "asks": "pieces", "row": 1, "choices": ["1", "3", "6"], "answer": 1,
         "why": "O que vinha antes de verde, azul, e tudo o que vinha depois de verde. Letras digitadas em seguida esticam o mesmo pedaço." },
-      { "keys": "u", "row": 1, "choices": ["cor = azu", "cor = ", "cor = verde"], "answer": 2,
+      { "keys": "u", "row": 1, "choices": ["color = azu", "color = ", "color = verde"], "answer": 2,
         "why": "Um u desfaz a mudança inteira: o c, o texto digitado e o Esc são um passo só." },
-      { "keys": "<C-r>", "row": 1, "choices": ["cor = azul", "cor = verde", "cor = azulverde"], "answer": 0,
+      { "keys": "<C-r>", "row": 1, "choices": ["color = azul", "color = verde", "color = azulverde"], "answer": 0,
         "why": "O Ctrl-R refaz a mudança que o u acabou de desfazer." },
-      { "keys": "yyp", "row": 2, "choices": ["nome = \"de bolso\"", "cor = azul", "cor = azulcor = azul"], "answer": 1,
+      { "keys": "yyp", "row": 2, "choices": ["name = \"de bolso\"", "color = azul", "color = azulcolor = azul"], "answer": 1,
         "why": "O yy copia a linha inteira, e o p a põe numa linha própria abaixo." },
-      { "keys": "jjci\"nota<Esc>", "row": 4, "choices": ["titulo = \"editor\"", "nota\"editor\"", "titulo = \"nota\""], "answer": 2,
+      { "keys": "jjci\"nota<Esc>", "row": 4, "choices": ["title = \"editor\"", "nota\"editor\"", "title = \"nota\""], "answer": 2,
         "why": "Com o cursor antes das aspas, o i\" pega o primeiro par da linha." },
-      { "keys": "k.", "row": 3, "choices": ["nome = \"nota\"", "nome = \"de bolso\"", "nome = \"de nota\""], "answer": 0,
+      { "keys": "k.", "row": 3, "choices": ["name = \"nota\"", "name = \"de bolso\"", "name = \"de nota\""], "answer": 0,
         "why": "O ponto repete o ci\" com o mesmo texto, dentro das aspas onde o cursor está." },
-      { "keys": "gg$daw", "row": 1, "choices": ["cor = ", "cor =", "cor = azu"], "answer": 1,
+      { "keys": "gg$daw", "row": 1, "choices": ["color = ", "color =", "color = azu"], "answer": 1,
         "why": "Na última palavra não há espaço depois, e o aw leva o de antes." },
-      { "keys": "jp", "row": 2, "choices": ["cor = azul azul", "cor = azul", "cor = azu azull"], "answer": 0,
+      { "keys": "jp", "row": 2, "choices": ["color = azul azul", "color = azul", "color = azu azull"], "answer": 0,
         "why": "O registrador tem um espaço e azul, levados como caracteres, e o p os põe na linha, logo depois do cursor." },
-      { "keys": "u3.", "row": 2, "choices": ["cor = azul azul", "cor = azul", "cor = azul azul azul azul"], "answer": 2,
+      { "keys": "u3.", "row": 2, "choices": ["color = azul azul", "color = azul", "color = azul azul azul azul"], "answer": 2,
         "why": "O u não é mudança, então o ponto ainda repete o p, e a contagem 3 cola o texto três vezes." }
     ]
   }

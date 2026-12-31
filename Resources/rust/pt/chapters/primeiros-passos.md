@@ -46,7 +46,7 @@ $ cd ola
 $ cargo run
    Compiling ola v0.1.0
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.41s
-     Running `target/debug/ola`
+     Running `target/debug/hello`
 Hello, world!
 ```
 
@@ -63,20 +63,20 @@ O `Cargo.toml` também diz a **edição** do projeto. Edições são versões da
 O `println!` imprime uma linha. O primeiro argumento é um texto fixo com marcadores entre chaves, e cada `{}` é trocado por um valor:
 
 ```rust
-let linguagem = "Rust";
-let ano = 2015;
-println!("{} chegou à versão 1.0 em {}.", linguagem, ano);
-println!("{linguagem} chegou à versão 1.0 em {ano}.");
+let language = "Rust";
+let year = 2015;
+println!("{} chegou à versão 1.0 em {}.", language, year);
+println!("{language} chegou à versão 1.0 em {year}.");
 ```
 
 As duas linhas imprimem a mesma coisa. Na segunda, o nome da variável vai dentro das chaves, o que costuma ser mais fácil de ler. Depois de dois pontos, dentro das chaves, vem o formato:
 
 ```rust
 let pi = 3.14159265;
-let nome = "Ana";
+let name = "Ana";
 println!("pi com duas casas: {pi:.2}");
-println!("[{nome:>6}] alinhado à direita em 6 colunas");
-println!("[{nome:<6}] alinhado à esquerda");
+println!("[{name:>6}] alinhado à direita em 6 colunas");
+println!("[{name:<6}] alinhado à esquerda");
 println!("[{pi:*>8.2}] com asteriscos no espaço que sobra");
 println!("{:?}", (1, "dois", 3.0));
 ```
@@ -88,9 +88,9 @@ O tipo muda o jeito de escrever o valor: `x` mostra um inteiro em hexadecimal e 
 A macro `format!` aceita os mesmos marcadores, mas em vez de imprimir ela devolve o texto montado, como um `String`. É o que você usa quando o texto é o resultado de uma função:
 
 ```rust
-let nome = "Bia";
-let saudacao = format!("Olá, {nome}!");
-println!("{saudacao} ({} bytes)", saudacao.len());
+let name = "Bia";
+let greeting = format!("Olá, {name}!");
+println!("{greeting} ({} bytes)", greeting.len());
 ```
 
 O `len` conta os **bytes** do texto, não as letras: o `á` de `Olá` ocupa dois. O capítulo *Slices* volta a esse assunto.
@@ -120,12 +120,12 @@ Um conselho que vale para o curso inteiro: quando aparecerem vários erros, come
 Avisos são diferentes de erros. O programa compila e roda, mas o compilador desconfia de alguma coisa, como uma variável que nunca é lida:
 
 ```rust,aviso
-let resposta = 42;
-let sem_uso = 0;
-println!("{resposta}");
+let answer = 42;
+let unused = 0;
+println!("{answer}");
 ```
 
-O aviso `` unused variable: `sem_uso` `` não impede nada, mas quase sempre aponta um engano de verdade, e vale deixar os avisos em zero. Quando a variável não usada é intencional, o próprio aviso ensina a calar: comece o nome com `_`.
+O aviso `` unused variable: `unused` `` não impede nada, mas quase sempre aponta um engano de verdade, e vale deixar os avisos em zero. Quando a variável não usada é intencional, o próprio aviso ensina a calar: comece o nome com `_`.
 
 ## Comentários
 
@@ -133,14 +133,14 @@ Duas barras começam um comentário que vai até o fim da linha. Comentários de
 
 ```rust
 /// Devolve o dobro de `n`.
-fn dobro(n: i32) -> i32 {
+fn double(n: i32) -> i32 {
     n * 2 // a última expressão é o valor devolvido; o capítulo 3 explica
 }
 
 fn main() {
     /* um comentário
        em várias linhas */
-    println!("{}", dobro(21));
+    println!("{}", double(21));
 }
 ```
 
@@ -148,4 +148,4 @@ fn main() {
 
 Cada exercício é um arquivo `.rs`. Os de **Faça compilar** começam com um erro de propósito: leia a mensagem, conserte, e os testes rodam. Os de **Implemente** compilam, mas as funções ainda não fazem o que deviam; escreva o corpo delas até os testes passarem. Os de **Refatore** já funcionam: reescreva o código do jeito que o enunciado pede, sem mudar o resultado. Nos de **Preveja**, você lê um programa e diz o que ele faz antes de compilá-lo.
 
-Os testes são funções marcadas com `#[test]` que chamam o seu código e conferem o resultado com `assert_eq!(obtido, esperado)`. Quando um teste falha, o painel mostra os dois valores lado a lado. O que o seu código imprimir com `println!` durante um teste também aparece lá, o que ajuda a investigar.
+Os testes são funções marcadas com `#[test]` que chamam o seu código e conferem o resultado com `assert_eq!(actual, expected)`. Quando um teste falha, o painel mostra os dois valores lado a lado. O que o seu código imprimir com `println!` durante um teste também aparece lá, o que ajuda a investigar.

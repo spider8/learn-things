@@ -39,7 +39,7 @@ private struct LostResponseFigure: View {
     }
 
     private var request: String {
-        kind == .put ? lang.t("PUT /orders/7", "PUT /pedidos/7") : lang.t("POST /orders", "POST /pedidos")
+        kind == .put ? "PUT /orders/7" : "POST /orders"
     }
 
     private var detail: String {

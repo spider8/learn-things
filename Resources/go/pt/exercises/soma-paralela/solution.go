@@ -1,6 +1,6 @@
 package main
 
-var somar = func(v []int) int {
+var sum = func(v []int) int {
 	total := 0
 	for _, n := range v {
 		total += n
@@ -8,11 +8,11 @@ var somar = func(v []int) int {
 	return total
 }
 
-// SomaParalela soma v em duas goroutines, uma para cada metade.
-func SomaParalela(v []int) int {
-	meio := len(v) / 2
-	parciais := make(chan int)
-	go func() { parciais <- somar(v[:meio]) }()
-	go func() { parciais <- somar(v[meio:]) }()
-	return <-parciais + <-parciais
+// ParallelSum soma v em duas goroutines, uma para cada metade.
+func ParallelSum(v []int) int {
+	mid := len(v) / 2
+	partials := make(chan int)
+	go func() { partials <- sum(v[:mid]) }()
+	go func() { partials <- sum(v[mid:]) }()
+	return <-partials + <-partials
 }

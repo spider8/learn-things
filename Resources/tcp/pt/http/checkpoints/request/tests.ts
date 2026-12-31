@@ -1,7 +1,7 @@
 // Testes do RequestParser. Cada teste entrega a mesma requisição em pedaços de tamanho fixo,
 // como o TCP entregaria, e confere a requisição montada.
 
-const ERRO = 'lança um erro';
+const ERROR = 'lança um erro';
 
 function attempt(fn: () => unknown): unknown {
   try {
@@ -9,7 +9,7 @@ function attempt(fn: () => unknown): unknown {
     return 'ok';
   } catch (e) {
     if (__tests.isMistake(e)) throw e;
-    return ERRO;
+    return ERROR;
   }
 }
 
@@ -106,7 +106,7 @@ test('Um GET com Content-Length também tem corpo', (t, P) => {
 });
 
 test('O corpo pode ter CRLF', (t, P) => {
-  const body = 'nome=ana\r\nrecado=oi\r\n\r\nfim';
+  const body = 'name=ana\r\nnote=oi\r\n\r\nfim';
   const p = open(t, P);
   feed(t, p, post(body), 5);
   done(t, p, true);
@@ -134,14 +134,14 @@ test('Corpo menor que o Content-Length', (t, P) => {
 
 test('Corpo maior que o Content-Length', (t, P) => {
   const p = open(t, P);
-  t.expect(`push(${JSON.stringify(post('ping from ana\n', 5))})`, () => attempt(() => p.push(post('ping from ana\n', 5))), ERRO);
+  t.expect(`push(${JSON.stringify(post('ping from ana\n', 5))})`, () => attempt(() => p.push(post('ping from ana\n', 5))), ERROR);
   /* A sobra também pode chegar num pedaço depois do começo do corpo. */
   const late = open(t, P);
   feed(t, late, post('pin', 5));
-  t.expect('push("g from ana\\n")', () => attempt(() => late.push('g from ana\n')), ERRO);
+  t.expect('push("g from ana\\n")', () => attempt(() => late.push('g from ana\n')), ERROR);
   // Sem Content-Length não há corpo, e qualquer byte depois da linha vazia já é demais.
   const none = open(t, P);
-  t.expect(`push(${JSON.stringify(GET + 'oi')})`, () => attempt(() => none.push(GET + 'oi')), ERRO);
+  t.expect(`push(${JSON.stringify(GET + 'oi')})`, () => attempt(() => none.push(GET + 'oi')), ERROR);
 });
 
 test('Content-Length 0', (t, P) => {
@@ -157,36 +157,36 @@ test('Content-Length que não é número', (t, P) => {
   for (const field of ['cinco', '5abc', '-5', '+5', '5\r\nContent-Length: 6']) {
     const data = 'POST /echo HTTP/1.1\r\nContent-Length: ' + field + '\r\n\r\nhello';
     const p = open(t, P);
-    t.expect(`push(${JSON.stringify(data)})`, () => attempt(() => p.push(data)), ERRO);
+    t.expect(`push(${JSON.stringify(data)})`, () => attempt(() => p.push(data)), ERROR);
     /* Nem é preciso o corpo chegar para saber. */
     const early = data.slice(0, -'hello'.length);
     const q = open(t, P);
-    t.expect(`push(${JSON.stringify(early)})`, () => attempt(() => q.push(early)), ERRO);
+    t.expect(`push(${JSON.stringify(early)})`, () => attempt(() => q.push(early)), ERROR);
   }
   // Number leria estes como 0, 5 e 5, e nenhum deles é feito só de dígitos.
   for (const field of ['', '0x5', '5.0']) {
     const data = 'POST /echo HTTP/1.1\r\nContent-Length: ' + field + '\r\n\r\n';
     const p = open(t, P);
-    t.expect(`push(${JSON.stringify(data)})`, () => attempt(() => p.push(data)), ERRO);
+    t.expect(`push(${JSON.stringify(data)})`, () => attempt(() => p.push(data)), ERROR);
   }
 });
 
 test('Linha de pedido malformada', (t, P) => {
   const p = open(t, P);
-  t.expect('push("/notes HTTP/1.1\\r\\nHost: web\\r\\n\\r\\n")', () => attempt(() => p.push('/notes HTTP/1.1\r\nHost: web\r\n\r\n')), ERRO);
+  t.expect('push("/notes HTTP/1.1\\r\\nHost: web\\r\\n\\r\\n")', () => attempt(() => p.push('/notes HTTP/1.1\r\nHost: web\r\n\r\n')), ERROR);
 });
 
 test('Cabeçalho malformado', (t, P) => {
   const p = open(t, P);
   feed(t, p, 'GET / HTTP/1.1\r\n');
-  t.expect('push("Host : web\\r\\n\\r\\n")', () => attempt(() => p.push('Host : web\r\n\r\n')), ERRO);
+  t.expect('push("Host : web\\r\\n\\r\\n")', () => attempt(() => p.push('Host : web\r\n\r\n')), ERROR);
 });
 
 test('push depois de pronta', (t, P) => {
   const p = open(t, P);
   feed(t, p, GET);
   done(t, p, true);
-  t.expect('push("GET / HTTP/1.1\\r\\n")', () => attempt(() => p.push('GET / HTTP/1.1\r\n')), ERRO);
+  t.expect('push("GET / HTTP/1.1\\r\\n")', () => attempt(() => p.push('GET / HTTP/1.1\r\n')), ERROR);
 });
 
 test('CRLF partido entre dois pedaços', (t, P) => {

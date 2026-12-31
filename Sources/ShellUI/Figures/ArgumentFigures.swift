@@ -38,7 +38,7 @@ nonisolated struct StarSketch: Sendable {
     }
 
     static func samples(_ lang: AppLanguage) -> [[String]] {
-        [[lang.t("summer trip.jpg", "minhas férias.jpg"), lang.t("notes.txt", "notas.txt")], ["*.txt", "b"], []]
+        [["summer trip.jpg", lang.t("notes.txt", "grades.txt")], ["*.txt", "b"], []]
     }
     static let files = ["a.txt", "b.txt"]
 }
@@ -144,26 +144,21 @@ nonisolated struct OptionsSketch: Sendable {
     /// O código de saída, quando o laço desiste.
     let failed: Bool
 
-    static func program(_ lang: AppLanguage) -> String {
-        let lines = lang.t("lines", "linhas"), detail = lang.t("verbose", "detalhe")
-        return """
-        \(lines)=10 \(detail)=0
+    static let program = """
+        lines=10 verbose=0
         while [ $# -gt 0 ]; do
           case $1 in
             -n) [ $# -ge 2 ] || exit 2
-                \(lines)=$2; shift 2 ;;
-            -v) \(detail)=1; shift ;;
+                lines=$2; shift 2 ;;
+            -v) verbose=1; shift ;;
             --) shift; break ;;
             -*) exit 2 ;;
             *) break ;;
           esac
         done
         """
-    }
 
-    static func samples(_ lang: AppLanguage) -> [[String]] {
-        [["-v", "-n", "3", "--", lang.t("-odd.txt", "-estranho.txt")], ["-n", "3", "a.txt", "-v"], ["-v", "-x", "a.txt"], ["-n"]]
-    }
+    static let samples = [["-v", "-n", "3", "--", "-odd.txt"], ["-n", "3", "a.txt", "-v"], ["-v", "-x", "a.txt"], ["-n"]]
 
     init(_ args: [String]) {
         self.args = args
@@ -203,17 +198,17 @@ private struct OptionsFigure: View {
     @State private var sample = 0
 
     var body: some View {
-        let samples = OptionsSketch.samples(lang), sketch = OptionsSketch(samples[sample])
+        let samples = OptionsSketch.samples, sketch = OptionsSketch(samples[sample])
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Arguments", "Argumentos"), selection: $sample, options: samples.enumerated().map { ($0, $1.joined(separator: " ")) })
             FigureSteps(notes: notes(sketch), pace: .milliseconds(2200)) { step in
                 let state = sketch.states[step]
                 VStack(spacing: 14) {
                     strip(sketch, state)
-                    CodeStage(OptionsSketch.program(lang), line: state.line, fails: state.exit) {
+                    CodeStage(OptionsSketch.program, line: state.line, fails: state.exit) {
                         VStack(alignment: .leading, spacing: 8) {
-                            ValueChip(name: lang.t("lines", "linhas"), value: state.lines, tint: ShellInk.value)
-                            ValueChip(name: lang.t("verbose", "detalhe"), value: state.detail, tint: ShellInk.value)
+                            ValueChip(name: "lines", value: state.lines, tint: ShellInk.value)
+                            ValueChip(name: "verbose", value: state.detail, tint: ShellInk.value)
                             ValueChip(name: "$#", value: "\(sketch.args.count - state.consumed)", tint: ShellInk.argument)
                         }
                     }

@@ -1,5 +1,6 @@
 {
   "title": "A macro muda minha variável?",
+  "file": "macro_hygiene",
   "concept": "higiene em macro_rules!",
   "kind": "predict",
   "summary": "A macro cria uma variável local `x` com valor `10`. O que `main` imprime?",

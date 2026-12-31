@@ -1,14 +1,15 @@
 {
   "title": "Só numa região",
+  "file": "only-in-one-region.sh",
   "concept": "comm -23 com duas listas ordenadas e sem repetição",
   "kind": "write",
-  "summary": "Escreva um script que recebe duas regiões e imprime, em ordem alfabética e sem repetir, os produtos de `vendas.csv` que foram vendidos na primeira e **não** foram na segunda:\n\n```text\n$ bash so-numa-regiao.sh Sul Norte\nestojo\nmochila\n$ bash so-numa-regiao.sh Sudeste Sul\nlapis\n```\n\nSe a primeira região não tiver nada só dela, não sai nada.",
+  "summary": "Escreva um script que recebe duas regiões e imprime, em ordem alfabética e sem repetir, os produtos de `sales.csv` que foram vendidos na primeira e **não** foram na segunda:\n\n```text\n$ bash only-in-one-region.sh Sul Norte\nestojo\nmochila\n$ bash only-in-one-region.sh Sudeste Sul\nlapis\n```\n\nSe a primeira região não tiver nada só dela, não sai nada.",
   "hints": [
     "O problema são duas listas de produtos, uma de cada região. Qual comando compara duas listas?",
     "O `comm` precisa das duas em ordem e sem repetição: `grep` pela região, `cut` no produto e `sort -u`, uma vez para cada uma. Uma função evita escrever isso duas vezes.",
-    "`comm -23 <(produtos \"$1\") <(produtos \"$2\")` deixa só a primeira coluna. No `grep`, ponha as vírgulas em volta da região, para ela não casar dentro de outro campo."
+    "`comm -23 <(products \"$1\") <(products \"$2\")` deixa só a primeira coluna. No `grep`, ponha as vírgulas em volta da região, para ela não casar dentro de outro campo."
   ],
   "data": [
-    "vendas.csv"
+    "sales.csv"
   ]
 }

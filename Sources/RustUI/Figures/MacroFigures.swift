@@ -29,10 +29,8 @@ nonisolated struct MapCall: Hashable, Sendable {
     /// A vírgula final só tem lugar depois de um par.
     var hasTrailingComma: Bool { trailing && count > 0 }
 
-    static func name(_ lang: AppLanguage) -> String { lang.t("map!", "mapa!") }
-
-    func call(_ lang: AppLanguage) -> String {
-        Self.name(lang) + " { " + pairs.map { "\($0.key) => \($0.value)" }.joined(separator: ", ") + (hasTrailingComma ? ", }" : count == 0 ? "}" : " }")
+    var call: String {
+        "map! { " + pairs.map { "\($0.key) => \($0.value)" }.joined(separator: ", ") + (hasTrailingComma ? ", }" : count == 0 ? "}" : " }")
     }
 
     /// O código gerado, uma linha por instrução.
@@ -41,7 +39,7 @@ nonisolated struct MapCall: Hashable, Sendable {
     }
 }
 
-/// `dobro!(1 + 2)`: o que o Rust gera, e o que uma macro que cola texto geraria.
+/// `double!(1 + 2)`: o que o Rust gera, e o que uma macro que cola texto geraria.
 nonisolated enum DoubleCall {
     static let argument = "1 + 2"
     static let rust = (code: "(1 + 2) * 2", value: 6)
@@ -60,7 +58,7 @@ private struct ExpansionFigure: View {
             FlowLayout(spacing: 10) {
                 FigurePicker(label: lang.t("Call", "Chamada"), selection: $example, options:
                     [(.pairs(0), lang.t("no pair", "nenhum par")), (.pairs(1), lang.t("1 pair", "1 par")), (.pairs(2), lang.t("2 pairs", "2 pares")), (.pairs(3), lang.t("3 pairs", "3 pares")),
-                     (.double, lang.t("double!(1 + 2)", "dobro!(1 + 2)"))])
+                     (.double, "double!(1 + 2)")])
             }
             SameHeight(example, among: [.pairs(3), .double]) { example in
                 switch example {
@@ -81,7 +79,7 @@ private struct ExpansionFigure: View {
         let ordinals = [lang.t("first", "primeira"), lang.t("second", "segunda"), lang.t("third", "terceira")]
         let pairs = call.pairs.enumerated().map { index, pair in
             lang.t("The \(ordinals[index]) repetition matches: `$key` is \(pair.key) and `$val` is \(pair.value).",
-                   "A \(ordinals[index]) repetição casa: `$chave` é \(pair.key) e `$valor` é \(pair.value).")
+                   "A \(ordinals[index]) repetição casa: `$key` é \(pair.key) e `$val` é \(pair.value).")
         }
         return [lang.t("The compiler lays the call over the pattern, from left to right.", "O compilador põe a chamada sobre o padrão, da esquerda para a direita.")]
             + (call.count == 0 ? [lang.t("Zero repetitions also match: `*` means \"zero or more\".", "Zero repetições também casam: o `*` quer dizer \"zero ou mais\".")] : pairs)
@@ -140,7 +138,7 @@ private struct MapStage: View {
 
     private var callRow: some View {
         FlowLayout(spacing: 5) {
-            Mono(MapCall.name(lang) + " {", weight: .semibold).padding(.vertical, 6.5)
+            Mono("map! {", weight: .semibold).padding(.vertical, 6.5)
             ForEach(Array(call.pairs.enumerated()), id: \.offset) { index, pair in
                 HStack(spacing: 2) {
                     HStack(spacing: 5) {
@@ -162,9 +160,9 @@ private struct MapStage: View {
         HStack(spacing: 5) {
             HStack(spacing: 5) {
                 Mono("$(", color: Theme.secondary)
-                FieldChip(lang.t("$key:expr", "$chave:expr"), tint: CaptureInk.key, lit: current != nil)
+                FieldChip("$key:expr", tint: CaptureInk.key, lit: current != nil)
                 Mono("=>", color: Theme.secondary)
-                FieldChip(lang.t("$val:expr", "$valor:expr"), tint: CaptureInk.value, lit: current != nil)
+                FieldChip("$val:expr", tint: CaptureInk.value, lit: current != nil)
                 Mono("),*", color: Theme.secondary)
             }
             .padding(3)
@@ -195,7 +193,7 @@ private struct DoubleStage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 5) {
-                Mono(lang.t("double!(", "dobro!("), weight: .semibold)
+                Mono("double!(", weight: .semibold)
                 piece(lit: step > 0)
                 Mono(")", weight: .semibold)
             }

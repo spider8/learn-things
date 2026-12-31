@@ -3,16 +3,16 @@ package main
 import "fmt"
 
 func main() {
-	fmt.Println("main: porta", porta)
+	fmt.Println("main: porta", port)
 }
 
 func init() {
 	fmt.Println("init")
 }
 
-var porta = carregar()
+var port = load()
 
-func carregar() int {
+func load() int {
 	fmt.Println("config")
 	return 8080
 }

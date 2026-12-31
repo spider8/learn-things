@@ -5,26 +5,26 @@ use std::task::{Context, Poll};
 
 static TOTAL: Mutex<i32> = Mutex::new(0);
 
-async fn registrar(n: i32) -> i32 {
-    let agora = {
+async fn record(n: i32) -> i32 {
+    let now = {
         let mut total = TOTAL.lock().unwrap();
         *total += n;
         *total
     };
-    Pausa(false).await;
-    agora
+    Pause(false).await;
+    now
 }
 
-fn agendar<F>(futuro: F) -> Pin<Box<dyn Future<Output = F::Output> + Send>>
+fn schedule<F>(future: F) -> Pin<Box<dyn Future<Output = F::Output> + Send>>
 where
     F: Future + Send + 'static,
 {
-    Box::pin(futuro)
+    Box::pin(future)
 }
 
-struct Pausa(bool);
+struct Pause(bool);
 
-impl Future for Pausa {
+impl Future for Pause {
     type Output = ();
 
     fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
@@ -38,5 +38,5 @@ impl Future for Pausa {
 }
 
 fn main() {
-    let _ = agendar(registrar(1));
+    let _ = schedule(record(1));
 }

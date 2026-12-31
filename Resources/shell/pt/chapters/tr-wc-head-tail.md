@@ -3,7 +3,7 @@
 O `tr` troca caracteres, um por um: o primeiro da primeira lista vira o primeiro da segunda, o segundo vira o segundo, e assim por diante. Ele não sabe o que é uma palavra nem uma linha, só caracteres:
 
 ```bash
-head -2 poema.txt | tr 'aeiou' 'AEIOU'
+head -2 poem.txt | tr 'aeiou' 'AEIOU'
 ```
 
 Por isso ele não serve para trocar uma palavra por outra. Pedir `tr casa lar` parece trocar `casa` por `lar`, e o que sai é outra coisa. Quem troca palavras é o `sed`, que tem o guia dele:
@@ -28,8 +28,8 @@ echo "$PATH" | tr ':' '\n'
 Diferente de quase todos os comandos dos outros guias, o `tr` não aceita o nome de um arquivo: ele lê **só** a entrada padrão. Com um nome a mais, ele reclama e mostra como se usa. Mande o arquivo com `<`, como no capítulo de redirecionamento:
 
 ```bash,falha,erro:usage
-tr '[:lower:]' '[:upper:]' < notas.txt | head -2
-tr '[:lower:]' '[:upper:]' notas.txt
+tr '[:lower:]' '[:upper:]' < grades.txt | head -2
+tr '[:lower:]' '[:upper:]' grades.txt
 ```
 
 ## Classes, acentos e o idioma
@@ -48,7 +48,7 @@ O `tr` do GNU, no Linux, trabalha com bytes. Lá, o `[:upper:]` não alcança o 
 `-d` apaga os caracteres da lista. Sem a pontuação, o poema fica só com letras e espaços:
 
 ```bash
-head -4 poema.txt | tr -d '[:punct:]'
+head -4 poem.txt | tr -d '[:punct:]'
 ```
 
 O caso mais útil do `-d` é o arquivo que veio do Windows, onde cada linha termina com `\r\n` em vez de só `\n`. O `\r` sobrando quebra comparações e aparece como `^M` no `cat -v`:
@@ -62,7 +62,7 @@ tr -d '\r' < windows.txt | cat -v
 `-s` espreme repetições: cada sequência de um caractere da lista vira um só. `tr -s ' '` junta espaços, como no guia de colunas, e `tr -s '\n'` junta quebras de linha, o que some com as linhas vazias:
 
 ```bash
-tr -s '\n' < poema.txt | head -6
+tr -s '\n' < poem.txt | head -6
 ```
 
 ## O complemento: uma palavra por linha
@@ -70,7 +70,7 @@ tr -s '\n' < poema.txt | head -6
 `-c` usa o complemento da primeira lista: tudo o que **não** está nela. Com `-cs '[:alpha:]' '\n'`, cada sequência de caracteres que não são letras vira uma quebra de linha só, e o texto sai com uma palavra por linha:
 
 ```bash
-head -2 poema.txt | tr -cs '[:alpha:]' '\n'
+head -2 poem.txt | tr -cs '[:alpha:]' '\n'
 ```
 
 O apóstrofo também não é letra, então `qu'inda` vira duas palavras. Para mantê-lo, ponha-o na lista: `"[:alpha:]'"`.
@@ -80,10 +80,10 @@ O apóstrofo também não é letra, então `qu'inda` vira duas palavras. Para ma
 O `wc` conta linhas, palavras e bytes, nessa ordem. `-l`, `-w` e `-c` escolhem o que mostrar, e `-m` conta caracteres em vez de bytes, o que faz diferença com acentos:
 
 ```bash
-wc poema.txt
-wc -l -w poema.txt
-wc -c poema.txt
-wc -m poema.txt
+wc poem.txt
+wc -l -w poem.txt
+wc -c poem.txt
+wc -m poem.txt
 ```
 
 O `-l` conta quebras de linha, não linhas. Se a última linha de um arquivo não termina com `\n`, ela não entra na conta.
@@ -91,7 +91,7 @@ O `-l` conta quebras de linha, não linhas. Se a última linha de um arquivo nã
 O `wc` do macOS alinha os números à direita, com espaços na frente, mesmo quando o arquivo vem pelo `<` e o nome some. Numa variável, os espaços vão junto. Uma conta com `$(( ))` devolve só o número, e o `grep -c` do guia de grep conta linhas sem espaço nenhum:
 
 ```bash
-n=$(wc -l < poema.txt)
+n=$(wc -l < poem.txt)
 echo "[$n]"
 echo "[$((n))]"
 ```
@@ -102,7 +102,7 @@ O `head` imprime as primeiras linhas, 10 se você não disser quantas. `-n 3` s�
 
 ```bash
 head -n 3 app.log
-head -c 20 poema.txt
+head -c 20 poem.txt
 echo
 ```
 
@@ -115,7 +115,7 @@ O `tail` imprime as últimas linhas. Com um `+` na frente do número, o sentido 
 ```bash
 tail -n 3 app.log
 echo "----------"
-tail -n +2 vendas.csv | head -3
+tail -n +2 sales.csv | head -3
 ```
 
 Num servidor, você vai ver muito `tail -f app.log`: ele imprime o fim do arquivo e fica esperando linhas novas, até você apertar Control-C. Aqui no app, que roda cada exemplo e espera ele terminar, isso não funciona.
@@ -148,21 +148,21 @@ Prefira a segunda, que começa sempre no lugar certo. Para as linhas de A a B, e
 Juntando este guia com o de `sort` e `uniq`, sai a contagem de palavras do poema: uma palavra por linha, tudo em minúsculas, ordenar, contar, ordenar pela contagem e ficar com as dez primeiras. Clique em **Etapas** para ver o texto virar tabela:
 
 ```bash
-tr -cs '[:alpha:]' '\n' < poema.txt | tr '[:upper:]' '[:lower:]' | sort | uniq -c | sort -k1,1nr -k2,2 | head -10
+tr -cs '[:alpha:]' '\n' < poem.txt | tr '[:upper:]' '[:lower:]' | sort | uniq -c | sort -k1,1nr -k2,2 | head -10
 ```
 
 ## Cola
 
 ```cola
-tr 'abc' 'xyz' < arq         troca a por x, b por y, c por z
+tr 'abc' 'xyz' < file        troca a por x, b por y, c por z
 tr ':' '\n'                  um item por linha
 tr '[:lower:]' '[:upper:]'   minúsculas para maiúsculas
 tr -d '\r'                   apaga caracteres (aqui, o fim de linha do Windows)
 tr -s ' '                    espreme repetições
 tr -cs '[:alpha:]' '\n'      uma palavra por linha
-wc arq                       linhas, palavras e bytes
+wc file                      linhas, palavras e bytes
 wc -l  wc -w  wc -c  wc -m   só linhas / palavras / bytes / caracteres
-$(( $(wc -l < arq) ))        o número sem os espaços do macOS
+$(( $(wc -l < file) ))       o número sem os espaços do macOS
 head -n 5                    as 5 primeiras linhas
 head -c 20                   os 20 primeiros bytes
 tail -n 5                    as 5 últimas linhas

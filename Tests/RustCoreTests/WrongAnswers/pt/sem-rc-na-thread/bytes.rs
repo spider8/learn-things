@@ -1,17 +1,17 @@
 use std::sync::Arc;
 use std::thread;
 
-fn total_de_letras(frases: Vec<String>) -> usize {
-    let frases = Arc::new(frases);
+fn total_letters(phrases: Vec<String>) -> usize {
+    let phrases = Arc::new(phrases);
     let mut threads = Vec::new();
-    for i in 0..frases.len() {
-        let frases = Arc::clone(&frases);
-        threads.push(thread::spawn(move || frases[i].len()));
+    for i in 0..phrases.len() {
+        let phrases = Arc::clone(&phrases);
+        threads.push(thread::spawn(move || phrases[i].len()));
     }
     threads.into_iter().map(|t| t.join().unwrap()).sum()
 }
 
 fn main() {
-    let frases = ["olá", "mundo"].map(String::from).to_vec();
-    println!("{}", total_de_letras(frases));
+    let phrases = ["olá", "mundo"].map(String::from).to_vec();
+    println!("{}", total_letters(phrases));
 }

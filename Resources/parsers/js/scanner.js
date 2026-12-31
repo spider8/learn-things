@@ -81,16 +81,16 @@ class Scanner {
      * @example while (s.check(/[0-9]/)) s.next();
      */
     check(p) {
-        return this.#casa(p);
+        return this.#matchAt(p);
     }
     /**
      * Se `p` casa na posição atual, consome e devolve o texto casado.
      * Use em partes OPCIONAIS que você mesmo consome: `[ "x" ]` e separadores `{ "," A }`.
      * Se não casa, devolve null e não mexe em nada. Ideal para partes opcionais.
-     * @example if (s.match('-')) negativo = true;
+     * @example if (s.match('-')) negative = true;
      */
     match(p) {
-        const m = this.#casa(p);
+        const m = this.#matchAt(p);
         if (m !== null)
             this.pos += m.length;
         return m;
@@ -105,7 +105,7 @@ class Scanner {
     expect(p, what) {
         const m = this.match(p);
         if (m === null)
-            this.error((__scPt() ? 'esperava ' : 'expected ') + (what ?? mostra(p)) + (__scPt() ? ', encontrou ' : ', got ') + descreve(this.peek()));
+            this.error((__scPt() ? 'esperava ' : 'expected ') + (what ?? formatPattern(p)) + (__scPt() ? ', encontrou ' : ', got ') + describeChar(this.peek()));
         return m;
     }
     /** Pula espaços, tabs e quebras de linha. */
@@ -119,7 +119,7 @@ class Scanner {
      */
     expectEnd() {
         if (!this.eof())
-            this.error((__scPt() ? 'esperava fim da entrada, encontrou ' : 'expected end of input, got ') + descreve(this.peek()));
+            this.error((__scPt() ? 'esperava fim da entrada, encontrou ' : 'expected end of input, got ') + describeChar(this.peek()));
     }
     /**
      * Lança um ParseError. Nunca retorna.
@@ -130,7 +130,7 @@ class Scanner {
         throw new ParseError(msg, pos);
     }
     /** Casa `p` exatamente em `pos` e devolve o texto casado, ou null. */
-    #casa(p) {
+    #matchAt(p) {
         if (typeof p === 'string') {
             return p !== '' && this.src.startsWith(p, this.pos) ? p : null;
         }
@@ -138,7 +138,7 @@ class Scanner {
             throw new TypeError(__scPt() ? 'use uma string ou uma RegExp' : 'use a string or a RegExp');
         // A flag 'y' (sticky) faz a RegExp casar EXATAMENTE em lastIndex,
         // em vez de procurar mais adiante no texto como faria normalmente.
-        const re = grudenta(p);
+        const re = sticky(p);
         re.lastIndex = this.pos;
         const m = re.exec(this.src);
         return m ? m[0] : null;
@@ -202,7 +202,7 @@ class TokenStream {
     }
     /**
      * O próximo token é do tipo `type` (e, se informado, tem o valor `value`)? Não consome.
-     * Use quando outra função vai consumir, como em `if (ts.check('kw', 'if')) return se();`.
+     * Use quando outra função vai consumir, como em `if (ts.check('kw', 'if')) return ifStmt();`.
      * @returns o token, ou null
      */
     check(type, value) {
@@ -227,7 +227,7 @@ class TokenStream {
     expect(type, value) {
         const t = this.match(type, value);
         if (!t)
-            this.error((__scPt() ? 'esperava ' : 'expected ') + (value !== undefined ? JSON.stringify(value) : type) + (__scPt() ? ', encontrou ' : ', got ') + descreveToken(this.peek()));
+            this.error((__scPt() ? 'esperava ' : 'expected ') + (value !== undefined ? JSON.stringify(value) : type) + (__scPt() ? ', encontrou ' : ', got ') + describeToken(this.peek()));
         return t;
     }
     /**
@@ -236,7 +236,7 @@ class TokenStream {
      */
     expectEnd() {
         if (!this.eof())
-            this.error((__scPt() ? 'esperava fim da entrada, encontrou ' : 'expected end of input, got ') + descreveToken(this.peek()));
+            this.error((__scPt() ? 'esperava fim da entrada, encontrou ' : 'expected end of input, got ') + describeToken(this.peek()));
     }
     /**
      * Lança um ParseError. Nunca retorna.
@@ -260,28 +260,28 @@ class TokenStream {
 }
 /* ---------- auxiliares para as mensagens de erro ---------- */
 /** @internal Cópias "grudentas" (flag y) de cada RegExp, criadas uma vez só. */
-const cacheGrudentas = new WeakMap();
+const stickyCache = new WeakMap();
 /** @internal */
-function grudenta(p) {
-    let re = cacheGrudentas.get(p);
+function sticky(p) {
+    let re = stickyCache.get(p);
     if (!re) {
         re = new RegExp(p.source, p.flags.replace(/[gy]/g, '') + 'y');
-        cacheGrudentas.set(p, re);
+        stickyCache.set(p, re);
     }
     return re;
 }
 /** @internal Como um padrão aparece na mensagem: "x" ou /x/. */
-function mostra(p) {
+function formatPattern(p) {
     return typeof p === 'string' ? JSON.stringify(p) : String(p);
 }
 function __scPt() {
     return typeof __LANG !== 'undefined' && __LANG === 'pt';
 }
 /** @internal Como um caractere aparece na mensagem. */
-function descreve(c) {
+function describeChar(c) {
     return c === '' ? (__scPt() ? 'fim da entrada' : 'end of input') : JSON.stringify(c);
 }
 /** @internal Como um token aparece na mensagem. */
-function descreveToken(t) {
+function describeToken(t) {
     return !t || t.type === 'eof' ? (__scPt() ? 'fim da entrada' : 'end of input') : t.type + ' ' + JSON.stringify(t.value);
 }

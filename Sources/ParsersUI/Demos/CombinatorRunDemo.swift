@@ -53,7 +53,7 @@ struct CombinatorRunDemo: View {
     }
 
     private var options: some View {
-        let number = CombinatorTrace.Rule.number.name(for: app.language)
+        let number = CombinatorTrace.Rule.number.name
         return FlowLayout(spacing: 16, centered: true) {
             TracePicker(label: app.t("Order of choice", "Ordem do choice"), selection: $numberFirst, options: [
                 (true, "choice(\(number), \"(\"…)"), (false, "choice(\"(\"…, \(number))"),
@@ -120,7 +120,7 @@ struct CombinatorRunDemo: View {
                     .padding(.vertical, 4)
             } else {
                 ForEach(ids.reversed(), id: \.self) { id in
-                    Button(CallTree.name(trace.calls[id], app.language)) { focus = id == 0 ? nil : id }
+                    Button(CallTree.name(trace.calls[id])) { focus = id == 0 ? nil : id }
                         .buttonStyle(ChipStyle(selected: id == focus))
                 }
             }
@@ -158,8 +158,8 @@ private struct CallTree: View {
         return trace.calls[id].label == "seq" && trace.calls[parent].label == "map"
     }
 
-    static func name(_ call: CombinatorTrace.Call, _ language: AppLanguage) -> String {
-        call.rule?.name(for: language) ?? call.label
+    static func name(_ call: CombinatorTrace.Call) -> String {
+        call.rule?.name ?? call.label
     }
 
     var body: some View {
@@ -221,7 +221,7 @@ private struct CallTree: View {
         let value = answer.map { $0?.value.description ?? "null" }
         return Button { pick(call.id) } label: {
             VStack(spacing: 0) {
-                Text(Self.name(call, app.language))
+                Text(Self.name(call))
                     .font(.system(size: 11 * scale, weight: .semibold, design: .monospaced))
                     .foregroundStyle(call.rule != nil ? TokenPalette.nonterminal : call.isLeaf ? TokenPalette.string : TokenPalette.keyword)
                 Text(value ?? "…")
@@ -239,7 +239,7 @@ private struct CallTree: View {
         }
         .buttonStyle(.plain)
         .help(value ?? app.t("waiting", "esperando"))
-        .accessibilityLabel(app.t("\(Self.name(call, app.language)) at \(call.position)", "\(Self.name(call, app.language)) em \(call.position)"))
+        .accessibilityLabel(app.t("\(Self.name(call)) at \(call.position)", "\(Self.name(call)) em \(call.position)"))
         .accessibilityValue(value ?? app.t("waiting", "esperando"))
     }
 }
@@ -254,9 +254,9 @@ private struct BrokenConstruction: View {
     private enum Piece: Hashable { case use, definition }
 
     var body: some View {
-        let factor = CombinatorTrace.Rule.factor.name(for: app.language)
-        let term = CombinatorTrace.Rule.term.name(for: app.language)
-        let number = CombinatorTrace.Rule.number.name(for: app.language)
+        let factor = CombinatorTrace.Rule.factor.name
+        let term = CombinatorTrace.Rule.term.name
+        let number = CombinatorTrace.Rule.number.name
         VStack(alignment: .leading, spacing: 10) {
             row(failed: true, app.t("ReferenceError: expr has no value yet", "ReferenceError: expr ainda não tem valor")) {
                 code("const \(factor) = choice(\(numberFirst ? "\(number), " : "")seq(token(\"(\"), ")

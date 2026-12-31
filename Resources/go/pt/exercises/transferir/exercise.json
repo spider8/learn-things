@@ -1,12 +1,13 @@
 {
   "title": "Transferências nos dois sentidos",
+  "file": "transfer",
   "concept": "várias travas, sempre na mesma ordem",
   "kind": "write",
   "race": true,
-  "summary": "`Transferir` passa `valor` de uma conta para outra, ou recusa com `false` se o saldo não der. Ela trava primeiro a conta de origem e depois a de destino, e duas transferências em sentidos opostos podem prender uma à outra para sempre. Conserte-a.\n\nToda conta tem um `numero` diferente, e a ordem combinada no programa é travar primeiro a de **menor número**. As duas contas são sempre diferentes. Quem trava as duas e soma os saldos tem de ver sempre o mesmo total, sem dinheiro no meio do caminho.",
+  "summary": "`Transfer` passa `amount` de uma conta para outra, ou recusa com `false` se o saldo não der. Ela trava primeiro a conta de origem e depois a de destino, e duas transferências em sentidos opostos podem prender uma à outra para sempre. Conserte-a.\n\nToda conta tem um `number` diferente, e a ordem combinada no programa é travar primeiro a de **menor número**. As duas contas são sempre diferentes. Quem trava as duas e soma os saldos tem de ver sempre o mesmo total, sem dinheiro no meio do caminho.",
   "hints": [
     "Quem é a primeira e quem é a segunda depende do número, e não de quem manda o dinheiro.",
-    "Guarde as duas em variáveis: `primeira, segunda := de, para`, e troque se `segunda.numero < primeira.numero`. Trave nessa ordem.",
-    "Só a ordem das travas muda. A conferência do saldo e as duas contas continuam usando `de` e `para`, com as duas travas na mão."
+    "Guarde as duas em variáveis: `first, second := from, to`, e troque se `second.number < first.number`. Trave nessa ordem.",
+    "Só a ordem das travas muda. A conferência do saldo e as duas contas continuam usando `from` e `to`, com as duas travas na mão."
   ]
 }

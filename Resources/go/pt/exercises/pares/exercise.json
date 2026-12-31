@@ -1,10 +1,11 @@
 {
   "title": "Só os pares",
+  "file": "evens",
   "concept": "montar uma slice nova com append",
   "kind": "write",
-  "summary": "Implemente `Pares`, que devolve uma slice **nova** só com os números pares de `v`, na mesma ordem. A slice recebida não pode mudar.",
+  "summary": "Implemente `Evens`, que devolve uma slice **nova** só com os números pares de `v`, na mesma ordem. A slice recebida não pode mudar.",
   "hints": [
-    "Comece com `var pares []int` e acrescente com `pares = append(pares, n)`.",
+    "Comece com `var evens []int` e acrescente com `evens = append(evens, n)`.",
     "Um número é par quando `n%2 == 0`. Isso vale também para negativos e para o zero."
   ]
 }

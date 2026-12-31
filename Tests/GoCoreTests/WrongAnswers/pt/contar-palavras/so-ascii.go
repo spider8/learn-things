@@ -2,16 +2,16 @@ package main
 
 import "strings"
 
-// ContarPalavras devolve quantas vezes cada palavra, em minúsculas, aparece no texto.
-func ContarPalavras(texto string) map[string]int {
-	contagem := map[string]int{}
-	for _, p := range strings.Fields(texto) {
-		contagem[minuscula(p)]++
+// CountWords devolve quantas vezes cada palavra, em minúsculas, aparece no texto.
+func CountWords(text string) map[string]int {
+	count := map[string]int{}
+	for _, w := range strings.Fields(text) {
+		count[lower(w)]++
 	}
-	return contagem
+	return count
 }
 
-func minuscula(s string) string {
+func lower(s string) string {
 	b := []byte(s)
 	for i, c := range b {
 		if c >= 'A' && c <= 'Z' {

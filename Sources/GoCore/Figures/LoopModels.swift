@@ -1,5 +1,3 @@
-import LearnCore
-
 /// O laço de três partes seguido peça por peça, com um `continue` e um `break` no caminho.
 package struct LoopWalk: Sendable {
     package enum Piece: Sendable { case start, condition, body, post, exit }
@@ -102,26 +100,23 @@ package struct TextWalk: Sendable {
 
 /// A variável do laço, uma por volta ou uma para o laço inteiro.
 package enum LoopVariable {
-    package static func program(_ lang: AppLanguage) -> CheckedProgram { program(lang, output: "0 2") }
+    package static let program = closures(printing: "0 2")
 
     /// O mesmo programa com a regra de antes, que a linha `//go:build go1.21` traz de volta.
-    package static func old(_ lang: AppLanguage) -> CheckedProgram { program(lang, output: "3 3") }
-    package static func oldSource(_ lang: AppLanguage) -> String {
-        "//go:build go1.21\n\npackage main\n\nimport \"fmt\"\n\nfunc main() {\n\(old(lang).code)\n}\n"
-    }
+    package static let old = closures(printing: "3 3")
+    package static let oldSource = "//go:build go1.21\n\npackage main\n\nimport \"fmt\"\n\nfunc main() {\n\(old.code)\n}\n"
 
-    private static func program(_ lang: AppLanguage, output: String) -> CheckedProgram {
-        let first = lang.t("first", "primeira"), last = lang.t("last", "ultima")
-        return CheckedProgram("""
-            var \(first), \(last) func() int
+    private static func closures(printing output: String) -> CheckedProgram {
+        CheckedProgram("""
+            var first, last func() int
             for i := 0; i < 3; i++ {
             	f := func() int { return i }
             	if i == 0 {
-            		\(first) = f
+            		first = f
             	}
-            	\(last) = f
+            	last = f
             }
-            fmt.Println(\(first)(), \(last)())
+            fmt.Println(first(), last())
             """, output: output)
     }
 }

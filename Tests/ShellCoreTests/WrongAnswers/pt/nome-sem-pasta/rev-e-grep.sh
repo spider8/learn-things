@@ -1,8 +1,8 @@
 #!/bin/bash
-for caminho in "$@"; do
-  nome=${caminho##*/}
-  case $nome in
-    *.*) echo "$nome" | rev | grep -o '\..*' | rev | grep -o '.*[^.]' ;;
-    *) echo "$nome" ;;
+for path in "$@"; do
+  name=${path##*/}
+  case $name in
+    *.*) echo "$name" | rev | grep -o '\..*' | rev | grep -o '.*[^.]' ;;
+    *) echo "$name" ;;
   esac
 done

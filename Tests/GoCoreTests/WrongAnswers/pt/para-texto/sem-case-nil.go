@@ -3,7 +3,7 @@ package main
 import "fmt"
 
 // Esquece o case nil: a interface vazia cai no default.
-func ParaTexto(v any) string {
+func ToText(v any) string {
 	switch x := v.(type) {
 	case int:
 		return fmt.Sprint(x)

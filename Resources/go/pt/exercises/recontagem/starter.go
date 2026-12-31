@@ -2,9 +2,9 @@
 
 package main
 
-// Pontos dá 3 pontos por acerto e tira 1 por erro.
-func Pontos(acertos int, erros int) int {
-	pontos := acertos * 3
-	pontos := pontos - erros
-	return pontos
+// Score dá 3 pontos por acerto e tira 1 por erro.
+func Score(hits int, misses int) int {
+	score := hits * 3
+	score := score - misses
+	return score
 }

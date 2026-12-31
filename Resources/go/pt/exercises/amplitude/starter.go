@@ -10,9 +10,9 @@ func MinMax(a, b int) (int, int) {
 	return b, a
 }
 
-// Amplitude devolve a distância entre o menor e o maior dos dois números.
-func Amplitude(a, b int) int {
-	menor := MinMax(a, b)
-	maior := MinMax(a, b)
-	return maior - menor
+// Spread devolve a distância entre o menor e o maior dos dois números.
+func Spread(a, b int) int {
+	low := MinMax(a, b)
+	high := MinMax(a, b)
+	return high - low
 }

@@ -3,14 +3,14 @@ package main
 import "strings"
 
 // Usa o primeiro byte: quebra a letra acentuada ao meio.
-func PorInicial(nomes []string) map[string][]string {
-	grupos := map[string][]string{}
-	for _, nome := range nomes {
-		if nome == "" {
+func ByInitial(names []string) map[string][]string {
+	groups := map[string][]string{}
+	for _, name := range names {
+		if name == "" {
 			continue
 		}
-		chave := strings.ToUpper(nome[:1])
-		grupos[chave] = append(grupos[chave], nome)
+		key := strings.ToUpper(name[:1])
+		groups[key] = append(groups[key], name)
 	}
-	return grupos
+	return groups
 }

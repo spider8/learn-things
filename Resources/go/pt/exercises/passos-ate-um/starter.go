@@ -1,8 +1,8 @@
 package main
 
-// Passos conta quantos passos n leva até 1: um par é dividido por 2, um ímpar vira 3n + 1.
-func Passos(n int) int {
-	passos := 0
+// Steps conta quantos passos n leva até 1: um par é dividido por 2, um ímpar vira 3n + 1.
+func Steps(n int) int {
+	steps := 0
 	for {
 		if n <= 1 {
 			break
@@ -12,7 +12,7 @@ func Passos(n int) int {
 		} else {
 			n = 3*n + 1
 		}
-		passos++
+		steps++
 	}
-	return passos
+	return steps
 }

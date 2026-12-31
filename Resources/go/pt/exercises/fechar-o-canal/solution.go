@@ -1,7 +1,7 @@
 package main
 
-// Quadrados devolve os quadrados de 1 até n, produzidos numa goroutine.
-func Quadrados(n int) []int {
+// Squares devolve os quadrados de 1 até n, produzidos numa goroutine.
+func Squares(n int) []int {
 	c := make(chan int)
 	go func() {
 		for i := 1; i <= n; i++ {
@@ -9,9 +9,9 @@ func Quadrados(n int) []int {
 		}
 		close(c)
 	}()
-	var lista []int
+	var list []int
 	for q := range c {
-		lista = append(lista, q)
+		list = append(list, q)
 	}
-	return lista
+	return list
 }

@@ -17,7 +17,7 @@ public struct GoLanguage: CodeLanguage {
 
     public var codeTags: Set<String> { ["go"] }
 
-    public func exampleFile(in language: AppLanguage) -> String { "main.go" }
+    public var exampleFile: String { "main.go" }
 
     public func highlight(_ code: String) -> [HighlightSpan] { Highlighter.go(code) }
 
@@ -30,7 +30,7 @@ public struct GoLanguage: CodeLanguage {
         }
     }
 
-    /// O erro do compilador leva o lugar (`dobro.go:6`); o do `go vet`, o nome dele.
+    /// O erro do compilador leva o lugar (`double.go:6`); o do `go vet`, o nome dele.
     public func heading(for diagnostic: Diagnostic, in language: AppLanguage) -> String {
         let place = diagnostic.line.map { "\(diagnostic.file ?? ""):\($0)" }
         switch (diagnostic.level, diagnostic.source) {

@@ -1,9 +1,9 @@
 // Faça compilar: leia o erro e siga o help.
 
-fn saudacao(nome: &str) -> String {
-    fromat!("Olá, {nome}!")
+fn greeting(name: &str) -> String {
+    fromat!("Olá, {name}!")
 }
 
 fn main() {
-    println!("{}", saudacao("Ferris"));
+    println!("{}", greeting("Ferris"));
 }

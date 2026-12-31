@@ -3,32 +3,32 @@
 Todo arquivo Go começa dizendo a que pacote pertence, e todos os arquivos de uma mesma pasta pertencem ao mesmo pacote. Um pacote é a unidade de organização do código: dentro dele, tudo enxerga tudo; de fora, só o que ele **exporta**.
 
 ```pastas
-loja/
+shop/
   go.mod
   main.go        package main
-  estoque/
-    estoque.go   package estoque
-    reserva.go   package estoque
-  preco/
-    preco.go     package preco
+  stock/
+    stock.go     package stock
+    reserve.go   package stock
+  price/
+    price.go     package price
 ```
 
-O pacote `main` é especial: é o único que vira executável, e precisa ter uma `func main`. Os outros são bibliotecas, importadas por quem precisa delas. Os dois arquivos de `estoque/` são um pacote só: uma função declarada em `reserva.go` pode ser chamada de `estoque.go` sem import nenhum.
+O pacote `main` é especial: é o único que vira executável, e precisa ter uma `func main`. Os outros são bibliotecas, importadas por quem precisa delas. Os dois arquivos de `stock/` são um pacote só: uma função declarada em `reserve.go` pode ser chamada de `stock.go` sem import nenhum.
 
 ## Maiúscula exporta
 
 Não há palavras `public` ou `private`. Um nome que começa com letra maiúscula é exportado, visível de fora do pacote; com minúscula, só existe dentro dele. A regra vale para funções, tipos, variáveis, constantes, campos de struct e métodos:
 
 ```go,ignore
-package preco
+package price
 
-// Exportada: outros pacotes chamam preco.ComDesconto.
-func ComDesconto(valor, percentual int) int {
-	return valor - arredondar(valor*percentual, 100)
+// Exportada: outros pacotes chamam price.WithDiscount.
+func WithDiscount(amount, percent int) int {
+	return amount - round(amount*percent, 100)
 }
 
-// Só o pacote preco usa.
-func arredondar(a, b int) int {
+// Só o pacote price usa.
+func round(a, b int) int {
 	return (a + b/2) / b
 }
 ```
@@ -52,16 +52,16 @@ fmt.Println(b.buf)
 Um **módulo** é um conjunto de pacotes que são versionados e distribuídos juntos. Ele é definido por um arquivo `go.mod` na raiz, criado com `go mod init`:
 
 ```text
-$ go mod init github.com/ana/loja
-go: creating new go.mod: module github.com/ana/loja
+$ go mod init github.com/ana/shop
+go: creating new go.mod: module github.com/ana/shop
 
 $ cat go.mod
-module github.com/ana/loja
+module github.com/ana/shop
 
 go 1.25
 ```
 
-O nome do módulo é o começo do caminho de import de todos os seus pacotes. O `main.go` da loja importa o pacote da pasta `estoque/` como `github.com/ana/loja/estoque`, e usa o nome declarado no `package`, que por convenção é o último pedaço do caminho:
+O nome do módulo é o começo do caminho de import de todos os seus pacotes. O `main.go` da loja importa o pacote da pasta `stock/` como `github.com/ana/shop/stock`, e usa o nome declarado no `package`, que por convenção é o último pedaço do caminho:
 
 ```go,ignore
 package main
@@ -69,15 +69,15 @@ package main
 import (
 	"fmt"
 
-	"github.com/ana/loja/estoque"
+	"github.com/ana/shop/stock"
 )
 
 func main() {
-	fmt.Println(estoque.Disponivel("café"))
+	fmt.Println(stock.Available("café"))
 }
 ```
 
-A linha `go 1.25` diz a versão mínima da linguagem que o módulo usa. O `go mod init` escreve o número de acordo com o Go instalado, e na sua máquina ele pode ser outro. Os exercícios deste app são um módulo chamado `exercicio`, com `go 1.25`.
+A linha `go 1.25` diz a versão mínima da linguagem que o módulo usa. O `go mod init` escreve o número de acordo com o Go instalado, e na sua máquina ele pode ser outro. Os exercícios deste app são um módulo chamado `exercise`, com `go 1.25`.
 
 ## Dependências
 
@@ -111,10 +111,10 @@ Neste app, os programas rodam sem internet e só com a biblioteca padrão, que j
 Um pacote dentro de uma pasta chamada `internal` só pode ser importado pelo código que está na pasta mãe de `internal` ou abaixo dela. É o jeito de dividir um módulo em vários pacotes sem que os de dentro virem parte da sua interface pública:
 
 ```pastas
-loja/
+shop/
   internal/
-    banco/    só loja/... pode importar
-  preco/      qualquer um pode importar
+    database/   só shop/... pode importar
+  price/        qualquer um pode importar
 ```
 
 ## Ordem de inicialização
@@ -122,9 +122,9 @@ loja/
 Muita coisa acontece antes da primeira linha da `main`. Cada pacote calcula as suas variáveis de nível de pacote e depois roda as suas funções `init`, na ordem em que aparecem:
 
 ```go
-var versao = carregar()
+var version = load()
 
-func carregar() string {
+func load() string {
 	fmt.Println("1. variáveis do pacote")
 	return "1.0"
 }
@@ -134,17 +134,17 @@ func init() {
 }
 
 func main() {
-	fmt.Println("3. main, versão", versao)
+	fmt.Println("3. main, versão", version)
 }
 ```
 
-Com vários pacotes, vale uma regra só: um pacote só começa quando todos os que ele importa terminaram, com o `init` e tudo. Assim, o código que usa `preco.Taxa` nunca a encontra pela metade. Dentro de um pacote, a ordem é a do arquivo, com uma exceção: a variável que usa outra declarada mais abaixo espera por ela.
+Com vários pacotes, vale uma regra só: um pacote só começa quando todos os que ele importa terminaram, com o `init` e tudo. Assim, o código que usa `price.Rate` nunca a encontra pela metade. Dentro de um pacote, a ordem é a do arquivo, com uma exceção: a variável que usa outra declarada mais abaixo espera por ela.
 
 ```figure init-order
 Dos importados para a `main`: variáveis primeiro, depois o `init` de cada pacote.
 ```
 
-A mesma regra explica por que dois pacotes **não podem se importar um ao outro**. Se `loja` importa `preco` e `preco` importa `loja`, cada um teria de ficar pronto antes do outro, e o compilador recusa com `import cycle not allowed`. Isso vale também para uma volta mais comprida, que passe por cinco pacotes.
+A mesma regra explica por que dois pacotes **não podem se importar um ao outro**. Se `shop` importa `price` e `price` importa `shop`, cada um teria de ficar pronto antes do outro, e o compilador recusa com `import cycle not allowed`. Isso vale também para uma volta mais comprida, que passe por cinco pacotes.
 
 O ciclo costuma aparecer quando os dois precisam do mesmo tipo. O remédio mais comum é mover esse tipo para um terceiro pacote, que os dois importam e que não importa nenhum deles. O outro é um dos lados declarar uma interface com os métodos de que precisa, em vez de importar o tipo concreto.
 
@@ -155,14 +155,14 @@ O `init` não pode ser chamado por ninguém e não recebe nem devolve nada. Ele 
 Os testes de um pacote ficam em arquivos terminados em `_test.go`, na mesma pasta, e só são compilados pelo `go test`. Cada função `TestXxx(t *testing.T)` é um teste:
 
 ```go,ignore
-package preco
+package price
 
 import "testing"
 
-func TestComDesconto(t *testing.T) {
-	got := ComDesconto(200, 10)
+func TestWithDiscount(t *testing.T) {
+	got := WithDiscount(200, 10)
 	if got != 180 {
-		t.Errorf("ComDesconto(200, 10) = %d, quero 180", got)
+		t.Errorf("WithDiscount(200, 10) = %d, quero 180", got)
 	}
 }
 ```
@@ -170,62 +170,62 @@ func TestComDesconto(t *testing.T) {
 O `t.Errorf` marca o teste como falho e continua; o `t.Fatalf` marca e para ali. Para vários casos da mesma função, o padrão de Go é a **tabela**: uma slice de structs com a entrada e o resultado esperado, percorrida num laço. O `t.Run` faz de cada linha um teste com nome próprio:
 
 ```go,ignore
-func TestComDesconto(t *testing.T) {
-	casos := []struct {
-		nome                     string
-		valor, percentual, quero int
+func TestWithDiscount(t *testing.T) {
+	cases := []struct {
+		name                  string
+		amount, percent, want int
 	}{
 		{"conta exata", 200, 10, 180},
 		{"metade de centavo", 99, 50, 49},
 		{"valor zero", 0, 30, 0},
 	}
-	for _, c := range casos {
-		t.Run(c.nome, func(t *testing.T) {
-			if got := ComDesconto(c.valor, c.percentual); got != c.quero {
-				t.Errorf("ComDesconto(%d, %d) = %d, quero %d",
-					c.valor, c.percentual, got, c.quero)
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := WithDiscount(c.amount, c.percent); got != c.want {
+				t.Errorf("WithDiscount(%d, %d) = %d, quero %d",
+					c.amount, c.percent, got, c.want)
 			}
 		})
 	}
 }
 ```
 
-Acrescentar um caso é acrescentar uma linha. Suponha que alguém troque o arredondamento de `ComDesconto` por uma divisão simples. O `go test` diz qual linha da tabela percebeu, e as outras rodam mesmo assim:
+Acrescentar um caso é acrescentar uma linha. Suponha que alguém troque o arredondamento de `WithDiscount` por uma divisão simples. O `go test` diz qual linha da tabela percebeu, e as outras rodam mesmo assim:
 
 ```text
 $ go test ./...
---- FAIL: TestComDesconto (0.00s)
-    --- FAIL: TestComDesconto/metade_de_centavo (0.00s)
-        preco_test.go:17: ComDesconto(99, 50) = 50, quero 49
+--- FAIL: TestWithDiscount (0.00s)
+    --- FAIL: TestWithDiscount/metade_de_centavo (0.00s)
+        price_test.go:17: WithDiscount(99, 50) = 50, quero 49
 FAIL
 
-$ go test -run Desconto -v              # só os testes com Desconto no nome, um por um
-$ go test -run 'Desconto/metade' ./...  # uma linha só da tabela
+$ go test -run Discount -v              # só os testes com Discount no nome, um por um
+$ go test -run 'Discount/metade' ./...  # uma linha só da tabela
 ```
 
 Ao consertar um defeito, comece pelo teste: escreva o caso que o mostra, **veja falhar**, e só então mexa no código. Um teste que nunca falhou pode estar conferindo a coisa errada.
 
-O `go test -cover` diz que parte do código os testes fizeram rodar. Serve para achar o que ninguém testa, e não para provar que está certo. Só com o caso `200, 10`, a cobertura de `ComDesconto` já é de 100%, com o arredondamento certo ou com o errado: os dois dão 180. O que pega defeito são os casos de **fronteira**, como o zero, o vazio, o último que cabe e o primeiro que não cabe.
+O `go test -cover` diz que parte do código os testes fizeram rodar. Serve para achar o que ninguém testa, e não para provar que está certo. Só com o caso `200, 10`, a cobertura de `WithDiscount` já é de 100%, com o arredondamento certo ou com o errado: os dois dão 180. O que pega defeito são os casos de **fronteira**, como o zero, o vazio, o último que cabe e o primeiro que não cabe.
 
 O mesmo comando mede velocidade. Um **benchmark** é uma função `BenchmarkXxx`, e o `b.Loop()`, que existe desde o Go 1.24, repete o corpo até o tempo medido ficar estável:
 
 ```go,ignore
-func BenchmarkComMais(b *testing.B) {
+func BenchmarkWithPlus(b *testing.B) {
 	for b.Loop() {
-		ComMais(partes) // junta 100 pedaços com s += p
+		WithPlus(parts) // junta 100 pedaços com s += p
 	}
 }
 ```
 
 ```text
 $ go test -bench=. -benchmem
-BenchmarkComMais-12      186232    9662 ns/op    42216 B/op    99 allocs/op
-BenchmarkComJoin-12     1855626     662.7 ns/op    896 B/op     1 allocs/op
+BenchmarkWithPlus-12      186232    9662 ns/op    42216 B/op    99 allocs/op
+BenchmarkWithJoin-12     1855626     662.7 ns/op    896 B/op     1 allocs/op
 ```
 
 Depois do nome vêm quantas vezes o corpo rodou e, por vez, os nanossegundos, os bytes pedidos ao heap e o número de alocações. O `strings.Join` calcula o tamanho antes e aloca uma vez só. O `+=` cria um texto novo a cada pedaço, e por isso perde de catorze a um. O tempo muda de uma máquina para outra; o número de alocações quase nunca, e é por ele que vale começar a olhar.
 
-Os testes dos exercícios deste app usam a função `confira` no lugar do `if` com `t.Errorf` e, em geral, uma função por situação em vez de uma tabela, para cada uma aparecer com o seu título na lista.
+Os testes dos exercícios deste app usam a função `check` no lugar do `if` com `t.Errorf` e, em geral, uma função por situação em vez de uma tabela, para cada uma aparecer com o seu título na lista.
 
 ## Documentação
 

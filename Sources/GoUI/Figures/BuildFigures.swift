@@ -113,7 +113,7 @@ private struct BuildPipelineFigure: View {
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 7) {
                 Image(systemName: ready ? "doc.fill" : "doc").foregroundStyle(ready ? Theme.text : Theme.tertiary)
-                Text(verbatim: lang.t("hello", "ola")).font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
+                Text(verbatim: "hello").font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
                 Text(verbatim: ready ? "\(lang.decimal(2.43, 2)) MB" : lang.t("doesn't exist", "não existe"))
                     .foregroundStyle(Theme.secondary)
             }

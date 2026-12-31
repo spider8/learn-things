@@ -1,11 +1,11 @@
 #!/bin/bash
 # Confere se cada arquivo dos argumentos existe e guarda o resultado (as linhas
-# boas e as queixas) em conferencia.log. Na tela, só o resumo.
-for arquivo in "$@"; do
-  if [ -e "$arquivo" ]; then
-    echo "ok: $arquivo"
+# boas e as queixas) em check.log. Na tela, só o resumo.
+for file in "$@"; do
+  if [ -e "$file" ]; then
+    echo "ok: $file"
   else
-    echo "falta: $arquivo" >&2
+    echo "falta: $file" >&2
   fi
-done 2>&1 > conferencia.log
+done 2>&1 > check.log
 echo "conferidos: $#"

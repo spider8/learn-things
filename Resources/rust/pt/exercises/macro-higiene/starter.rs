@@ -1,4 +1,4 @@
-macro_rules! dobro_local {
+macro_rules! local_double {
     ($v:expr) => {{
         let x = 10;
         $v * 2 + x
@@ -7,6 +7,6 @@ macro_rules! dobro_local {
 
 fn main() {
     let x = 3;
-    let y = dobro_local!(x);
+    let y = local_double!(x);
     println!("{x} {y}");
 }

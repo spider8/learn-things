@@ -1,12 +1,12 @@
 #!/bin/bash
 pids=()
-falhas=0
-for comando in "$@"; do
-  $comando &
+failures=0
+for command in "$@"; do
+  $command &
   pids+=($!)
 done
 for pid in "${pids[@]}"; do
-  wait "$pid" || falhas=$((falhas + 1))
+  wait "$pid" || failures=$((failures + 1))
 done
-echo "falharam: $falhas"
-[ "$falhas" -eq 0 ]
+echo "falharam: $failures"
+[ "$failures" -eq 0 ]

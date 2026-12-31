@@ -1,5 +1,6 @@
 {
   "title": "Quanto vale n?",
+  "file": "predict-pipe.sh",
   "concept": "o while depois de um |",
   "kind": "predict",
   "summary": "Sem rodar, diga o que este script imprime.",

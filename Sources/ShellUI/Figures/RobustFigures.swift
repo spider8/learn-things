@@ -29,20 +29,20 @@ nonisolated struct ErrexitCase: Sendable {
     func stops(pipefail: Bool) -> Bool { pipefail ? stopsWithPipefail ?? stops : stops }
 
     static func all(_ lang: AppLanguage) -> [ErrexitCase] {
-        let find = lang.t("find_it", "procura"), found = lang.t("found", "achou"), after = lang.t("after", "depois"), inside = lang.t("inside", "dentro"), none = lang.t("nothing", "nada")
-        let function = "\(find)() { [ -f \(none) ] && echo \(found); }"
+        let found = lang.t("found", "achou"), after = lang.t("after", "depois"), inside = lang.t("inside", "dentro")
+        let function = "find_it() { [ -f nothing ] && echo \(found); }"
         return [
             .init(code: "false", stops: true, why: lang.t("It failed, and nobody was looking at the status.", "Falhou, e ninguém estava olhando o código.")),
             .init(code: "if false; then :; fi", stops: false, why: lang.t("The `if` asked for the status. Failing here is an answer.", "O `if` pediu o código. Falhar aqui é uma resposta.")),
             .init(code: "false | true", stops: false, stopsWithPipefail: true, why: lang.t("A pipeline's status is that of its last part, and `true` worked. With `pipefail`, it is that of the one that failed.", "O código do pipeline é o da última parte, e o `true` deu certo. Com `pipefail`, passa a ser o de quem falhou.")),
             .init(code: "true | false", stops: true, why: lang.t("The last part failed, so the pipeline failed.", "A última parte falhou, e o pipeline falhou com ela.")),
-            .init(code: "[ -f \(none) ] && echo \(found)", stops: false, why: lang.t("What failed is on the left of `&&`, and that is a test.", "Quem falhou está à esquerda do `&&`, e isso é um teste.")),
-            .init(code: "\(function)\n\(find)", stops: true, why: lang.t("Inside the function, the line got through. But it was the last one, so the function returned 1, and out here nobody looked.", "Dentro da função, a linha passou. Mas era a última, a função devolveu 1, e aqui fora ninguém olhou.")),
-            .init(code: "\(function)\n\(find) || true", stops: false, why: lang.t("The same function, now with a `||` looking at its status.", "A mesma função, agora com um `||` olhando o código.")),
+            .init(code: "[ -f nothing ] && echo \(found)", stops: false, why: lang.t("What failed is on the left of `&&`, and that is a test.", "Quem falhou está à esquerda do `&&`, e isso é um teste.")),
+            .init(code: "\(function)\nfind_it", stops: true, why: lang.t("Inside the function, the line got through. But it was the last one, so the function returned 1, and out here nobody looked.", "Dentro da função, a linha passou. Mas era a última, a função devolveu 1, e aqui fora ninguém olhou.")),
+            .init(code: "\(function)\nfind_it || true", stops: false, why: lang.t("The same function, now with a `||` looking at its status.", "A mesma função, agora com um `||` olhando o código.")),
             .init(code: "x=$(false)", stops: true, why: lang.t("An assignment alone on the line has the status of its `$( )`.", "Uma atribuição sozinha na linha tem o código do `$( )` dela.")),
             .init(code: "f() { local x=$(false); }\nf", stops: false, why: lang.t("`local` is a command, and it worked. Its status covers that of the `$( )`.", "O `local` é um comando, e deu certo. O código dele cobre o do `$( )`.")),
             .init(code: "x=$(false; echo \(after))", stops: false, why: lang.t("`$( )` does not inherit `set -e`. It went past `false` and ended with the `echo`, with 0.", "O `$( )` não herda o `set -e`. Ele passou pelo `false` e terminou no `echo`, com 0.")),
-            .init(code: "while read -r l; do :; done < <(ls \(none))", stops: false, why: lang.t("Nobody collects the status of a `<( )`. The `ls` complained, the loop read nothing and ended well.", "Ninguém recolhe o código de um `<( )`. O `ls` reclamou, o laço não leu nada e terminou bem.")),
+            .init(code: "while read -r l; do :; done < <(ls nothing)", stops: false, why: lang.t("Nobody collects the status of a `<( )`. The `ls` complained, the loop read nothing and ended well.", "Ninguém recolhe o código de um `<( )`. O `ls` reclamou, o laço não leu nada e terminou bem.")),
             .init(code: "( false; echo \(inside) )", stops: true, why: lang.t("A subshell in parentheses does inherit `set -e`: it stops at `false`, returns 1 and brings the script down.", "O subshell dos parênteses herda o `set -e`: para no `false`, devolve 1 e derruba o script.")),
         ]
     }
@@ -141,22 +141,19 @@ nonisolated struct RenameSketch: Sendable {
         var renamed = false
     }
 
-    static func versions(_ lang: AppLanguage) -> (old: [String], new: [String]) {
-        (["\(lang.t("port", "porta")) = 8080", "\(lang.t("limit", "limite")) = 20"], ["\(lang.t("port", "porta")) = 9090", "\(lang.t("limit", "limite")) = 50"])
-    }
+    static let versions = (old: ["port = 8080", "limit = 20"], new: ["port = 9090", "limit = 50"])
 
     let states: [State]
 
-    init(safe: Bool, fails: Bool, _ lang: AppLanguage) {
-        let (old, new) = Self.versions(lang), half = [new[0]]
+    init(safe: Bool, fails: Bool) {
+        let (old, new) = Self.versions, half = [new[0]]
         states = safe
             ? [State(target: old), State(target: old, temp: []), State(target: old, temp: half)] + (fails ? [State(target: old)] : [State(target: old, temp: new), State(target: new, renamed: true)])
             : [State(target: old), State(target: []), State(target: half), State(target: fails ? half : new)]
     }
 
-    static func code(safe: Bool, _ lang: AppLanguage) -> String {
-        let target = lang.t("server.conf", "servidor.conf"), make = lang.t("generate", "gera")
-        return safe ? "tmp=$(mktemp \(target).XXXXXX)\ntrap 'rm -f \"$tmp\"' EXIT\n\(make) > \"$tmp\"\nmv \"$tmp\" \(target)" : "\(make) > \(target)"
+    static func code(safe: Bool) -> String {
+        safe ? "tmp=$(mktemp server.conf.XXXXXX)\ntrap 'rm -f \"$tmp\"' EXIT\ngenerate > \"$tmp\"\nmv \"$tmp\" server.conf" : "generate > server.conf"
     }
 }
 
@@ -167,15 +164,15 @@ private struct RenameFigure: View {
     @State private var fails = false
 
     var body: some View {
-        let sketch = RenameSketch(safe: safe, fails: fails, lang)
+        let sketch = RenameSketch(safe: safe, fails: fails)
         VStack(spacing: 14) {
             FlowLayout(spacing: 12) {
                 FigurePicker(label: lang.t("How to write", "Como gravar"), selection: $safe, options: [(false, lang.t("over it", "por cima")), (true, lang.t("temporary and mv", "temporário e mv"))])
                 SmallSwitch(label: lang.t("fails halfway", "falha no meio"), isOn: $fails)
             }
             ZStack(alignment: .topLeading) {
-                ScriptText(RenameSketch.code(safe: true, lang), size: 12).hidden()
-                ScriptText(RenameSketch.code(safe: safe, lang), size: 12)
+                ScriptText(RenameSketch.code(safe: true), size: 12).hidden()
+                ScriptText(RenameSketch.code(safe: safe), size: 12)
             }
             FigureSteps(notes: notes, pace: .milliseconds(2100)) { step in board(sketch.states[step]) }
                 .id("\(safe)\(fails)")
@@ -202,7 +199,7 @@ private struct RenameFigure: View {
         }
     }
 
-    private var name: String { lang.t("server.conf", "servidor.conf") }
+    private let name = "server.conf"
 
     private func file(_ name: String, _ lines: [String], tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -224,7 +221,7 @@ private struct RenameFigure: View {
 
     /// Inteiro, vazio ou pela metade: o veredito de quem está lendo.
     private func reader(_ lines: [String]) -> some View {
-        let (old, new) = RenameSketch.versions(lang)
+        let (old, new) = RenameSketch.versions
         let word = lines == old ? lang.t("the old one, whole", "a velha, inteira") : lines == new ? lang.t("the new one, whole", "a nova, inteira") : lines.isEmpty ? lang.t("nothing", "nada") : lang.t("half a file", "meio arquivo")
         let good = lines == old || lines == new
         return VStack(alignment: .leading, spacing: 3) {

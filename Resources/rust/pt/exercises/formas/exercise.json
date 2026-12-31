@@ -1,11 +1,12 @@
 {
   "title": "Área de cada forma",
+  "file": "shapes",
   "concept": "variantes com dados e padrões",
   "kind": "write",
-  "summary": "Cada variante de `Forma` carrega as próprias medidas. Implemente:\n\n- `area()`: π·r² no círculo, largura·altura no retângulo, base·altura/2 no triângulo. A constante `PI` já está importada.\n- `nome()`: `\"círculo\"`, `\"retângulo\"` ou `\"triângulo\"`.",
+  "summary": "Cada variante de `Shape` carrega as próprias medidas. Implemente:\n\n- `area()`: π·r² no círculo, largura·altura no retângulo, base·altura/2 no triângulo. A constante `PI` já está importada.\n- `name()`: `\"círculo\"`, `\"retângulo\"` ou `\"triângulo\"`.",
   "hints": [
-    "No `match self`, o padrão `Forma::Circulo { raio }` cria uma variável `raio` com a medida.",
-    "Como `self` é uma referência, `raio` é um `&f64`, e a conta `PI * raio * raio` funciona do mesmo jeito.",
-    "Em `nome`, as medidas não importam: `Forma::Circulo { .. }` ignora todos os campos."
+    "No `match self`, o padrão `Shape::Circle { radius }` cria uma variável `radius` com a medida.",
+    "Como `self` é uma referência, `radius` é um `&f64`, e a conta `PI * radius * radius` funciona do mesmo jeito.",
+    "Em `name`, as medidas não importam: `Shape::Circle { .. }` ignora todos os campos."
   ]
 }

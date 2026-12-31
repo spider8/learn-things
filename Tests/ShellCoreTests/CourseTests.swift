@@ -174,10 +174,10 @@ extension Exercise: CustomTestStringConvertible {
     @Test(arguments: AppLanguage.allCases)
     func theLockIsDecidedByMkdir(_ language: AppLanguage) async throws {
         let exercise = try #require(courses[language]?.exercise(id: "trava"))
-        let (lock, busy) = language == .pt ? ("trava", "já está rodando") : ("lock", "already running")
+        let busy = language.t("already running", "já está rodando")
         func passes(_ take: String) async -> Bool {
-            let code = take.replacingOccurrences(of: "LOCK", with: lock).replacingOccurrences(of: "BUSY", with: "{ echo '\(busy)' >&2; exit 1; }")
-                + "\n\"$@\"\ncode=$?\nrmdir \(lock)\nexit $code"
+            let code = take.replacingOccurrences(of: "LOCK", with: "lock").replacingOccurrences(of: "BUSY", with: "{ echo '\(busy)' >&2; exit 1; }")
+                + "\n\"$@\"\ncode=$?\nrmdir lock\nexit $code"
             guard case .ran(let results, _) = await ShellRunner(language: language).test(exercise, code: code, data: [:]) else { return false }
             return results.allSatisfy(\.passed)
         }
@@ -255,7 +255,7 @@ func answerPositionsVary(_ language: AppLanguage) {
         for chapter in courses[language]!.chapters {
             for (index, example) in ShellLanguage().examples(in: chapter.text).enumerated() where example.runnable {
                 let name = "\(language.rawValue)/\(chapter.id), exemplo \(index + 1)"
-                let outcome = await runner.run(example.source, fileName: ShellLanguage().exampleFile(in: language), files: files)
+                let outcome = await runner.run(example.source, fileName: ShellLanguage().exampleFile, files: files)
                 guard let process = outcome.process else {
                     Issue.record("\(name) não rodou: \(outcome.errors.map(\.rendered).joined(separator: "\n"))")
                     continue

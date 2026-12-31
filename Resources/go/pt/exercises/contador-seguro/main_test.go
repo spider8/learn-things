@@ -6,40 +6,40 @@ import (
 )
 
 // Uma goroutine só
-func TestSozinho(t *testing.T) {
-	var c Contador
-	c.Incrementar()
-	c.Incrementar()
-	confira(t, "o valor depois de dois incrementos", c.Valor(), 2)
+func TestAlone(t *testing.T) {
+	var c Counter
+	c.Increment()
+	c.Increment()
+	check(t, "o valor depois de dois incrementos", c.Value(), 2)
 }
 
 // Cem goroutines, mil incrementos cada
-func TestCemGoroutines(t *testing.T) {
-	var c Contador
+func TestHundredGoroutines(t *testing.T) {
+	var c Counter
 	var wg sync.WaitGroup
 	for range 100 {
 		wg.Go(func() {
 			for range 1000 {
-				c.Incrementar()
+				c.Increment()
 			}
 		})
 	}
 	wg.Wait()
-	confira(t, "o valor depois de 100 × 1000 incrementos", c.Valor(), 100000)
+	check(t, "o valor depois de 100 × 1000 incrementos", c.Value(), 100000)
 }
 
 // Lendo enquanto outras escrevem
-func TestLendoJunto(t *testing.T) {
-	var c Contador
+func TestReadingAlong(t *testing.T) {
+	var c Counter
 	var wg sync.WaitGroup
 	for range 20 {
 		wg.Go(func() {
 			for range 500 {
-				c.Incrementar()
-				_ = c.Valor()
+				c.Increment()
+				_ = c.Value()
 			}
 		})
 	}
 	wg.Wait()
-	confira(t, "o valor final", c.Valor(), 10000)
+	check(t, "o valor final", c.Value(), 10000)
 }

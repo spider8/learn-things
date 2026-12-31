@@ -219,7 +219,7 @@ private struct SliceWindowFigure: View {
             MeasuredWidth { width in
                 WindowBoard(window: window, side: min(width / 8.6, 44 * scale.figureScale), move: move)
             }
-            GoSnippet(code: "s := \(lang.t("letters", "letras"))[\(window.start):\(window.end)\(window.limit.map { ":\($0)" } ?? "")]")
+            GoSnippet(code: "s := letters[\(window.start):\(window.end)\(window.limit.map { ":\($0)" } ?? "")]")
             Toggle(isOn: $capped) { Text(lang.t("cut the capacity with a third number", "cortar a capacidade com um terceiro número")) }
                 .toggleStyle(.namedSwitch)
                 .figureControls()

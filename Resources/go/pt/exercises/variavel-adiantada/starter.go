@@ -2,19 +2,19 @@ package main
 
 import "fmt"
 
-var total = anota("total", preco*quantidade)
+var total = announce("total", price*amount)
 
-var preco = anota("preco", 5)
+var price = announce("price", 5)
 
-var quantidade = anota("quantidade", 3)
+var amount = announce("amount", 3)
 
 func init() {
 	fmt.Print("init ", total, "; ")
 }
 
-func anota(nome string, valor int) int {
-	fmt.Print(nome, " ", valor, "; ")
-	return valor
+func announce(name string, value int) int {
+	fmt.Print(name, " ", value, "; ")
+	return value
 }
 
 func main() {

@@ -1,27 +1,27 @@
 package main
 
-// Fila guarda itens na ordem de chegada.
-type Fila[T any] struct {
-	itens []T
+// Queue guarda itens na ordem de chegada.
+type Queue[T any] struct {
+	items []T
 }
 
-// Entrar põe v no fim da fila.
-func (f *Fila[T]) Entrar(v T) {
-	f.itens = append(f.itens, v)
+// Enqueue põe v no fim da fila.
+func (q *Queue[T]) Enqueue(v T) {
+	q.items = append(q.items, v)
 }
 
-// Sair tira e devolve o primeiro item, ou o valor zero e false se a fila está vazia.
-func (f *Fila[T]) Sair() (T, bool) {
-	if len(f.itens) == 0 {
+// Dequeue tira e devolve o primeiro item, ou o valor zero e false se a fila está vazia.
+func (q *Queue[T]) Dequeue() (T, bool) {
+	if len(q.items) == 0 {
 		var zero T
 		return zero, false
 	}
-	primeiro := f.itens[0]
-	f.itens = f.itens[1:]
-	return primeiro, true
+	first := q.items[0]
+	q.items = q.items[1:]
+	return first, true
 }
 
-// Tamanho diz quantos itens há na fila.
-func (f *Fila[T]) Tamanho() int {
-	return len(f.itens)
+// Len diz quantos itens há na fila.
+func (q *Queue[T]) Len() int {
+	return len(q.items)
 }

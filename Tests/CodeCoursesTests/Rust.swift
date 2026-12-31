@@ -10,7 +10,6 @@ extension CodeCourse {
         errorCode: { $0.firstMatch(of: /E0\d{3}/).map { String($0.output) } },
         untitled: { $0.replacingOccurrences(of: "_", with: " ") },
         englishStem: "[a-z][a-z0-9_]*",
-        sameFileName: ["collatz", "fibonacci", "volume"],
         hasMemoryDiagrams: true,
         extraProse: { language in
             try! PlaygroundExperiment.load(language).flatMap { exp in

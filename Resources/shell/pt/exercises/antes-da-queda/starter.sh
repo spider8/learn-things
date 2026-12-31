@@ -1,5 +1,5 @@
 #!/bin/bash
 # A primeira linha de $3 que tem o texto $2, com as $1 linhas de antes.
-antes=$1
-texto=$2
-arquivo=$3
+before=$1
+text=$2
+file=$3

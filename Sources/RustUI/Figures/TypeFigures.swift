@@ -418,12 +418,11 @@ private struct RingArc: Shape {
 // MARK: - O valor de um bloco
 
 nonisolated enum BlockValueSteps {
-    static func program(semicolon: Bool, _ lang: AppLanguage) -> String {
-        let side = lang.t("side", "lado")
+    static func program(semicolon: Bool) -> String {
         return """
         let area: i32 = {
-            let \(side) = 3;
-            \(side) * \(side)\(semicolon ? ";" : "")
+            let side = 3;
+            side * side\(semicolon ? ";" : "")
         };
         println!("{area}");
         """
@@ -440,7 +439,7 @@ private struct BlockValueFigure: View {
     var body: some View {
         VStack(spacing: 14) {
             FigureSwitch(lang.t("`;` at the end of line 3", "`;` no fim da linha 3"), isOn: $semicolon)
-            CodeStage(BlockValueSteps.program(semicolon: semicolon, lang), line: 3, fails: semicolon) { board }
+            CodeStage(BlockValueSteps.program(semicolon: semicolon), line: 3, fails: semicolon) { board }
             RustcSays(semicolon ? .fails(BlockValueSteps.error) : .compiles(lang.t("Compiles, and prints 9.", "Compila, e imprime 9.")),
                       reserving: [.fails(BlockValueSteps.error)])
         }

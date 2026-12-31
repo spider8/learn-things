@@ -3,22 +3,22 @@ package main
 import "testing"
 
 // Sem acentos
-func TestSimples(t *testing.T) {
-	confira(t, `Inverte("gopher")`, Inverte("gopher"), "rehpog")
+func TestSimple(t *testing.T) {
+	check(t, `Reverse("gopher")`, Reverse("gopher"), "rehpog")
 }
 
 // As letras acentuadas continuam inteiras
-func TestAcentos(t *testing.T) {
-	confira(t, `Inverte("ação")`, Inverte("ação"), "oãça")
+func TestAccents(t *testing.T) {
+	check(t, `Reverse("ação")`, Reverse("ação"), "oãça")
 }
 
 // Espaços e emojis também são runas
 func TestEmoji(t *testing.T) {
-	confira(t, `Inverte("oi 🐹")`, Inverte("oi 🐹"), "🐹 io")
+	check(t, `Reverse("oi 🐹")`, Reverse("oi 🐹"), "🐹 io")
 }
 
 // Uma letra só e texto vazio
-func TestCurtos(t *testing.T) {
-	confira(t, `Inverte("a")`, Inverte("a"), "a")
-	confira(t, `Inverte("")`, Inverte(""), "")
+func TestShort(t *testing.T) {
+	check(t, `Reverse("a")`, Reverse("a"), "a")
+	check(t, `Reverse("")`, Reverse(""), "")
 }

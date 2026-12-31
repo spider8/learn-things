@@ -5,7 +5,7 @@ import SwiftUI
 
 /// O que muda de um curso para outro no Rascunho de arquivo único.
 package struct PlaygroundSpec {
-    /// O nome do arquivo na pasta e nas mensagens: `main.go`, `rascunho.sh`.
+    /// O nome do arquivo na pasta e nas mensagens: `main.go`, `playground.sh`.
     package var fileName: (AppLanguage) -> String
     /// Os exemplos do painel; o primeiro é o código com que o Rascunho abre.
     package var samples: PlaygroundSamples

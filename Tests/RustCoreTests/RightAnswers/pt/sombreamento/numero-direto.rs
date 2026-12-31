@@ -1,5 +1,5 @@
 // Sombreia o texto aparado e devolve o número sem guardá-lo.
-fn ler_numero(texto: &str) -> i32 {
-    let texto = texto.trim();
-    texto.parse().unwrap()
+fn read_number(text: &str) -> i32 {
+    let text = text.trim();
+    text.parse().unwrap()
 }

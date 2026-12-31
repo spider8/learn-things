@@ -5,8 +5,8 @@ import Testing
 
 /// O leitor de endereços da figura aceita o que o aluno digitar, e por isso é comparado com a peça em casos de todo tipo.
 @Test func urlFigureResolvesLikeTheEngine() async throws {
-    let pages = AppLanguage.allCases.map(AddressSketch.page) + ["https://a.test:8443/", "http://a.test/x/y/", "http://A.test:80/p?q", "http://a.test/%2e/b/../c?é#ç", "x.html", "ftp://a.test/", "http:///a.test", ""]
-    let links = AppLanguage.allCases.flatMap(AddressSketch.links) + [
+    let pages = [AddressSketch.page, "https://a.test:8443/", "http://a.test/x/y/", "http://A.test:80/p?q", "http://a.test/%2e/b/../c?é#ç", "x.html", "ftp://a.test/", "http:///a.test", ""]
+    let links = AddressSketch.links + [
         "", "?", "#", ".", "..", "./", "../", "a/./b/../c", "a/..", "a/.", "/", "//", "///x.test/y", "\\\\x.test\\y", "a\\b", "%2E%2e", "%2e", "a b.html?q=é&x=\"1\"#ç d",
         "http:x.html", "https:x.html", "http://b.test", "http://b.test:443/", "https://b.test:443/", "http://b.test:/x", "http://b.test:99999/", "http://b.test:x/", "http://u@b.test/", "http://b c.test/",
         "HTTP://B.TEST/ÁB?<>'#`", "mailto:x@y", "javascript:1", "  x.html\t", "a\tb\nc", "a?b?c#d#e", "a{b}^`|", "http://b.test?x", "http://b.test#x", "/a//b", "😀", "x:y", "1:2", "http:/b.test/z", "http:\\\\b.test",
@@ -27,13 +27,13 @@ import Testing
 }
 
 @Test func urlFigureColorsTheLentParts() throws {
-    let page = try #require(AddressSketch.parse(AddressSketch.page(.pt)))
+    let page = try #require(AddressSketch.parse(AddressSketch.page))
     let sources = { (link: String) -> String in
         guard let url = AddressSketch.parse(link, page: page) else { return "" }
         let path = url.path.map(\.source), all = [url.schemeSource, url.hostSource] + path + (url.query == nil ? [] : [url.querySource])
         return all.map { $0 == .page ? "p" : "l" }.joined()
     }
-    #expect(["mosaic.html", "../index.html", "?v=3", "#topo", "//outro.test/x", "https://a.test/b?c"].map(sources) == ["pppl", "ppl", "ppppl", "ppppp", "pll", "llll"])
+    #expect(["mosaic.html", "../index.html", "?v=3", "#top", "//other.test/x", "https://a.test/b?c"].map(sources) == ["pppl", "ppl", "ppppl", "ppppp", "pll", "llll"])
 }
 
 /// Cem sequências de visitas e botões, com a `History` de referência ao lado.

@@ -177,11 +177,11 @@ private struct ContextTreeFigure: View {
     private func name(_ node: Node) -> String {
         switch node {
         case .background: "Background()"
-        case .request: lang.t("request", "pedido")
-        case .database: lang.t("database", "banco")
-        case .query: lang.t("query", "consulta")
+        case .request: "request"
+        case .database: "database"
+        case .query: "query"
         case .cache: "cache"
-        case .log: lang.t("log", "registro")
+        case .log: "log"
         }
     }
 
@@ -251,17 +251,17 @@ private struct ContextTreeFigure: View {
         case .nothingYet:
             lang.t("Click a context to cancel it, or let the clock run and see the deadlines arrive.", "Clique num contexto para cancelá-lo, ou solte o relógio e veja os prazos vencerem.")
         case .cacheDeadline:
-            lang.t("The 0.5 s of `cache` are up, and it stops. Its deadline doesn't touch the request or its siblings.", "Venceram os 0,5 s do `cache`, e ele para. O prazo dele não mexe no pedido nem nos irmãos.")
+            lang.t("The 0.5 s of `cache` are up, and it stops. Its deadline doesn't touch `request` or its siblings.", "Venceram os 0,5 s do `cache`, e ele para. O prazo dele não mexe no `request` nem nos irmãos.")
         case .requestDeadline:
-            lang.t("The 2 s of the request are up, and everyone below is told. `database` had asked for 10 s: a child never gets more time than its parent.", "Venceram os 2 s do pedido, e todos os de baixo são avisados. O `banco` tinha pedido 10 s: um filho nunca tem mais tempo que o pai.")
+            lang.t("The 2 s of `request` are up, and everyone below is told. `database` had asked for 10 s: a child never gets more time than its parent.", "Venceram os 2 s do `request`, e todos os de baixo são avisados. O `database` tinha pedido 10 s: um filho nunca tem mais tempo que o pai.")
         case .requestCanceled:
-            lang.t("Canceling the request reaches everyone below at once. `log` was told too, but it never looks at `Done`, and keeps running.", "Cancelar o pedido alcança todos os de baixo de uma vez. O `registro` também foi avisado, mas nunca olha o `Done`, e segue rodando.")
+            lang.t("Canceling `request` reaches everyone below at once. `log` was told too, but it never looks at `Done`, and keeps running.", "Cancelar o `request` alcança todos os de baixo de uma vez. O `log` também foi avisado, mas nunca olha o `Done`, e segue rodando.")
         case .databaseCanceled(tookQuery: true):
-            lang.t("`database` stopped and took `query` with it. The request, above, didn't even notice.", "O `banco` parou e levou a `consulta` junto. O pedido, acima, nem percebeu.")
+            lang.t("`database` stopped and took `query` with it. `request`, above, didn't even notice.", "O `database` parou e levou a `query` junto. O `request`, acima, nem percebeu.")
         case .databaseCanceled(tookQuery: false):
-            lang.t("`database` stopped. `query`, below it, had already stopped, and the request, above, didn't even notice.", "O `banco` parou. A `consulta`, embaixo dele, já tinha parado, e o pedido, acima, nem percebeu.")
+            lang.t("`database` stopped. `query`, below it, had already stopped, and `request`, above, didn't even notice.", "O `database` parou. A `query`, embaixo dele, já tinha parado, e o `request`, acima, nem percebeu.")
         case .logTold:
-            lang.t("`log` was told and keeps running: its goroutine never looks at `Done`. Canceling is a notice, and whoever receives it has to stop on its own.", "O `registro` foi avisado e segue rodando: a goroutine dele nunca olha o `Done`. Cancelar é um aviso, e quem o recebe é que tem de parar.")
+            lang.t("`log` was told and keeps running: its goroutine never looks at `Done`. Canceling is a notice, and whoever receives it has to stop on its own.", "O `log` foi avisado e segue rodando: a goroutine dele nunca olha o `Done`. Cancelar é um aviso, e quem o recebe é que tem de parar.")
         case .leafCanceled(let node):
             lang.t("`\(name(node))` stopped, and nobody else because of it: canceling goes down the tree, never up or sideways.", "\(node == .query ? "A" : "O") `\(name(node))` parou, e mais ninguém por causa disso: o cancelamento desce pela árvore, e nunca sobe nem vai para o lado.")
         }

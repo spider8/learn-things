@@ -5,38 +5,38 @@ Um programa pequeno cabe num arquivo e num punhado de funções. Quando cresce, 
 Um módulo é um espaço de nomes. Ele é aberto com `mod`, e o que está dentro é acessado com `::`, como `String::from` ou `std::collections::HashMap`:
 
 ```rust
-mod cozinha {
-    pub fn preparar(prato: &str) -> String {
-        format!("{} temperado e pronto", lavar(prato))
+mod kitchen {
+    pub fn prepare(dish: &str) -> String {
+        format!("{} temperado e pronto", wash(dish))
     }
 
-    fn lavar(ingrediente: &str) -> String {
-        format!("{ingrediente} lavado")
+    fn wash(ingredient: &str) -> String {
+        format!("{ingredient} lavado")
     }
 }
 
 fn main() {
-    println!("{}", cozinha::preparar("arroz"));
+    println!("{}", kitchen::prepare("arroz"));
 }
 ```
 
 ## Tudo começa privado
 
-Repare no `pub` antes de `preparar`. Em Rust, tudo o que é declarado num módulo é **privado**: só o próprio módulo e os que estão dentro dele enxergam. O `pub` torna o item público. `lavar` ficou sem `pub` e é um detalhe da cozinha; o `main` não consegue chamá-la:
+Repare no `pub` antes de `prepare`. Em Rust, tudo o que é declarado num módulo é **privado**: só o próprio módulo e os que estão dentro dele enxergam. O `pub` torna o item público. `wash` ficou sem `pub` e é um detalhe da cozinha; o `main` não consegue chamá-la:
 
 ```rust,compile_fail,E0603
-mod cozinha {
-    pub fn preparar(prato: &str) -> String {
-        format!("{} temperado e pronto", lavar(prato))
+mod kitchen {
+    pub fn prepare(dish: &str) -> String {
+        format!("{} temperado e pronto", wash(dish))
     }
 
-    fn lavar(ingrediente: &str) -> String {
-        format!("{ingrediente} lavado")
+    fn wash(ingredient: &str) -> String {
+        format!("{ingredient} lavado")
     }
 }
 
 fn main() {
-    println!("{}", cozinha::lavar("feijão"));
+    println!("{}", kitchen::wash("feijão"));
 }
 ```
 
@@ -51,42 +51,42 @@ Um módulo pode ter outros dentro. O caminho até um item parte de um destes lug
 - `crate::`, a raiz do programa (o arquivo principal);
 - `self::`, o módulo atual;
 - `super::`, o módulo de cima;
-- ou o nome de um módulo visível dali, como em `cozinha::preparar`.
+- ou o nome de um módulo visível dali, como em `kitchen::prepare`.
 
 ```rust,playground
-mod restaurante {
-    pub fn abrir() -> String {
-        format!("{}, {}", cozinha::acender(), self::salao::arrumar())
+mod restaurant {
+    pub fn open() -> String {
+        format!("{}, {}", kitchen::light(), self::dining_room::set_up())
     }
 
-    fn nome() -> &'static str {
+    fn name() -> &'static str {
         "Casa da Ana"
     }
 
-    mod cozinha {
-        pub fn acender() -> String {
+    mod kitchen {
+        pub fn light() -> String {
             String::from("fogão aceso")
         }
     }
 
-    pub mod salao {
-        pub fn arrumar() -> String {
-            format!("salão da {} arrumado", super::nome())
+    pub mod dining_room {
+        pub fn set_up() -> String {
+            format!("salão da {} arrumado", super::name())
         }
 
-        pub fn mesas() -> u32 {
+        pub fn tables() -> u32 {
             12
         }
     }
 }
 
 fn main() {
-    println!("{}", restaurante::abrir());
-    println!("{} mesas", crate::restaurante::salao::mesas());
+    println!("{}", restaurant::open());
+    println!("{} mesas", crate::restaurant::dining_room::tables());
 }
 ```
 
-`salao` vê `nome` mesmo sendo privada, porque está dentro de `restaurante`: privado quer dizer "deste módulo e dos de dentro". Para que o `main` chegue a `mesas`, os dois passos do caminho precisam ser públicos, o `pub mod salao` e o `pub fn mesas`. `acender` também tem `pub`, mas está atrás de `cozinha`, que não tem.
+`dining_room` vê `name` mesmo sendo privada, porque está dentro de `restaurant`: privado quer dizer "deste módulo e dos de dentro". Para que o `main` chegue a `tables`, os dois passos do caminho precisam ser públicos, o `pub mod dining_room` e o `pub fn tables`. `light` também tem `pub`, mas está atrás de `kitchen`, que não tem.
 
 ```figure module-tree
 Escolha de onde você olha: o que dá para ver, e com que caminho.
@@ -102,43 +102,43 @@ Escrever o caminho inteiro toda vez cansa. O `use` traz um nome para o escopo at
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
-mod medidas {
-    pub mod comprimento {
-        pub fn cm_para_polegadas(cm: f64) -> f64 {
+mod measures {
+    pub mod length {
+        pub fn cm_to_inches(cm: f64) -> f64 {
             cm / 2.54
         }
     }
 }
 
-use medidas::comprimento;
+use measures::length;
 
 fn main() {
-    let mut tamanhos = HashMap::new();
-    tamanhos.insert("tela", comprimento::cm_para_polegadas(33.0));
+    let mut sizes = HashMap::new();
+    sizes.insert("tela", length::cm_to_inches(33.0));
 
-    let mut texto = String::new();
-    write!(texto, "{:.1} polegadas", tamanhos["tela"]).unwrap();
-    println!("{texto}");
+    let mut text = String::new();
+    write!(text, "{:.1} polegadas", sizes["tela"]).unwrap();
+    println!("{text}");
 }
 ```
 
-Para funções, o costume é trazer o módulo, como no exemplo: `comprimento::cm_para_polegadas(…)` deixa claro de onde a função vem. Um `use` da própria função também compila. Para tipos, como `HashMap`, traz-se o próprio tipo. `as` dá outro nome ao que foi trazido; `as _` traz uma trait só para usar os métodos dela, sem ocupar um nome (o `write!` num `String` precisa da trait `Write`, e traits são o próximo capítulo). Vários itens do mesmo lugar cabem num `use` só: `use std::collections::{HashMap, HashSet};`.
+Para funções, o costume é trazer o módulo, como no exemplo: `length::cm_to_inches(…)` deixa claro de onde a função vem. Um `use` da própria função também compila. Para tipos, como `HashMap`, traz-se o próprio tipo. `as` dá outro nome ao que foi trazido; `as _` traz uma trait só para usar os métodos dela, sem ocupar um nome (o `write!` num `String` precisa da trait `Write`, e traits são o próximo capítulo). Vários itens do mesmo lugar cabem num `use` só: `use std::collections::{HashMap, HashSet};`.
 
 Um `use` também é privado: o nome curto só vale no módulo em que ele foi escrito. Com `pub use`, o nome passa a valer para quem está de fora, como se o item tivesse nascido ali. É assim que uma biblioteca organiza o código em muitos módulos e mostra a quem a usa um caminho curto:
 
 ```rust
-mod loja {
-    mod estoque {
+mod store {
+    mod stock {
         pub fn total() -> u32 {
             42
         }
     }
 
-    pub use estoque::total;   // de fora, é loja::total
+    pub use stock::total;   // de fora, é loja::total
 }
 
 fn main() {
-    println!("{}", loja::total());
+    println!("{}", store::total());
 }
 ```
 
@@ -147,88 +147,88 @@ fn main() {
 O `pub` de uma struct torna público o tipo, mas cada campo continua privado até ganhar o seu. É assim que um tipo garante uma regra: se ninguém de fora mexe no campo, só os métodos do módulo decidem o que ele vale.
 
 ```rust,compile_fail,E0616
-mod banco {
-    pub struct Conta {
-        pub titular: String,
-        saldo: i64,
+mod bank {
+    pub struct Account {
+        pub holder: String,
+        balance: i64,
     }
 
-    impl Conta {
-        pub fn abrir(titular: &str) -> Conta {
-            Conta { titular: titular.to_string(), saldo: 0 }
+    impl Account {
+        pub fn open(holder: &str) -> Account {
+            Account { holder: holder.to_string(), balance: 0 }
         }
 
-        pub fn depositar(&mut self, valor: i64) {
-            if valor > 0 {
-                self.saldo += valor;
+        pub fn deposit(&mut self, amount: i64) {
+            if amount > 0 {
+                self.balance += amount;
             }
         }
 
-        pub fn saldo(&self) -> i64 {
-            self.saldo
+        pub fn balance(&self) -> i64 {
+            self.balance
         }
     }
 }
 
 fn main() {
-    let mut conta = banco::Conta::abrir("Ana");
-    conta.depositar(500);
-    println!("{}: {}", conta.titular, conta.saldo);
+    let mut account = bank::Account::open("Ana");
+    account.deposit(500);
+    println!("{}: {}", account.holder, account.balance);
 }
 ```
 
-O `saldo` só muda por `depositar`, que recusa valores negativos, e então nenhuma conta fica negativa por um depósito. Para ler, há o método `saldo()`: troque `conta.saldo` por `conta.saldo()` e o programa compila. Pelo mesmo motivo, fora do módulo não dá para criar uma `Conta` escrevendo os campos: falta acesso ao `saldo`, e o caminho é a função `abrir`.
+O `balance` só muda por `deposit`, que recusa valores negativos, e então nenhuma conta fica negativa por um depósito. Para ler, há o método `balance()`: troque `account.balance` por `account.balance()` e o programa compila. Pelo mesmo motivo, fora do módulo não dá para criar uma `Account` escrevendo os campos: falta acesso ao `balance`, e o caminho é a função `open`.
 
 Num enum é o contrário: um `pub enum` tem todas as variantes públicas, porque um enum com variantes escondidas não poderia ser usado num `match`.
 
 ## Módulos em arquivos
 
-Num projeto de verdade, cada módulo costuma ficar no seu arquivo. A declaração `mod cozinha;`, com ponto e vírgula em vez de chaves, diz ao compilador para buscar o conteúdo em `cozinha.rs`, ao lado do arquivo que a declarou, ou em `cozinha/mod.rs`:
+Num projeto de verdade, cada módulo costuma ficar no seu arquivo. A declaração `mod kitchen;`, com ponto e vírgula em vez de chaves, diz ao compilador para buscar o conteúdo em `kitchen.rs`, ao lado do arquivo que a declarou, ou em `kitchen/mod.rs`:
 
 ```rust,ignore
 // src/main.rs
-mod cozinha;
+mod kitchen;
 
 fn main() {
-    println!("{}", cozinha::preparar("arroz"));
+    println!("{}", kitchen::prepare("arroz"));
 }
 
 // src/cozinha.rs
-mod forno;
+mod oven;
 
-pub fn preparar(prato: &str) -> String {
-    forno::assar(prato)
+pub fn prepare(dish: &str) -> String {
+    oven::bake(dish)
 }
 
 // src/cozinha/forno.rs
-pub fn assar(prato: &str) -> String {
-    format!("{prato} assado")
+pub fn bake(dish: &str) -> String {
+    format!("{dish} assado")
 }
 ```
 
-As pastas seguem a árvore dos módulos. Os que `cozinha` declara ficam numa pasta com o nome dela:
+As pastas seguem a árvore dos módulos. Os que `kitchen` declara ficam numa pasta com o nome dela:
 
 ```pastas
-restaurante/
+restaurant/
   Cargo.toml
   src/
-    main.rs        mod cozinha;
-    cozinha.rs     mod forno;
-    cozinha/
-      forno.rs     pub fn assar
+    main.rs        mod kitchen;
+    kitchen.rs     mod oven;
+    kitchen/
+      oven.rs     pub fn bake
 ```
 
-Aqui mora o engano mais comum de quem começa: tratar `mod` como um `import`. O `mod cozinha;` **põe** o arquivo na árvore, e isso acontece uma vez só, no módulo de cima. Quem precisa dele em outro lugar escreve `use crate::cozinha;` ou o caminho inteiro.
+Aqui mora o engano mais comum de quem começa: tratar `mod` como um `import`. O `mod kitchen;` **põe** o arquivo na árvore, e isso acontece uma vez só, no módulo de cima. Quem precisa dele em outro lugar escreve `use crate::kitchen;` ou o caminho inteiro.
 
-Escrever `mod cozinha;` de novo em outro arquivo procura um segundo arquivo, no lugar que corresponde àquele, e em geral dá E0583, *file not found for module*.
+Escrever `mod kitchen;` de novo em outro arquivo procura um segundo arquivo, no lugar que corresponde àquele, e em geral dá E0583, *file not found for module*.
 
 O engano contrário é mais silencioso. Um arquivo que nenhum `mod` declara não faz parte do programa: o compilador nem o abre, e um erro dentro dele não aparece. Se você criou o arquivo e a função "não existe", falta o `mod`.
 
-Projetos assim são criados e compilados pelo **Cargo**, a ferramenta que vem com o Rust: `cargo new nome` cria a pasta com `Cargo.toml` e `src/main.rs`, e `cargo run` compila e roda. No `Cargo.toml` ficam as dependências, bibliotecas baixadas do [crates.io](https://crates.io). Três palavras se confundem aqui. Um *módulo* é um pedaço da árvore. Um *crate* é uma árvore inteira, que o compilador lê de uma vez e transforma num programa ou numa biblioteca. Um *pacote* é o que um `Cargo.toml` descreve, com um crate ou mais. Os exercícios deste app são um arquivo só, compilado direto pelo rustc, então os módulos aqui são todos escritos com chaves.
+Projetos assim são criados e compilados pelo **Cargo**, a ferramenta que vem com o Rust: `cargo new name` cria a pasta com `Cargo.toml` e `src/main.rs`, e `cargo run` compila e roda. No `Cargo.toml` ficam as dependências, bibliotecas baixadas do [crates.io](https://crates.io). Três palavras se confundem aqui. Um *módulo* é um pedaço da árvore. Um *crate* é uma árvore inteira, que o compilador lê de uma vez e transforma num programa ou numa biblioteca. Um *pacote* é o que um `Cargo.toml` descreve, com um crate ou mais. Os exercícios deste app são um arquivo só, compilado direto pelo rustc, então os módulos aqui são todos escritos com chaves.
 
 ## Resumo
 
-- `mod nome { … }` agrupa itens; `nome::item` os alcança.
+- `mod name { … }` agrupa itens; `name::item` os alcança.
 - Tudo começa privado: visível no próprio módulo e nos de dentro. `pub` abre.
 - Caminhos partem de `crate::`, `self::`, `super::` ou de um nome visível.
 - `use` traz um nome para o escopo; `as` o renomeia.

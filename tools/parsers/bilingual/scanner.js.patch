@@ -13,8 +13,8 @@
      expect(p, what) {
          const m = this.match(p);
          if (m === null)
--            this.error('esperava ' + (what ?? mostra(p)) + ', encontrou ' + descreve(this.peek()));
-+            this.error((__scPt() ? 'esperava ' : 'expected ') + (what ?? mostra(p)) + (__scPt() ? ', encontrou ' : ', got ') + descreve(this.peek()));
+-            this.error('esperava ' + (what ?? formatPattern(p)) + ', encontrou ' + describeChar(this.peek()));
++            this.error((__scPt() ? 'esperava ' : 'expected ') + (what ?? formatPattern(p)) + (__scPt() ? ', encontrou ' : ', got ') + describeChar(this.peek()));
          return m;
      }
      /** Pula espaços, tabs e quebras de linha. */
@@ -22,8 +22,8 @@
       */
      expectEnd() {
          if (!this.eof())
--            this.error('esperava fim da entrada, encontrou ' + descreve(this.peek()));
-+            this.error((__scPt() ? 'esperava fim da entrada, encontrou ' : 'expected end of input, got ') + descreve(this.peek()));
+-            this.error('esperava fim da entrada, encontrou ' + describeChar(this.peek()));
++            this.error((__scPt() ? 'esperava fim da entrada, encontrou ' : 'expected end of input, got ') + describeChar(this.peek()));
      }
      /**
       * Lança um ParseError. Nunca retorna.
@@ -35,7 +35,7 @@
 +            throw new TypeError(__scPt() ? 'use uma string ou uma RegExp' : 'use a string or a RegExp');
          // A flag 'y' (sticky) faz a RegExp casar EXATAMENTE em lastIndex,
          // em vez de procurar mais adiante no texto como faria normalmente.
-         const re = grudenta(p);
+         const re = sticky(p);
 @@ -197,7 +197,7 @@
       */
      next() {
@@ -49,8 +49,8 @@
      expect(type, value) {
          const t = this.match(type, value);
          if (!t)
--            this.error('esperava ' + (value !== undefined ? JSON.stringify(value) : type) + ', encontrou ' + descreveToken(this.peek()));
-+            this.error((__scPt() ? 'esperava ' : 'expected ') + (value !== undefined ? JSON.stringify(value) : type) + (__scPt() ? ', encontrou ' : ', got ') + descreveToken(this.peek()));
+-            this.error('esperava ' + (value !== undefined ? JSON.stringify(value) : type) + ', encontrou ' + describeToken(this.peek()));
++            this.error((__scPt() ? 'esperava ' : 'expected ') + (value !== undefined ? JSON.stringify(value) : type) + (__scPt() ? ', encontrou ' : ', got ') + describeToken(this.peek()));
          return t;
      }
      /**
@@ -58,25 +58,25 @@
       */
      expectEnd() {
          if (!this.eof())
--            this.error('esperava fim da entrada, encontrou ' + descreveToken(this.peek()));
-+            this.error((__scPt() ? 'esperava fim da entrada, encontrou ' : 'expected end of input, got ') + descreveToken(this.peek()));
+-            this.error('esperava fim da entrada, encontrou ' + describeToken(this.peek()));
++            this.error((__scPt() ? 'esperava fim da entrada, encontrou ' : 'expected end of input, got ') + describeToken(this.peek()));
      }
      /**
       * Lança um ParseError. Nunca retorna.
 @@ -274,11 +274,14 @@
- function mostra(p) {
+ function formatPattern(p) {
      return typeof p === 'string' ? JSON.stringify(p) : String(p);
  }
 +function __scPt() {
 +    return typeof __LANG !== 'undefined' && __LANG === 'pt';
 +}
  /** @internal Como um caractere aparece na mensagem. */
- function descreve(c) {
+ function describeChar(c) {
 -    return c === '' ? 'fim da entrada' : JSON.stringify(c);
 +    return c === '' ? (__scPt() ? 'fim da entrada' : 'end of input') : JSON.stringify(c);
  }
  /** @internal Como um token aparece na mensagem. */
- function descreveToken(t) {
+ function describeToken(t) {
 -    return !t || t.type === 'eof' ? 'fim da entrada' : t.type + ' ' + JSON.stringify(t.value);
 +    return !t || t.type === 'eof' ? (__scPt() ? 'fim da entrada' : 'end of input') : t.type + ' ' + JSON.stringify(t.value);
  }

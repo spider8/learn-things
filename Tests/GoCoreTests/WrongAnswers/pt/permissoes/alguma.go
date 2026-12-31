@@ -1,22 +1,22 @@
 package main
 
-type Permissao uint8
+type Permission uint8
 
 const (
-	Ler Permissao = 1 << iota
-	Escrever
-	Executar
+	Read Permission = 1 << iota
+	Write
+	Execute
 )
 
-// Tem com != 0: basta uma das permissões.
-func (p Permissao) Tem(q Permissao) bool {
+// Has com != 0: basta uma das permissões.
+func (p Permission) Has(q Permission) bool {
 	return p&q != 0
 }
 
-func (p Permissao) Com(q Permissao) Permissao {
+func (p Permission) With(q Permission) Permission {
 	return p | q
 }
 
-func (p Permissao) Sem(q Permissao) Permissao {
+func (p Permission) Without(q Permission) Permission {
 	return p ^ q
 }

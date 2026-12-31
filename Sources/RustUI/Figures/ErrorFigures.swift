@@ -47,11 +47,11 @@ nonisolated struct ErrorClimb {
     var second: String { mode == .good ? " 40 " : lang.t("forty", "quarenta") }
 
     var program: String {
-        let add = lang.t("add", "somar"), open = mode == .unwrap ? ".unwrap()" : "?"
+        let open = mode == .unwrap ? ".unwrap()" : "?"
         return """
         use std::num::ParseIntError;
 
-        fn \(add)(a: &str, b: &str)
+        fn add(a: &str, b: &str)
             -> Result<i32, ParseIntError>
         {
             let x: i32 = a.trim().parse()\(open);
@@ -60,23 +60,23 @@ nonisolated struct ErrorClimb {
         }
 
         fn main() {
-            println!("{:?}", \(add)("2", "\(second)"));
+            println!("{:?}", add("2", "\(second)"));
         }
         """
     }
 
     var steps: [Step] {
-        let add = lang.t("add", "somar"), open = mode == .unwrap ? "unwrap" : "?"
-        let main = Frame(name: "main", state: .waiting(add))
+        let open = mode == .unwrap ? "unwrap" : "?"
+        let main = Frame(name: "main", state: .waiting("add"))
         let texts = [("a", "\"2\""), ("b", "\"\(second)\"")]
-        func adding(_ slots: [(String, String)], _ state: CallFrame.State = .running) -> Frame { Frame(name: add, slots: slots, state: state) }
+        func adding(_ slots: [(String, String)], _ state: CallFrame.State = .running) -> Frame { Frame(name: "add", slots: slots, state: state) }
         func fails(_ result: String) -> CallFrame.State { .failing(lang.t("returns `\(result)`", "devolve `\(result)`")) }
         func parse(_ slots: [(String, String)], _ result: String) -> [Frame] {
             [main, adding(slots, .waiting("parse")), Frame(name: "parse", state: result.hasPrefix("Ok") ? .returning(result) : fails(result))]
         }
         let withX = texts + [("x", "2")]
         var steps = [
-            Step(line: 12, frames: [Frame(name: "main")], note: lang.t("`main` is about to call `\(add)` with two texts.", "O `main` vai chamar `\(add)` com dois textos.")),
+            Step(line: 12, frames: [Frame(name: "main")], note: lang.t("`main` is about to call `add` with two texts.", "O `main` vai chamar `add` com dois textos.")),
             Step(line: 3, frames: [main, adding(texts)], note: lang.t("A new frame on the stack. `main` waits for the answer.", "Um quadro novo na pilha. O `main` espera a resposta.")),
             Step(line: 6, frames: parse(texts, "Ok(2)"), gate: .arrived("Ok(2)"), note: lang.t("`parse` returns a `Result`, not the number.", "O `parse` devolve um `Result`, e não o número.")),
             Step(line: 6, frames: [main, adding(withX)], gate: .passed("Ok(2)", name: "x = 2"),

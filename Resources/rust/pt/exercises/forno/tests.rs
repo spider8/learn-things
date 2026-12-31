@@ -2,37 +2,37 @@ use super::*;
 
 /// Com 30 minutos de forno, faltam 10
 #[test]
-fn faltam_dez() {
-    assert_eq!(minutos_restantes(30), 10);
+fn ten_left() {
+    assert_eq!(minutes_left(30), 10);
 }
 
 /// Recém-colocada, faltam os 40
 #[test]
-fn recem_colocada() {
-    assert_eq!(minutos_restantes(0), 40);
+fn just_put_in() {
+    assert_eq!(minutes_left(0), 40);
 }
 
 /// Passou do tempo: falta zero, sem estourar
 #[test]
-fn passou_do_tempo() {
-    assert_eq!(minutos_restantes(45), 0);
+fn past_its_time() {
+    assert_eq!(minutes_left(45), 0);
 }
 
 /// Uma camada leva 3 minutos de preparo
 #[test]
-fn uma_camada() {
-    assert_eq!(tempo_de_preparo(1), 3);
+fn one_layer() {
+    assert_eq!(prep_time(1), 3);
 }
 
 /// Quatro camadas levam 12 minutos
 #[test]
-fn quatro_camadas() {
-    assert_eq!(tempo_de_preparo(4), 12);
+fn four_layers() {
+    assert_eq!(prep_time(4), 12);
 }
 
 /// O total soma o preparo e o tempo de forno
 #[test]
 fn total() {
-    assert_eq!(tempo_total(4, 30), 42);
-    assert_eq!(tempo_total(1, 0), 3);
+    assert_eq!(total_time(4, 30), 42);
+    assert_eq!(total_time(1, 0), 3);
 }

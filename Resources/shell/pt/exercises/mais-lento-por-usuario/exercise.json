@@ -1,12 +1,13 @@
 {
   "title": "O pedido mais lento de cada usuário",
+  "file": "slowest-per-user.sh",
   "concept": "sed para extrair, sort com duas chaves e awk para o primeiro de cada grupo",
   "kind": "write",
-  "summary": "Escreva um script que recebe um log no formato de `app.log` e imprime, para cada usuário, o maior tempo (`took=`) que ele teve, em milissegundos e sem o `ms`, em ordem alfabética de usuário. Linhas sem usuário ficam de fora:\n\n```text\n$ bash mais-lento-por-usuario.sh app.log\nana 120\nbruno 3005\ncarla 3021\ndavi 133\neva 502\n```",
+  "summary": "Escreva um script que recebe um log no formato de `app.log` e imprime, para cada usuário, o maior tempo (`took=`) que ele teve, em milissegundos e sem o `ms`, em ordem alfabética de usuário. Linhas sem usuário ficam de fora:\n\n```text\n$ bash slowest-per-user.sh app.log\nana 120\nbruno 3005\ncarla 3021\ndavi 133\neva 502\n```",
   "hints": [
     "Extraia o usuário e o tempo de cada linha: `sed -n 's/.*user=\\([^ ]*\\) .*took=\\([0-9]*\\)ms.*/\\1 \\2/p'`. Ou use o `awk`.",
     "Ordene pelo usuário e, dentro de cada usuário, pelo tempo como número, decrescente: `sort -k1,1 -k2,2nr`.",
-    "Agora o maior tempo é a primeira linha de cada usuário. `awk '!visto[$1]++'` imprime só a primeira vez que cada usuário aparece.",
+    "Agora o maior tempo é a primeira linha de cada usuário. `awk '!seen[$1]++'` imprime só a primeira vez que cada usuário aparece.",
     "Se você foi só de `awk`: o que sai do `substr` é texto, e `\"95\"` é maior que `\"120\"` letra a letra. Some 0 para comparar como número."
   ],
   "data": [

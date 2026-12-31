@@ -1,6 +1,6 @@
 package main
 
 // Converte depois de dividir: as casas decimais já se perderam.
-func MediaDeTres(a int, b int, c int) float64 {
+func AverageOfThree(a int, b int, c int) float64 {
 	return float64((a + b + c) / 3)
 }

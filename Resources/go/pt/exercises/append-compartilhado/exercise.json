@@ -1,5 +1,6 @@
 {
   "title": "Dois append, um array",
+  "file": "shared_append",
   "concept": "append escreve no mesmo array quando sobra capacidade",
   "kind": "predict",
   "summary": "Duas slices nascem de `append` sobre a mesma base, que tem espaço sobrando. Diga o que o programa imprime.",

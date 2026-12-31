@@ -14,11 +14,11 @@ struct BrowserProcesses {
     enum Site: CaseIterable {
         case news, ads, bank
 
-        func name(_ lang: AppLanguage) -> String {
+        var name: String {
             switch self {
-            case .news: lang.t("news.test", "jornal.test")
-            case .ads: lang.t("ads.test", "anuncio.test")
-            case .bank: lang.t("bank.test", "banco.test")
+            case .news: "news.test"
+            case .ads: "ads.test"
+            case .bank: "bank.test"
             }
         }
     }
@@ -45,7 +45,7 @@ private struct BrowserProcessesFigure: View {
             FlowLayout(spacing: 14) {
                 FigurePicker(label: lang.t("Browser", "Navegador"), selection: $isolated, options: [(false, "WebKit"), (true, "Chrome")])
                 FigurePicker(label: lang.t("Crash", "Travar"), selection: $crashed, options: [(nil, lang.t("nothing crashes", "nada trava"))]
-                    + BrowserProcesses.Site.allCases.map { ($0, $0.name(lang)) })
+                    + BrowserProcesses.Site.allCases.map { ($0, $0.name) })
             }
             FlowLayout(spacing: 16) {
                 tab(lang.t("tab 1", "aba 1"), .news, frame: .ads, lost)
@@ -75,7 +75,7 @@ private struct BrowserProcessesFigure: View {
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
                 PageLabel(name, size: 11, strong: true)
-                PageLabel(site.name(lang), color: down ? Theme.fail : site.ink, size: 11, mono: true)
+                PageLabel(site.name, color: down ? Theme.fail : site.ink, size: 11, mono: true)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 10).padding(.vertical, 6)
@@ -111,7 +111,7 @@ private struct BrowserProcessesFigure: View {
         .clipShape(shape)
         .overlay(shape.strokeBorder(down ? Theme.fail : Theme.hairline))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name), \(site.name(lang)), " + (down ? lang.t("crashed", "travada") : lang.t("working", "funcionando")))
+        .accessibilityLabel("\(name), \(site.name), " + (down ? lang.t("crashed", "travada") : lang.t("working", "funcionando")))
     }
 
     private var crash: some View {
@@ -137,7 +137,7 @@ private struct BrowserProcessesFigure: View {
             }
             HStack(spacing: 5) {
                 ForEach(sites, id: \.self) { site in
-                    PageLabel(site.name(lang), color: down ? Theme.tertiary : Theme.text, size: 11, mono: true)
+                    PageLabel(site.name, color: down ? Theme.tertiary : Theme.text, size: 11, mono: true)
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(site.ink.opacity(down ? 0.06 : 0.2), in: RoundedRectangle(cornerRadius: 4))
                 }
@@ -165,7 +165,7 @@ private struct BrowserProcessesFigure: View {
         }
         return site == .ads
             ? lang.t("Only the frame goes down. The page around it stays up, and its memory was never in the same process.", "Só o quadro cai. A página em volta continua de pé, e a memória dela nunca esteve no mesmo processo.")
-            : lang.t("Only \(site.name(lang)) goes down.", "Só \(site.name(lang)) cai.")
+            : lang.t("Only \(site.name) goes down.", "Só \(site.name) cai.")
     }
 }
 

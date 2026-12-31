@@ -5,34 +5,34 @@ Algumas falhas são defeitos do programa: um índice fora da lista, uma conta qu
 - um **pânico** é para o que não tem conserto: o programa para e mostra onde;
 - um **`Result`** é para o que pode dar errado e deve ser tratado: a função devolve o sucesso ou o erro, e quem chama decide o que fazer.
 
-O pânico já apareceu: `v[10]` numa lista de três itens, `&texto[..4]` no meio de uma letra. Ele também pode ser chamado de propósito, com `panic!`:
+O pânico já apareceu: `v[10]` numa lista de três itens, `&text[..4]` no meio de uma letra. Ele também pode ser chamado de propósito, com `panic!`:
 
 ```rust,should_panic
 fn main() {
-    let estoque = 0;
-    if estoque == 0 {
+    let stock = 0;
+    if stock == 0 {
         panic!("o estoque não pode chegar a zero aqui");
     }
 }
 ```
 
-Um pânico não larga tudo no chão. Depois de mostrar a mensagem, ele **desmonta a pilha**: sai de cada função, da mais nova para a mais velha, e descarta os valores delas, como se cada uma tivesse chegado ao fim. A memória é devolvida e os arquivos são fechados. O `Aviso` do capítulo *Ownership*, que imprime uma linha ao ser descartado, deixa ver isso:
+Um pânico não larga tudo no chão. Depois de mostrar a mensagem, ele **desmonta a pilha**: sai de cada função, da mais nova para a mais velha, e descarta os valores delas, como se cada uma tivesse chegado ao fim. A memória é devolvida e os arquivos são fechados. O `Notice` do capítulo *Ownership*, que imprime uma linha ao ser descartado, deixa ver isso:
 
 ```rust,should_panic
-# struct Aviso(&'static str);
-# impl Drop for Aviso {
+# struct Notice(&'static str);
+# impl Drop for Notice {
 #     fn drop(&mut self) {
 #         println!("adeus, {}", self.0);
 #     }
 # }
-fn dividir(total: i32, partes: i32) -> i32 {
-    let _conta = Aviso("a conta");
-    total / partes
+fn divide(total: i32, parts: i32) -> i32 {
+    let _bill = Notice("a conta");
+    total / parts
 }
 
 fn main() {
-    let _caixa = Aviso("o caixa");
-    println!("{}", dividir(100, 0));
+    let _till = Notice("o caixa");
+    println!("{}", divide(100, 0));
 }
 ```
 
@@ -53,10 +53,10 @@ enum Result<T, E> {
 
 ```rust
 fn main() {
-    for texto in ["42", "4x2", ""] {
-        match texto.parse::<i32>() {
-            Ok(n) => println!("{texto:?} vira {n}"),
-            Err(e) => println!("{texto:?} não é número: {e}"),
+    for text in ["42", "4x2", ""] {
+        match text.parse::<i32>() {
+            Ok(n) => println!("{text:?} vira {n}"),
+            Err(e) => println!("{text:?} não é número: {e}"),
         }
     }
 }
@@ -78,14 +78,14 @@ Tratar todo erro com `match` fica longo. Quando um erro não deveria acontecer, 
 
 ```rust,should_panic
 fn main() {
-    let idade: u32 = "trinta".parse().expect("a idade precisa ser um número");
-    println!("{idade}");
+    let age: u32 = "trinta".parse().expect("a idade precisa ser um número");
+    println!("{age}");
 }
 ```
 
 A mensagem do `expect` diz o que se esperava, o que ajuda a achar o defeito. Num programa de verdade, prefira-o ao `unwrap`, e prefira os dois a um `match` só quando o erro realmente significar um defeito. Um texto que o usuário digitou não é esse caso.
 
-Como no `Option`, há o `unwrap_or(valor)`, que troca o erro por um valor padrão. E `is_ok()` e `is_err()` dizem qual variante é, como `is_some()` e `is_none()` fazem no `Option`.
+Como no `Option`, há o `unwrap_or(value)`, que troca o erro por um valor padrão. E `is_ok()` e `is_err()` dizem qual variante é, como `is_some()` e `is_none()` fazem no `Option`.
 
 ## Passar o erro adiante com ?
 
@@ -94,7 +94,7 @@ Muitas vezes, a função que encontra o erro não é a que sabe o que fazer com 
 ```rust
 use std::num::ParseIntError;
 
-fn somar(a: &str, b: &str) -> Result<i32, ParseIntError> {
+fn add(a: &str, b: &str) -> Result<i32, ParseIntError> {
     let x: i32 = match a.trim().parse() {
         Ok(n) => n,
         Err(e) => return Err(e),
@@ -107,8 +107,8 @@ fn somar(a: &str, b: &str) -> Result<i32, ParseIntError> {
 }
 
 fn main() {
-    println!("{:?}", somar("2", " 40 "));
-    println!("{:?}", somar("2", "quarenta"));
+    println!("{:?}", add("2", " 40 "));
+    println!("{:?}", add("2", "quarenta"));
 }
 ```
 
@@ -117,15 +117,15 @@ Esse `match` que devolve o erro ou continua com o valor é tão comum que tem um
 ```rust,playground
 use std::num::ParseIntError;
 
-fn somar(a: &str, b: &str) -> Result<i32, ParseIntError> {
+fn add(a: &str, b: &str) -> Result<i32, ParseIntError> {
     let x: i32 = a.trim().parse()?;
     let y: i32 = b.trim().parse()?;
     Ok(x + y)
 }
 
 fn main() {
-    println!("{:?}", somar("2", " 40 "));
-    println!("{:?}", somar("2", "quarenta"));
+    println!("{:?}", add("2", " 40 "));
+    println!("{:?}", add("2", "quarenta"));
 }
 ```
 
@@ -163,36 +163,36 @@ O erro de uma função pode ter mais de uma causa, e quem chama pode querer trat
 ```rust
 use std::num::ParseIntError;
 
-enum ErroDeCadastro {
-    NomeVazio,
-    IdadeInvalida(ParseIntError),
-    MenorDeIdade(u32),
+enum SignupError {
+    EmptyName,
+    InvalidAge(ParseIntError),
+    Underage(u32),
 }
 
-fn cadastrar(nome: &str, idade: &str) -> Result<String, ErroDeCadastro> {
-    if nome.trim().is_empty() {
-        return Err(ErroDeCadastro::NomeVazio);
+fn sign_up(name: &str, age: &str) -> Result<String, SignupError> {
+    if name.trim().is_empty() {
+        return Err(SignupError::EmptyName);
     }
-    let idade: u32 = idade.trim().parse().map_err(ErroDeCadastro::IdadeInvalida)?;
-    if idade < 18 {
-        return Err(ErroDeCadastro::MenorDeIdade(idade));
+    let age: u32 = age.trim().parse().map_err(SignupError::InvalidAge)?;
+    if age < 18 {
+        return Err(SignupError::Underage(age));
     }
-    Ok(format!("{nome}, {idade} anos"))
+    Ok(format!("{name}, {age} anos"))
 }
 
 fn main() {
-    for (nome, idade) in [("Ana", "31"), ("", "40"), ("Rui", "x"), ("Bia", "15")] {
-        match cadastrar(nome, idade) {
-            Ok(ficha) => println!("cadastrado: {ficha}"),
-            Err(ErroDeCadastro::NomeVazio) => println!("falta o nome"),
-            Err(ErroDeCadastro::IdadeInvalida(e)) => println!("idade {idade:?}: {e}"),
-            Err(ErroDeCadastro::MenorDeIdade(n)) => println!("{nome} tem só {n} anos"),
+    for (name, age) in [("Ana", "31"), ("", "40"), ("Rui", "x"), ("Bia", "15")] {
+        match sign_up(name, age) {
+            Ok(record) => println!("cadastrado: {record}"),
+            Err(SignupError::EmptyName) => println!("falta o nome"),
+            Err(SignupError::InvalidAge(e)) => println!("idade {age:?}: {e}"),
+            Err(SignupError::Underage(n)) => println!("{name} tem só {n} anos"),
         }
     }
 }
 ```
 
-O `map_err` transforma o erro de um `Result` e deixa o `Ok` como está. Aqui, ele embrulha o `ParseIntError` na variante `IdadeInvalida`, e o `?` então devolve um `ErroDeCadastro`, que é o tipo de erro da função. O capítulo *Genéricos e traits* mostra como ensinar o `?` a fazer essa conversão sozinho.
+O `map_err` transforma o erro de um `Result` e deixa o `Ok` como está. Aqui, ele embrulha o `ParseIntError` na variante `InvalidAge`, e o `?` então devolve um `SignupError`, que é o tipo de erro da função. O capítulo *Genéricos e traits* mostra como ensinar o `?` a fazer essa conversão sozinho.
 
 ## Qualquer erro serve
 
@@ -201,20 +201,20 @@ Um enum obriga a listar cada causa. Num programa que só vai mostrar o erro e sa
 ```rust,playground
 use std::error::Error;
 
-fn preco_final(preco: &str, quantidade: &str) -> Result<f64, Box<dyn Error>> {
-    let preco: f64 = preco.parse()?;            // ParseFloatError
-    let quantidade: u32 = quantidade.parse()?;  // ParseIntError
-    if quantidade == 0 {
+fn final_price(price: &str, quantity: &str) -> Result<f64, Box<dyn Error>> {
+    let price: f64 = price.parse()?;            // ParseFloatError
+    let quantity: u32 = quantity.parse()?;  // ParseIntError
+    if quantity == 0 {
         return Err("a quantidade é zero".into());
     }
-    Ok(preco * f64::from(quantidade))
+    Ok(price * f64::from(quantity))
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    println!("{}", preco_final("2.5", "4")?);
-    for (preco, quantidade) in [("dois", "4"), ("2.5", "x"), ("2.5", "0")] {
-        if let Err(erro) = preco_final(preco, quantidade) {
-            println!("{erro}");
+    println!("{}", final_price("2.5", "4")?);
+    for (price, quantity) in [("dois", "4"), ("2.5", "x"), ("2.5", "0")] {
+        if let Err(error) = final_price(price, quantity) {
+            println!("{error}");
         }
     }
     Ok(())
@@ -231,16 +231,16 @@ Os dois aparecem juntos o tempo todo, e há métodos para passar de um ao outro:
 
 ```rust
 fn main() {
-    let notas = [7, 4, 9];
-    let primeira_baixa: Result<&i32, &str> = notas.iter().find(|n| **n < 5).ok_or("nenhuma nota baixa");
-    println!("{primeira_baixa:?}");
+    let grades = [7, 4, 9];
+    let first_low: Result<&i32, &str> = grades.iter().find(|n| **n < 5).ok_or("nenhuma nota baixa");
+    println!("{first_low:?}");
 
-    let numero: Option<i32> = "12a".parse().ok();
-    println!("{numero:?}");
+    let number: Option<i32> = "12a".parse().ok();
+    println!("{number:?}");
 }
 ```
 
-`ok_or(erro)` transforma um `Option` em `Result`, usando o erro dado no lugar do `None`. `ok()` faz o caminho contrário e descarta o erro. O `|n| **n < 5` é uma *closure*, uma função curta escrita no lugar; elas têm um capítulo só delas.
+`ok_or(error)` transforma um `Option` em `Result`, usando o erro dado no lugar do `None`. `ok()` faz o caminho contrário e descarta o erro. O `|n| **n < 5` é uma *closure*, uma função curta escrita no lugar; elas têm um capítulo só delas.
 
 ## Quando entrar em pânico
 

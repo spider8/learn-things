@@ -1,11 +1,12 @@
 {
   "title": "Somar sem copiar",
+  "file": "borrowed_sum",
   "concept": "thread::scope e empréstimo",
   "kind": "write",
-  "summary": "Escreva `soma_em_duas(numeros: &[i32]) -> i64`, que divide a fatia ao meio, soma cada metade numa thread e devolve o total. A lista é emprestada: nada de copiar os números nem de usar `Arc`.\n\nA fatia pode ter qualquer tamanho, inclusive zero, e o total pode não caber num `i32`.",
+  "summary": "Escreva `sum_in_two(numbers: &[i32]) -> i64`, que divide a fatia ao meio, soma cada metade numa thread e devolve o total. A lista é emprestada: nada de copiar os números nem de usar `Arc`.\n\nA fatia pode ter qualquer tamanho, inclusive zero, e o total pode não caber num `i32`.",
   "hints": [
     "`thread::spawn` recusa um empréstimo com prazo (E0521). `thread::scope` espera as threads antes de devolver, e por isso aceita.",
-    "`split_at(numeros.len() / 2)` funciona com 0 e com 1 item: uma das metades fica vazia.",
+    "`split_at(numbers.len() / 2)` funciona com 0 e com 1 item: uma das metades fica vazia.",
     "Guarde os dois handles antes do primeiro `join`, ou a segunda thread só começa quando a primeira terminar."
   ],
   "forbidden": [

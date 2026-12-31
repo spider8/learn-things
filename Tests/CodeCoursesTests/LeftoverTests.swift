@@ -16,10 +16,11 @@ import LearnCore
         "pelo", "pela", "depois", "antes", "aqui", "valor", "erro", "dos", "das", "nos", "nas", "ele", "ela",
         "linha", "arquivo", "pasta", "saída", "código",
     ]
-    /// Palavras inglesas comuns que não são portuguesas ("from" fica de fora: é o nome da trait `From`).
+    /// Palavras inglesas comuns que não são portuguesas ("from" fica de fora: é o nome da trait `From`;
+    /// "line", "file" e "folder" também: são nomes do código nos dois idiomas).
     static let english: Set<String> = [
         "the", "and", "with", "which", "you", "your", "this", "that", "what", "when", "only", "into",
-        "returns", "value", "each", "every", "should", "because", "there", "line", "file", "folder",
+        "returns", "value", "each", "every", "should", "because", "there",
     ]
 
     @Test(arguments: CodeCourse.all)
@@ -47,9 +48,14 @@ import LearnCore
         text.lowercased().split { !$0.isLetter }.map(String.init)
     }
 
-    /// Tira `código`, *itálico* e o que vem entre aspas.
+    /// Tira blocos, `código`, *itálico*, o que vem entre aspas e os nomes do código, que são em inglês nos
+    /// dois idiomas: `$file`, `folder/a.txt`, `c.Value()` e o nome que abre um comentário do Go.
     static func withoutQuotes(_ text: String) -> String {
-        text.replacing(/``[^\n]*?``/, with: " ")
+        text.replacing(/```[\s\S]*?```/, with: " ")
+            .replacing(/\/\/ [A-Z]\w*/, with: " ")
+            .replacing(/[\w.\/{}\-]*[$.\/>_\-][\w.\/{}\-]+/, with: " ")
+            .replacing(/\b\w+\(/, with: " ")
+            .replacing(/``[^\n]*?``/, with: " ")
             .replacing(/`[^`\n]*`/, with: " ")
             .replacing(/\*[^*\n]+\*/, with: " ")
             .replacing(/"[^"\n]*"/, with: " ")

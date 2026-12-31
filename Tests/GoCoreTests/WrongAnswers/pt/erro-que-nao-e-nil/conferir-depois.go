@@ -1,24 +1,24 @@
 package main
 
-// ErroDeSenha diz por que uma senha foi recusada.
-type ErroDeSenha struct {
-	Motivo string
+// PasswordError diz por que uma senha foi recusada.
+type PasswordError struct {
+	Reason string
 }
 
-func (e *ErroDeSenha) Error() string {
-	return "senha recusada: " + e.Motivo
+func (e *PasswordError) Error() string {
+	return "senha recusada: " + e.Reason
 }
 
-func conferir(senha string) *ErroDeSenha {
-	if len(senha) < 8 {
-		return &ErroDeSenha{Motivo: "curta demais"}
+func validate(password string) *PasswordError {
+	if len(password) < 8 {
+		return &PasswordError{Reason: "curta demais"}
 	}
 	return nil
 }
 
-// Entrar devolve um erro só quando a senha é recusada.
-func Entrar(senha string) error {
-	var err error = conferir(senha)
+// LogIn devolve um erro só quando a senha é recusada.
+func LogIn(password string) error {
+	var err error = validate(password)
 	if err != nil {
 		return err
 	}

@@ -1,11 +1,12 @@
 {
   "title": "O mapa de dentro",
+  "file": "record",
   "concept": "criar o mapa interno antes de escrever",
   "kind": "write",
-  "summary": "Implemente `Registrar`, que soma `quantidade` ao que a loja já vendeu daquele produto. O mapa de fora existe, mas nem toda loja está nele: na primeira venda de uma loja nova, o mapa **dela** é `nil`, e escrever num mapa `nil` é um pânico.",
+  "summary": "Implemente `Record`, que soma `quantity` ao que a loja já vendeu daquele produto. O mapa de fora existe, mas nem toda loja está nele: na primeira venda de uma loja nova, o mapa **dela** é `nil`, e escrever num mapa `nil` é um pânico.",
   "hints": [
-    "Ler `vendas[loja]` de uma loja nova devolve um mapa `nil`. Até somar com `+=` nele é escrever.",
-    "Antes da soma, pergunte se `vendas[loja] == nil`.",
-    "Se for, `vendas[loja] = map[string]int{}`. Depois, a soma funciona nos dois casos."
+    "Ler `sales[store]` de uma loja nova devolve um mapa `nil`. Até somar com `+=` nele é escrever.",
+    "Antes da soma, pergunte se `sales[store] == nil`.",
+    "Se for, `sales[store] = map[string]int{}`. Depois, a soma funciona nos dois casos."
   ]
 }

@@ -1,58 +1,58 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct Tarefa {
+struct Task {
     id: u32,
-    feita: bool,
-    titulo: String,
+    done: bool,
+    title: String,
 }
 
 #[derive(Debug, PartialEq, Eq)]
-struct QuadroTarefas {
-    itens: Vec<Tarefa>,
-    proximo_id: u32,
+struct TaskBoard {
+    items: Vec<Task>,
+    next_id: u32,
 }
 
-impl QuadroTarefas {
+impl TaskBoard {
     fn new() -> Self {
-        Self { itens: Vec::new(), proximo_id: 1 }
+        Self { items: Vec::new(), next_id: 1 }
     }
 
-    fn adicionar(&mut self, titulo: &str) -> Option<u32> {
+    fn add(&mut self, titulo: &str) -> Option<u32> {
         let limpo = titulo.replace('|', " ");
         let limpo = limpo.trim();
         if limpo.is_empty() { return None; }
-        let id = self.proximo_id;
-        self.proximo_id += 1;
-        self.itens.push(Tarefa { id, feita: false, titulo: limpo.to_string() });
+        let id = self.next_id;
+        self.next_id += 1;
+        self.items.push(Task { id, done: false, title: limpo.to_string() });
         Some(id)
     }
 
-    fn concluir(&mut self, id: u32) -> bool {
-        if let Some(t) = self.itens.iter_mut().find(|t| t.id == id) {
-            t.feita = true;
+    fn complete(&mut self, id: u32) -> bool {
+        if let Some(t) = self.items.iter_mut().find(|t| t.id == id) {
+            t.done = true;
             true
         } else {
             false
         }
     }
 
-    fn remover(&mut self, id: u32) -> bool {
-        let before = self.itens.len();
-        self.itens.retain(|t| t.id != id);
-        self.itens.len() != before
+    fn remove(&mut self, id: u32) -> bool {
+        let before = self.items.len();
+        self.items.retain(|t| t.id != id);
+        self.items.len() != before
     }
 
-    fn pendentes(&self) -> Vec<&Tarefa> {
-        self.itens.iter().filter(|t| !t.feita).collect()
+    fn pending(&self) -> Vec<&Task> {
+        self.items.iter().filter(|t| !t.done).collect()
     }
 
-    fn exportar(&self) -> String {
-        self.itens.iter()
-            .map(|t| format!("{}|{}|{}", t.id, if t.feita { "x" } else { " " }, t.titulo))
+    fn export(&self) -> String {
+        self.items.iter()
+            .map(|t| format!("{}|{}|{}", t.id, if t.done { "x" } else { " " }, t.title))
             .collect::<Vec<_>>()
             .join("\n")
     }
 
-    fn importar(texto: &str) -> Result<Self, usize> {
+    fn import(texto: &str) -> Result<Self, usize> {
         let mut items = Vec::new();
         let mut max_id = 0u32;
         for (idx, line) in texto.lines().enumerate() {
@@ -61,7 +61,7 @@ impl QuadroTarefas {
             let parts: Vec<&str> = line.splitn(3, '|').collect();
             if parts.len() != 3 { return Err(line_no); }
             let id: u32 = parts[0].trim().parse().map_err(|_| line_no)?;
-            if id == 0 || items.iter().any(|t: &Tarefa| t.id == id) {
+            if id == 0 || items.iter().any(|t: &Task| t.id == id) {
                 return Err(line_no);
             }
             let done = match parts[1] {
@@ -72,8 +72,8 @@ impl QuadroTarefas {
             let title = parts[2].trim();
             if title.is_empty() { return Err(line_no); }
             if id > max_id { max_id = id; }
-            items.push(Tarefa { id, feita: done, titulo: title.to_string() });
+            items.push(Task { id, done: done, title: title.to_string() });
         }
-        Ok(Self { itens: items, proximo_id: max_id + 1 })
+        Ok(Self { items: items, next_id: max_id + 1 })
     }
 }

@@ -1,14 +1,14 @@
 // Testes do Headers. Cada teste cria um Headers vazio, alimenta parse com o que chegou e
 // confere o que ele devolveu e o que ficou guardado.
 
-const ERRO = 'lança um erro';
+const ERROR = 'lança um erro';
 
 function attempt(fn: () => unknown): unknown {
   try {
     return fn();
   } catch (e) {
     if (__tests.isMistake(e)) throw e;
-    return ERRO;
+    return ERROR;
   }
 }
 
@@ -52,21 +52,21 @@ test('O campo ainda não chegou inteiro', (t, P) => {
 
 test('Espaço antes dos dois-pontos', (t, P) => {
   const h = open(t, P);
-  parse(t, h, '       Host : 192.168.7.10:80       \r\n\r\n', ERRO);
+  parse(t, h, '       Host : 192.168.7.10:80       \r\n\r\n', ERROR);
 });
 
 test('Linha sem dois-pontos', (t, P) => {
   const h = open(t, P);
-  parse(t, h, 'Host localhost\r\n\r\n', ERRO);
+  parse(t, h, 'Host localhost\r\n\r\n', ERROR);
   // Só o CRLF sozinho encerra a seção. Uma linha de espaços é mais uma linha sem dois-pontos.
-  parse(t, open(t, P), '  \r\n\r\n', ERRO);
+  parse(t, open(t, P), '  \r\n\r\n', ERROR);
 });
 
 test('Caractere inválido no nome', (t, P) => {
-  parse(t, open(t, P), 'User@Agent: ana/1.0\r\n\r\n', ERRO);
-  parse(t, open(t, P), 'User Agent: curl\r\n\r\n', ERRO);
-  parse(t, open(t, P), 'Host,Accept: web\r\n\r\n', ERRO);
-  parse(t, open(t, P), ': sem nome\r\n\r\n', ERRO);
+  parse(t, open(t, P), 'User@Agent: ana/1.0\r\n\r\n', ERROR);
+  parse(t, open(t, P), 'User Agent: curl\r\n\r\n', ERROR);
+  parse(t, open(t, P), 'Host,Accept: web\r\n\r\n', ERROR);
+  parse(t, open(t, P), ': sem nome\r\n\r\n', ERROR);
 });
 
 test('Os símbolos permitidos no nome', (t, P) => {
@@ -74,8 +74,8 @@ test('Os símbolos permitidos no nome', (t, P) => {
   parse(t, h, "X_1!#$%&'*+-.^`|~: ok\r\n", { n: 23, done: false });
   get(t, h, "x_1!#$%&'*+-.^`|~", 'ok');
   /* Um byte fora do ASCII e um parêntese não entram num nome. */
-  parse(t, open(t, P), 'T\xEDtulo: a\r\n', ERRO);
-  parse(t, open(t, P), 'X(1): a\r\n', ERRO);
+  parse(t, open(t, P), 'T\xEDtulo: a\r\n', ERROR);
+  parse(t, open(t, P), 'X(1): a\r\n', ERROR);
 });
 
 test('Nomes sem diferença de maiúsculas', (t, P) => {
@@ -88,7 +88,7 @@ test('Nomes sem diferença de maiúsculas', (t, P) => {
 
 test('Vários campos em sequência', (t, P) => {
   const h = open(t, P);
-  let data = 'Host: web\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\n\r\n{"corpo": true}';
+  let data = 'Host: web\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\n\r\n{"body": true}';
   /* Como o RequestParser faria: chama parse até done, jogando fora o que foi consumido. */
   for (const n of [11, 24, 13]) {
     parse(t, h, data, { n, done: false });

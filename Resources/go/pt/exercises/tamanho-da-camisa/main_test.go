@@ -3,52 +3,52 @@ package main
 import "testing"
 
 // Os tamanhos como vêm
-func TestExatos(t *testing.T) {
-	for texto, quero := range map[string]Tamanho{"P": P, "M": M, "G": G, "GG": GG} {
-		obtido, err := LerTamanho(texto)
-		confira(t, "LerTamanho(\""+texto+"\")", obtido, quero)
-		confira(t, "o erro de LerTamanho(\""+texto+"\") é nil", err == nil, true)
+func TestExact(t *testing.T) {
+	for text, want := range map[string]Size{"P": S, "M": M, "G": L, "GG": XL} {
+		got, err := ParseSize(text)
+		check(t, "ParseSize(\""+text+"\")", got, want)
+		check(t, "o erro de ParseSize(\""+text+"\") é nil", err == nil, true)
 	}
 }
 
 // Minúsculas e espaços
-func TestNormaliza(t *testing.T) {
-	obtido, err := LerTamanho("  gg ")
-	confira(t, `LerTamanho("  gg ")`, obtido, GG)
-	confira(t, `o erro de LerTamanho("  gg ") é nil`, err == nil, true)
+func TestNormalizes(t *testing.T) {
+	got, err := ParseSize("  gg ")
+	check(t, `ParseSize("  gg ")`, got, XL)
+	check(t, `o erro de ParseSize("  gg ") é nil`, err == nil, true)
 }
 
 // Um tamanho que não existe
-func TestDesconhecido(t *testing.T) {
-	obtido, err := LerTamanho("XG")
-	confira(t, `LerTamanho("XG")`, obtido, Indefinido)
-	confira(t, `o erro de LerTamanho("XG") existe`, err != nil, true)
+func TestUnknown(t *testing.T) {
+	got, err := ParseSize("XG")
+	check(t, `ParseSize("XG")`, got, Undefined)
+	check(t, `o erro de ParseSize("XG") existe`, err != nil, true)
 	if err != nil {
-		confira(t, "a mensagem", err.Error(), `tamanho desconhecido: "XG"`)
+		check(t, "a mensagem", err.Error(), `tamanho desconhecido: "XG"`)
 	}
 }
 
 // A mensagem traz o texto como veio
-func TestMensagemOriginal(t *testing.T) {
-	_, err := LerTamanho(" xg ")
-	confira(t, `o erro de LerTamanho(" xg ") existe`, err != nil, true)
+func TestOriginalMessage(t *testing.T) {
+	_, err := ParseSize(" xg ")
+	check(t, `o erro de ParseSize(" xg ") existe`, err != nil, true)
 	if err != nil {
-		confira(t, "a mensagem", err.Error(), `tamanho desconhecido: " xg "`)
+		check(t, "a mensagem", err.Error(), `tamanho desconhecido: " xg "`)
 	}
 }
 
 // Texto vazio
-func TestVazio(t *testing.T) {
-	_, err := LerTamanho("")
-	confira(t, `o erro de LerTamanho("") existe`, err != nil, true)
+func TestEmpty(t *testing.T) {
+	_, err := ParseSize("")
+	check(t, `o erro de ParseSize("") existe`, err != nil, true)
 	if err != nil {
-		confira(t, "a mensagem", err.Error(), `tamanho desconhecido: ""`)
+		check(t, "a mensagem", err.Error(), `tamanho desconhecido: ""`)
 	}
 }
 
 // Um espaço no meio não é um espaço na ponta
-func TestEspacoNoMeio(t *testing.T) {
-	obtido, err := LerTamanho("G G")
-	confira(t, `LerTamanho("G G")`, obtido, Indefinido)
-	confira(t, `o erro de LerTamanho("G G") existe`, err != nil, true)
+func TestSpaceInTheMiddle(t *testing.T) {
+	got, err := ParseSize("G G")
+	check(t, `ParseSize("G G")`, got, Undefined)
+	check(t, `o erro de ParseSize("G G") existe`, err != nil, true)
 }

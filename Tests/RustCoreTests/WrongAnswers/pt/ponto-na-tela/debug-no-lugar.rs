@@ -1,26 +1,26 @@
 use std::fmt;
 
 #[derive(Debug)]
-struct Ponto {
+struct Point {
     x: i32,
     y: i32,
 }
 
-struct Segmento {
-    inicio: Ponto,
-    fim: Ponto,
+struct Segment {
+    start: Point,
+    end: Point,
 }
 
 // Usa o Debug do ponto dentro do Display.
-impl fmt::Display for Ponto {
+impl fmt::Display for Point {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "{:?}", self)
     }
 }
 
-impl fmt::Display for Segmento {
+impl fmt::Display for Segment {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{} até {}", self.inicio, self.fim)
+        write!(f, "{} até {}", self.start, self.end)
     }
 }
 

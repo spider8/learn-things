@@ -1,23 +1,23 @@
-// Faça compilar: Contato pede uma Pessoa, e recebe um Funcionario.
+// Faça compilar: Contact pede uma Person, e recebe um Employee.
 
 package main
 
-type Pessoa struct {
-	Nome  string
+type Person struct {
+	Name  string
 	Email string
 }
 
-type Funcionario struct {
-	Pessoa
-	Setor string
+type Employee struct {
+	Person
+	Department string
 }
 
-// Contato devolve o nome e o email, como "Ana <ana@exemplo.com>".
-func Contato(p Pessoa) string {
-	return p.Nome + " <" + p.Email + ">"
+// Contact devolve o nome e o email, como "Ana <ana@exemplo.com>".
+func Contact(p Person) string {
+	return p.Name + " <" + p.Email + ">"
 }
 
-// Assinatura devolve o contato do funcionário seguido do setor.
-func Assinatura(f Funcionario) string {
-	return Contato(f) + ", " + f.Setor
+// Signature devolve o contato do funcionário seguido do setor.
+func Signature(e Employee) string {
+	return Contact(e) + ", " + e.Department
 }

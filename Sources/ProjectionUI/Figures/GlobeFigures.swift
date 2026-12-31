@@ -146,7 +146,7 @@ private struct TwoPlacesFigure: View {
     var body: some View {
         let seen = places.map { FigureMath.equator($0.longitude, center: center) }
         VStack(spacing: 14) {
-            LiveCode([lang.t("cosc = sin(φ₀) * sin(φ) + cos(φ₀) * cos(φ) * cos(λ - λ₀)", "cosc = sen(φ₀) * sen(φ) + cos(φ₀) * cos(φ) * cos(λ - λ₀)")])
+            LiveCode(["cosc = sin(φ₀) * sin(φ) + cos(φ₀) * cos(φ) * cos(λ - λ₀)"])
             FigureScene(424, 232, label: lang.t(
                 "Seen from longitude \(Int(center)): A has cosc \(lang.number(seen[0].cosc, 3)) and B has cosc \(lang.number(seen[1].cosc, 3)).",
                 "Visto da longitude \(Int(center)): A tem cosc \(lang.number(seen[0].cosc, 3)) e B tem cosc \(lang.number(seen[1].cosc, 3)).")) { draw($0, seen) }

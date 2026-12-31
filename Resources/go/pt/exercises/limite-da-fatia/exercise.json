@@ -1,8 +1,9 @@
 {
   "title": "O pódio e o quarto lugar",
+  "file": "podium",
   "concept": "uma fatia devolvida com capacidade sobrando deixa o append de fora escrever no array de dentro",
   "kind": "write",
-  "summary": "`Podio` devolve os três primeiros da classificação, ou todos, se houver menos de três. Do jeito que está, quem faz `append` no pódio apaga o quarto lugar da lista original. Conserte `Podio` para que isso não aconteça.",
+  "summary": "`Podium` devolve os três primeiros da classificação, ou todos, se houver menos de três. Do jeito que está, quem faz `append` no pódio apaga o quarto lugar da lista original. Conserte `Podium` para que isso não aconteça.",
   "hints": [
     "O pódio e a classificação dividem o mesmo array. Quanto dá `cap` do pódio?",
     "Um `append` só copia quando não cabe. O terceiro número, em `s[i:j:k]`, decide quanto cabe.",

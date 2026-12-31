@@ -1,8 +1,9 @@
 {
   "title": "Quem é quem",
+  "file": "who_is_who",
   "concept": "self, super e crate",
   "kind": "predict",
-  "summary": "Três funções chamadas `nome`, em três módulos diferentes. Qual é qual?",
+  "summary": "Três funções chamadas `name`, em três módulos diferentes. Qual é qual?",
   "hints": [
     "`self` é o módulo onde a linha está; `super`, o de cima; `crate`, a raiz do arquivo."
   ],
@@ -29,6 +30,6 @@
     "expect": {
       "output": "b a raiz\n"
     },
-    "explanation": "Cada módulo é um espaço de nomes próprio, então as três funções `nome` convivem sem conflito. Dentro de `a::b`, `self::nome()` é a do próprio `b`, e `super::nome()` sobe **um** nível, até `a`. No `main`, `crate::nome()` é a da raiz do arquivo. O resultado é `b a raiz`."
+    "explanation": "Cada módulo é um espaço de nomes próprio, então as três funções `name` convivem sem conflito. Dentro de `a::b`, `self::name()` é a do próprio `b`, e `super::name()` sobe **um** nível, até `a`. No `main`, `crate::name()` é a da raiz do arquivo. O resultado é `b a raiz`."
   }
 }

@@ -13,7 +13,7 @@
     "Comece pelos casos sem página vazia. `findLeaf` dá o caminho; se a posição na folha passar da última célula, ou a célula ali tiver outro rowid, devolva `false` antes de marcar qualquer página.",
     "Escreva uma função que tira `path[level]` do pai (`path[level - 1]`, cujo `index` diz qual filho ele é) e libera a página dele. Não esqueça o caso em que ele é o filho da direita do pai.",
     "Se o pai ficar sem células, cuide dele com uma segunda função, que chama a si mesma um nível acima: a raiz toma o lugar do filho, qualquer outra página pega emprestado de uma irmã ou se junta a ela. Trabalhe numa cópia das células do pai, que o `cells()` dá, e regrave com `rewrite` no fim.",
-    "Para a raiz tomar o lugar do filho, `fill(root, child.kind, child.cells(), child.isLeaf ? 0 : child.rightChild)` regrava tudo numa chamada. Para pegar emprestado da irmã da esquerda, a página vazia ganha a célula `interiorCell(left.rightChild, chave do pai)`, o filho da última célula da irmã vira o filho da direita dela, e a chave dessa célula vai para o pai."
+    "Para a raiz tomar o lugar do filho, `fill(root, child.kind, child.cells(), child.isLeaf ? 0 : child.rightChild)` regrava tudo numa chamada. Para pegar emprestado da irmã da esquerda, a página vazia ganha a célula `interiorCell(left.rightChild, parentKey)`, o filho da última célula da irmã vira o filho da direita dela, e a chave dessa célula vai para o pai."
   ],
   "reading": {
     "title": "O que remover deixa para trás",

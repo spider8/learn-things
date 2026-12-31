@@ -1,12 +1,12 @@
 use std::future::Future;
 use std::pin::{Pin, pin};
 use std::task::{Context, Poll, Waker};
-struct Espera { restantes: usize, valor: i32 }
-impl Future for Espera {
+struct Delay { remaining: usize, value: i32 }
+impl Future for Delay {
     type Output = i32;
-    fn poll(self: Pin<&mut Self>, _cx: &mut Context<'_>) -> Poll<Self::Output> { Poll::Ready(self.valor) }
+    fn poll(self: Pin<&mut Self>, _cx: &mut Context<'_>) -> Poll<Self::Output> { Poll::Ready(self.value) }
 }
-fn rodar_contando<F: Future>(fut: F) -> (F::Output, usize) {
+fn run_counting<F: Future>(fut: F) -> (F::Output, usize) {
     let mut fut = pin!(fut);
     let mut cx = Context::from_waker(Waker::noop());
     let mut n = 0;

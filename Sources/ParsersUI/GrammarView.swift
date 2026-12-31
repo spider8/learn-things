@@ -129,7 +129,7 @@ private struct AnalysisPanel: View {
                     title: app.t("No rules", "Nenhuma regra"),
                     detail: app.t(
                         "The file defines nothing yet. A rule looks like <code>number = \"0\"..\"9\" ;</code>.",
-                        "O arquivo ainda não define nada. Uma regra tem a forma <code>numero = \"0\"..\"9\" ;</code>."
+                        "O arquivo ainda não define nada. Uma regra tem a forma <code>number = \"0\"..\"9\" ;</code>."
                     )
                 )
             } else {
@@ -163,7 +163,7 @@ private struct AnalysisPanel: View {
                             : "For descent, use repetition: \(rewritten)."),
                     "Uma função que chama a si mesma antes de consumir qualquer token nunca termina: a descida recursiva entra em laço. Pratt e LR(1) não tropeçam na recursão à esquerda em si. "
                         + (rewritten.isEmpty
-                            ? "Para a descida, use repetição. Por exemplo, <code>expr = expr \"+\" termo | termo</code> vira <code>expr = termo { \"+\" termo }</code>."
+                            ? "Para a descida, use repetição. Por exemplo, <code>expr = expr \"+\" term | term</code> vira <code>expr = term { \"+\" term }</code>."
                             : "Para a descida, use repetição: \(rewritten).")
                 )
         )
@@ -173,7 +173,7 @@ private struct AnalysisPanel: View {
                 title: app.t("Ambiguous: ", "Ambíguas: ") + names(analysis.ambiguous),
                 detail: app.t(
                     "The rule can both start and end with itself, so an input like <code>8 - 3 - 2</code> has two trees, one grouped to each side. LR(1) reports a shift/reduce conflict, and it takes a precedence declaration to choose. In the grammar, the way out is one rule per level, as in <code>expr</code>, <code>term</code> and <code>factor</code>.",
-                    "A regra pode começar e terminar nela mesma, e uma entrada como <code>8 - 3 - 2</code> tem duas árvores, uma agrupada para cada lado. O LR(1) acusa um conflito shift/reduce, e só uma declaração de precedência escolhe. Na gramática, a saída é uma regra por nível, como em <code>expr</code>, <code>termo</code> e <code>fator</code>."
+                    "A regra pode começar e terminar nela mesma, e uma entrada como <code>8 - 3 - 2</code> tem duas árvores, uma agrupada para cada lado. O LR(1) acusa um conflito shift/reduce, e só uma declaração de precedência escolhe. Na gramática, a saída é uma regra por nível, como em <code>expr</code>, <code>term</code> e <code>factor</code>."
                 )
             )
         }

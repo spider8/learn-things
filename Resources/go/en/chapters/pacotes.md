@@ -77,7 +77,7 @@ func main() {
 }
 ```
 
-The `go 1.25` line states the minimum language version the module uses. `go mod init` picks the number based on the Go you have installed, so on your machine it may be different. The exercises in this app are a module called `exercicio`, with `go 1.25`.
+The `go 1.25` line states the minimum language version the module uses. `go mod init` picks the number based on the Go you have installed, so on your machine it may be different. The exercises in this app are a module called `exercise`, with `go 1.25`.
 
 ## Dependencies
 

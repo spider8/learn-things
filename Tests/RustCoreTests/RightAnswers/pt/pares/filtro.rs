@@ -1,4 +1,4 @@
-fn pares() -> impl Iterator<Item = u32> {
+fn evens() -> impl Iterator<Item = u32> {
     (0..).filter(|n| n % 2 == 0)
 }
 

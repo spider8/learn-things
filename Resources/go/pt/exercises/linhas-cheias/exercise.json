@@ -1,8 +1,9 @@
 {
   "title": "Linhas com alguma coisa",
+  "file": "full_lines",
   "concept": "o Scan termina igual no fim e na falha; o Err diz a diferença",
   "kind": "write",
-  "summary": "`LinhasCheias` conta as linhas que têm algum texto. Linhas vazias, ou só com espaços, não contam.\n\nSe a leitura falhar no meio, devolva o erro junto com o que já foi contado. Uma contagem pela metade sem aviso é pior do que nenhuma.",
+  "summary": "`FullLines` conta as linhas que têm algum texto. Linhas vazias, ou só com espaços, não contam.\n\nSe a leitura falhar no meio, devolva o erro junto com o que já foi contado. Uma contagem pela metade sem aviso é pior do que nenhuma.",
   "hints": [
     "`bufio.NewScanner(r)` e um `for s.Scan()` dão uma linha por volta, em `s.Text()`.",
     "`strings.TrimSpace` tira os espaços das pontas: o que sobra de uma linha só de espaços é um texto vazio.",

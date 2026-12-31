@@ -1,10 +1,10 @@
 #!/bin/bash
-contador=0
-proximo() {
-  contador=$((contador + 1))
-  echo "$contador"
+counter=0
+next() {
+  counter=$((counter + 1))
+  echo "$counter"
 }
-a=$(proximo)
-b=$(proximo)
-proximo > /dev/null
-echo "$a $b $contador"
+a=$(next)
+b=$(next)
+next > /dev/null
+echo "$a $b $counter"

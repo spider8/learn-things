@@ -1,8 +1,9 @@
 {
   "title": "Só os primeiros",
+  "file": "first_n",
   "concept": "um iterador que consome outro",
   "kind": "write",
-  "summary": "Implemente `Primeiros`, que recebe um iterador e devolve outro, com no máximo os `n` primeiros valores dele. Serve para cortar uma sequência que não tem fim.\n\nHá três exigências. Quem usa pode sair com `break` antes dos `n`. E não se pede à sequência original nenhum valor além dos que vão ser entregues: se ela lê da rede, o valor a mais custaria uma espera à toa. E percorrer de novo o iterador devolvido entrega os `n` primeiros outra vez: a contagem recomeça em cada laço.",
+  "summary": "Implemente `First`, que recebe um iterador e devolve outro, com no máximo os `n` primeiros valores dele. Serve para cortar uma sequência que não tem fim.\n\nHá três exigências. Quem usa pode sair com `break` antes dos `n`. E não se pede à sequência original nenhum valor além dos que vão ser entregues: se ela lê da rede, o valor a mais custaria uma espera à toa. E percorrer de novo o iterador devolvido entrega os `n` primeiros outra vez: a contagem recomeça em cada laço.",
   "hints": [
     "Percorra `seq` com `for v := range seq` dentro da função que recebe o `yield`, contando os valores.",
     "Se `n` for zero, nem comece o laço: só de começar, a sequência já produz o primeiro valor.",

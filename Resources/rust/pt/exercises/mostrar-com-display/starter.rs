@@ -1,16 +1,16 @@
 use std::fmt;
 
 #[derive(Debug)]
-struct Graus(f64);
+struct Degrees(f64);
 
-impl fmt::Display for Graus {
+impl fmt::Display for Degrees {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "{} °C", self.0)
     }
 }
 
 fn main() {
-    let sala = Graus(21.5);
-    let texto = sala.to_string();
-    println!("{texto} | {sala:?}");
+    let room = Degrees(21.5);
+    let text = room.to_string();
+    println!("{text} | {room:?}");
 }

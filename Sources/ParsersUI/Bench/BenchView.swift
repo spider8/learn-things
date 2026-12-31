@@ -164,7 +164,7 @@ private struct Blueprint: View {
                 LabelText("Tokens", color: Theme.stageMuted)
                 FlowLayout(spacing: 6) {
                     ForEach(Array(run.tokens.dropLast().enumerated()), id: \.offset) { i, token in
-                        TokenChip(text: token.text, caption: token.label(for: app.language), color: color(token), state: state(i, event: event))
+                        TokenChip(text: token.text, caption: token.label, color: color(token), state: state(i, event: event))
                     }
                 }
             }

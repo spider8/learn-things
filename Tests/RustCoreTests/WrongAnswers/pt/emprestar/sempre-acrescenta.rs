@@ -1,9 +1,9 @@
-fn vogais(texto: &String) -> usize {
-    texto.chars().filter(|c| "aeiou".contains(*c)).count()
+fn vowels(text: &String) -> usize {
+    text.chars().filter(|c| "aeiou".contains(*c)).count()
 }
 
-fn completar(texto: &mut String) {
-    texto.push('.');
+fn add_period(text: &mut String) {
+    text.push('.');
 }
 
 fn main() {}

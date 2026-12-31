@@ -142,9 +142,9 @@ test('A cópia 1 não muda antes de a cópia 2 estar inteira', (t, P) => {
   }
   const block = new Watched(SHM_BLOCK);
   const shm: Shm = { block: () => block, locks: new ShmFile().attach('A').locks };
-  t.do('shmWriteHeader(shm, cabeçalho) com frames: 12', () => P.shmWriteHeader(shm, SAMPLE));
+  t.do('shmWriteHeader(shm, header) com frames: 12', () => P.shmWriteHeader(shm, SAMPLE));
   seen.length = 0;
-  t.do('shmWriteHeader(shm, cabeçalho) com frames: 15', () => P.shmWriteHeader(shm, { ...SAMPLE, change: 8, frames: 15 }));
+  t.do('shmWriteHeader(shm, header) com frames: 15', () => P.shmWriteHeader(shm, { ...SAMPLE, change: 8, frames: 15 }));
   t.expect('a cada set: [onde, frames na cópia 1, frames na cópia 2]', () => seen, [[48, 12, 12], [0, 12, 15]]);
 });
 

@@ -1,5 +1,6 @@
 {
   "title": "As duas pontas",
+  "file": "even_range",
   "concept": "intervalo inclusivo",
   "kind": "refactor",
   "summary": "Troque o `while` por um `for` que conte os pares entre dois limites inclusivos. Um intervalo invertido deve ficar vazio.",

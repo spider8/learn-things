@@ -40,13 +40,12 @@ func maximalMunchExerciseAgreesWithTheFigure(_ language: AppLanguage) throws {
 
 @Test(arguments: AppLanguage.allCases)
 func firstFollowExerciseAgreesWithTheFigure(_ language: AppLanguage) throws {
-    let field = language.t("nullable", "anulavel")
     func words(_ set: Set<String>) -> JSONValue { .string(set.sorted().joined(separator: " ")) }
     for test in try exercise("first-follow", language).tests {
         let sets = FirstFollow(ContextFreeGrammar(test.input.replacing("\n", with: " ").replacing(";", with: "\n")))
         let names = sets.grammar.nonterminals
         func column(_ of: [String: Set<String>]) -> JSONValue { .object(Dictionary(uniqueKeysWithValues: names.map { ($0, words(of[$0] ?? [])) })) }
-        #expect(test.output == .object(["first": column(sets.first), "follow": column(sets.follow), field: words(sets.nullable)]), "\(test.input)")
+        #expect(test.output == .object(["first": column(sets.first), "follow": column(sets.follow), "nullable": words(sets.nullable)]), "\(test.input)")
     }
 }
 
@@ -103,7 +102,6 @@ func shiftReduceExerciseAgreesWithTheFigure(_ language: AppLanguage) throws {
 /// final volta a contar todos.
 @Test(arguments: AppLanguage.allCases)
 func packratExerciseAgreesWithTheFigure(_ language: AppLanguage) throws {
-    let field = language.t("bodies", "corpos")
     for test in try exercise("packrat", language).tests {
         let words = test.input.matches(of: /[0-9]+|./).map { String($0.output) }
         let trace = PackratTrace(words.map { $0.prefix(1) }.joined(), usesMemory: true, language: language)
@@ -111,7 +109,7 @@ func packratExerciseAgreesWithTheFigure(_ language: AppLanguage) throws {
             guard case .some(.some(let end)) = trace.answers[PackratTrace.Cell(rule, 0)] else { return "null" }
             return String(words.prefix(end).joined().count)
         }
-        expect(test, value: "{ expr: \(end(.expr)), term: \(end(.term)), \(field): \(trace.bodyCount) }", "packrat")
+        expect(test, value: "{ expr: \(end(.expr)), term: \(end(.term)), bodies: \(trace.bodyCount) }", "packrat")
     }
 }
 

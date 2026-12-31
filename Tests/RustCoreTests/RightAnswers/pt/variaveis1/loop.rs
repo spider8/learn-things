@@ -1,10 +1,10 @@
 // O mesmo contador, com loop e break.
-fn contar_ate(n: u32) -> u32 {
-    let mut contador = 0;
+fn count_to(n: u32) -> u32 {
+    let mut counter = 0;
     loop {
-        if contador == n {
-            break contador;
+        if counter == n {
+            break counter;
         }
-        contador += 1;
+        counter += 1;
     }
 }

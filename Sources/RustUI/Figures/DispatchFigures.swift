@@ -32,14 +32,13 @@ nonisolated struct DynShape: Identifiable, Sendable {
     var id: String { variable }
 
     static func all(_ lang: AppLanguage) -> [DynShape] {
-        let (square, circle, name) = (lang.t("Square", "Quadrado"), lang.t("Circle", "Circulo"), lang.t("name", "nome"))
-        return [("a", square, 3.0, "self.0 * self.0"), ("b", circle, 2.0, "PI * self.0 * self.0")].map { variable, type, field, formula in
+        return [("a", "Square", 3.0, "self.0 * self.0"), ("b", "Circle", 2.0, "PI * self.0 * self.0")].map { variable, type, field, formula in
             DynShape(variable: variable, type: type, field: field, formula: formula, result: variable == "a" ? "9.00" : "12.57", rows: [
                 // Nenhum dos dois tem o que descartar, e a entrada fica vazia.
                 Row(name: "drop", value: "0", isMethod: false),
                 Row(name: lang.t("size", "tamanho"), value: "8", isMethod: false),
                 Row(name: lang.t("alignment", "alinhamento"), value: "8", isMethod: false),
-                Row(name: name, value: "\(type)::\(name)", isMethod: true),
+                Row(name: "name", value: "\(type)::name", isMethod: true),
                 Row(name: "area", value: "\(type)::area", isMethod: true),
             ])
         }
@@ -69,16 +68,16 @@ private struct VtableFigure: View {
         if call == .generic {
             return [
                 lang.t("Now the type is in the signature: `fn show<T: Shape>(item: &T)`. For `show(&Circle(2.0))` the compiler generates a copy of the function just for `Circle`.",
-                       "Agora o tipo está na assinatura: `fn mostrar<T: Forma>(item: &T)`. Para `mostrar(&Circulo(2.0))` o compilador gera uma cópia da função só para `Circulo`."),
+                       "Agora o tipo está na assinatura: `fn show<T: Shape>(item: &T)`. Para `show(&Circle(2.0))` o compilador gera uma cópia da função só para `Circle`."),
                 lang.t("In that copy, `item.area()` is already the address of `Circle::area`. No table is read, and the compiler can even paste the body right there.",
-                       "Nessa cópia, `item.area()` já é o endereço de `Circulo::area`. Nenhuma tabela é lida, e o compilador pode até colar o corpo ali mesmo."),
+                       "Nessa cópia, `item.area()` já é o endereço de `Circle::area`. Nenhuma tabela é lida, e o compilador pode até colar o corpo ali mesmo."),
             ]
         }
         return [
             lang.t("`\(name)` is a `Box<dyn Shape>`: two words. Whoever calls `\(name).area()` doesn't know which type is behind it.",
-                   "`\(name)` é um `Box<dyn Forma>`: duas palavras. Quem chama `\(name).area()` não sabe que tipo está atrás dele."),
+                   "`\(name)` é um `Box<dyn Shape>`: duas palavras. Quem chama `\(name).area()` não sabe que tipo está atrás dele."),
             lang.t("So the call reads the second word, which leads to the table of the type.", "Então a chamada lê a segunda palavra, que leva à tabela do tipo."),
-            lang.t("The compiler knows which row holds `area`: it is the same one in every table of `Shape`.", "O compilador sabe em que linha está `area`: é a mesma em todas as tabelas de `Forma`."),
+            lang.t("The compiler knows which row holds `area`: it is the same one in every table of `Shape`.", "O compilador sabe em que linha está `area`: é a mesma em todas as tabelas de `Shape`."),
             lang.t("The row has an address, and the call jumps to it with the first word as `&self`. The result is \(shape.result).",
                    "A linha tem um endereço, e a chamada salta para ele com a primeira palavra como `&self`. O resultado é \(shape.result)."),
         ]
@@ -126,7 +125,7 @@ private struct VtableStage: View {
     private func column(_ item: DynShape, on: Bool) -> some View {
         let s = scale.figureScale, fade = generic || !on
         return VStack(alignment: .leading, spacing: 22 * s) {
-            NamedBox(item.variable, detail: generic && on ? "&\(item.type)" : "Box<dyn \(lang.t("Shape", "Forma"))>", tint: on ? RoleInk.owner : nil) {
+            NamedBox(item.variable, detail: generic && on ? "&\(item.type)" : "Box<dyn Shape>", tint: on ? RoleInk.owner : nil) {
                 HStack(spacing: 5) {
                     FieldChip(lang.t("data", "dados"), tint: RoleInk.value, lit: on && (running || step == 0), width: 62).linkEnd("\(item.variable).data")
                     if !(generic && on) {
@@ -153,7 +152,7 @@ private struct VtableStage: View {
     /// A cópia que o compilador gera de `mostrar` para um tipo só: o endereço já está escrito nela.
     private func copy(_ item: DynShape) -> some View {
         let s = scale.figureScale
-        return NamedBox("\(lang.t("show", "mostrar"))::<\(item.type)>", tint: accent) {
+        return NamedBox("show::<\(item.type)>", tint: accent) {
             HStack(spacing: 5) {
                 Caption(lang.t("calls", "chama"))
                 Mono("\(item.type)::area", color: accent, weight: .semibold)

@@ -3,14 +3,14 @@ if [ $# -eq 0 ]; then
   echo "uso: $0 chave" >&2
   exit 2
 fi
-while read chave sinal valor; do
-  case $chave in
+while read key sign value; do
+  case $key in
     '#'* | '') continue ;;
   esac
-  if [ "$chave" = "$1" ]; then
-    echo "$valor"
+  if [ "$key" = "$1" ]; then
+    echo "$value"
     exit 0
   fi
-done < servidor.conf
+done < server.conf
 echo "chave não encontrada: $1" >&2
 exit 1

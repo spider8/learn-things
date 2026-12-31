@@ -1,5 +1,6 @@
 {
   "title": "Variáveis sem valor",
+  "file": "zero_values",
   "concept": "o valor zero de cada tipo",
   "kind": "predict",
   "summary": "Quatro variáveis declaradas sem valor inicial, e um `Println` com todas elas. **Antes** de rodar, diga o que acontece.",

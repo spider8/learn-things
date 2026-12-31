@@ -1,35 +1,35 @@
-struct Conta {
-    titular: String,
-    saldo: i64,
+struct Account {
+    holder: String,
+    balance: i64,
 }
 
-impl Conta {
-    fn new(titular: &str) -> Self {
-        Conta { titular: titular.to_string(), saldo: 0 }
+impl Account {
+    fn new(holder: &str) -> Self {
+        Account { holder: holder.to_string(), balance: 0 }
     }
 
-    fn depositar(&mut self, centavos: i64) {
-        if centavos > 0 {
-            self.saldo += centavos;
+    fn deposit(&mut self, cents: i64) {
+        if cents > 0 {
+            self.balance += cents;
         }
     }
 
-    fn sacar(&mut self, centavos: i64) -> bool {
-        if centavos <= 0 || centavos > self.saldo {
+    fn withdraw(&mut self, cents: i64) -> bool {
+        if cents <= 0 || cents > self.balance {
             return false;
         }
-        self.saldo -= centavos;
+        self.balance -= cents;
         true
     }
 
-    fn extrato(&self) -> String {
-        format!("{}: R$ {},{:02}", self.titular, self.saldo / 100, self.saldo % 100)
+    fn statement(&self) -> String {
+        format!("{}: R$ {},{:02}", self.holder, self.balance / 100, self.balance % 100)
     }
 }
 
 fn main() {
-    let mut conta = Conta::new("Ana");
-    conta.depositar(10_000);
-    let deu = conta.sacar(2_550);
-    println!("{} (saque: {deu})", conta.extrato());
+    let mut account = Account::new("Ana");
+    account.deposit(10_000);
+    let ok = account.withdraw(2_550);
+    println!("{} (saque: {ok})", account.statement());
 }

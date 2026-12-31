@@ -1,11 +1,12 @@
 {
   "title": "O laço que para na primeira",
+  "file": "loop-that-stops.sh",
   "concept": "o corpo do laço lê a mesma entrada",
   "kind": "fix",
-  "summary": "`consulta.sh` pergunta a uma máquina se ela está de pé, como faria um `ssh`. O script devia consultar todas as linhas de `maquinas.txt`:\n\n```text\n$ bash laco-que-para.sh\nweb1 loja: ok\nweb2 loja: ok\nbanco matriz: ok\n```\n\nMas ele mostra a primeira e termina, sem erro nenhum. Conserte o script, sem mexer em `consulta.sh`.",
+  "summary": "`check.sh` pergunta a uma máquina se ela está de pé, como faria um `ssh`. O script devia consultar todas as linhas de `machines.txt`:\n\n```text\n$ bash loop-that-stops.sh\nweb1 loja: ok\nweb2 loja: ok\nbanco matriz: ok\n```\n\nMas ele mostra a primeira e termina, sem erro nenhum. Conserte o script, sem mexer em `check.sh`.",
   "hints": [
-    "O `read` e o `consulta.sh` leem da mesma entrada, a do `<` depois do `done`. Quem leva as linhas que faltam?",
-    "Como o `ssh`, o `consulta.sh` lê a entrada padrão até o fim. Dê a ele uma entrada só dele, vazia.",
-    "`bash consulta.sh \"$maquina\" < /dev/null`."
+    "O `read` e o `check.sh` leem da mesma entrada, a do `<` depois do `done`. Quem leva as linhas que faltam?",
+    "Como o `ssh`, o `check.sh` lê a entrada padrão até o fim. Dê a ele uma entrada só dele, vazia.",
+    "`bash check.sh \"$machine\" < /dev/null`."
   ]
 }

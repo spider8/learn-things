@@ -2,15 +2,15 @@ package main
 
 import "slices"
 
-func Repetidos(itens []string) []string {
-	visto := map[string]bool{}
-	var repetidos []string
-	for _, item := range itens {
-		if visto[item] {
-			repetidos = append(repetidos, item)
+func Repeated(items []string) []string {
+	seen := map[string]bool{}
+	var repeated []string
+	for _, item := range items {
+		if seen[item] {
+			repeated = append(repeated, item)
 		}
-		visto[item] = true
+		seen[item] = true
 	}
-	slices.Sort(repetidos)
-	return repetidos
+	slices.Sort(repeated)
+	return repeated
 }

@@ -1,8 +1,8 @@
 #!/bin/bash
-falhas=0
-for comando in "$@"; do
-  bash -c "$comando" &
-  wait $! || falhas=$((falhas + 1))
+failures=0
+for command in "$@"; do
+  bash -c "$command" &
+  wait $! || failures=$((failures + 1))
 done
-echo "falharam: $falhas"
-[ "$falhas" -eq 0 ]
+echo "falharam: $failures"
+[ "$failures" -eq 0 ]

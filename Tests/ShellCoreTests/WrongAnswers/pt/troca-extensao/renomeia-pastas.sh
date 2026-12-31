@@ -3,25 +3,25 @@ if [ $# -ne 2 ]; then
   echo "uso: $0 de para" >&2
   exit 2
 fi
-de=$1
-para=$2
-achou=0
-falhou=0
-for arquivo in *."$de"; do
-  [ -e "$arquivo" ] || continue
-  achou=1
-  novo="${arquivo%.*}.$para"
-  if [ -e "$novo" ]; then
-    echo "$novo já existe" >&2
-    falhou=1
-  elif mv -- "$arquivo" "$novo"; then
-    echo "$arquivo -> $novo"
+from=$1
+to=$2
+found=0
+failed=0
+for file in *."$from"; do
+  [ -e "$file" ] || continue
+  found=1
+  new="${file%.*}.$to"
+  if [ -e "$new" ]; then
+    echo "$new já existe" >&2
+    failed=1
+  elif mv -- "$file" "$new"; then
+    echo "$file -> $new"
   else
-    falhou=1
+    failed=1
   fi
 done
-if [ "$achou" -eq 0 ]; then
-  echo "nenhum arquivo .$de" >&2
+if [ "$found" -eq 0 ]; then
+  echo "nenhum arquivo .$from" >&2
   exit 1
 fi
-exit "$falhou"
+exit "$failed"

@@ -1,5 +1,6 @@
 {
   "title": "Atalhos válidos",
+  "file": "live_links",
   "concept": "Weak::upgrade e filter_map",
   "kind": "write",
   "summary": "Uma lista de atalhos pode apontar para itens já descartados. Devolva os `Rc` ainda acessíveis, na ordem original e com repetições. Preserve a identidade de cada item.",

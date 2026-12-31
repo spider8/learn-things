@@ -12,7 +12,7 @@
   "hints": [
     "Siga a ordem dos testes: `init` e o cabeçalho, depois os ponteiros e `cell`, depois `insertCell`, e só então remover. Quase todo método precisa saber onde fica o ponteiro `i`. Escreva essa conta uma vez, num método privado: os ponteiros começam logo depois do cabeçalho da página e têm 2 bytes cada.",
     "Esse `pointerAt(i)` é `start + headerSize + 2 * i`. `freeSpace()` é o começo da área das células menos `pointerAt(cellCount)`, e o tamanho de uma célula sai de um `switch` no tipo da página, somando o que cada `getVarint` diz.",
-    "Em `insertCell`, `data.copyWithin(alvo, início, fim)` move os ponteiros seguintes 2 bytes para a frente numa chamada só. Escreva a célula antes do ponteiro, e atualize no cabeçalho o número de células e o começo da área das células.",
+    "Em `insertCell`, `data.copyWithin(target, from, end)` move os ponteiros seguintes 2 bytes para a frente numa chamada só. Escreva a célula antes do ponteiro, e atualize no cabeçalho o número de células e o começo da área das células.",
     "`removeCell` e `rewrite` ficam mais fáceis juntos: leia `cells()`, que são cópias, mude a lista, faça `init` na página de novo, ponha o filho da direita de volta e insira cada célula em ordem."
   ],
   "reading": {

@@ -1,4 +1,4 @@
-fn pares(a: i16, b: i16) -> usize {
+fn evens(a: i16, b: i16) -> usize {
     let mut n = 0;
     for i in a..=b {
         if i % 2 == 0 { n += 1; }
@@ -7,5 +7,5 @@ fn pares(a: i16, b: i16) -> usize {
 }
 
 fn main() {
-    println!("{}", pares(-2, 2));
+    println!("{}", evens(-2, 2));
 }

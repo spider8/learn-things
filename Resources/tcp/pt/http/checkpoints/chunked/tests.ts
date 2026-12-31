@@ -1,7 +1,7 @@
 // Testes do ChunkedBody. Cada teste prepara um ResponseWriter de referência que já escreveu
 // o status e os cabeçalhos, e confere só os bytes do corpo.
 
-const ERRO = 'lança um erro';
+const ERROR = 'lança um erro';
 
 function attempt(fn: () => unknown): unknown {
   try {
@@ -9,7 +9,7 @@ function attempt(fn: () => unknown): unknown {
     return 'ok';
   } catch (e) {
     if (__tests.isMistake(e)) throw e;
-    return ERRO;
+    return ERROR;
   }
 }
 
@@ -79,13 +79,13 @@ test('Fim sem trailers', (t, P) => {
 test('Fim com trailers', (t, P) => {
   const { body, out } = open(t, P);
   write(t, body, 'hello world');
-  t.do('end(x-content-length: 11, x-origem: web)', () => {
+  t.do('end(x-content-length: 11, x-origin: web)', () => {
     const trailers = new P.Headers();
     trailers.set('X-Content-Length', '11');
-    trailers.set('X-Origem', 'web');
+    trailers.set('X-Origin', 'web');
     body.end(trailers);
   });
-  written(t, out, 'b\r\nhello world\r\n0\r\nx-content-length: 11\r\nx-origem: web\r\n\r\n');
+  written(t, out, 'b\r\nhello world\r\n0\r\nx-content-length: 11\r\nx-origin: web\r\n\r\n');
 });
 
 test('Corpo vazio', (t, P) => {
@@ -114,7 +114,7 @@ test('Nada depois do fim', (t, P) => {
   const { body, out } = open(t, P);
   write(t, body, 'a');
   t.do('end()', () => body.end());
-  t.expect('write("b")', () => attempt(() => body.write('b')), ERRO);
-  t.expect('end()', () => attempt(() => body.end()), ERRO);
+  t.expect('write("b")', () => attempt(() => body.write('b')), ERROR);
+  t.expect('end()', () => attempt(() => body.end()), ERROR);
   written(t, out, '1\r\na\r\n0\r\n\r\n');
 });

@@ -118,7 +118,7 @@ nonisolated struct LineSketch: Equatable, Sendable {
     func has(_ role: Role) -> Bool { glyphs.contains { $0.role == role } }
 }
 
-/// Uma linha passando pelas expansões do bash, na ordem dele. Conhece chaves, `$nome`, `${nome}`, divisão
+/// Uma linha passando pelas expansões do bash, na ordem dele. Conhece chaves, `$name`, `${name}`, divisão
 /// em palavras, padrões de nomes de arquivo e aspas.
 nonisolated struct ExpansionSketch: Sendable {
     enum Origin: Sendable { case typed, value, file }

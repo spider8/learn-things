@@ -1,5 +1,6 @@
 {
   "title": "Tentar sem pânico",
+  "file": "busy_cell",
   "concept": "try_borrow_mut",
   "kind": "write",
   "summary": "Tente acrescentar um número ao vetor compartilhado. Devolva `true` se conseguiu. Se houver outra leitura ou escrita, devolva `false` sem alterar nada e sem pânico.",

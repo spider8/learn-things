@@ -1,11 +1,12 @@
 {
   "title": "Uma alocação só",
+  "file": "one_allocation",
   "concept": "reservar o tamanho antes de encher",
   "kind": "write",
-  "summary": "`Quadrados` devolve os quadrados de uma lista. O resultado está certo, mas a slice nasce sem capacidade e o `append` a troca por uma maior várias vezes no caminho: para mil números, são mais de dez alocações, e todas menos a última viram lixo.\n\nMude a função para alocar **uma vez só**. O teste conta com `testing.AllocsPerRun`.",
+  "summary": "`Squares` devolve os quadrados de uma lista. O resultado está certo, mas a slice nasce sem capacidade e o `append` a troca por uma maior várias vezes no caminho: para mil números, são mais de dez alocações, e todas menos a última viram lixo.\n\nMude a função para alocar **uma vez só**. O teste conta com `testing.AllocsPerRun`.",
   "hints": [
     "Quantos elementos o resultado vai ter? Você sabe antes de começar.",
     "O `make` aceita a capacidade: `make([]int, 0, n)` nasce vazia e com lugar para `n`.",
-    "Com `make([]int, 0, len(numeros))`, nenhum `append` precisa trocar o array."
+    "Com `make([]int, 0, len(numbers))`, nenhum `append` precisa trocar o array."
   ]
 }

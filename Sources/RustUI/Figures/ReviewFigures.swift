@@ -28,16 +28,14 @@ nonisolated struct LineReading: Sendable {
         lang == .pt ? [" Sol , 12 ", "Sol", ",doze", "Sol,doze", "Lua,1,2"] : [" Sol , 12 ", "Sol", ",twelve", "Sol,twelve", "Moon,1,2"]
     }
 
-    static func errors(_ lang: AppLanguage) -> (comma: String, name: String, number: String) {
-        lang == .pt ? ("SemVirgula", "NomeVazio", "Numero") : ("MissingComma", "EmptyName", "Number")
-    }
+    static let errors = (comma: "MissingComma", name: "EmptyName", number: "Number")
 
     let line: String
     let stops: [Stop]
 
-    init(_ line: String, _ lang: AppLanguage) {
+    init(_ line: String) {
         self.line = line
-        let errors = Self.errors(lang)
+        let errors = Self.errors
         guard let comma = line.firstIndex(of: ",") else {
             stops = [Stop(station: .split, outcome: .fail(errors.comma))]
             return
@@ -74,7 +72,7 @@ private struct LineFigure: View {
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Line", "Linha"), selection: $index, options: samples.enumerated().map { ($0.offset, "\"\($0.element)\"") })
             SameHeight(index, among: Array(samples.indices)) { index in
-                let reading = LineReading(samples[index], lang)
+                let reading = LineReading(samples[index])
                 FigureSteps(notes: [start] + reading.stops.map { note($0, reading) }) { LineStage(reading: reading, reached: $0) }
             }
         }
@@ -148,12 +146,11 @@ private struct LineStage: View {
     }
 
     private func code(_ station: LineReading.Station) -> String {
-        let name = lang.t("name", "nome"), number = lang.t("raw", "numero")
         return switch station {
         case .split: "split_once(',')?"
-        case .trim: "\(name).trim()"
-        case .empty: "\(name).is_empty()"
-        case .parse: "\(number).trim().parse()"
+        case .trim: "name.trim()"
+        case .empty: "name.is_empty()"
+        case .parse: "raw.trim().parse()"
         }
     }
 }

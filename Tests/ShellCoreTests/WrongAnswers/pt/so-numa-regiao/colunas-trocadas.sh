@@ -1,3 +1,3 @@
 #!/bin/bash
-produtos() { grep ",$1," vendas.csv | cut -d, -f3 | sort -u; }
-comm -13 <(produtos "$1") <(produtos "$2")
+products() { grep ",$1," sales.csv | cut -d, -f3 | sort -u; }
+comm -13 <(products "$1") <(products "$2")

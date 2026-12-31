@@ -186,8 +186,8 @@ final class PocketLab {
 
             """,
             """
-            cor = "verde"
-            function soma(a, b) {
+            color = "verde"
+            function add(a, b) {
             \treturn a + b;
             }
 

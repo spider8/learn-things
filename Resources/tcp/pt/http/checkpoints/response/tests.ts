@@ -1,7 +1,7 @@
 // Testes do ResponseWriter e do defaultHeaders. O destino é uma lista que guarda cada push;
 // os testes conferem os bytes escritos, com o CRLF à vista.
 
-const ERRO = 'lança um erro';
+const ERROR = 'lança um erro';
 
 function attempt(fn: () => unknown): unknown {
   try {
@@ -9,7 +9,7 @@ function attempt(fn: () => unknown): unknown {
     return 'ok';
   } catch (e) {
     if (__tests.isMistake(e)) throw e;
-    return ERRO;
+    return ERROR;
   }
 }
 
@@ -87,7 +87,7 @@ test('Resposta inteira', (t, P) => {
   t.do(`writeBody(${JSON.stringify(body)})`, () => w.writeBody(body));
   written(t, out, 'HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: 24\r\n\r\n' + body);
   // O corpo é a última parte: um segundo status já não cabe.
-  t.expect('writeStatusLine(200)', () => attempt(() => w.writeStatusLine(200)), ERRO);
+  t.expect('writeStatusLine(200)', () => attempt(() => w.writeStatusLine(200)), ERROR);
   written(t, out, 'HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: 24\r\n\r\n' + body);
 });
 
@@ -108,25 +108,25 @@ test('Cabeçalhos sem campos', (t, P) => {
 
 test('Cabeçalhos antes do status', (t, P) => {
   const { w, out } = open(t, P);
-  t.expect('writeHeaders(defaultHeaders(0))', () => attempt(() => w.writeHeaders(P.defaultHeaders(0))), ERRO);
+  t.expect('writeHeaders(defaultHeaders(0))', () => attempt(() => w.writeHeaders(P.defaultHeaders(0))), ERROR);
   written(t, out, '');
 });
 
 test('Corpo antes dos cabeçalhos', (t, P) => {
   const { w, out } = open(t, P);
   t.do('writeStatusLine(200)', () => w.writeStatusLine(200));
-  t.expect('writeBody("oi")', () => attempt(() => w.writeBody('oi')), ERRO);
+  t.expect('writeBody("oi")', () => attempt(() => w.writeBody('oi')), ERROR);
   written(t, out, 'HTTP/1.1 200 OK\r\n');
   const fresh = open(t, P);
-  t.expect('writeBody("oi")', () => attempt(() => fresh.w.writeBody('oi')), ERRO);
+  t.expect('writeBody("oi")', () => attempt(() => fresh.w.writeBody('oi')), ERROR);
   written(t, fresh.out, '');
 });
 
 test('Status duas vezes', (t, P) => {
   const { w, out } = open(t, P);
   t.do('writeStatusLine(200)', () => w.writeStatusLine(200));
-  t.expect('writeStatusLine(500)', () => attempt(() => w.writeStatusLine(500)), ERRO);
+  t.expect('writeStatusLine(500)', () => attempt(() => w.writeStatusLine(500)), ERROR);
   t.do('writeHeaders(defaultHeaders(0))', () => w.writeHeaders(P.defaultHeaders(0)));
-  t.expect('writeHeaders(defaultHeaders(0))', () => attempt(() => w.writeHeaders(P.defaultHeaders(0))), ERRO);
+  t.expect('writeHeaders(defaultHeaders(0))', () => attempt(() => w.writeHeaders(P.defaultHeaders(0))), ERROR);
   written(t, out, 'HTTP/1.1 200 OK\r\ncontent-length: 0\r\nconnection: close\r\ncontent-type: text/plain\r\n\r\n');
 });

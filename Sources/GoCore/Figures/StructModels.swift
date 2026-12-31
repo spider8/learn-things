@@ -5,12 +5,12 @@ package struct PaddingSketch: Sendable, Equatable {
     package enum Field: CaseIterable, Sendable {
         case active, balance, paused, level
 
-        package func name(_ lang: AppLanguage) -> String {
+        package var name: String {
             switch self {
-            case .active: lang.t("Active", "Ativo")
-            case .balance: lang.t("Balance", "Saldo")
-            case .paused: lang.t("Paused", "Pausado")
-            case .level: lang.t("Level", "Nivel")
+            case .active: "Active"
+            case .balance: "Balance"
+            case .paused: "Paused"
+            case .level: "Level"
             }
         }
 
@@ -81,46 +81,43 @@ package struct PaddingSketch: Sendable, Equatable {
 package enum NameLookup: CaseIterable, Sendable {
     case own, promoted, repeated, method, ambiguous
 
-    package func code(_ lang: AppLanguage) -> String {
+    package var code: String {
         switch self {
-        case .own: lang.t("e.Department", "f.Setor")
-        case .promoted, .repeated: lang.t("e.Name", "f.Nome")
-        case .method: lang.t("e.Signature()", "f.Assinatura()")
-        case .ambiguous: lang.t("c.Name", "c.Nome")
+        case .own: "e.Department"
+        case .promoted, .repeated: "e.Name"
+        case .method: "e.Signature()"
+        case .ambiguous: "c.Name"
         }
     }
 
     package func program(_ lang: AppLanguage) -> CheckedProgram {
-        let person = lang.t("""
+        let person = """
         type Person struct{ Name string }
 
         func (p Person) Signature() string { return "-- " + p.Name }
 
-        """, """
-        type Pessoa struct{ Nome string }
-
-        func (p Pessoa) Assinatura() string { return "-- " + p.Nome }
-
-        """)
+        """
         let types = switch self {
-        case .ambiguous: lang.t("type Company struct{ Name string }\n\ntype Contract struct {\n\tPerson\n\tCompany\n}\n",
-                                "type Empresa struct{ Nome string }\n\ntype Contrato struct {\n\tPessoa\n\tEmpresa\n}\n")
-        case .repeated: lang.t("type Employee struct {\n\tPerson\n\tDepartment string\n\tName string\n}\n",
-                               "type Funcionario struct {\n\tPessoa\n\tSetor string\n\tNome string\n}\n")
-        default: lang.t("type Employee struct {\n\tPerson\n\tDepartment string\n}\n", "type Funcionario struct {\n\tPessoa\n\tSetor string\n}\n")
+        case .ambiguous: "type Company struct{ Name string }\n\ntype Contract struct {\n\tPerson\n\tCompany\n}\n"
+        case .repeated: "type Employee struct {\n\tPerson\n\tDepartment string\n\tName string\n}\n"
+        default: "type Employee struct {\n\tPerson\n\tDepartment string\n}\n"
         }
+        let department = Self.department(lang)
         let create = switch self {
-        case .ambiguous: lang.t("c := Contract{Person{\"Ana\"}, Company{\"Acme\"}}", "c := Contrato{Pessoa{\"Ana\"}, Empresa{\"Acme\"}}")
-        case .repeated: lang.t("e := Employee{Person{\"Ana\"}, \"Finance\", \"Aninha\"}", "f := Funcionario{Pessoa{\"Ana\"}, \"Financeiro\", \"Aninha\"}")
-        default: lang.t("e := Employee{Person{\"Ana\"}, \"Finance\"}", "f := Funcionario{Pessoa{\"Ana\"}, \"Financeiro\"}")
+        case .ambiguous: "c := Contract{Person{\"Ana\"}, Company{\"Acme\"}}"
+        case .repeated: "e := Employee{Person{\"Ana\"}, \"\(department)\", \"Aninha\"}"
+        default: "e := Employee{Person{\"Ana\"}, \"\(department)\"}"
         }
-        return CheckedProgram("\(create)\nfmt.Println(\(code(lang)))", setup: person + "\n" + types, output: output(lang) ?? "",
-                             failure: output(lang) == nil ? "ambiguous selector \(code(lang))" : nil)
+        return CheckedProgram("\(create)\nfmt.Println(\(code))", setup: person + "\n" + types, output: output(lang) ?? "",
+                             failure: output(lang) == nil ? "ambiguous selector \(code)" : nil)
     }
+
+    /// O setor da Ana.
+    package static func department(_ lang: AppLanguage) -> String { lang.t("Finance", "Financeiro") }
 
     package func output(_ lang: AppLanguage) -> String? {
         switch self {
-        case .own: lang.t("Finance", "Financeiro")
+        case .own: Self.department(lang)
         case .promoted: "Ana"
         case .repeated: "Aninha"
         case .method: "-- Ana"
@@ -131,30 +128,21 @@ package enum NameLookup: CaseIterable, Sendable {
 
 /// O método que muda a cópia.
 package enum ReceiverCopy {
+    package static func product(_ lang: AppLanguage) -> String { lang.t("coffee", "café") }
+
     package static func program(_ lang: AppLanguage) -> CheckedProgram {
-        lang == .en ? CheckedProgram("""
+        let inside = lang.t("inside", "dentro"), after = lang.t("after", "depois")
+        return CheckedProgram("""
             func (p Product) Raise(amount int) {
             	p.Price += amount
-            	fmt.Println("inside:", p.Price)
+            	fmt.Println("\(inside):", p.Price)
             }
 
             func main() {
-            	coffee := Product{Name: "coffee", Price: 5}
+            	coffee := Product{Name: "\(product(lang))", Price: 5}
             	coffee.Raise(10)
-            	fmt.Println("after:", coffee.Price)
+            	fmt.Println("\(after):", coffee.Price)
             }
-            """, setup: "type Product struct {\n\tName string\n\tPrice int\n}\n", output: "inside: 15\nafter: 5")
-            : CheckedProgram("""
-            func (p Produto) Reajusta(aumento int) {
-            	p.Preco += aumento
-            	fmt.Println("dentro:", p.Preco)
-            }
-
-            func main() {
-            	cafe := Produto{Nome: "café", Preco: 5}
-            	cafe.Reajusta(10)
-            	fmt.Println("depois:", cafe.Preco)
-            }
-            """, setup: "type Produto struct {\n\tNome string\n\tPreco int\n}\n", output: "dentro: 15\ndepois: 5")
+            """, setup: "type Product struct {\n\tName string\n\tPrice int\n}\n", output: "\(inside): 15\n\(after): 5")
     }
 }

@@ -12,7 +12,7 @@
   {
     "id": "E0046",
     "title": "Falta um método da trait",
-    "text": "Um `impl Trait for Tipo` precisa escrever todos os métodos da trait que não têm corpo padrão. A mensagem diz quais faltam; copie a assinatura deles da declaração da trait."
+    "text": "Um `impl Trait for Type` precisa escrever todos os métodos da trait que não têm corpo padrão. A mensagem diz quais faltam; copie a assinatura deles da declaração da trait."
   },
   {
     "id": "E0061",
@@ -22,7 +22,7 @@
   {
     "id": "E0063",
     "title": "Falta um campo da struct",
-    "text": "Toda instância de uma struct precisa dar valor a todos os campos. Acrescente o campo que a mensagem cita, ou use `..outra` no fim para tirar os que faltam de outra instância (os que não são `Copy` são movidos)."
+    "text": "Toda instância de uma struct precisa dar valor a todos os campos. Acrescente o campo que a mensagem cita, ou use `..other` no fim para tirar os que faltam de outra instância (os que não são `Copy` são movidos)."
   },
   {
     "id": "E0072",
@@ -37,7 +37,7 @@
   {
     "id": "E0117",
     "title": "Trait de fora num tipo de fora",
-    "text": "Um `impl Trait for Tipo` só vale se a trait ou o tipo for do seu crate; é a regra do órfão. `Display` e `Vec`, por exemplo, são os dois da biblioteca padrão. Embrulhe o tipo num seu, `struct Lista(Vec<i32>);`, e implemente a trait para ele."
+    "text": "Um `impl Trait for Type` só vale se a trait ou o tipo for do seu crate; é a regra do órfão. `Display` e `Vec`, por exemplo, são os dois da biblioteca padrão. Embrulhe o tipo num seu, `struct List(Vec<i32>);`, e implemente a trait para ele."
   },
   {
     "id": "E0119",
@@ -82,7 +82,7 @@
   {
     "id": "E0369",
     "title": "Operador sem implementação para o tipo",
-    "text": "Um operador como `+` ou `==` foi usado com tipos que não o definem. Um tipo seu ganha o `+` com `impl Add for Tipo`, e o `*` com `impl Mul<i64> for Tipo` se o que vem à direita é um `i64`: as traits estão em `std::ops`, uma para cada operador, e o capítulo *Traits na prática* mostra a forma. Para comparar com `==` uma struct ou um enum seu, ponha `#[derive(PartialEq)]` em cima da declaração; para `<` e `>`, `#[derive(PartialEq, PartialOrd)]`. Para juntar textos, o da esquerda precisa ser um `String`: `s1 + &s2` (o `s1` é consumido) ou `format!(\"{s1}{s2}\")`."
+    "text": "Um operador como `+` ou `==` foi usado com tipos que não o definem. Um tipo seu ganha o `+` com `impl Add for Type`, e o `*` com `impl Mul<i64> for Type` se o que vem à direita é um `i64`: as traits estão em `std::ops`, uma para cada operador, e o capítulo *Traits na prática* mostra a forma. Para comparar com `==` uma struct ou um enum seu, ponha `#[derive(PartialEq)]` em cima da declaração; para `<` e `>`, `#[derive(PartialEq, PartialOrd)]`. Para juntar textos, o da esquerda precisa ser um `String`: `s1 + &s2` (o `s1` é consumido) ou `format!(\"{s1}{s2}\")`."
   },
   {
     "id": "E0373",
@@ -107,7 +107,7 @@
   {
     "id": "E0423",
     "title": "Este nome é de outra coisa",
-    "text": "O nome existe, mas não é o de uma função nem o de um valor: é uma macro, uma struct ou um tipo. O caso mais comum é esquecer o `!` de uma macro: `println!(\"oi\")`, e não `println(\"oi\")`. Um valor de uma struct se cria com chaves: `Ponto { x: 1, y: 2 }`."
+    "text": "O nome existe, mas não é o de uma função nem o de um valor: é uma macro, uma struct ou um tipo. O caso mais comum é esquecer o `!` de uma macro: `println!(\"oi\")`, e não `println(\"oi\")`. Um valor de uma struct se cria com chaves: `Point { x: 1, y: 2 }`."
   },
   {
     "id": "E0425",
@@ -142,7 +142,7 @@
   {
     "id": "E0507",
     "title": "Mover de dentro de uma referência",
-    "text": "Pela referência dá para ler, não para tirar o valor do dono. Clone o campo (`.clone()`), troque por outro com `std::mem::take`, ou trabalhe com uma referência ao campo (`&x.campo`)."
+    "text": "Pela referência dá para ler, não para tirar o valor do dono. Clone o campo (`.clone()`), troque por outro com `std::mem::take`, ou trabalhe com uma referência ao campo (`&x.field`)."
   },
   {
     "id": "E0515",
@@ -157,7 +157,7 @@
   {
     "id": "E0583",
     "title": "Arquivo do módulo não encontrado",
-    "text": "Um `mod nome;` manda procurar `nome.rs`, ou `nome/mod.rs`, ao lado do arquivo que o declara. Confira o nome e a pasta. Se o módulo já foi declarado em outro lugar, aqui o que você quer é um `use crate::nome;`."
+    "text": "Um `mod name;` manda procurar `name.rs`, ou `name/mod.rs`, ao lado do arquivo que o declara. Confira o nome e a pasta. Se o módulo já foi declarado em outro lugar, aqui o que você quer é um `use crate::name;`."
   },
   {
     "id": "E0594",
@@ -192,7 +192,7 @@
   {
     "id": "E0608",
     "title": "O tipo não aceita índice",
-    "text": "O `x[i]` vale para tipos que implementam `Index`: `Vec`, arrays, slices, `HashMap`. Para um campo de struct, use o ponto (`x.campo`); para uma letra de um texto, `texto.chars().nth(i)`. Num tipo seu, implemente `std::ops::Index`."
+    "text": "O `x[i]` vale para tipos que implementam `Index`: `Vec`, arrays, slices, `HashMap`. Para um campo de struct, use o ponto (`x.field`); para uma letra de um texto, `text.chars().nth(i)`. Num tipo seu, implemente `std::ops::Index`."
   },
   {
     "id": "E0614",
@@ -202,7 +202,7 @@
   {
     "id": "E0616",
     "title": "Campo privado",
-    "text": "O campo da struct é privado, mesmo que a struct seja `pub`: de fora do módulo, ele não pode ser lido nem escrito. Use um método do tipo (muitas vezes com o mesmo nome, como `saldo()`), ou marque o campo com `pub` se ele pode mesmo ser mexido de fora."
+    "text": "O campo da struct é privado, mesmo que a struct seja `pub`: de fora do módulo, ele não pode ser lido nem escrito. Use um método do tipo (muitas vezes com o mesmo nome, como `balance()`), ou marque o campo com `pub` se ele pode mesmo ser mexido de fora."
   },
   {
     "id": "E0621",
@@ -262,7 +262,7 @@
   {
     "id": "campos-com-virgula",
     "title": "Os campos se separam com vírgula",
-    "text": "Os campos de uma struct não são instruções: depois de cada um vai uma `,`, e não um `;`. `struct Ponto { x: i32, y: i32 }`. A vírgula depois do último é opcional."
+    "text": "Os campos de uma struct não são instruções: depois de cada um vai uma `,`, e não um `;`. `struct Point { x: i32, y: i32 }`. A vírgula depois do último é opcional."
   },
   {
     "id": "for-de-outra-linguagem",
@@ -277,12 +277,12 @@
   {
     "id": "parametro-sem-tipo",
     "title": "Parâmetro sem tipo",
-    "text": "Todo parâmetro de função leva o tipo escrito: `fn dobro(n: i32)`. O compilador deduz o tipo de um `let`, mas nunca o de um parâmetro."
+    "text": "Todo parâmetro de função leva o tipo escrito: `fn double(n: i32)`. O compilador deduz o tipo de um `let`, mas nunca o de um parâmetro."
   },
   {
     "id": "seta-do-retorno",
     "title": "O tipo do retorno vem depois de ->",
-    "text": "O tipo que a função devolve se escreve com uma seta: `fn dobro(n: i32) -> i32`. Os dois-pontos são do tipo de um parâmetro ou de uma variável."
+    "text": "O tipo que a função devolve se escreve com uma seta: `fn double(n: i32) -> i32`. Os dois-pontos são do tipo de um parâmetro ou de uma variável."
   },
   {
     "id": "seta-do-match",
@@ -297,7 +297,7 @@
   {
     "id": "fora-de-funcao",
     "title": "Isto não pode ficar fora de uma função",
-    "text": "No nível do arquivo só cabem declarações: `fn`, `struct`, `enum`, `impl`, `use`, `const`, `static`. Um `let` e as outras instruções vão dentro de uma função, como a `main`. Para um valor que o arquivo todo usa, escreva `const LIMITE: i32 = 5;`. Se o código parece estar dentro de uma função, uma `}` a mais a fechou antes."
+    "text": "No nível do arquivo só cabem declarações: `fn`, `struct`, `enum`, `impl`, `use`, `const`, `static`. Um `let` e as outras instruções vão dentro de uma função, como a `main`. Para um valor que o arquivo todo usa, escreva `const LIMIT: i32 = 5;`. Se o código parece estar dentro de uma função, uma `}` a mais a fechou antes."
   },
   {
     "id": "variavel-sem-let",
@@ -307,12 +307,12 @@
   {
     "id": "let-incompleto",
     "title": "Um let mal montado",
-    "text": "A forma é `let nome: Tipo = valor;`. O nome vem primeiro, e o tipo, que é opcional, depois dos dois-pontos: `let x: i32 = 5;`, e não `let i32 x = 5;`. Entre o nome (ou o tipo) e o valor vai um `=`."
+    "text": "A forma é `let name: Type = value;`. O nome vem primeiro, e o tipo, que é opcional, depois dos dois-pontos: `let x: i32 = 5;`, e não `let i32 x = 5;`. Entre o nome (ou o tipo) e o valor vai um `=`."
   },
   {
     "id": "nome-invalido",
     "title": "Aqui devia vir um nome",
-    "text": "O compilador esperava um nome. Um nome começa com letra ou `_`, nunca com um número, e não pode ser uma palavra do Rust: em vez de `type`, escreva `tipo` ou `kind`. Numa função, o nome vem logo depois do `fn`."
+    "text": "O compilador esperava um nome. Um nome começa com letra ou `_`, nunca com um número, e não pode ser uma palavra do Rust: em vez de `type`, escreva `kind`. Numa função, o nome vem logo depois do `fn`."
   },
   {
     "id": "falta-valor",
@@ -332,7 +332,7 @@
   {
     "id": "operadores-logicos",
     "title": "E, ou e não são símbolos",
-    "text": "O Rust escreve `&&` para e, `||` para ou e `!` para não: `if pronto && !vazio { … }`. As palavras `and`, `or` e `not` são de outras linguagens."
+    "text": "O Rust escreve `&&` para e, `||` para ou e `!` para não: `if ready && !empty { … }`. As palavras `and`, `or` e `not` são de outras linguagens."
   },
   {
     "id": "operador-inexistente",
@@ -342,7 +342,7 @@
   {
     "id": "sem-ternario",
     "title": "O Rust não tem ? :",
-    "text": "O `if` já devolve um valor: `let x = if pronto { 1 } else { 2 };`. Os dois lados precisam ter o mesmo tipo."
+    "text": "O `if` já devolve um valor: `let x = if ready { 1 } else { 2 };`. Os dois lados precisam ter o mesmo tipo."
   },
   {
     "id": "comparacao-em-cadeia",
@@ -352,7 +352,7 @@
   {
     "id": "const-sem-tipo",
     "title": "Uma const precisa do tipo",
-    "text": "Numa `const` ou numa `static` o tipo é obrigatório: `const LIMITE: i32 = 5;`. Só o `let` deixa o compilador deduzir."
+    "text": "Numa `const` ou numa `static` o tipo é obrigatório: `const LIMIT: i32 = 5;`. Só o `let` deixa o compilador deduzir."
   },
   {
     "id": "println-sem-modelo",

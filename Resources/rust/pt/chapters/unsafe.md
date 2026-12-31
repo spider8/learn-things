@@ -4,15 +4,15 @@ Pegar as duas metades de uma lista e alterar as duas é seguro: elas não têm n
 
 ```rust,compile_fail,E0499
 fn main() {
-    let mut dados = [10, 20, 30, 40];
-    let esq = &mut dados[..2];
-    let dir = &mut dados[2..];
-    esq[0] += 1;
-    dir[1] += 5;
+    let mut data = [10, 20, 30, 40];
+    let left = &mut data[..2];
+    let right = &mut data[2..];
+    left[0] += 1;
+    right[1] += 5;
 }
 ```
 
-Ele olha a assinatura da indexação, que pede `dados` inteiro emprestado, e não faz a conta de que `..2` e `2..` não se encontram. O verificador só aceita o que consegue **provar**, e alguns programas corretos ficam de fora. Dividir uma lista, montar uma estrutura com ponteiros próprios e chamar uma função escrita em C são os casos mais comuns.
+Ele olha a assinatura da indexação, que pede `data` inteiro emprestado, e não faz a conta de que `..2` e `2..` não se encontram. O verificador só aceita o que consegue **provar**, e alguns programas corretos ficam de fora. Dividir uma lista, montar uma estrutura com ponteiros próprios e chamar uma função escrita em C são os casos mais comuns.
 
 Para eles existe o `unsafe`, em que a prova passa a ser sua. O `Vec`, o `Rc`, o `RefCell` e o `Mutex` são feitos assim por dentro, e é por isso que você os usa sem escrever a palavra.
 
@@ -55,7 +55,7 @@ A última surpreende, porque nada de estranho acontece na memória. Abra este pr
 
 ```rust,playground
 #[inline(never)]
-fn gravar(a: &mut i32, b: &mut i32) -> i32 {
+fn store(a: &mut i32, b: &mut i32) -> i32 {
     *a = 1;
     *b = 2;
     *a
@@ -65,8 +65,8 @@ fn main() {
     let mut n = 0;
     let p = &raw mut n;
     // SAFETY: nenhuma! As duas referências apontam para o mesmo `n`.
-    let lido = unsafe { gravar(&mut *p, &mut *p) };
-    println!("{lido} {n}");
+    let read = unsafe { store(&mut *p, &mut *p) };
+    println!("{read} {n}");
 }
 ```
 
@@ -79,40 +79,40 @@ Um teste que passa não prova nada aqui. Para procurar esse tipo de defeito exis
 O jeito idiomático de usar `unsafe` é isolar o trecho mínimo dentro de uma função **segura** que valida todas as pré-condições antes e documenta a prova num comentário `// SAFETY:`.
 
 ```rust
-fn dividir_mut(itens: &mut [i32], meio: usize) -> (&mut [i32], &mut [i32]) {
-    assert!(meio <= itens.len());
-    let ptr = itens.as_mut_ptr();
-    let len = itens.len();
-    // SAFETY: `meio <= len`, portanto as duas metades estão dentro da alocação
+fn split_mut(slice: &mut [i32], mid: usize) -> (&mut [i32], &mut [i32]) {
+    assert!(mid <= slice.len());
+    let ptr = slice.as_mut_ptr();
+    let len = slice.len();
+    // SAFETY: `mid <= len`, portanto as duas metades estão dentro da alocação
     // original e apontam para intervalos disjuntos da memória.
     unsafe {
         (
-            std::slice::from_raw_parts_mut(ptr, meio),
-            std::slice::from_raw_parts_mut(ptr.add(meio), len - meio),
+            std::slice::from_raw_parts_mut(ptr, mid),
+            std::slice::from_raw_parts_mut(ptr.add(mid), len - mid),
         )
     }
 }
 
 fn main() {
-    let mut dados = vec![10, 20, 30, 40];
-    let (esq, dir) = dividir_mut(&mut dados, 2);
-    esq[0] += 1;
-    dir[1] += 5;
-    println!("{dados:?}");
+    let mut data = vec![10, 20, 30, 40];
+    let (left, right) = split_mut(&mut data, 2);
+    left[0] += 1;
+    right[1] += 5;
+    println!("{data:?}");
 }
 ```
 
-O bloco faz a conta que o verificador não sabe fazer. Arraste o `meio`, passe do fim da lista e depois tire o `assert!`:
+O bloco faz a conta que o verificador não sabe fazer. Arraste o `mid`, passe do fim da lista e depois tire o `assert!`:
 
 ```figure split-at-mut
 O `assert!` é o que torna o `unsafe` de dentro seguro para quem está fora.
 ```
 
-Quem chama `dividir_mut` não precisa escrever `unsafe`, e nenhum valor de `meio` consegue quebrar as regras: ou as duas metades são válidas, ou há um pânico antes. Uma função assim se chama *sound*. Sem o `assert!` ela seria *unsound*: um programa sem nenhum `unsafe` escrito poderia chamá-la com 5 e corromper memória. O defeito seria dela, e não de quem chamou, e essa é a pergunta com que se revisa todo bloco `unsafe`: *existe algum uso seguro que quebre as regras?*
+Quem chama `split_mut` não precisa escrever `unsafe`, e nenhum valor de `mid` consegue quebrar as regras: ou as duas metades são válidas, ou há um pânico antes. Uma função assim se chama *sound*. Sem o `assert!` ela seria *unsound*: um programa sem nenhum `unsafe` escrito poderia chamá-la com 5 e corromper memória. O defeito seria dela, e não de quem chamou, e essa é a pergunta com que se revisa todo bloco `unsafe`: *existe algum uso seguro que quebre as regras?*
 
 Às vezes a função não tem como conferir, ou conferir custa caro. Aí ela se declara `unsafe fn` e escreve na documentação, sob o título `# Safety`, o que quem chama precisa garantir. A palavra troca de lado: num **bloco** `unsafe`, quem escreveu o bloco garante; numa **`unsafe fn`**, quem chama garante. A `from_raw_parts_mut` é uma delas.
 
-A biblioteca padrão já oferece `dividir_mut` com o nome de `split_at_mut`. Em código de verdade, use a dela.
+A biblioteca padrão já oferece `split_mut` com o nome de `split_at_mut`. Em código de verdade, use a dela.
 
 ## Conversar com C
 
@@ -123,20 +123,20 @@ use std::ffi::{CStr, c_char};
 
 unsafe extern "C" {
     safe fn fabs(x: f64) -> f64;
-    fn strlen(texto: *const c_char) -> usize;
+    fn strlen(text: *const c_char) -> usize;
 }
 
-fn tamanho(texto: &CStr) -> usize {
+fn length(text: &CStr) -> usize {
     // SAFETY: um `CStr` termina em zero e fica vivo durante a chamada.
-    unsafe { strlen(texto.as_ptr()) }
+    unsafe { strlen(text.as_ptr()) }
 }
 
 fn main() {
-    println!("{} {}", fabs(-3.5), tamanho(c"café"));
+    println!("{} {}", fabs(-3.5), length(c"café"));
 }
 ```
 
-Marcada com `safe`, `fabs` pode ser chamada de qualquer lugar: ela tira o sinal de um `f64`, e tem resposta para todos, até para `NaN` e infinito. Já `strlen` anda pela memória até achar um byte zero, e um ponteiro qualquer a faria ler o que não deve. Por isso ela continua `unsafe`, e `tamanho` é a abstração segura em volta.
+Marcada com `safe`, `fabs` pode ser chamada de qualquer lugar: ela tira o sinal de um `f64`, e tem resposta para todos, até para `NaN` e infinito. Já `strlen` anda pela memória até achar um byte zero, e um ponteiro qualquer a faria ler o que não deve. Por isso ela continua `unsafe`, e `length` é a abstração segura em volta.
 
 O `safe` é uma promessa sua, e o compilador não a confere. A `abs`, irmã da `fabs` para inteiros, parece merecê-lo também, e não merece: o positivo de `i32::MIN` seria 2147483648, um a mais do que um `i32` guarda, e o padrão do C deixa esse caso indefinido. Neste Mac a chamada devolve o próprio −2147483648, e o `man abs` registra isso em BUGS; outro compilador pode fazer outra coisa. O `abs` do Rust não tem esse buraco: em `i32::MIN` ele entra em pânico em modo de depuração, e o `checked_abs` devolve `None`.
 

@@ -2,14 +2,14 @@
   {
     "name": "Uma lixeira no topo",
     "args": [
-      "fotos"
+      "photos"
     ],
     "files": {
-      "fotos/praia.jpg": "",
-      "fotos/2026/natal/arvore.png": "",
-      "fotos/leia-me.txt": "",
-      "fotos/lixo/a.tmp": "",
-      "fotos/lixo/b.tmp": ""
+      "photos/beach.jpg": "",
+      "photos/2026/christmas/tree.png": "",
+      "photos/readme.txt": "",
+      "photos/trash/a.tmp": "",
+      "photos/trash/b.tmp": ""
     },
     "stdout": "3\n"
   },
@@ -20,8 +20,8 @@
     ],
     "files": {
       "docs/a.txt": "",
-      "docs/x/lixo/b.txt": "",
-      "docs/x/lixo/y/c.txt": "",
+      "docs/x/trash/b.txt": "",
+      "docs/x/trash/y/c.txt": "",
       "docs/x/d.txt": ""
     },
     "stdout": "2\n"
@@ -32,10 +32,10 @@
       "docs"
     ],
     "files": {
-      "docs/lixo.txt": "",
-      "docs/x/lixo": "",
-      "docs/lixo-antigo/a.txt": "",
-      "docs/y/lixo/b.txt": ""
+      "docs/trash.txt": "",
+      "docs/x/trash": "",
+      "docs/trash-old/a.txt": "",
+      "docs/y/trash/b.txt": ""
     },
     "stdout": "3\n"
   },
@@ -45,20 +45,20 @@
       "docs"
     ],
     "files": {
-      "docs/lixo/a.txt": "",
-      "docs/lixo/b.txt": ""
+      "docs/trash/a.txt": "",
+      "docs/trash/b.txt": ""
     },
     "stdout": "0\n"
   },
   {
     "name": "Uma pasta com espaço no nome",
     "args": [
-      "meus docs"
+      "my docs"
     ],
     "files": {
-      "meus docs/a.txt": "",
-      "meus docs/x/b.txt": "",
-      "meus docs/lixo/c.txt": ""
+      "my docs/a.txt": "",
+      "my docs/x/b.txt": "",
+      "my docs/trash/c.txt": ""
     },
     "stdout": "2\n"
   }

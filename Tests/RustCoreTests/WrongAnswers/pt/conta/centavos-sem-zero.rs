@@ -1,27 +1,27 @@
-struct Conta {
-    titular: String,
-    saldo: i64,
+struct Account {
+    holder: String,
+    balance: i64,
 }
 
-impl Conta {
-    fn new(titular: &str) -> Self {
-        Conta { titular: titular.to_string(), saldo: 0 }
+impl Account {
+    fn new(holder: &str) -> Self {
+        Account { holder: holder.to_string(), balance: 0 }
     }
 
-    fn depositar(&mut self, centavos: i64) {
-        self.saldo += centavos;
+    fn deposit(&mut self, cents: i64) {
+        self.balance += cents;
     }
 
-    fn sacar(&mut self, centavos: i64) -> bool {
-        if centavos >= self.saldo {
+    fn withdraw(&mut self, cents: i64) -> bool {
+        if cents >= self.balance {
             return false;
         }
-        self.saldo -= centavos;
+        self.balance -= cents;
         true
     }
 
-    fn extrato(&self) -> String {
-        format!("{}: R$ {},{}", self.titular, self.saldo / 100, self.saldo % 100)
+    fn statement(&self) -> String {
+        format!("{}: R$ {},{}", self.holder, self.balance / 100, self.balance % 100)
     }
 }
 

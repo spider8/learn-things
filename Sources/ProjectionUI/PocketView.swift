@@ -451,7 +451,7 @@ struct PocketView: View {
             guard let drawing = try? await app.engine.frame(input.scene, mine: input.files, language: input.language, dark: false) else { return }
             let panel = NSSavePanel()
             panel.allowedContentTypes = [.svg]
-            panel.nameFieldStringValue = t("projection.svg", "projecao.svg")
+            panel.nameFieldStringValue = "projection.svg"
             guard panel.runModal() == .OK, let url = panel.url else { return }
             do { try drawing.svg.write(to: url, atomically: true, encoding: .utf8) }
             catch { lab.failure = error.localizedDescription }

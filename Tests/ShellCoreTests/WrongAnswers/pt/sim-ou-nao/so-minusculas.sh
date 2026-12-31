@@ -1,6 +1,6 @@
 #!/bin/bash
-IFS= read -r resposta
-case $resposta in
+IFS= read -r answer
+case $answer in
   s | sim)
     echo "confirmado"
     ;;

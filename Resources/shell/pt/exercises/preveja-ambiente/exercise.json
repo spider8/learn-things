@@ -1,11 +1,12 @@
 {
   "title": "O que o filho vê",
+  "file": "child-environment.sh",
   "concept": "export, cópia do ambiente e atribuição antes do comando",
   "kind": "predict",
   "summary": "Sem rodar, diga as três linhas que este script imprime. Cada `bash -c` é um processo filho.",
   "hints": [
     "O filho recebe uma cópia do que foi exportado, e só disso.",
-    "`cor=verde bash -c …` põe `cor` no ambiente daquele comando. E o script, depois dele, tem qual valor?"
+    "`color=verde bash -c …` põe `color` no ambiente daquele comando. E o script, depois dele, tem qual valor?"
   ],
   "prediction": {
     "options": [
@@ -30,6 +31,6 @@
     "expect": {
       "stdout": "[] [lisa]\n[verde]\n[azul] [lisa]\n"
     },
-    "explanation": "O primeiro filho só recebe `forma`, que foi exportada; `cor` não existe para ele. Quando ele troca `forma` por `curva`, troca a cópia dele, e o script continua com `lisa`. A atribuição colada antes do segundo `bash` põe `cor=verde` no ambiente daquele comando e não mexe na variável do script, que ainda vale `azul` na última linha."
+    "explanation": "O primeiro filho só recebe `shape`, que foi exportada; `color` não existe para ele. Quando ele troca `shape` por `curva`, troca a cópia dele, e o script continua com `lisa`. A atribuição colada antes do segundo `bash` põe `color=verde` no ambiente daquele comando e não mexe na variável do script, que ainda vale `azul` na última linha."
   }
 }

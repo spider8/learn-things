@@ -1,12 +1,12 @@
 #!/bin/bash
-shell_de() {
+shell_of() {
   local login shell
   while IFS=: read -r login _ _ _ _ shell; do
     if [ "$login" = "$1" ]; then
       echo "$shell"
       return 0
     fi
-  done < usuarios.txt
+  done < users.txt
   return 1
 }
 
@@ -16,7 +16,7 @@ if [ $# -eq 0 ]; then
 fi
 status=0
 for login in "$@"; do
-  if shell=$(shell_de "$login"); then
+  if shell=$(shell_of "$login"); then
     echo "$login: $shell"
   else
     echo "usuário não encontrado: $login" >&2

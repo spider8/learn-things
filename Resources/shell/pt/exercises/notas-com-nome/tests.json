@@ -2,32 +2,32 @@
   {
     "name": "Os mesmos alunos nos dois",
     "files": {
-      "medias.txt": "davi 5.2\nana 8.2\ncarla 9.5\nbruno 6.3\n",
-      "nomes.txt": "carla Carla Dias\nana Ana Souza\nbruno Bruno Lima\ndavi Davi Rocha\n"
+      "averages.txt": "davi 5.2\nana 8.2\ncarla 9.5\nbruno 6.3\n",
+      "names.txt": "carla Carla Dias\nana Ana Souza\nbruno Bruno Lima\ndavi Davi Rocha\n"
     },
     "stdout": "ana 8.2 Ana Souza\nbruno 6.3 Bruno Lima\ncarla 9.5 Carla Dias\ndavi 5.2 Davi Rocha\n"
   },
   {
     "name": "Alunos que só estão num dos arquivos",
     "files": {
-      "medias.txt": "eva 7.2\nana 8.2\nfabio 5.3\n",
-      "nomes.txt": "fabio Fábio Nunes\ncarla Carla Dias\nana Ana Souza\n"
+      "averages.txt": "eva 7.2\nana 8.2\nfabio 5.3\n",
+      "names.txt": "fabio Fábio Nunes\ncarla Carla Dias\nana Ana Souza\n"
     },
     "stdout": "ana 8.2 Ana Souza\nfabio 5.3 Fábio Nunes\n"
   },
   {
     "name": "Já em ordem",
     "files": {
-      "medias.txt": "ana 8.2\nbruno 6.3\n",
-      "nomes.txt": "ana Ana Souza\nbruno Bruno Lima\n"
+      "averages.txt": "ana 8.2\nbruno 6.3\n",
+      "names.txt": "ana Ana Souza\nbruno Bruno Lima\n"
     },
     "stdout": "ana 8.2 Ana Souza\nbruno 6.3 Bruno Lima\n"
   },
   {
     "name": "Logins parecidos",
     "files": {
-      "medias.txt": "mariana 9.0\nana 8.2\nanabela 7.5\n",
-      "nomes.txt": "anabela Anabela Reis\nmariana Mariana Luz\nana Ana Souza\n"
+      "averages.txt": "mariana 9.0\nana 8.2\nanabela 7.5\n",
+      "names.txt": "anabela Anabela Reis\nmariana Mariana Luz\nana Ana Souza\n"
     },
     "stdout": "ana 8.2 Ana Souza\nanabela 7.5 Anabela Reis\nmariana 9.0 Mariana Luz\n"
   }

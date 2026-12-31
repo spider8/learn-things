@@ -1,8 +1,8 @@
 // O enunciado pede o `?`.
-fn somar_linhas(texto: &str) -> Result<i64, std::num::ParseIntError> {
+fn sum_lines(text: &str) -> Result<i64, std::num::ParseIntError> {
     let mut total = 0;
-    for linha in texto.lines().map(str::trim).filter(|l| !l.is_empty()) {
-        match linha.parse::<i64>() {
+    for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
+        match line.parse::<i64>() {
             Ok(n) => total += n,
             Err(e) => return Err(e),
         }

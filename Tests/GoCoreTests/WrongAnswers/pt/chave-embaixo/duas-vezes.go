@@ -1,5 +1,5 @@
 package main
 
-func Triplo(n int) int {
+func Triple(n int) int {
 	return n * n
 }

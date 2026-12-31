@@ -3,38 +3,38 @@ use std::path::PathBuf;
 use std::thread;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ResumoArquivo {
-    pub nome: String,
-    pub linhas: usize,
-    pub palavras: usize,
+pub struct FileStats {
+    pub name: String,
+    pub lines: usize,
+    pub words: usize,
     pub bytes: usize,
 }
 
-pub fn processar_arquivos(caminhos: Vec<PathBuf>, workers: usize) -> Vec<ResumoArquivo> {
-    if caminhos.is_empty() { return Vec::new(); }
-    let n = workers.max(1).min(caminhos.len());
-    let tam = caminhos.len().div_ceil(n);
-    let mut iter = caminhos.into_iter();
+pub fn process_files(paths: Vec<PathBuf>, workers: usize) -> Vec<FileStats> {
+    if paths.is_empty() { return Vec::new(); }
+    let n = workers.max(1).min(paths.len());
+    let size = paths.len().div_ceil(n);
+    let mut iter = paths.into_iter();
     let mut handles = Vec::new();
     while handles.len() < n {
-        let lote: Vec<PathBuf> = iter.by_ref().take(tam).collect();
-        if lote.is_empty() { break; }
+        let batch: Vec<PathBuf> = iter.by_ref().take(size).collect();
+        if batch.is_empty() { break; }
         handles.push(thread::spawn(move || {
-            lote.into_iter().filter_map(|p| {
-                let texto = fs::read_to_string(&p).ok()?;
-                let nome = p.file_name()?.to_string_lossy().into_owned();
-                Some(ResumoArquivo {
-                    nome,
-                    linhas: texto.lines().count(),
-                    palavras: texto.split_whitespace().count(),
-                    bytes: texto.len(),
+            batch.into_iter().filter_map(|p| {
+                let text = fs::read_to_string(&p).ok()?;
+                let name = p.file_name()?.to_string_lossy().into_owned();
+                Some(FileStats {
+                    name,
+                    lines: text.lines().count(),
+                    words: text.split_whitespace().count(),
+                    bytes: text.len(),
                 })
             }).collect::<Vec<_>>()
         }));
     }
-    let mut todos: Vec<_> = handles.into_iter().flat_map(|h| h.join().unwrap()).collect();
-    todos.sort_by(|a, b| a.nome.cmp(&b.nome));
-    todos
+    let mut all: Vec<_> = handles.into_iter().flat_map(|h| h.join().unwrap()).collect();
+    all.sort_by(|a, b| a.name.cmp(&b.name));
+    all
 }
 
 #[cfg(test)]
@@ -42,17 +42,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn processa_e_ordena() {
+    fn processes_and_sorts() {
         let dir = std::env::temp_dir().join(format!("learnrust-test-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let a = dir.join("z.txt");
         let b = dir.join("a.txt");
         fs::write(&a, "um dois\ntres").unwrap();
         fs::write(&b, "quatro").unwrap();
-        let res = processar_arquivos(vec![a, b], 2);
+        let res = process_files(vec![a, b], 2);
         let _ = fs::remove_dir_all(&dir);
         assert_eq!(res.len(), 2);
-        assert_eq!(res[0].nome, "a.txt");
-        assert_eq!(res[1].palavras, 3);
+        assert_eq!(res[0].name, "a.txt");
+        assert_eq!(res[1].words, 3);
     }
 }

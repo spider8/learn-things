@@ -2,7 +2,7 @@ package main
 
 import "time"
 
-// ComPrazo espera a resposta por no máximo prazo.
-func ComPrazo(resposta <-chan string, prazo time.Duration) (string, bool) {
-	return <-resposta, true
+// WithTimeout espera a resposta por no máximo prazo.
+func WithTimeout(reply <-chan string, timeout time.Duration) (string, bool) {
+	return <-reply, true
 }

@@ -1,17 +1,17 @@
 package main
 
-type Endereco struct {
-	Rua    string
-	Numero int
-	Cidade string
+type Address struct {
+	Street string
+	Number int
+	City   string
 }
 
-type Destinatario struct {
-	Nome string
-	Endereco
+type Recipient struct {
+	Name string
+	Address
 }
 
 // Envelope devolve o nome, a rua com o número (ou s/n) e a cidade, uma em cada linha.
-func (d Destinatario) Envelope() string {
-	return d.Nome
+func (r Recipient) Envelope() string {
+	return r.Name
 }

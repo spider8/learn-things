@@ -26,7 +26,7 @@ Para transformar isso em conta, ponha um vidro em pé a uma distância `f` diant
 O olho, o vidro e o ponto vistos de cima: nos dois triângulos, o lado que sai do eixo dividido pelo lado ao longo dele dá o mesmo número, então afastamento no vidro / f = x / profundidade.
 ```
 
-Logo o afastamento no vidro é `f × x / profundidade`. Com `f = 200`, um ponto 10 à direita, na profundidade 100, cai a 20 do centro. Na profundidade 200, cai a 10. O dobro da profundidade dá metade do afastamento, e o mesmo vale para a altura. Essa é a projeção em **perspectiva**, e a única novidade dela em relação à ortográfica é uma divisão.
+Logo o afastamento no vidro é `f × x / depth`. Com `f = 200`, um ponto 10 à direita, na profundidade 100, cai a 20 do centro. Na profundidade 200, cai a 10. O dobro da profundidade dá metade do afastamento, e o mesmo vale para a altura. Essa é a projeção em **perspectiva**, e a única novidade dela em relação à ortográfica é uma divisão.
 
 Um ponto bem no eixo da câmera, com x e y iguais a zero, cai no centro da tela em qualquer profundidade. E um ponto na profundidade `f` não muda de tamanho: ele já está no vidro.
 

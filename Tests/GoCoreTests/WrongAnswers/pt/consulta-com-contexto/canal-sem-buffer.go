@@ -2,11 +2,11 @@ package main
 
 import "context"
 
-func Consultar(ctx context.Context, buscar func() string) (string, error) {
-	resposta := make(chan string)
-	go func() { resposta <- buscar() }()
+func Query(ctx context.Context, fetch func() string) (string, error) {
+	answer := make(chan string)
+	go func() { answer <- fetch() }()
 	select {
-	case r := <-resposta:
+	case r := <-answer:
 		return r, nil
 	case <-ctx.Done():
 		return "", ctx.Err()

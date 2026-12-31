@@ -7,34 +7,34 @@ import (
 	"testing"
 )
 
-type cai struct{}
+type down struct{}
 
-func (cai) Read(p []byte) (int, error) { return 0, errors.New("a rede caiu") }
+func (down) Read(p []byte) (int, error) { return 0, errors.New("a rede caiu") }
 
-func texto(err error) string {
+func text(err error) string {
 	if err == nil {
 		return "nil"
 	}
 	return err.Error()
 }
 
-func conte(t *testing.T, r io.Reader, linhas int, erro string) {
+func count(t *testing.T, r io.Reader, lines int, failure string) {
 	t.Helper()
-	n, err := LinhasCheias(r)
-	confira(t, "as linhas", n, linhas)
-	confira(t, "o erro", texto(err), erro)
+	n, err := FullLines(r)
+	check(t, "as linhas", n, lines)
+	check(t, "o erro", text(err), failure)
 }
 
 // Três linhas com texto
-func TestLinhas(t *testing.T) { conte(t, strings.NewReader("pão\ncafé\nleite\n"), 3, "nil") }
+func TestLines(t *testing.T) { count(t, strings.NewReader("pão\ncafé\nleite\n"), 3, "nil") }
 
 // Linhas vazias no meio
-func TestVazias(t *testing.T) { conte(t, strings.NewReader("pão\n\n\nleite"), 2, "nil") }
+func TestEmpty(t *testing.T) { count(t, strings.NewReader("pão\n\n\nleite"), 2, "nil") }
 
 // Uma linha só com espaços
-func TestEspacos(t *testing.T) { conte(t, strings.NewReader("pão\n   \nleite"), 2, "nil") }
+func TestSpaces(t *testing.T) { count(t, strings.NewReader("pão\n   \nleite"), 2, "nil") }
 
 // A leitura falha depois de duas linhas
-func TestFalha(t *testing.T) {
-	conte(t, io.MultiReader(strings.NewReader("pão\ncafé\n"), cai{}), 2, "a rede caiu")
+func TestFailure(t *testing.T) {
+	count(t, io.MultiReader(strings.NewReader("pão\ncafé\n"), down{}), 2, "a rede caiu")
 }

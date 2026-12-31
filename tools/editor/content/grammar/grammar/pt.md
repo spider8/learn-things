@@ -46,7 +46,7 @@ type Parsed =
 - Leia com um índice `i` sobre `keys`. Uma pequena `readCount()` lê dígitos num número e devolve `null` se não havia nenhum, recusando um `0` no começo.
 - Depois da primeira contagem: os atalhos e as ações terminam o comando na hora. Um operador lê uma segunda contagem e depois o movimento dele.
 - Sempre que você precisar de mais uma tecla e `i === keys.length`, a resposta é `pending`.
-- A contagem total é `null` se nenhuma das duas foi digitada, e senão `(primeira ?? 1) * (segunda ?? 1)`.
+- A contagem total é `null` se nenhuma das duas foi digitada, e senão `(first ?? 1) * (second ?? 1)`.
 - Os movimentos de duas teclas começam com `g` (`gg`, `ge`, `gE`) ou com `f t F T` seguido de qualquer caractere. Confira o `<Esc>` antes de tudo.
 
 ## Reading: Uma gramática, e não uma lista
@@ -57,7 +57,7 @@ O Vim lê os comandos no `normal.c`, uma tecla por vez, guardando a contagem e o
 O Editor de bolso mostra as teclas pendentes na linha de status e no painel, e dá para ver uma frase sendo lida: digite `2`, `d`, `3`, e o editor ainda espera; o `w` termina.
 
 ## Rules
-- Um comando é `[contagem] [operador [contagem]] movimento`, ou `[contagem] ação`.
+- Um comando é `[count] [operator [count]] motion`, ou `[count] action`.
 - Duas contagens se multiplicam; nenhuma contagem é `null`.
 - Um operador digitado duas vezes quer dizer a linha dele: o movimento `_`.
 - Depois de um operador, outro operador, uma ação ou um atalho é `invalid`: `dc`, `dp`, `dx`.

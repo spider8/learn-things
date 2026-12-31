@@ -2,12 +2,12 @@ package main
 
 import "context"
 
-// Consultar devolve a resposta de buscar, ou o erro do contexto se ele for cancelado antes.
-func Consultar(ctx context.Context, buscar func() string) (string, error) {
-	resposta := make(chan string, 1)
-	go func() { resposta <- buscar() }()
+// Query devolve a resposta de buscar, ou o erro do contexto se ele for cancelado antes.
+func Query(ctx context.Context, fetch func() string) (string, error) {
+	answer := make(chan string, 1)
+	go func() { answer <- fetch() }()
 	select {
-	case r := <-resposta:
+	case r := <-answer:
 		return r, nil
 	case <-ctx.Done():
 		return "", ctx.Err()

@@ -1,3 +1,3 @@
 #!/bin/bash
-arquivo=${1:-vendas.csv}
-cut -d, -f2 "$arquivo" | sort -u
+file=${1:-sales.csv}
+cut -d, -f2 "$file" | sort -u

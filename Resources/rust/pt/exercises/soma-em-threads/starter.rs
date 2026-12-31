@@ -3,35 +3,35 @@ use std::thread::{self, JoinHandle};
 
 // Implemente as duas funções abaixo. Devolva os handles sem chamar join.
 
-fn iniciar_somas(numeros: Vec<i64>, partes: usize) -> Vec<JoinHandle<i64>> {
+fn start_sums(numbers: Vec<i64>, parts: usize) -> Vec<JoinHandle<i64>> {
     Vec::new()
 }
 
-fn iniciar_contagem(
-    contador: Arc<Mutex<usize>>,
+fn start_counting(
+    counter: Arc<Mutex<usize>>,
     threads: usize,
-    vezes: usize,
+    times: usize,
 ) -> Vec<JoinHandle<()>> {
     Vec::new()
 }
 
 // Estas funções já estão prontas. Elas esperam as threads terminarem.
-fn soma_em_partes(numeros: Vec<i64>, partes: usize) -> i64 {
-    iniciar_somas(numeros, partes).into_iter().map(|h| h.join().unwrap()).sum()
+fn sum_in_parts(numbers: Vec<i64>, parts: usize) -> i64 {
+    start_sums(numbers, parts).into_iter().map(|h| h.join().unwrap()).sum()
 }
 
-fn contar_juntos(threads: usize, vezes: usize) -> usize {
-    let contador = Arc::new(Mutex::new(0));
-    let handles = iniciar_contagem(Arc::clone(&contador), threads, vezes);
+fn count_together(threads: usize, times: usize) -> usize {
+    let counter = Arc::new(Mutex::new(0));
+    let handles = start_counting(Arc::clone(&counter), threads, times);
     for h in handles {
         h.join().unwrap();
     }
-    let total = *contador.lock().unwrap();
+    let total = *counter.lock().unwrap();
     total
 }
 
 fn main() {
-    let numeros: Vec<i64> = (1..=1000).collect();
-    println!("{}", soma_em_partes(numeros, 4));
-    println!("{}", contar_juntos(4, 250));
+    let numbers: Vec<i64> = (1..=1000).collect();
+    println!("{}", sum_in_parts(numbers, 4));
+    println!("{}", count_together(4, 250));
 }

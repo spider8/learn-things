@@ -1,5 +1,6 @@
 {
   "title": "Um a mais que a capacidade",
+  "file": "one_too_many",
   "concept": "envio num canal com buffer cheio",
   "kind": "predict",
   "summary": "O canal tem buffer de 1, e a `main` envia dois valores antes de ler. Diga o que aparece na tela.",

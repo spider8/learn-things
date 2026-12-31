@@ -1,11 +1,12 @@
 {
   "title": "Termômetro",
+  "file": "thermometer",
   "concept": "campo privado que garante uma regra",
   "kind": "write",
-  "summary": "Nenhuma temperatura fica abaixo do zero absoluto, **−273,15 °C**. Como o campo `celsius` é privado, as funções do módulo são a única porta de entrada, e podem garantir isso:\n\n- `de_celsius(graus)`: `Some` com a temperatura, ou `None` abaixo do zero absoluto e também para `f64::NAN`, que não é temperatura nenhuma;\n- `de_fahrenheit(graus)`: o mesmo, a partir de Fahrenheit, com °C = (°F − 32) × 5/9;\n- `celsius()` e `fahrenheit()`: o valor em cada escala, com °F = °C × 9/5 + 32.",
+  "summary": "Nenhuma temperatura fica abaixo do zero absoluto, **−273,15 °C**. Como o campo `celsius` é privado, as funções do módulo são a única porta de entrada, e podem garantir isso:\n\n- `from_celsius(degrees)`: `Some` com a temperatura, ou `None` abaixo do zero absoluto e também para `f64::NAN`, que não é temperatura nenhuma;\n- `from_fahrenheit(degrees)`: o mesmo, a partir de Fahrenheit, com °C = (°F − 32) × 5/9;\n- `celsius()` e `fahrenheit()`: o valor em cada escala, com °F = °C × 9/5 + 32.",
   "hints": [
-    "Dentro do módulo, o campo é visível: `Some(Temperatura { celsius: graus })` cria o valor.",
-    "`de_fahrenheit` pode converter e chamar `Temperatura::de_celsius`, que já faz a conferência.",
-    "Uma constante `const ZERO_ABSOLUTO: f64 = -273.15;` dentro do módulo deixa a conta legível. Cuidado com o `NAN`: toda comparação com ele dá `false`, inclusive `graus < ZERO_ABSOLUTO`."
+    "Dentro do módulo, o campo é visível: `Some(Temperature { celsius: degrees })` cria o valor.",
+    "`from_fahrenheit` pode converter e chamar `Temperature::from_celsius`, que já faz a conferência.",
+    "Uma constante `const ABSOLUTE_ZERO: f64 = -273.15;` dentro do módulo deixa a conta legível. Cuidado com o `NAN`: toda comparação com ele dá `false`, inclusive `degrees < ABSOLUTE_ZERO`."
   ]
 }

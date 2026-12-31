@@ -1,15 +1,15 @@
 package main
 
-func Juntar(a, b <-chan int) <-chan int {
-	saida := make(chan int)
+func Merge(a, b <-chan int) <-chan int {
+	out := make(chan int)
 	go func() {
-		defer close(saida)
+		defer close(out)
 		for v := range a {
-			saida <- v
+			out <- v
 		}
 		for v := range b {
-			saida <- v
+			out <- v
 		}
 	}()
-	return saida
+	return out
 }

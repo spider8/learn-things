@@ -1,5 +1,6 @@
 {
   "title": "O código de quem foi morto",
+  "file": "killed-status.sh",
   "concept": "wait e o código de um processo morto por sinal",
   "kind": "predict",
   "summary": "O script cria um `sleep` em segundo plano e o encerra em seguida. Sem rodar, diga o que ele imprime na saída padrão.",

@@ -2,41 +2,41 @@ use super::*;
 
 /// Preserva a ordem
 #[test]
-fn caso_1() {
-    assert_eq!(primeiro(&[1, -14, 7]), Some(-14));
-    assert_eq!(primeiro(&[21, 7, 35]), Some(21));
+fn case_1() {
+    assert_eq!(first(&[1, -14, 7]), Some(-14));
+    assert_eq!(first(&[21, 7, 35]), Some(21));
 }
 
 /// Zero
 #[test]
-fn caso_2() {
-    assert_eq!(primeiro(&[0, 7]), Some(0));
+fn case_2() {
+    assert_eq!(first(&[0, 7]), Some(0));
 }
 
 /// Sem resultado
 #[test]
-fn caso_3() {
-    assert_eq!(primeiro(&[1, 2]), None);
+fn case_3() {
+    assert_eq!(first(&[1, 2]), None);
 }
 
 /// Nenhuma lista é montada
 #[test]
-fn sem_alocar() {
-    let antes = ALOCACOES.get();
-    primeiro(&[1, -14, 7]);
-    assert_eq!(ALOCACOES.get() - antes, 0, "alocações durante `primeiro`");
+fn no_allocation() {
+    let before = ALLOCATIONS.get();
+    first(&[1, -14, 7]);
+    assert_eq!(ALLOCATIONS.get() - before, 0, "alocações durante `first`");
 }
 
 // Conta as alocações de cada thread, para um teste não ver as do outro.
-struct Contador;
+struct Counter;
 
 thread_local! {
-    static ALOCACOES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static ALLOCATIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
-unsafe impl std::alloc::GlobalAlloc for Contador {
+unsafe impl std::alloc::GlobalAlloc for Counter {
     unsafe fn alloc(&self, layout: std::alloc::Layout) -> *mut u8 {
-        ALOCACOES.set(ALOCACOES.get() + 1);
+        ALLOCATIONS.set(ALLOCATIONS.get() + 1);
         unsafe { std::alloc::System.alloc(layout) }
     }
     unsafe fn dealloc(&self, ptr: *mut u8, layout: std::alloc::Layout) {
@@ -45,4 +45,4 @@ unsafe impl std::alloc::GlobalAlloc for Contador {
 }
 
 #[global_allocator]
-static ALOCADOR: Contador = Contador;
+static ALLOCATOR: Counter = Counter;

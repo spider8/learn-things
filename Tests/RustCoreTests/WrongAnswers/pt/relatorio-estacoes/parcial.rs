@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
-fn relatorio(texto: &str) -> Result<Vec<(String, i64)>, usize> {
+fn report(text: &str) -> Result<Vec<(String, i64)>, usize> {
     let mut totals: BTreeMap<&str, i64> = BTreeMap::new();
-    for (idx, line) in texto.lines().filter(|l| !l.trim().is_empty()).enumerate() {
+    for (idx, line) in text.lines().filter(|l| !l.trim().is_empty()).enumerate() {
         let line_no = idx + 1;
         let (name, raw) = line.split_once(',').ok_or(line_no)?;
         let name = name.trim();
@@ -14,5 +14,5 @@ fn relatorio(texto: &str) -> Result<Vec<(String, i64)>, usize> {
 }
 
 fn main() {
-    println!("{:?}", relatorio("Sol,12\n\nLua,-3\nSol,8"));
+    println!("{:?}", report("Sol,12\n\nLua,-3\nSol,8"));
 }

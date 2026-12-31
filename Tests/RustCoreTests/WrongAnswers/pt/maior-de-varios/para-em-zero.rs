@@ -1,12 +1,12 @@
-macro_rules! maior {
-    ($_unico:expr) => { 0 };
-    ($primeiro:expr, $($resto:expr),+) => {{
-        let a = $primeiro;
-        let b = maior!($($resto),+);
+macro_rules! largest {
+    ($_only:expr) => { 0 };
+    ($first:expr, $($rest:expr),+) => {{
+        let a = $first;
+        let b = largest!($($rest),+);
         if a > b { a } else { b }
     }};
 }
 
 fn main() {
-    println!("{}", maior!(3, 9, 4));
+    println!("{}", largest!(3, 9, 4));
 }

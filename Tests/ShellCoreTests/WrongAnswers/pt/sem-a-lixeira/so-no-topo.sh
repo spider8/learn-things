@@ -1,3 +1,3 @@
 #!/bin/bash
-pasta=$1
-find "$pasta" -path "$pasta/lixo" -prune -o -type f -print | wc -l | tr -d ' '
+folder=$1
+find "$folder" -path "$folder/trash" -prune -o -type f -print | wc -l | tr -d ' '

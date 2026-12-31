@@ -3,11 +3,11 @@ package main
 import "fmt"
 
 func main() {
-	saldo := 100
-	deposito := 50
-	if deposito > 0 {
-		saldo := saldo + deposito
-		fmt.Println("dentro:", saldo)
+	balance := 100
+	deposit := 50
+	if deposit > 0 {
+		balance := balance + deposit
+		fmt.Println("dentro:", balance)
 	}
-	fmt.Println("fora:", saldo)
+	fmt.Println("fora:", balance)
 }

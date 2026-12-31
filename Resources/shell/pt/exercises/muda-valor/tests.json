@@ -2,178 +2,181 @@
   {
     "name": "A porta",
     "args": [
-      "servidor.conf",
-      "porta",
+      "server.conf",
+      "port",
       "9090"
     ],
     "stdout": "",
     "filesAfter": {
-      "servidor.conf": "# Configuração do servidor\n# Linhas com # são comentários.\n\nporta = 9090\nhost = 0.0.0.0\n\n# Banco de dados\nbanco = pedidos\nusuario_banco = app\n# senha = nunca-guarde-aqui\n\nlog_nivel = info\nmax_conexoes = 200\n"
+      "server.conf": "# Configuração do servidor\n# Linhas com # são comentários.\n\nport = 9090\nhost = 0.0.0.0\n\n# Banco de dados\ndatabase = pedidos\ndb_user = app\n# password = nunca-guarde-aqui\n\nlog_level = info\nmax_connections = 200\n"
     }
   },
   {
     "name": "Só a chave inteira",
     "args": [
-      "servidor.conf",
-      "banco",
-      "testes"
+      "app.conf",
+      "user",
+      "root"
     ],
+    "files": {
+      "app.conf": "# Aplicativo\nname = loja\nuser = admin\ndb_user = app\nlog_dir = /tmp\nlog = sim\n"
+    },
     "stdout": "",
     "filesAfter": {
-      "servidor.conf": "# Configuração do servidor\n# Linhas com # são comentários.\n\nporta = 8080\nhost = 0.0.0.0\n\n# Banco de dados\nbanco = testes\nusuario_banco = app\n# senha = nunca-guarde-aqui\n\nlog_nivel = info\nmax_conexoes = 200\n"
+      "app.conf": "# Aplicativo\nname = loja\nuser = root\ndb_user = app\nlog_dir = /tmp\nlog = sim\n"
     }
   },
   {
     "name": "Uma chave que é o começo de outra",
     "args": [
       "app.conf",
-      "porta",
+      "port",
       "9090"
     ],
     "files": {
-      "app.conf": "nome = loja\nporta = 8080\nporta_tls = 8443\n"
+      "app.conf": "name = loja\nport = 8080\nport_tls = 8443\n"
     },
     "stdout": "",
     "filesAfter": {
-      "app.conf": "nome = loja\nporta = 9090\nporta_tls = 8443\n"
+      "app.conf": "name = loja\nport = 9090\nport_tls = 8443\n"
     }
   },
   {
     "name": "Um caminho com barras",
     "args": [
       "app.conf",
-      "diretorio_log",
+      "log_dir",
       "/var/log/loja"
     ],
     "files": {
-      "app.conf": "# Aplicativo\nnome = loja\ndiretorio_log = /tmp\nlog = sim\n"
+      "app.conf": "# Aplicativo\nname = loja\nlog_dir = /tmp\nlog = sim\n"
     },
     "stdout": "",
     "filesAfter": {
-      "app.conf": "# Aplicativo\nnome = loja\ndiretorio_log = /var/log/loja\nlog = sim\n"
+      "app.conf": "# Aplicativo\nname = loja\nlog_dir = /var/log/loja\nlog = sim\n"
     }
   },
   {
     "name": "Chave que não existe",
     "args": [
       "app.conf",
-      "porta",
+      "port",
       "80"
     ],
     "files": {
-      "app.conf": "# Aplicativo\nnome = loja\ndiretorio_log = /tmp\nlog = sim\n"
+      "app.conf": "# Aplicativo\nname = loja\nlog_dir = /tmp\nlog = sim\n"
     },
     "status": 1,
-    "stderr": "chave não encontrada: porta",
+    "stderr": "chave não encontrada: port",
     "filesAfter": {
-      "app.conf": "# Aplicativo\nnome = loja\ndiretorio_log = /tmp\nlog = sim\n"
+      "app.conf": "# Aplicativo\nname = loja\nlog_dir = /tmp\nlog = sim\n"
     }
   },
   {
     "name": "Um & no valor",
     "args": [
       "app.conf",
-      "nome",
+      "name",
       "P&D"
     ],
     "files": {
-      "app.conf": "# Aplicativo\nnome = loja\ndiretorio_log = /tmp\nlog = sim\n"
+      "app.conf": "# Aplicativo\nname = loja\nlog_dir = /tmp\nlog = sim\n"
     },
     "stdout": "",
     "filesAfter": {
-      "app.conf": "# Aplicativo\nnome = P&D\ndiretorio_log = /tmp\nlog = sim\n"
+      "app.conf": "# Aplicativo\nname = P&D\nlog_dir = /tmp\nlog = sim\n"
     }
   },
   {
     "name": "Uma barra invertida no valor",
     "args": [
       "app.conf",
-      "diretorio_log",
+      "log_dir",
       "C:\\loja\\logs"
     ],
     "files": {
-      "app.conf": "# Aplicativo\nnome = loja\ndiretorio_log = /tmp\nlog = sim\n"
+      "app.conf": "# Aplicativo\nname = loja\nlog_dir = /tmp\nlog = sim\n"
     },
     "stdout": "",
     "filesAfter": {
-      "app.conf": "# Aplicativo\nnome = loja\ndiretorio_log = C:\\loja\\logs\nlog = sim\n"
+      "app.conf": "# Aplicativo\nname = loja\nlog_dir = C:\\loja\\logs\nlog = sim\n"
     }
   },
   {
     "name": "Um | no valor",
     "args": [
       "app.conf",
-      "nome",
+      "name",
       "loja|testes"
     ],
     "files": {
-      "app.conf": "# Aplicativo\nnome = loja\ndiretorio_log = /tmp\nlog = sim\n"
+      "app.conf": "# Aplicativo\nname = loja\nlog_dir = /tmp\nlog = sim\n"
     },
     "stdout": "",
     "filesAfter": {
-      "app.conf": "# Aplicativo\nnome = loja|testes\ndiretorio_log = /tmp\nlog = sim\n"
+      "app.conf": "# Aplicativo\nname = loja|testes\nlog_dir = /tmp\nlog = sim\n"
     }
   },
   {
     "name": "Um ponto na chave é só um ponto",
     "args": [
       "app.conf",
-      "log.nivel",
+      "log.level",
       "debug"
     ],
     "files": {
-      "app.conf": "logXnivel = info\nlog.nivel = info\n"
+      "app.conf": "logXlevel = info\nlog.level = info\n"
     },
     "stdout": "",
     "filesAfter": {
-      "app.conf": "logXnivel = info\nlog.nivel = debug\n"
+      "app.conf": "logXlevel = info\nlog.level = debug\n"
     }
   },
   {
     "name": "Um valor com dois espaços e um \\n que não é quebra de linha",
     "args": [
       "app.conf",
-      "pasta",
+      "dir",
       "C:\\nova  loja"
     ],
     "files": {
-      "app.conf": "nome = loja\npasta = /tmp\n"
+      "app.conf": "name = loja\ndir = /tmp\n"
     },
     "stdout": "",
     "filesAfter": {
-      "app.conf": "nome = loja\npasta = C:\\nova  loja\n"
+      "app.conf": "name = loja\ndir = C:\\nova  loja\n"
     }
   },
   {
     "name": "Um valor que parece opção",
     "args": [
       "app.conf",
-      "opcoes",
+      "flags",
       "-n"
     ],
     "files": {
-      "app.conf": "nome = loja\nopcoes = -v\n"
+      "app.conf": "name = loja\nflags = -v\n"
     },
     "stdout": "",
     "filesAfter": {
-      "app.conf": "nome = loja\nopcoes = -n\n"
+      "app.conf": "name = loja\nflags = -n\n"
     }
   },
   {
     "name": "Chaves parecidas não são a chave",
     "args": [
       "app.conf",
-      "porta",
+      "port",
       "80"
     ],
     "files": {
-      "app.conf": "http_porta = 8080\nPorta = 8443\n"
+      "app.conf": "http_port = 8080\nPort = 8443\n"
     },
     "stdout": "",
-    "stderr": "chave não encontrada: porta",
+    "stderr": "chave não encontrada: port",
     "status": 1,
     "filesAfter": {
-      "app.conf": "http_porta = 8080\nPorta = 8443\n"
+      "app.conf": "http_port = 8080\nPort = 8443\n"
     }
   }
 ]

@@ -6,7 +6,7 @@ Inserir no meio de uma string copia tudo o que vem depois. Digitar um parágrafo
 
 `chars` guarda o texto e o buraco num array só, uma unidade da string por célula: um emoji, de `length` 2, ocupa duas células. O buraco vai de `gapStart` até `gapEnd`, sem o fim, e as células dele guardam `''`. Um buffer novo tem o buraco depois do texto, com `capacity` células. `moveGap(at)` move o buraco para ele começar em `at`: os caracteres que estão no caminho são copiados para o outro lado dele, um a um. `insert` move o buraco e o preenche. `delete` move o buraco para `from` e o alarga por cima dos caracteres apagados, sem copiar nada.
 
-Quando o buraco é pequeno demais para uma inserção, o array precisa crescer, e crescer **em proporção**: no mínimo dobrar, e mais quando só o texto inserido já é maior do que isso, para que digitar um texto longo copie cada caractere só um número fixo de vezes, na média. `length` e `slice` pulam o buraco: a posição `i` do texto é `chars[i]` antes do buraco e `chars[i + tamanho do buraco]` depois dele.
+Quando o buraco é pequeno demais para uma inserção, o array precisa crescer, e crescer **em proporção**: no mínimo dobrar, e mais quando só o texto inserido já é maior do que isso, para que digitar um texto longo copie cada caractere só um número fixo de vezes, na média. `length` e `slice` pulam o buraco: a posição `i` do texto é `chars[i]` antes do buraco e `chars[i + gap size]` depois dele.
 
 Os testes desenham o array com o buraco sombreado, depois de cada passo.
 

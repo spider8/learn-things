@@ -3,27 +3,27 @@ package main
 import "testing"
 
 // Os três primeiros, na ordem
-func TestTres(t *testing.T) {
-	confira(t, "pódio de cinco nomes", Podio([]string{"Ana", "Bia", "Caio", "Davi", "Eva"}), []string{"Ana", "Bia", "Caio"})
+func TestThree(t *testing.T) {
+	check(t, "pódio de cinco nomes", Podium([]string{"Ana", "Bia", "Caio", "Davi", "Eva"}), []string{"Ana", "Bia", "Caio"})
 }
 
 // Menos de três nomes: todos
-func TestPoucos(t *testing.T) {
-	confira(t, "pódio de dois nomes", Podio([]string{"Ana", "Bia"}), []string{"Ana", "Bia"})
-	confira(t, "len do pódio de ninguém", len(Podio(nil)), 0)
+func TestFew(t *testing.T) {
+	check(t, "pódio de dois nomes", Podium([]string{"Ana", "Bia"}), []string{"Ana", "Bia"})
+	check(t, "len do pódio de ninguém", len(Podium(nil)), 0)
 }
 
 // Um append no pódio não mexe na classificação
 func TestAppend(t *testing.T) {
-	nomes := []string{"Ana", "Bia", "Caio", "Davi", "Eva"}
-	podio := append(Podio(nomes), "convidado")
-	confira(t, "pódio com o convidado", podio, []string{"Ana", "Bia", "Caio", "convidado"})
-	confira(t, "classificação depois do append", nomes, []string{"Ana", "Bia", "Caio", "Davi", "Eva"})
+	names := []string{"Ana", "Bia", "Caio", "Davi", "Eva"}
+	podium := append(Podium(names), "convidado")
+	check(t, "pódio com o convidado", podium, []string{"Ana", "Bia", "Caio", "convidado"})
+	check(t, "classificação depois do append", names, []string{"Ana", "Bia", "Caio", "Davi", "Eva"})
 }
 
 // Nem quando a lista curta tem capacidade sobrando
-func TestAppendCurta(t *testing.T) {
-	todos := []string{"Ana", "Bia", "Caio", "Davi"}
-	_ = append(Podio(todos[:2]), "convidado")
-	confira(t, "lista de onde saíram os dois nomes", todos, []string{"Ana", "Bia", "Caio", "Davi"})
+func TestShortAppend(t *testing.T) {
+	everyone := []string{"Ana", "Bia", "Caio", "Davi"}
+	_ = append(Podium(everyone[:2]), "convidado")
+	check(t, "lista de onde saíram os dois nomes", everyone, []string{"Ana", "Bia", "Caio", "Davi"})
 }

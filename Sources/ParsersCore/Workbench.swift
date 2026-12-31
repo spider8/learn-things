@@ -59,12 +59,12 @@ public enum Workbench {
         public let text: String
         public let start: Int
 
-        public func label(for language: AppLanguage) -> String {
+        public var label: String {
             switch kind {
             case .number: "NUM"
             case .op: "OP"
-            case .open: language.t("OPEN", "ABRE")
-            case .close: language.t("CLOSE", "FECHA")
+            case .open: "OPEN"
+            case .close: "CLOSE"
             case .end: "EOF"
             case .invalid: "?"
             }
@@ -415,10 +415,10 @@ private struct Descent {
     }
 
     private func expr() throws -> Int { try binary("expr", ops: "+-", first: term, operand: term) }
-    private func term() throws -> Int { try binary(options.language.t("term", "termo"), ops: "*/", first: unary, operand: unary) }
+    private func term() throws -> Int { try binary("term", ops: "*/", first: unary, operand: unary) }
 
     private func unary() throws -> Int {
-        let fn = options.language.t("unary", "unario")
+        let fn = "unary"
         return try frame(fn) {
             guard rec.peek.kind == .op, rec.peek.text == "-" else { return try power() }
             _ = rec.next()
@@ -440,7 +440,7 @@ private struct Descent {
     }
 
     private func power() throws -> Int {
-        let fn = options.language.t("power", "potencia")
+        let fn = "power"
         if !options.powerAssociatesRight {
             // À esquerda o expoente não leva o ^ seguinte, a não ser depois de um menos.
             return try binary(fn, ops: "^", first: factor) { rec.isOp("-") ? try unary() : try factor() }
@@ -453,7 +453,7 @@ private struct Descent {
             rec.log(
                 options.language.t(
                     "\(fn)() sees <code>^</code> and calls unary() for the exponent: right-associative",
-                    "\(fn)() vê <code>^</code> e chama unario() para o expoente: associa à direita"
+                    "\(fn)() vê <code>^</code> e chama unary() para o expoente: associa à direita"
                 ),
                 token: true
             )
@@ -467,7 +467,7 @@ private struct Descent {
     }
 
     private func factor() throws -> Int {
-        let fn = options.language.t("factor", "fator")
+        let fn = "factor"
         return try frame(fn) {
             let t = rec.peek
             switch t.kind {

@@ -1,5 +1,6 @@
 {
   "title": "Onde o nome termina",
+  "file": "predict-braces.sh",
   "concept": "chaves e aspas simples",
   "kind": "predict",
   "summary": "Sem rodar, diga o que este script imprime.",
@@ -15,11 +16,11 @@
       },
       {
         "id": "sufixo",
-        "label": "`_2`, `banana_2` e `$fruta`"
+        "label": "`_2`, `banana_2` e `$fruit`"
       },
       {
         "id": "vazia",
-        "label": "Uma linha vazia, depois `banana_2` e `$fruta`"
+        "label": "Uma linha vazia, depois `banana_2` e `$fruit`"
       },
       {
         "id": "erro",
@@ -28,8 +29,8 @@
     ],
     "answer": "vazia",
     "expect": {
-      "stdout": "\nbanana_2\n$fruta\n"
+      "stdout": "\nbanana_2\n$fruit\n"
     },
-    "explanation": "Na primeira linha o bash procura uma variável chamada `fruta_2`, porque `_` e números fazem parte de nomes. Ela não existe, e ler uma variável inexistente dá texto vazio, sem erro. As chaves marcam onde o nome acaba, então a segunda linha dá `banana_2`. Entre aspas simples nada é trocado: sai `$fruta`, com o cifrão."
+    "explanation": "Na primeira linha o bash procura uma variável chamada `fruit_2`, porque `_` e números fazem parte de nomes. Ela não existe, e ler uma variável inexistente dá texto vazio, sem erro. As chaves marcam onde o nome acaba, então a segunda linha dá `banana_2`. Entre aspas simples nada é trocado: sai `$fruit`, com o cifrão."
   }
 }

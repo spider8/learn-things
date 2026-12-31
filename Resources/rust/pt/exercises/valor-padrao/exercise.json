@@ -1,5 +1,6 @@
 {
   "title": "O padrão também roda?",
+  "file": "eager_default",
   "concept": "avaliação de unwrap_or",
   "kind": "predict",
   "summary": "A opção já tem um valor. O que aparece na saída?",

@@ -161,13 +161,12 @@ nonisolated enum LabelSteps {
         var found: Bool { row * column == 4 }
     }
 
-    static func program(labelled: Bool, _ lang: AppLanguage) -> String {
-        let rows = lang.t("rows", "linhas"), row = lang.t("row", "linha"), column = lang.t("column", "coluna")
+    static func program(labelled: Bool) -> String {
         return """
-        '\(rows): for \(row) in 1..=3 {
-            for \(column) in 1..=3 {
-                if \(row) * \(column) == 4 {
-                    break\(labelled ? " '\(rows)" : "");
+        'rows: for row in 1..=3 {
+            for column in 1..=3 {
+                if row * column == 4 {
+                    break\(labelled ? " 'rows" : "");
                 }
             }
         }
@@ -200,7 +199,7 @@ private struct LabelFigure: View {
             SameHeight(labelled, among: [true, false]) { labelled in
                 let turns = LabelSteps.turns(labelled: labelled)
                 FigureSteps(notes: turns.indices.map { note(turns, $0, labelled) }, pace: .milliseconds(900)) { step in
-                    CodeStage(LabelSteps.program(labelled: labelled, lang), line: turns[step].found ? 4 : 3) {
+                    CodeStage(LabelSteps.program(labelled: labelled), line: turns[step].found ? 4 : 3) {
                         VStack(spacing: 10) {
                             grid(turns, step: step)
                             ValueChip(name: lang.t("times the body ran", "voltas do corpo"), value: "\(step + 1)", tint: RustInk.data)

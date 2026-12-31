@@ -1,16 +1,16 @@
 package main
 
-// Frete devolve o frete em reais para um peso em kg e uma cidade.
-func Frete(peso int, cidade string) int {
-	if peso <= 1 {
+// Shipping devolve o frete em reais para um peso em kg e uma cidade.
+func Shipping(weight int, city string) int {
+	if weight <= 1 {
 		return 0
 	}
-	valor := 25
-	if cidade == "Recife" {
-		valor = 10
+	cost := 25
+	if city == "Recife" {
+		cost = 10
 	}
-	if peso > 20 {
-		valor += 15
+	if weight > 20 {
+		cost += 15
 	}
-	return valor
+	return cost
 }

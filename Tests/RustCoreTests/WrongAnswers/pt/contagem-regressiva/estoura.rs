@@ -1,25 +1,25 @@
-struct Regressiva {
-    atual: u32,
-    passo: u32,
+struct Countdown {
+    current: u32,
+    step: u32,
 }
 
-impl Regressiva {
-    fn new(inicio: u32, passo: u32) -> Regressiva {
-        Regressiva { atual: inicio, passo }
+impl Countdown {
+    fn new(start: u32, step: u32) -> Countdown {
+        Countdown { current: start, step }
     }
 }
 
 // Subtrai sem saturar: com passo 3 a partir de 10, 1 - 3 estoura o u32.
-impl Iterator for Regressiva {
+impl Iterator for Countdown {
     type Item = u32;
 
     fn next(&mut self) -> Option<u32> {
-        if self.atual == 0 {
+        if self.current == 0 {
             return None;
         }
-        let valor = self.atual;
-        self.atual -= self.passo;
-        Some(valor)
+        let value = self.current;
+        self.current -= self.step;
+        Some(value)
     }
 }
 

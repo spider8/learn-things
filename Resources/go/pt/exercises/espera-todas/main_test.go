@@ -8,42 +8,42 @@ import (
 )
 
 // Uma lista comum
-func TestComum(t *testing.T) {
-	confira(t, "SomaDosQuadrados([1 2 3 4])", SomaDosQuadrados([]int{1, 2, 3, 4}), 30)
-	confira(t, "SomaDosQuadrados(nil)", SomaDosQuadrados(nil), 0)
+func TestOrdinary(t *testing.T) {
+	check(t, "SumOfSquares([1 2 3 4])", SumOfSquares([]int{1, 2, 3, 4}), 30)
+	check(t, "SumOfSquares(nil)", SumOfSquares(nil), 0)
 }
 
 // Mil vezes seguidas, com uma vaga só para rodar
-func TestSempre(t *testing.T) {
+func TestEveryTime(t *testing.T) {
 	t.Cleanup(func() { runtime.GOMAXPROCS(runtime.NumCPU()) })
 	runtime.GOMAXPROCS(1)
-	erradas := 0
+	wrong := 0
 	for range 1000 {
-		if SomaDosQuadrados([]int{1, 2, 3}) != 14 {
-			erradas++
+		if SumOfSquares([]int{1, 2, 3}) != 14 {
+			wrong++
 		}
 	}
-	confira(t, "somas erradas em mil", erradas, 0)
+	check(t, "somas erradas em mil", wrong, 0)
 }
 
 // Espera o tempo que for preciso, com todas ao mesmo tempo
-func TestTodasJuntas(t *testing.T) {
-	original := quadrado
-	t.Cleanup(func() { quadrado = original })
-	var comecaram atomic.Int64
-	todas := make(chan struct{})
-	quadrado = func(n int) int {
-		if comecaram.Add(1) == 5 {
-			close(todas)
+func TestAllTogether(t *testing.T) {
+	original := square
+	t.Cleanup(func() { square = original })
+	var started atomic.Int64
+	all := make(chan struct{})
+	square = func(n int) int {
+		if started.Add(1) == 5 {
+			close(all)
 		}
 		select {
-		case <-todas:
+		case <-all:
 		case <-time.After(200 * time.Millisecond):
 		}
 		time.Sleep(100 * time.Millisecond)
 		return original(n)
 	}
-	inicio := time.Now()
-	confira(t, "SomaDosQuadrados([1 2 3 4 5])", SomaDosQuadrados([]int{1, 2, 3, 4, 5}), 55)
-	confira(t, "as cinco calcularam ao mesmo tempo", time.Since(inicio) < 450*time.Millisecond, true)
+	start := time.Now()
+	check(t, "SumOfSquares([1 2 3 4 5])", SumOfSquares([]int{1, 2, 3, 4, 5}), 55)
+	check(t, "as cinco calcularam ao mesmo tempo", time.Since(start) < 450*time.Millisecond, true)
 }

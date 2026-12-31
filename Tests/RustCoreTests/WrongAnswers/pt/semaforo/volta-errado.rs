@@ -1,24 +1,24 @@
 #[derive(Debug, PartialEq, Clone, Copy)]
-enum Sinal {
-    Verde,
-    Amarelo,
-    Vermelho,
+enum Light {
+    Green,
+    Yellow,
+    Red,
 }
 
-impl Sinal {
-    fn proximo(self) -> Sinal {
+impl Light {
+    fn next(self) -> Light {
         match self {
-            Sinal::Verde => Sinal::Amarelo,
-            Sinal::Amarelo => Sinal::Vermelho,
-            Sinal::Vermelho => Sinal::Amarelo,
+            Light::Green => Light::Yellow,
+            Light::Yellow => Light::Red,
+            Light::Red => Light::Yellow,
         }
     }
 
-    fn segundos(self) -> u32 {
+    fn seconds(self) -> u32 {
         match self {
-            Sinal::Verde => 40,
-            Sinal::Amarelo => 5,
-            Sinal::Vermelho => 45,
+            Light::Green => 40,
+            Light::Yellow => 5,
+            Light::Red => 45,
         }
     }
 }

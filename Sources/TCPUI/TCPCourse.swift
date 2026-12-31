@@ -407,7 +407,7 @@ private struct NetworkHeader: View {
                 .frame(width: 28, height: 28)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text(app.t("pocket-network", "rede-de-bolso")).font(.body.weight(.semibold).monospaced())
+                Text("pocket-network").font(.body.weight(.semibold).monospaced())
                 Text(app.t("Scenario: ", "Cenário: ") + lab.title(of: lab.scenario))
                     .font(.subheadline)
                     .foregroundStyle(Theme.secondary)

@@ -138,7 +138,7 @@ private struct JoinFigure: View {
     @State private var isSorted = false
 
     var body: some View {
-        let files = [lang.t("grades.txt", "notas.txt"), lang.t("cities.txt", "cidades.txt")]
+        let files = ["grades.txt", "cities.txt"]
         VStack(spacing: 14) {
             FlowLayout(spacing: 10) {
                 ToolOption("sort \(files[1])", $isSorted)

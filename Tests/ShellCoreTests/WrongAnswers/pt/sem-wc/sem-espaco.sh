@@ -1,4 +1,4 @@
 #!/bin/bash
-usuario=$1
-n=$(grep -c "user=$usuario" app.log)
-echo "$usuario: $n"
+user=$1
+n=$(grep -c "user=$user" app.log)
+echo "$user: $n"

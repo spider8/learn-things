@@ -51,7 +51,7 @@ private struct PointerStepsFigure: View {
             ])
             FigureSteps(notes: notes) { index in
                 let step = Self.steps[index]
-                CodeStage(FigureProgram.pointerSteps(lang).code, line: step.line) {
+                CodeStage(FigureProgram.pointerSteps.code, line: step.line) {
                     VStack(alignment: .leading, spacing: 12) {
                         PointerCells(x: step.x, pointers: step.pointers, follows: step.follows, changed: step.changed, addresses: addresses)
                         ZStack(alignment: .topLeading) {
@@ -173,7 +173,7 @@ private struct EscapeAnalysisFigure: View {
                 (.copy, "return p"), (.address, "return &p"), (.local, "q := &p"),
                 (.ghost, lang.t("&p on the stack?", "&p na pilha?")),
             ])
-            ProgramPlayer(escape.program(lang).code, steps: steps).id(version)
+            ProgramPlayer(escape.program.code, steps: steps).id(version)
             FigureOutput("$ go build -gcflags=-m\n" + verdict, title: lang.t("What the compiler says", "O que o compilador diz"))
                 .frame(maxWidth: 420)
         }
@@ -193,33 +193,32 @@ private struct EscapeAnalysisFigure: View {
     }
 
     private var steps: [ProgramStep] {
-        let new = lang.t("New", "Novo"), sum = lang.t("Sum", "Soma")
         switch version {
         case .copy:
             return [
-                .init(line: 6, memory: "main\n  a: ?\n\(new)\n  p: ?", note: lang.t("The call opens a frame on the stack, with room for the function's variables.", "A chamada abre um quadro na pilha, com lugar para as variáveis da função.")),
-                .init(line: 2, memory: "main\n  a: ?\n\(new)\n  p: {1 2}", note: lang.t("`p` is born inside the frame.", "O `p` nasce dentro do quadro.")),
-                .init(line: 3, memory: "main\n  a: {1 2}\n\(new)\n  p: {1 2}", note: lang.t("`return p` copies the value to the caller.", "O `return p` copia o valor para quem chamou.")),
+                .init(line: 6, memory: "main\n  a: ?\nNew\n  p: ?", note: lang.t("The call opens a frame on the stack, with room for the function's variables.", "A chamada abre um quadro na pilha, com lugar para as variáveis da função.")),
+                .init(line: 2, memory: "main\n  a: ?\nNew\n  p: {1 2}", note: lang.t("`p` is born inside the frame.", "O `p` nasce dentro do quadro.")),
+                .init(line: 3, memory: "main\n  a: {1 2}\nNew\n  p: {1 2}", note: lang.t("`return p` copies the value to the caller.", "O `return p` copia o valor para quem chamou.")),
                 .init(line: 7, memory: "main\n  a: {1 2}", output: "2", note: lang.t("The whole frame went away with the return, at no cost. Nobody needs `p` anymore.", "O quadro inteiro acabou com a volta, sem custo nenhum. Ninguém precisa mais do `p`.")),
             ]
         case .address:
             return [
-                .init(line: 6, memory: "main\n  a: ?\n\(new)\n  p: ?", note: lang.t("The call opens a frame on the stack.", "A chamada abre um quadro na pilha.")),
-                .init(line: 2, memory: "main\n  a: ?\n\(new)\n  p: -> p1\nheap\n  p1: [1 2]", note: lang.t("The compiler saw that the address of `p` leaves the function. So `p` is born on the heap, and the frame only knows where.", "O compilador viu que o endereço de `p` sai da função. Por isso o `p` já nasce no heap, e o quadro só sabe onde.")),
-                .init(line: 3, memory: "main\n  a: -> p1\n\(new)\n  p: -> p1\nheap\n  p1: [1 2]", note: lang.t("`return &p` hands over the address, and not the value.", "O `return &p` entrega o endereço, e não o valor.")),
+                .init(line: 6, memory: "main\n  a: ?\nNew\n  p: ?", note: lang.t("The call opens a frame on the stack.", "A chamada abre um quadro na pilha.")),
+                .init(line: 2, memory: "main\n  a: ?\nNew\n  p: -> p1\nheap\n  p1: [1 2]", note: lang.t("The compiler saw that the address of `p` leaves the function. So `p` is born on the heap, and the frame only knows where.", "O compilador viu que o endereço de `p` sai da função. Por isso o `p` já nasce no heap, e o quadro só sabe onde.")),
+                .init(line: 3, memory: "main\n  a: -> p1\nNew\n  p: -> p1\nheap\n  p1: [1 2]", note: lang.t("`return &p` hands over the address, and not the value.", "O `return &p` entrega o endereço, e não o valor.")),
                 .init(line: 7, memory: "main\n  a: -> p1\nheap\n  p1: [1 2]", output: "2", note: lang.t("The frame is gone and `p` is still there, because `a` points to it. When nobody does, the garbage collector frees it.", "O quadro acabou e o `p` continua lá, porque `a` aponta para ele. Quando ninguém apontar, o coletor de lixo o libera.")),
             ]
         case .ghost:
             return [
-                .init(line: 2, memory: "main\n  a: ?\n\(new)\n  p: {1 2}", note: lang.t("Suppose `p` stayed inside the frame, as in C.", "Suponha que o `p` ficasse dentro do quadro, como em C.")),
-                .init(line: 3, memory: "main\n  a: -> \(new).p\n\(new)\n  p: {1 2}", note: lang.t("`a` gets an address inside the frame of `\(new)`.", "O `a` recebe um endereço de dentro do quadro de `\(new)`.")),
-                .init(line: 7, memory: "main\n  a: -> Println.n\nPrintln\n  n: 93", fails: true, note: lang.t("`\(new)` returned, and the next call reused its space. `a` now points to a variable of another function. That is why Go moves `p` to the heap.", "A `\(new)` voltou, e a chamada seguinte reaproveitou o espaço. O `a` agora aponta para uma variável de outra função. É por isso que o Go põe o `p` no heap.")),
+                .init(line: 2, memory: "main\n  a: ?\nNew\n  p: {1 2}", note: lang.t("Suppose `p` stayed inside the frame, as in C.", "Suponha que o `p` ficasse dentro do quadro, como em C.")),
+                .init(line: 3, memory: "main\n  a: -> New.p\nNew\n  p: {1 2}", note: lang.t("`a` gets an address inside the frame of `New`.", "O `a` recebe um endereço de dentro do quadro de `New`.")),
+                .init(line: 7, memory: "main\n  a: -> Println.n\nPrintln\n  n: 93", fails: true, note: lang.t("`New` returned, and the next call reused its space. `a` now points to a variable of another function. That is why Go moves `p` to the heap.", "A `New` voltou, e a chamada seguinte reaproveitou o espaço. O `a` agora aponta para uma variável de outra função. É por isso que o Go põe o `p` no heap.")),
             ]
         case .local:
             return [
-                .init(line: 7, memory: "main\n  a: ?\n\(sum)\n  p: ?\n  q: ?", note: lang.t("The call opens a frame with room for `p` and `q`.", "A chamada abre um quadro com lugar para `p` e `q`.")),
-                .init(line: 3, memory: "main\n  a: ?\n\(sum)\n  p: {1 2}\n  q: -> \(sum).p", note: lang.t("There is a `&`, but the address never leaves the function. `p` stays on the stack.", "Há um `&`, mas o endereço não sai da função. O `p` fica na pilha.")),
-                .init(line: 4, memory: "main\n  a: 3\n\(sum)\n  p: {1 2}\n  q: -> \(sum).p", note: lang.t("What leaves is the sum, an `int`, by copy.", "O que sai é a soma, um `int`, por cópia.")),
+                .init(line: 7, memory: "main\n  a: ?\nSum\n  p: ?\n  q: ?", note: lang.t("The call opens a frame with room for `p` and `q`.", "A chamada abre um quadro com lugar para `p` e `q`.")),
+                .init(line: 3, memory: "main\n  a: ?\nSum\n  p: {1 2}\n  q: -> Sum.p", note: lang.t("There is a `&`, but the address never leaves the function. `p` stays on the stack.", "Há um `&`, mas o endereço não sai da função. O `p` fica na pilha.")),
+                .init(line: 4, memory: "main\n  a: 3\nSum\n  p: {1 2}\n  q: -> Sum.p", note: lang.t("What leaves is the sum, an `int`, by copy.", "O que sai é a soma, um `int`, por cópia.")),
                 .init(line: 8, memory: "main\n  a: 3", output: "3", note: lang.t("The frame went away with `p` and `q`, and nothing was left for the collector to do.", "O quadro acabou com `p` e `q`, e não sobrou nada para o coletor fazer.")),
             ]
         }
@@ -235,10 +234,9 @@ private struct MethodSetFigure: View {
     @State private var pointerReceiver = true
     @State private var storesPointer = false
 
-    private var account: String { lang.t("Account", "Conta") }
 
     var body: some View {
-        let program = FigureProgram.methodSet(pointerReceiver: pointerReceiver, storesPointer: storesPointer, lang)
+        let program = FigureProgram.methodSet(pointerReceiver: pointerReceiver, storesPointer: storesPointer)
         VStack(spacing: 16) {
             grid
             CodeStage(program.code, line: 5, fails: program.error != nil) { interfaceBox(refused: program.error != nil) }
@@ -254,12 +252,12 @@ private struct MethodSetFigure: View {
         Grid(horizontalSpacing: 6, verticalSpacing: 6) {
             GridRow {
                 Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
-                header("\(account){7}")
-                header("&\(account){7}")
+                header("Account{7}")
+                header("&Account{7}")
             }
             ForEach([false, true], id: \.self) { receiver in
                 GridRow {
-                    header("func (\(lang.t("a", "c")) \(receiver ? "*" : "")\(account))").gridColumnAlignment(.trailing)
+                    header("func (a \(receiver ? "*" : "")Account)").gridColumnAlignment(.trailing)
                     ForEach([false, true], id: \.self) { stored in cell(receiver, stored) }
                 }
             }
@@ -299,7 +297,7 @@ private struct MethodSetFigure: View {
         return VStack(alignment: .leading, spacing: 6) {
             LabelText(lang.t("Inside the interface", "A interface por dentro"))
             HStack(spacing: 0) {
-                part(lang.t("type", "tipo"), "\(storesPointer ? "*" : "")\(account)", tint: tint).frame(width: 96 * s)
+                part(lang.t("type", "tipo"), "\(storesPointer ? "*" : "")Account", tint: tint).frame(width: 96 * s)
                 part(lang.t("value", "valor"), storesPointer ? "●" : "{7}", tint: tint).frame(width: 74 * s)
             }
             HStack(spacing: 0) {
@@ -308,7 +306,7 @@ private struct MethodSetFigure: View {
                     Image(systemName: "arrow.down")
                         .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .semibold))
                         .foregroundStyle(tint)
-                    Text(verbatim: "\(account){7}")
+                    Text(verbatim: "Account{7}")
                         .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
                         .fixedSize()
                         .padding(.horizontal, 7)
@@ -322,8 +320,8 @@ private struct MethodSetFigure: View {
         .frame(width: 184 * s, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(storesPointer
-            ? lang.t("Inside m: type *\(account), and the address of an \(account)", "Dentro de m: tipo *\(account), e o endereço de uma \(account)")
-            : lang.t("Inside m: type \(account), and a copy of the value", "Dentro de m: tipo \(account), e uma cópia do valor"))
+            ? lang.t("Inside m: type *Account, and the address of an Account", "Dentro de m: tipo *Account, e o endereço de uma Account")
+            : lang.t("Inside m: type Account, and a copy of the value", "Dentro de m: tipo Account, e uma cópia do valor"))
     }
 
     private func part(_ title: String, _ value: String, tint: Color) -> some View {
@@ -338,16 +336,15 @@ private struct MethodSetFigure: View {
     }
 
     private func note(_ receiver: Bool, _ stored: Bool) -> String {
-        let show = lang.t("Show", "Mostrar")
         return switch (receiver, stored) {
         case (false, false):
-            lang.t("`\(show)` belongs to `\(account)`, and `\(account)` is what is stored. The method gets a copy.", "O `\(show)` é de `\(account)`, e o que está guardado é uma `\(account)`. O método recebe uma cópia.")
+            lang.t("`Show` belongs to `Account`, and `Account` is what is stored. The method gets a copy.", "O `Show` é de `Account`, e o que está guardado é uma `Account`. O método recebe uma cópia.")
         case (false, true):
-            lang.t("`*\(account)` has the value methods too: Go follows the pointer and passes a copy to `\(show)`.", "O `*\(account)` tem também os métodos de valor: o Go segue o ponteiro e passa uma cópia para o `\(show)`.")
+            lang.t("`*Account` has the value methods too: Go follows the pointer and passes a copy to `Show`.", "O `*Account` tem também os métodos de valor: o Go segue o ponteiro e passa uma cópia para o `Show`.")
         case (true, false):
-            lang.t("Refused: `\(show)` needs an address, and what is inside the interface is a loose copy, with no variable to take it from.", "Recusado: o `\(show)` precisa de um endereço, e dentro da interface há uma cópia solta, sem variável de onde tirá-lo.")
+            lang.t("Refused: `Show` needs an address, and what is inside the interface is a loose copy, with no variable to take it from.", "Recusado: o `Show` precisa de um endereço, e dentro da interface há uma cópia solta, sem variável de onde tirá-lo.")
         case (true, true):
-            lang.t("`\(show)` belongs to `*\(account)`, and the address is stored. The method reaches the original.", "O `\(show)` é de `*\(account)`, e o endereço está guardado. O método alcança a original.")
+            lang.t("`Show` belongs to `*Account`, and the address is stored. The method reaches the original.", "O `Show` é de `*Account`, e o endereço está guardado. O método alcança a original.")
         }
     }
 }

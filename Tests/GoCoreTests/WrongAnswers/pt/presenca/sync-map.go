@@ -5,21 +5,21 @@ import (
 	"sync/atomic"
 )
 
-type Presenca struct {
+type Attendance struct {
 	m sync.Map
 }
 
-func NovaPresenca() *Presenca {
-	return &Presenca{}
+func NewAttendance() *Attendance {
+	return &Attendance{}
 }
 
-func (p *Presenca) Marcar(nome string) {
-	v, _ := p.m.LoadOrStore(nome, new(atomic.Int64))
+func (p *Attendance) Mark(name string) {
+	v, _ := p.m.LoadOrStore(name, new(atomic.Int64))
 	v.(*atomic.Int64).Add(1)
 }
 
-func (p *Presenca) Vezes(nome string) int {
-	v, ok := p.m.Load(nome)
+func (p *Attendance) Count(name string) int {
+	v, ok := p.m.Load(name)
 	if !ok {
 		return 0
 	}

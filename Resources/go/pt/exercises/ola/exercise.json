@@ -1,10 +1,11 @@
 {
   "title": "Olá, nome",
+  "file": "greeting",
   "concept": "uma função que devolve texto",
   "kind": "write",
-  "summary": "Implemente `Saudacao`, que recebe um nome e devolve a saudação `Olá, <nome>!`. Para o nome `Ana`, o resultado é `Olá, Ana!`.\n\nEm Go, o operador `+` junta dois textos.",
+  "summary": "Implemente `Greeting`, que recebe um nome e devolve a saudação `Olá, <nome>!`. Para o nome `Ana`, o resultado é `Olá, Ana!`.\n\nEm Go, o operador `+` junta dois textos.",
   "hints": [
     "O resultado é o texto `\"Olá, \"`, seguido do nome, seguido de `\"!\"`.",
-    "`return \"Olá, \" + nome + \"!\"`. Repare no espaço depois da vírgula."
+    "`return \"Olá, \" + name + \"!\"`. Repare no espaço depois da vírgula."
   ]
 }

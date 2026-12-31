@@ -6,8 +6,8 @@ import (
 )
 
 func main() {
-	for _, texto := range []string{"42", "4x2", "-7"} {
-		n, err := strconv.Atoi(texto)
+	for _, text := range []string{"42", "4x2", "-7"} {
+		n, err := strconv.Atoi(text)
 		if err != nil {
 			fmt.Println("não deu:", err)
 			continue

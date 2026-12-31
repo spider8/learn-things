@@ -31,12 +31,11 @@ nonisolated enum MailboxRule: String, CaseIterable, Sendable {
         }
     }
 
-    func body(_ lang: AppLanguage) -> String {
-        let used = lang.t("used", "usadas"), capacity = lang.t("capacity", "capacidade")
+    var body: String {
         return switch self {
-        case .right: "\(used) < \(capacity)"
-        case .orEqual: "\(used) <= \(capacity)"
-        case .tooStrict: "\(used) < \(capacity) - 2"
+        case .right: "used < capacity"
+        case .orEqual: "used <= capacity"
+        case .tooStrict: "used < capacity - 2"
         case .always: "true"
         }
     }
@@ -90,7 +89,7 @@ private struct MutantsFigure: View {
         let caught = rule.isCaught(by: chosen)
         return VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 6) {
-                Mono(rule.body(lang), size: 12, color: caught ? Theme.secondary : Theme.text, weight: .semibold).strikethrough(caught)
+                Mono(rule.body, size: 12, color: caught ? Theme.secondary : Theme.text, weight: .semibold).strikethrough(caught)
                 Spacer(minLength: 12)
                 if rule == .right {
                     Caption(lang.t("the right one", "a certa"))

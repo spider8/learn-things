@@ -290,7 +290,7 @@ func earleySketchFailsOnEmptyRulesAsTheChapterSays(_ language: AppLanguage) thro
     let code = try #require(blocks.lazy.compactMap { if case .code(let snippet) = $0 { snippet.text } else { nil } }.first)
     let results = try runGuideJS(code: code, inputs: ["n + n + n", "n +", ""], """
     const same = (set, item) => set.some((it) => Object.keys(it).every((k) => it[k] === item[k]));
-    const earley = new Function("contem", "contains", code + "\\nreturn earley;")(same, same);
+    const earley = new Function("contains", code + "\\nreturn earley;")(same);
     const sums = { S: [["S", "+", "S"], ["n"]] };
     const empty = { S: [["A", "B", "A"]], A: [[]], B: [[]] };
     inputs.map((src) => String(src ? earley(sums, "S", src.split(" ")) : earley(empty, "S", [])));

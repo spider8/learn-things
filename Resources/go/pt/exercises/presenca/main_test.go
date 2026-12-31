@@ -6,48 +6,48 @@ import (
 )
 
 // Uma catraca só
-func TestUmaCatraca(t *testing.T) {
-	p := NovaPresenca()
-	p.Marcar("Ana")
-	p.Marcar("Ana")
-	p.Marcar("Bruno")
-	confira(t, `Vezes("Ana")`, p.Vezes("Ana"), 2)
-	confira(t, `Vezes("Bruno")`, p.Vezes("Bruno"), 1)
-	confira(t, `Vezes("Carla")`, p.Vezes("Carla"), 0)
+func TestOneTurnstile(t *testing.T) {
+	a := NewAttendance()
+	a.Mark("Ana")
+	a.Mark("Ana")
+	a.Mark("Bruno")
+	check(t, `Count("Ana")`, a.Count("Ana"), 2)
+	check(t, `Count("Bruno")`, a.Count("Bruno"), 1)
+	check(t, `Count("Carla")`, a.Count("Carla"), 0)
 }
 
 // Cinquenta catracas ao mesmo tempo
-func TestMuitasCatracas(t *testing.T) {
-	p := NovaPresenca()
-	nomes := []string{"Ana", "Bruno", "Carla", "Davi"}
+func TestManyTurnstiles(t *testing.T) {
+	a := NewAttendance()
+	names := []string{"Ana", "Bruno", "Carla", "Davi"}
 	var wg sync.WaitGroup
 	for range 50 {
 		wg.Go(func() {
 			for range 200 {
-				for _, n := range nomes {
-					p.Marcar(n)
+				for _, n := range names {
+					a.Mark(n)
 				}
 			}
 		})
 	}
 	wg.Wait()
-	for _, n := range nomes {
-		confira(t, "Vezes("+n+")", p.Vezes(n), 10000)
+	for _, n := range names {
+		check(t, "Count("+n+")", a.Count(n), 10000)
 	}
 }
 
 // Consultar enquanto as catracas marcam
-func TestLendoJunto(t *testing.T) {
-	p := NovaPresenca()
+func TestReadingAlong(t *testing.T) {
+	a := NewAttendance()
 	var wg sync.WaitGroup
 	for range 20 {
 		wg.Go(func() {
 			for range 200 {
-				p.Marcar("Ana")
-				_ = p.Vezes("Ana")
+				a.Mark("Ana")
+				_ = a.Count("Ana")
 			}
 		})
 	}
 	wg.Wait()
-	confira(t, `Vezes("Ana")`, p.Vezes("Ana"), 4000)
+	check(t, `Count("Ana")`, a.Count("Ana"), 4000)
 }

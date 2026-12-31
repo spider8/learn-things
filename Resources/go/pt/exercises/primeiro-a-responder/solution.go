@@ -2,12 +2,12 @@ package main
 
 import "time"
 
-// ComPrazo espera a resposta por no máximo prazo.
-func ComPrazo(resposta <-chan string, prazo time.Duration) (string, bool) {
+// WithTimeout espera a resposta por no máximo prazo.
+func WithTimeout(reply <-chan string, timeout time.Duration) (string, bool) {
 	select {
-	case r := <-resposta:
+	case r := <-reply:
 		return r, true
-	case <-time.After(prazo):
+	case <-time.After(timeout):
 		return "", false
 	}
 }

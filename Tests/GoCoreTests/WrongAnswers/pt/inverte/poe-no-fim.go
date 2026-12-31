@@ -1,10 +1,10 @@
 package main
 
 // Põe cada runa no fim do resultado, e o texto sai na mesma ordem.
-func Inverte(s string) string {
-	resultado := ""
+func Reverse(s string) string {
+	result := ""
 	for _, r := range s {
-		resultado += string(r)
+		result += string(r)
 	}
-	return resultado
+	return result
 }

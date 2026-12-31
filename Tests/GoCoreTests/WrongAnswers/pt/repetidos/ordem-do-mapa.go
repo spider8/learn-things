@@ -1,15 +1,15 @@
 package main
 
-func Repetidos(itens []string) []string {
-	vezes := map[string]int{}
-	for _, item := range itens {
-		vezes[item]++
+func Repeated(items []string) []string {
+	times := map[string]int{}
+	for _, item := range items {
+		times[item]++
 	}
-	var repetidos []string
-	for item, n := range vezes {
+	var repeated []string
+	for item, n := range times {
 		if n > 1 {
-			repetidos = append(repetidos, item)
+			repeated = append(repeated, item)
 		}
 	}
-	return repetidos
+	return repeated
 }

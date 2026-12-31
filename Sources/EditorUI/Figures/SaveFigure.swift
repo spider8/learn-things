@@ -104,8 +104,8 @@ struct SafeSaveFigure: View {
         return FigureTile {
             VStack(alignment: .leading, spacing: 9) {
                 FigureTitle(name(save.way))
-                file(lang.t("notes.txt", "notas.txt"), save.file, ghost: save.file == nil)
-                file(lang.t("notes.txt.new", "notas.txt.new"), save.asideIsCertain ? save.aside : nil, ghost: save.aside != nil && !save.asideIsCertain).opacity(save.aside == nil ? 0 : 1)
+                file("notes.txt", save.file, ghost: save.file == nil)
+                file("notes.txt.new", save.asideIsCertain ? save.aside : nil, ghost: save.aside != nil && !save.asideIsCertain).opacity(save.aside == nil ? 0 : 1)
                 Label {
                     FigureNote(verdict.text, color: verdict.tint, reserving: verdicts)
                 } icon: {

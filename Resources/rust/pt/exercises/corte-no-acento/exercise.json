@@ -1,5 +1,6 @@
 {
   "title": "Corte no acento",
+  "file": "accent_cut",
   "concept": "slices contam bytes",
   "kind": "predict",
   "summary": "Dois cortes do começo do mesmo texto: um de 4 bytes e outro de 5. Conte os bytes de `Belém` com cuidado antes de responder.",

@@ -2,7 +2,7 @@
   {
     "id": "crlf",
     "title": "Fim de linha do Windows",
-    "text": "O `^M` (ou `$'\\r'`) é um retorno de carro escondido no fim das linhas: o arquivo foi salvo com fim de linha do Windows (CRLF), e o bash lê o `\\r` como parte do comando. Converta com `tr -d '\\r' < velho.sh > novo.sh`."
+    "text": "O `^M` (ou `$'\\r'`) é um retorno de carro escondido no fim das linhas: o arquivo foi salvo com fim de linha do Windows (CRLF), e o bash lê o `\\r` como parte do comando. Converta com `tr -d '\\r' < old.sh > new.sh`."
   },
   {
     "id": "bash4",
@@ -27,17 +27,17 @@
   {
     "id": "array-vazio",
     "title": "Array vazio com `set -u`",
-    "text": "Com `set -u`, o bash 3.2 do macOS trata um array vazio como variável não definida, e `\"${itens[@]}\"` encerra o script. Escreva `${itens[@]+\"${itens[@]}\"}`, que só expande o array quando ele tem algum item. Do bash 4.4 em diante isso não acontece. Se o array devia ter itens, confira a grafia do nome."
+    "text": "Com `set -u`, o bash 3.2 do macOS trata um array vazio como variável não definida, e `\"${items[@]}\"` encerra o script. Escreva `${items[@]+\"${items[@]}\"}`, que só expande o array quando ele tem algum item. Do bash 4.4 em diante isso não acontece. Se o array devia ter itens, confira a grafia do nome."
   },
   {
     "id": "nao-definida",
     "title": "Variável não definida",
-    "text": "Com `set -u`, ler uma variável que nunca recebeu valor é erro, e o script para. Dê um valor antes, ou use um padrão: `${nome:-}` (vazio) ou `${1:-padrao}`."
+    "text": "Com `set -u`, ler uma variável que nunca recebeu valor é erro, e o script para. Dê um valor antes, ou use um padrão: `${name:-}` (vazio) ou `${1:-default}`."
   },
   {
     "id": "substituicao",
     "title": "Substituição inválida",
-    "text": "O bash não entendeu o que está dentro de `${...}`. Confira as chaves e o nome: `${nome}`, `${#nome}`, `${nome%.txt}`. Espaços ali dentro não valem."
+    "text": "O bash não entendeu o que está dentro de `${...}`. Confira as chaves e o nome: `${name}`, `${#name}`, `${name%.txt}`. Espaços ali dentro não valem."
   },
   {
     "id": "inteiro-esperado",
@@ -47,12 +47,12 @@
   {
     "id": "muitos-argumentos",
     "title": "Argumentos demais no teste",
-    "text": "Quase sempre é uma variável sem aspas dentro de `[ ]`: com espaços no valor, ela vira várias palavras. Escreva `[ \"$nome\" = x ]`, com aspas, ou use `[[ ]]`."
+    "text": "Quase sempre é uma variável sem aspas dentro de `[ ]`: com espaços no valor, ela vira várias palavras. Escreva `[ \"$name\" = x ]`, com aspas, ou use `[[ ]]`."
   },
   {
     "id": "operador-unario",
     "title": "Faltou um lado da comparação",
-    "text": "Uma variável vazia e sem aspas some de dentro do `[ ]`: `[ $x = a ]` vira `[ = a ]`. Já o `binary operator expected` costuma ser o contrário: um valor com espaço vira duas palavras, como em `[ -f $arquivo ]`. As aspas resolvem os dois: `[ \"$x\" = a ]`."
+    "text": "Uma variável vazia e sem aspas some de dentro do `[ ]`: `[ $x = a ]` vira `[ = a ]`. Já o `binary operator expected` costuma ser o contrário: um valor com espaço vira duas palavras, como em `[ -f $file ]`. As aspas resolvem os dois: `[ \"$x\" = a ]`."
   },
   {
     "id": "colchete",
@@ -82,7 +82,7 @@
   {
     "id": "redirecionamento",
     "title": "Redirecionamento ambíguo",
-    "text": "O nome do arquivo depois de `>` ou `<` virou nada ou várias palavras: a variável está vazia ou tem espaços. Use aspas: `> \"$saida\"`."
+    "text": "O nome do arquivo depois de `>` ou `<` virou nada ou várias palavras: a variável está vazia ou tem espaços. Use aspas: `> \"$out\"`."
   },
   {
     "id": "somente-leitura",
@@ -92,7 +92,7 @@
   {
     "id": "identificador",
     "title": "Nome de variável inválido",
-    "text": "Nomes de variável têm letras, números e `_`, e não começam com número. `minha-var` e `1x` não valem; `minha_var` e `x1` valem. Também acontece com `$` onde não devia: `read $nome` em vez de `read nome`."
+    "text": "Nomes de variável têm letras, números e `_`, e não começam com número. `my-var` e `1x` não valem; `my_var` e `x1` valem. Também acontece com `$` onde não devia: `read $name` em vez de `read name`."
   },
   {
     "id": "indice",
@@ -102,12 +102,12 @@
   {
     "id": "opcao-invalida",
     "title": "Uma opção que o comando não conhece",
-    "text": "Há duas causas comuns. Se a letra que a mensagem cita veio de um **nome que começa com hífen**, como `-lista.txt`, o comando leu o nome como opções: ponha `--` antes dele (`head -n 3 -- \"$arquivo\"`), que diz que as opções acabaram, ou escreva `./-lista.txt`. Se a opção é mesmo sua, esta versão não a tem. As ferramentas do macOS são as versões BSD, e algumas opções do GNU (do Linux) não existem nelas: `grep -P`, `sed -i` sem argumento, `date -d`, `readlink -f` em versões antigas. A mensagem de uso logo abaixo lista o que existe aqui."
+    "text": "Há duas causas comuns. Se a letra que a mensagem cita veio de um **nome que começa com hífen**, como `-list.txt`, o comando leu o nome como opções: ponha `--` antes dele (`head -n 3 -- \"$file\"`), que diz que as opções acabaram, ou escreva `./-list.txt`. Se a opção é mesmo sua, esta versão não a tem. As ferramentas do macOS são as versões BSD, e algumas opções do GNU (do Linux) não existem nelas: `grep -P`, `sed -i` sem argumento, `date -d`, `readlink -f` em versões antigas. A mensagem de uso logo abaixo lista o que existe aqui."
   },
   {
     "id": "sed-s",
     "title": "Comando s do sed incompleto",
-    "text": "O `s` do sed tem três separadores: `s/velho/novo/`. Faltou o último, ou o texto contém o separador. Troque o separador por outro caractere: `s|/usr|/opt|`."
+    "text": "O `s` do sed tem três separadores: `s/old/new/`. Faltou o último, ou o texto contém o separador. Troque o separador por outro caractere: `s|/usr|/opt|`."
   },
   {
     "id": "awk-sintaxe",
@@ -117,7 +117,7 @@
   {
     "id": "sem-arquivo",
     "title": "Arquivo ou pasta não existe",
-    "text": "O caminho não existe a partir da pasta atual. Confira a grafia (no Linux, maiúsculas contam; no Mac, em geral, não) e se o nome tem espaços: sem aspas, `meu arquivo.txt` vira dois nomes."
+    "text": "O caminho não existe a partir da pasta atual. Confira a grafia (no Linux, maiúsculas contam; no Mac, em geral, não) e se o nome tem espaços: sem aspas, `my file.txt` vira dois nomes."
   },
   {
     "id": "permissao",
@@ -127,6 +127,6 @@
   {
     "id": "e-pasta",
     "title": "É uma pasta",
-    "text": "O comando esperava um arquivo e recebeu uma pasta. Para percorrer o que tem dentro, use `find` ou um glob como `pasta/*`."
+    "text": "O comando esperava um arquivo e recebeu uma pasta. Para percorrer o que tem dentro, use `find` ou um glob como `folder/*`."
   }
 ]

@@ -1,8 +1,8 @@
 // O mesmo contador, com while.
-fn contar_ate(n: u32) -> u32 {
-    let mut contador: u32 = 0;
-    while contador < n {
-        contador = contador + 1;
+fn count_to(n: u32) -> u32 {
+    let mut counter: u32 = 0;
+    while counter < n {
+        counter = counter + 1;
     }
-    contador
+    counter
 }

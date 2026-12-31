@@ -1,8 +1,8 @@
 fn main() {
-    let ponto = (3, 4);
-    let outro = ponto;
-    let ficha = (String::from("Ana"), 31);
-    let copia = ficha;
-    println!("{} {} {}", ponto.0, outro.1, ficha.1);
-    println!("{}", copia.0);
+    let point = (3, 4);
+    let other = point;
+    let record = (String::from("Ana"), 31);
+    let copy = record;
+    println!("{} {} {}", point.0, other.1, record.1);
+    println!("{}", copy.0);
 }

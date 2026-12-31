@@ -5,27 +5,27 @@ import (
 	"strings"
 )
 
-type Tamanho int
+type Size int
 
 const (
-	Indefinido Tamanho = iota
-	P
+	Undefined Size = iota
+	S
 	M
-	G
-	GG
+	L
+	XL
 )
 
-func LerTamanho(texto string) (Tamanho, error) {
-	texto = strings.ToUpper(strings.TrimSpace(texto))
-	switch texto {
+func ParseSize(text string) (Size, error) {
+	text = strings.ToUpper(strings.TrimSpace(text))
+	switch text {
 	case "P":
-		return P, nil
+		return S, nil
 	case "M":
 		return M, nil
 	case "G":
-		return G, nil
+		return L, nil
 	case "GG":
-		return GG, nil
+		return XL, nil
 	}
-	return Indefinido, fmt.Errorf("tamanho desconhecido: %q", texto)
+	return Undefined, fmt.Errorf("tamanho desconhecido: %q", text)
 }

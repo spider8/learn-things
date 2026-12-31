@@ -2,15 +2,15 @@ package main
 
 import "encoding/json"
 
-type Livro struct {
-	Titulo  string `json:"titulo"`
-	Paginas int    `json:"num_paginas"`
+type Book struct {
+	Title string `json:"title"`
+	Pages int    `json:"page_count"`
 }
 
-func LerLivro(dados []byte) (Livro, error) {
-	var l Livro
-	if err := json.Unmarshal(dados, &l); err != nil {
-		return Livro{}, err
+func ReadBook(data []byte) (Book, error) {
+	var b Book
+	if err := json.Unmarshal(data, &b); err != nil {
+		return Book{}, err
 	}
-	return l, nil
+	return b, nil
 }

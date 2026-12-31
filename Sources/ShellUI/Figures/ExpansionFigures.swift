@@ -26,12 +26,10 @@ private struct TrimEndsFigure: View {
     @State private var slash = false
     @State private var typed: String?
 
-    static func values(_ lang: AppLanguage) -> [String] {
-        ["backup.2026.tar.gz", lang == .pt ? "relatorios/2026/vendas.final.csv" : "reports/2026/sales.final.csv", lang == .pt ? "semponto" : "nodot"]
-    }
+    static let values = ["backup.2026.tar.gz", "reports/2026/sales.final.csv", "nodot"]
 
     var body: some View {
-        let values = Self.values(lang)
+        let values = Self.values
         let sample = op.fromStart ? "*" + (slash ? "/" : ".") : (slash ? "/" : ".") + "*"
         let pattern = typed ?? sample
         let unknown = pattern.first { TrimSketch.unknown.contains($0) }
@@ -47,7 +45,7 @@ private struct TrimEndsFigure: View {
                     .frame(width: (typed == nil ? 170 : 220) * scale.figureScale)
             }
             HStack(spacing: 2) {
-                Mono("${" + lang.t("name", "nome"), color: Theme.secondary, size: 14)
+                Mono("${name", color: Theme.secondary, size: 14)
                 Mono(op.rawValue, color: TokenPalette.keyword, size: 14, weight: .bold)
                 SketchField(label: lang.t("Pattern", "Padrão"), text: Binding { pattern } set: { typed = $0 == sample ? nil : $0 }, limit: 12, width: 110)
                 Mono("}", color: Theme.secondary, size: 14)
@@ -134,7 +132,7 @@ private struct TrimBoard: View {
 // MARK: Globs
 
 nonisolated enum GlobExample {
-    static func files(_ lang: AppLanguage) -> [String] { ["a1.jpg", "a2.jpg", "b1.jpg", "b10.jpg", "c1.png", lang == .pt ? ".oculta.jpg" : ".hidden.jpg"] }
+    static let files = ["a1.jpg", "a2.jpg", "b1.jpg", "b10.jpg", "c1.png", ".hidden.jpg"]
     static let patterns = ["*.jpg", "?1.*", "[ab]1.jpg", "[!a]*", ".*.jpg"]
 }
 
@@ -148,11 +146,9 @@ nonisolated struct GlobSketch: Sendable {
     /// Um padrão que não achou nada fica como foi escrito.
     let hasLeftover: Bool
     let unknown: Character?
-    private let files: [String]
 
-    init(_ text: String, _ lang: AppLanguage) {
-        files = GlobExample.files(lang)
-        let sketch = ExpansionSketch("echo " + text, variables: [:], files: files)
+    init(_ text: String) {
+        let sketch = ExpansionSketch("echo " + text, variables: [:], files: GlobExample.files)
         let slashes = text.reversed().prefix { $0 == "\\" }.count
         // Não há variável nenhuma nesta figura, e uma `\` no fim da linha emendaria a de baixo.
         unknown = if text.contains("$") { "$" } else if slashes % 2 == 1 { "\\" } else {
@@ -177,7 +173,7 @@ nonisolated struct GlobSketch: Sendable {
     /// O zsh reclama de um padrão que não acha nada, e nunca devolve `.` nem `..`.
     var zshDiffers: Bool { hasLeftover || hasDots || !byDictionary.isEmpty }
     /// Os nomes que só entram, ou só ficam de fora, porque o intervalo do bash segue a ordem do idioma.
-    var byDictionary: [String] { files.filter { file in patterns.contains { $0.dependsOnOrder(file) } } }
+    var byDictionary: [String] { GlobExample.files.filter { file in patterns.contains { $0.dependsOnOrder(file) } } }
 
     /// Para cada letra do nome, se um curinga a cobriu; nulo, se nenhum padrão achou o arquivo.
     func owners(of file: String) -> [Bool]? { patterns.first { $0.matchesFile(file) }?.owners(of: file) }
@@ -193,7 +189,7 @@ private struct GlobMatchFigure: View {
 
     var body: some View {
         let pattern = typed ?? GlobExample.patterns[choice]
-        let sketch = GlobSketch(pattern, lang)
+        let sketch = GlobSketch(pattern)
         VStack(spacing: 14) {
             SamplePicker(label: lang.t("Pattern", "Padrão"), titles: GlobExample.patterns, choice: $choice, typed: $typed)
             HStack(spacing: 8) {
@@ -201,7 +197,7 @@ private struct GlobMatchFigure: View {
                 SketchField(label: lang.t("Pattern", "Padrão"), text: Binding { pattern } set: { typed = $0 }, limit: 14, width: 150)
             }
             FlowLayout(spacing: 7) {
-                ForEach(GlobExample.files(lang), id: \.self) { file in tile(file, sketch).frame(width: 105 * scale.figureScale) }
+                ForEach(GlobExample.files, id: \.self) { file in tile(file, sketch).frame(width: 105 * scale.figureScale) }
             }
             VStack(spacing: 6) {
                 SmallText(lang.t("what echo receives", "o que o echo recebe"))
@@ -209,7 +205,7 @@ private struct GlobMatchFigure: View {
                     .opacity(sketch.unknown == nil ? 1 : 0.4)
             }
             FigureNote(note(pattern, sketch), color: sketch.unknown == nil ? Theme.secondary : Theme.warn,
-                       reserving: (GlobExample.patterns + ["{a,b}1.jpg", "{a,b}*", ".*", "z*", "[A-Z]*"]).map { note($0, GlobSketch($0, lang)) }, lines: .center)
+                       reserving: (GlobExample.patterns + ["{a,b}1.jpg", "{a,b}*", ".*", "z*", "[A-Z]*"]).map { note($0, GlobSketch($0)) }, lines: .center)
         }
         .moves(pattern)
     }
@@ -257,19 +253,13 @@ private struct GlobMatchFigure: View {
 // MARK: A ordem das expansões
 
 nonisolated enum OrderExample {
-    static func variables(_ lang: AppLanguage) -> [(name: String, value: String)] {
-        lang == .pt ? [("n", "2"), ("opcoes", "-p -v"), ("pasta", "minhas fotos"), ("p", "*.jpg")] : [("n", "2"), ("options", "-p -v"), ("folder", "my photos"), ("p", "*.jpg")]
-    }
+    static let variables: [(name: String, value: String)] = [("n", "2"), ("options", "-p -v"), ("folder", "my photos"), ("p", "*.jpg")]
+    static let files = ["photo1.jpg", "photo10.jpg", "photo2.jpg"]
+    static let folder = "my photos"
+    static let lines = ["cp $options photo{1,$n}*.jpg \"$folder\"/", "echo {1..$n}", "echo $n{a,b}", "echo $p \"$p\""]
 
-    static func files(_ lang: AppLanguage) -> [String] { ["1", "10", "2"].map { (lang == .pt ? "foto" : "photo") + $0 + ".jpg" } }
-    static func folder(_ lang: AppLanguage) -> String { lang == .pt ? "minhas fotos" : "my photos" }
-
-    static func lines(_ lang: AppLanguage) -> [String] {
-        [lang == .pt ? "cp $opcoes foto{1,$n}*.jpg \"$pasta\"/" : "cp $options photo{1,$n}*.jpg \"$folder\"/", "echo {1..$n}", "echo $n{a,b}", "echo $p \"$p\""]
-    }
-
-    static func sketch(_ line: String, _ lang: AppLanguage) -> ExpansionSketch {
-        ExpansionSketch(line, variables: Dictionary(uniqueKeysWithValues: variables(lang).map { ($0.name, $0.value) }), files: files(lang), folders: [folder(lang)])
+    static func sketch(_ line: String) -> ExpansionSketch {
+        ExpansionSketch(line, variables: Dictionary(uniqueKeysWithValues: variables.map { ($0.name, $0.value) }), files: files, folders: [folder])
     }
 }
 
@@ -281,16 +271,16 @@ private struct ExpansionOrderFigure: View {
     @State private var step = 0
 
     var body: some View {
-        let lines = OrderExample.lines(lang)
+        let lines = OrderExample.lines
         let line = typed ?? lines[choice]
-        let sketch = OrderExample.sketch(line, lang)
+        let sketch = OrderExample.sketch(line)
         VStack(spacing: 14) {
             SamplePicker(label: lang.t("Line", "Linha"), titles: ["cp …", "echo {1..$n}", "echo $n{a,b}", "echo $p \"$p\""], choice: $choice, typed: $typed)
                 .onChange(of: choice) { step = 0 }
             SketchField(label: lang.t("Type a line", "Digite uma linha"), text: Binding { line } set: { typed = $0 }, limit: 44, width: 370)
             VStack(spacing: 6) {
-                shelf(lang.t("variables:", "variáveis:"), OrderExample.variables(lang).map { "\($0.name)='\($0.value)'" }, ShellInk.value)
-                shelf(lang.t("the folder:", "a pasta:"), OrderExample.files(lang) + [OrderExample.folder(lang) + "/"], ShellInk.glob)
+                shelf(lang.t("variables:", "variáveis:"), OrderExample.variables.map { "\($0.name)='\($0.value)'" }, ShellInk.value)
+                shelf(lang.t("the folder:", "a pasta:"), OrderExample.files + [OrderExample.folder + "/"], ShellInk.glob)
             }
             SteppedFigure(step: $step, notes: notes(sketch), pace: .milliseconds(2200), controlsFirst: true) { step in
                 WithWidth { width in
@@ -369,7 +359,7 @@ private struct ExpansionOrderFigure: View {
     private func notes(_ sketch: ExpansionSketch) -> [String] {
         if let problem = sketch.problem {
             let text: String = if case .beyond(let char) = problem {
-                lang.t("This drawing does not know what \(MarkdownText.code("\(char)")) does here. It knows braces, `$name`, quotes, `*`, `?` and `[ ]`.", "Este desenho não sabe o que o \(MarkdownText.code("\(char)")) faz aqui. Ele conhece chaves, `$nome`, aspas, `*`, `?` e `[ ]`.")
+                lang.t("This drawing does not know what \(MarkdownText.code("\(char)")) does here. It knows braces, `$name`, quotes, `*`, `?` and `[ ]`.", "Este desenho não sabe o que o \(MarkdownText.code("\(char)")) faz aqui. Ele conhece chaves, `$name`, aspas, `*`, `?` e `[ ]`.")
             } else {
                 lang.t("A quote was opened and not closed.", "Uma aspa abriu e não fechou.")
             }
@@ -388,9 +378,9 @@ private struct ExpansionOrderFigure: View {
                 : lang.t("Braces come first. There are none on this line.", "As chaves vêm primeiro. Não há nenhuma nesta linha."),
             texts[2] != texts[1]
                 ? texts[2].contains("")
-                    ? lang.t("Each `$name` becomes its value. A name that does not exist becomes nothing, and the word is left empty.", "Cada `$nome` vira o valor dele. Um nome que não existe vira nada, e a palavra fica vazia.")
-                    : lang.t("Each `$name` becomes its value. What came from a variable is in orange. The braces do not come back to look at it.", "Cada `$nome` vira o valor dele. O que veio de uma variável está em laranja. As chaves não voltam para olhar.")
-                : lang.t("Variables. There is no `$name` to replace.", "Variáveis. Não há nenhum `$nome` para trocar."),
+                    ? lang.t("Each `$name` becomes its value. A name that does not exist becomes nothing, and the word is left empty.", "Cada `$name` vira o valor dele. Um nome que não existe vira nada, e a palavra fica vazia.")
+                    : lang.t("Each `$name` becomes its value. What came from a variable is in orange. The braces do not come back to look at it.", "Cada `$name` vira o valor dele. O que veio de uma variável está em laranja. As chaves não voltam para olhar.")
+                : lang.t("Variables. There is no `$name` to replace.", "Variáveis. Não há nenhum `$name` para trocar."),
             texts[3] != texts[2]
                 ? texts[2].contains("")
                     ? lang.t("Splitting: an empty word with no quotes is thrown away.", "Divisão: uma palavra vazia e sem aspas é jogada fora.")

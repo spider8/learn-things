@@ -1,58 +1,58 @@
 use std::collections::BTreeMap;
 
 #[derive(Debug, PartialEq, Eq)]
-pub enum ErroBanco { ValorInvalido, ContaInexistente, SaldoInsuficiente, MesmaConta, Estouro }
+pub enum BankError { InvalidAmount, AccountNotFound, InsufficientFunds, SameAccount, Overflow }
 
-pub struct Banco {
-    contas: BTreeMap<String, i64>,
+pub struct Bank {
+    accounts: BTreeMap<String, i64>,
     log: Vec<String>,
 }
 
-pub fn formatar_reais(centavos: i64) -> String {
-    format!("R$ {},{:02}", centavos / 100, (centavos % 100).abs())
+pub fn format_dollars(cents: i64) -> String {
+    format!("R$ {},{:02}", cents / 100, (cents % 100).abs())
 }
 
-impl Default for Banco {
+impl Default for Bank {
     fn default() -> Self { Self::new() }
 }
 
-impl Banco {
-    pub fn new() -> Self { Self { contas: BTreeMap::new(), log: Vec::new() } }
+impl Bank {
+    pub fn new() -> Self { Self { accounts: BTreeMap::new(), log: Vec::new() } }
 
-    pub fn abrir(&mut self, nome: &str) -> bool {
-        let n = nome.trim();
-        if n.is_empty() || self.contas.contains_key(n) { return false; }
-        self.contas.insert(n.to_string(), 0);
+    pub fn open(&mut self, name: &str) -> bool {
+        let n = name.trim();
+        if n.is_empty() || self.accounts.contains_key(n) { return false; }
+        self.accounts.insert(n.to_string(), 0);
         true
     }
 
-    pub fn depositar(&mut self, conta: &str, centavos: i64) -> Result<i64, ErroBanco> {
-        if centavos <= 0 { return Err(ErroBanco::ValorInvalido); }
-        let s = self.contas.get_mut(conta).ok_or(ErroBanco::ContaInexistente)?;
-        let novo = s.checked_add(centavos).ok_or(ErroBanco::Estouro)?;
-        *s = novo;
-        self.log.push(format!("+{} em {conta}", formatar_reais(centavos)));
-        Ok(novo)
+    pub fn deposit(&mut self, account: &str, cents: i64) -> Result<i64, BankError> {
+        if cents <= 0 { return Err(BankError::InvalidAmount); }
+        let s = self.accounts.get_mut(account).ok_or(BankError::AccountNotFound)?;
+        let next = s.checked_add(cents).ok_or(BankError::Overflow)?;
+        *s = next;
+        self.log.push(format!("+{} em {account}", format_dollars(cents)));
+        Ok(next)
     }
 
-    pub fn transferir(&mut self, de: &str, para: &str, centavos: i64) -> Result<(), ErroBanco> {
-        if centavos <= 0 { return Err(ErroBanco::ValorInvalido); }
-        if de == para { return Err(ErroBanco::MesmaConta); }
-        let origem = self.contas.get(de).copied().ok_or(ErroBanco::ContaInexistente)?;
-        let destino = self.contas.get(para).copied().ok_or(ErroBanco::ContaInexistente)?;
-        if origem < centavos { return Err(ErroBanco::SaldoInsuficiente); }
-        let creditado = destino.checked_add(centavos).ok_or(ErroBanco::Estouro)?;
-        self.contas.insert(de.to_string(), origem - centavos);
-        self.contas.insert(para.to_string(), creditado);
-        self.log.push(format!("{de} -> {para}: {}", formatar_reais(centavos)));
+    pub fn transfer(&mut self, from: &str, to: &str, cents: i64) -> Result<(), BankError> {
+        if cents <= 0 { return Err(BankError::InvalidAmount); }
+        if from == to { return Err(BankError::SameAccount); }
+        let source = self.accounts.get(from).copied().ok_or(BankError::AccountNotFound)?;
+        let target = self.accounts.get(to).copied().ok_or(BankError::AccountNotFound)?;
+        if source < cents { return Err(BankError::InsufficientFunds); }
+        let credited = target.checked_add(cents).ok_or(BankError::Overflow)?;
+        self.accounts.insert(from.to_string(), source - cents);
+        self.accounts.insert(to.to_string(), credited);
+        self.log.push(format!("{from} -> {to}: {}", format_dollars(cents)));
         Ok(())
     }
 
-    pub fn saldos(&self) -> Vec<(&str, i64)> {
-        self.contas.iter().map(|(k, &v)| (k.as_str(), v)).collect()
+    pub fn balances(&self) -> Vec<(&str, i64)> {
+        self.accounts.iter().map(|(k, &v)| (k.as_str(), v)).collect()
     }
 
-    pub fn historico(&self) -> &[String] { &self.log }
+    pub fn history(&self) -> &[String] { &self.log }
 }
 
 #[cfg(test)]
@@ -60,24 +60,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn transferencia_atomica() {
-        let mut b = Banco::new();
-        b.abrir("Ana");
-        b.abrir("Bia");
-        b.depositar("Ana", 10_000).unwrap();
-        assert_eq!(b.transferir("Ana", "Ghost", 500), Err(ErroBanco::ContaInexistente));
-        assert_eq!(b.transferir("Ana", "Bia", 3_500), Ok(()));
-        assert_eq!(b.saldos(), vec![("Ana", 6_500), ("Bia", 3_500)]);
+    fn atomic_transfer() {
+        let mut b = Bank::new();
+        b.open("Ana");
+        b.open("Bia");
+        b.deposit("Ana", 10_000).unwrap();
+        assert_eq!(b.transfer("Ana", "Ghost", 500), Err(BankError::AccountNotFound));
+        assert_eq!(b.transfer("Ana", "Bia", 3_500), Ok(()));
+        assert_eq!(b.balances(), vec![("Ana", 6_500), ("Bia", 3_500)]);
     }
 
     #[test]
-    fn estouro_nao_muda_saldos() {
-        let mut b = Banco::new();
-        b.abrir("Ana");
-        b.abrir("Bia");
-        b.depositar("Ana", 100).unwrap();
-        b.depositar("Bia", i64::MAX).unwrap();
-        assert_eq!(b.transferir("Ana", "Bia", 1), Err(ErroBanco::Estouro));
-        assert_eq!(b.saldos(), vec![("Ana", 100), ("Bia", i64::MAX)]);
+    fn overflow_leaves_balances_alone() {
+        let mut b = Bank::new();
+        b.open("Ana");
+        b.open("Bia");
+        b.deposit("Ana", 100).unwrap();
+        b.deposit("Bia", i64::MAX).unwrap();
+        assert_eq!(b.transfer("Ana", "Bia", 1), Err(BankError::Overflow));
+        assert_eq!(b.balances(), vec![("Ana", 100), ("Bia", i64::MAX)]);
     }
 }

@@ -3,19 +3,19 @@ package main
 import "testing"
 
 // Um endereço com número
-func TestComNumero(t *testing.T) {
-	ana := Destinatario{
-		Nome:     "Ana Souza",
-		Endereco: Endereco{Rua: "Rua da Aurora", Numero: 52, Cidade: "Recife"},
+func TestWithNumber(t *testing.T) {
+	ana := Recipient{
+		Name:    "Ana Souza",
+		Address: Address{Street: "Rua da Aurora", Number: 52, City: "Recife"},
 	}
-	confira(t, "ana.Envelope()", ana.Envelope(), "Ana Souza\nRua da Aurora, 52\nRecife")
+	check(t, "ana.Envelope()", ana.Envelope(), "Ana Souza\nRua da Aurora, 52\nRecife")
 }
 
 // Sem número, vai s/n
-func TestSemNumero(t *testing.T) {
-	sitio := Destinatario{
-		Nome:     "Sítio Boa Vista",
-		Endereco: Endereco{Rua: "Estrada do Engenho", Cidade: "Gravatá"},
+func TestWithoutNumber(t *testing.T) {
+	farm := Recipient{
+		Name:    "Sítio Boa Vista",
+		Address: Address{Street: "Estrada do Engenho", City: "Gravatá"},
 	}
-	confira(t, "sitio.Envelope()", sitio.Envelope(), "Sítio Boa Vista\nEstrada do Engenho, s/n\nGravatá")
+	check(t, "farm.Envelope()", farm.Envelope(), "Sítio Boa Vista\nEstrada do Engenho, s/n\nGravatá")
 }

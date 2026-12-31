@@ -1,5 +1,6 @@
 {
   "title": "Dois erros, um retorno",
+  "file": "two_errors",
   "concept": "Box<dyn Error>",
   "kind": "fix",
   "summary": "`total` lê um preço e uma quantidade e multiplica. Cada `parse` falha com um tipo de erro diferente, `ParseFloatError` e `ParseIntError`, e o retorno só aceita um deles. Mude o retorno para que os dois `?` funcionem, e a mensagem de cada erro chegue inteira a quem chamou.",

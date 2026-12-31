@@ -11,7 +11,7 @@ import Testing
             """
             {
                 let written: HashMap<&str, i32> = \(call.expansion().joined(separator: "\n"));
-                let expanded: HashMap<&str, i32> = \(call.call(.pt));
+                let expanded: HashMap<&str, i32> = \(call.call);
                 println!("{} {}", written.len(), written == expanded);
             }
             """
@@ -19,18 +19,18 @@ import Testing
         let printed = try await RustProbe.lines("""
         #![allow(unused)]
         use std::collections::HashMap;
-        macro_rules! mapa {
-            ( $( $chave:expr => $valor:expr ),* $(,)? ) => {{
+        macro_rules! map {
+            ( $( $key:expr => $value:expr ),* $(,)? ) => {{
                 let mut m = std::collections::HashMap::new();
-                $( m.insert($chave, $valor); )*
+                $( m.insert($key, $value); )*
                 m
             }};
         }
-        macro_rules! dobro { ($x:expr) => { $x * 2 }; }
+        macro_rules! double { ($x:expr) => { $x * 2 }; }
 
         fn main() {
         \(checks.joined(separator: "\n"))
-            println!("{} {} {}", dobro!(\(DoubleCall.argument)), \(DoubleCall.rust.code), \(DoubleCall.pasted.code));
+            println!("{} {} {}", double!(\(DoubleCall.argument)), \(DoubleCall.rust.code), \(DoubleCall.pasted.code));
         }
         """)
         #expect(printed == calls.map { "\($0.count) true" } + ["\(DoubleCall.rust.value) \(DoubleCall.rust.value) \(DoubleCall.pasted.value)"])

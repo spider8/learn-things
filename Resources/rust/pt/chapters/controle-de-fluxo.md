@@ -3,10 +3,10 @@
 O `if` testa uma condição e escolhe um caminho. Nada de novo até aqui, a não ser a falta de parênteses em volta da condição:
 
 ```rust
-let temperatura = 31;
-if temperatura > 30 {
+let temperature = 31;
+if temperature > 30 {
     println!("calor");
-} else if temperatura < 15 {
+} else if temperature < 15 {
     println!("frio");
 } else {
     println!("agradável");
@@ -16,30 +16,30 @@ if temperatura > 30 {
 A diferença para muitas linguagens está no que pode ir na condição: só um `bool`. Em C, JavaScript ou Python, um número diferente de zero ou um texto não vazio contam como verdadeiro. Em Rust, não existe essa conversão:
 
 ```rust,compile_fail,E0308
-let itens = 3;
-if itens {
+let items = 3;
+if items {
     println!("o carrinho tem itens");
 }
 ```
 
-O erro é o E0308, *expected `bool`, found integer*. O conserto é dizer o que você quer saber: `if itens > 0`. Parece burocracia, mas some uma classe inteira de enganos, como testar um contador quando a intenção era testar outra coisa.
+O erro é o E0308, *expected `bool`, found integer*. O conserto é dizer o que você quer saber: `if items > 0`. Parece burocracia, mas some uma classe inteira de enganos, como testar um contador quando a intenção era testar outra coisa.
 
 ## if devolve valor
 
 No capítulo anterior você viu que um bloco termina numa expressão e vale o que ela vale. O `if` é uma expressão também: cada braço é um bloco, e o `if` inteiro vale o braço que rodou. Por isso ele pode ficar do lado direito de um `let`:
 
 ```rust
-let pedidos = 12;
-let frete = if pedidos >= 10 { 0 } else { 15 };
-println!("frete: R$ {frete}");
+let orders = 12;
+let shipping = if orders >= 10 { 0 } else { 15 };
+println!("frete: R$ {shipping}");
 ```
 
-Não há operador ternário (`condição ? a : b`) em Rust porque não precisa: o `if` já faz esse papel. Para isso funcionar, os dois braços precisam ter o mesmo tipo, já que `frete` só pode ter um:
+Não há operador ternário (`condition ? a : b`) em Rust porque não precisa: o `if` já faz esse papel. Para isso funcionar, os dois braços precisam ter o mesmo tipo, já que `shipping` só pode ter um:
 
 ```rust,compile_fail,E0308
-let pedidos = 12;
-let frete = if pedidos >= 10 { 0 } else { "a calcular" };
-println!("{frete}");
+let orders = 12;
+let shipping = if orders >= 10 { 0 } else { "a calcular" };
+println!("{shipping}");
 ```
 
 E0308 de novo, agora com a mensagem *`if` and `else` have incompatible types*. O compilador aponta os dois braços e diz o tipo de cada um.
@@ -67,24 +67,24 @@ loop {
 O `loop` também é uma expressão. O valor que vai junto com o `break` é o valor do `loop` inteiro, o que serve para repetir uma tentativa até ela dar certo e guardar o resultado:
 
 ```rust
-let mut tentativa = 1;
-let quadrado = loop {
-    if tentativa * tentativa > 50 {
-        break tentativa * tentativa;
+let mut attempt = 1;
+let square = loop {
+    if attempt * attempt > 50 {
+        break attempt * attempt;
     }
-    tentativa += 1;
+    attempt += 1;
 };
-println!("primeiro quadrado acima de 50: {quadrado}");
+println!("primeiro quadrado acima de 50: {square}");
 ```
 
 Com laços um dentro do outro, `break` e `continue` valem para o mais interno. Para sair do de fora, dê um nome a ele, um rótulo que começa com aspa simples:
 
 ```rust
-'linhas: for linha in 1..=3 {
-    for coluna in 1..=3 {
-        if linha * coluna == 4 {
-            println!("achei o 4 em {linha},{coluna}");
-            break 'linhas;
+'rows: for row in 1..=3 {
+    for column in 1..=3 {
+        if row * column == 4 {
+            println!("achei o 4 em {row},{column}");
+            break 'rows;
         }
     }
 }
@@ -99,16 +99,16 @@ Com laços um dentro do outro, `break` e `continue` valem para o mais interno. P
 O `while` repete enquanto a condição for verdadeira. É o laço certo quando você não sabe quantas voltas vai dar, só quando parar:
 
 ```rust
-let mut saldo = 100;
-let mut meses = 0;
-while saldo > 0 {
-    saldo -= 30;
-    meses += 1;
+let mut balance = 100;
+let mut months = 0;
+while balance > 0 {
+    balance -= 30;
+    months += 1;
 }
-println!("{meses} meses");
+println!("{months} meses");
 ```
 
-Cuidado com o tipo: se `saldo` fosse `u32`, a quarta subtração tentaria chegar a −20, e um `u32` não tem negativos. Em modo de depuração isso é um `panic!`, como no capítulo anterior. Com `i32`, a conta passa por −20 sem problema e o laço termina.
+Cuidado com o tipo: se `balance` fosse `u32`, a quarta subtração tentaria chegar a −20, e um `u32` não tem negativos. Em modo de depuração isso é um `panic!`, como no capítulo anterior. Com `i32`, a conta passa por −20 sem problema e o laço termina.
 
 A condição também pode ser "enquanto houver um item para tirar da lista". Isso se escreve `while let`, e fica para o capítulo *Enums e match*, junto com o `if let`.
 
@@ -130,9 +130,9 @@ for i in (1..=3).rev() {
 }
 println!();
 
-let notas = [7, 9, 4];
-for nota in notas {
-    print!("{nota} ");
+let grades = [7, 9, 4];
+for grade in grades {
+    print!("{grade} ");
 }
 println!();
 ```
@@ -143,18 +143,18 @@ Um intervalo só anda para a frente. Com o começo maior que o fim, como em `for
 Escolha um intervalo e veja que números o corpo recebe.
 ```
 
-Dá para percorrer um array com um `while` e um índice, mas o `for` é melhor por dois motivos. Primeiro, não há índice para errar: com `while i <= notas.len()` em vez de `<`, a última volta lê fora do array e o programa entra em pânico. Segundo, o `for` não precisa conferir o limite a cada acesso, porque ele mesmo produz só posições válidas.
+Dá para percorrer um array com um `while` e um índice, mas o `for` é melhor por dois motivos. Primeiro, não há índice para errar: com `while i <= grades.len()` em vez de `<`, a última volta lê fora do array e o programa entra em pânico. Segundo, o `for` não precisa conferir o limite a cada acesso, porque ele mesmo produz só posições válidas.
 
 ```rust,should_panic
-let notas = [7, 9, 4];
+let grades = [7, 9, 4];
 let mut i = 0;
-while i <= notas.len() {     // <= em vez de <
-    println!("{}", notas[i]);
+while i <= grades.len() {     // <= em vez de <
+    println!("{}", grades[i]);
     i += 1;
 }
 ```
 
-Quando você precisa do índice também, peça os dois: `for (i, nota) in notas.iter().enumerate()`. Esse `.iter()` e o que mais dá para fazer com ele são assunto do capítulo *Closures e iteradores*.
+Quando você precisa do índice também, peça os dois: `for (i, grade) in grades.iter().enumerate()`. Esse `.iter()` e o que mais dá para fazer com ele são assunto do capítulo *Closures e iteradores*.
 
 ## Qual laço usar
 

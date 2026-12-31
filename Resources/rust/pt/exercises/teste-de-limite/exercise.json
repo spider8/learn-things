@@ -1,5 +1,6 @@
 {
   "title": "O caso que escapa",
+  "file": "boundary_check",
   "concept": "testes nos limites",
   "kind": "predict",
   "summary": "Uma sala com 10 lugares está cheia. A função deveria recusar outra pessoa. O que estas verificações detectam?",

@@ -55,12 +55,12 @@
   "TokenStream",
   "Diferença"
  ],
- "tokenStreamExample": "let t;\nwhile ((t = ts.match('op', '+') || ts.match('op', '-'))) {\n  // t.value é '+' ou '-'\n}\nif (ts.check('kw', 'if')) return se();   // se() consome o 'if'\nconst nome = ts.expect('ident').value;",
+ "tokenStreamExample": "let t;\nwhile ((t = ts.match('op', '+') || ts.match('op', '-'))) {\n  // t.value é '+' ou '-'\n}\nif (ts.check('kw', 'if')) return ifStmt();   // ifStmt() consome o 'if'\nconst name = ts.expect('ident').value;",
  "parseError": "É o único erro que conta como “rejeitar a entrada”; qualquer outro (TypeError, RangeError) aparece como bug do parser. Normalmente você não o cria à mão: <code>expect</code>, <code>expectEnd</code> e <code>error</code> já lançam com a posição certa. Crie direto com <code>throw new ParseError(msg, pos)</code> só fora de um cursor, como no interpretador da mini-linguagem.",
  "editorNotes": [
   {
    "title": "TypeScript",
-   "text": "O tipo depois dos parênteses diz o que cada função devolve: <code>function numero(): number</code> devolve o valor numérico, <code>function inteiro(): void</code> não devolve nada, só consome. Os tipos são opcionais e são apagados antes de rodar."
+   "text": "O tipo depois dos parênteses diz o que cada função devolve: <code>function number(): number</code> devolve o valor numérico, <code>function integer(): void</code> não devolve nada, só consome. Os tipos são opcionais e são apagados antes de rodar."
   },
   {
    "title": "Variáveis sem valor",
@@ -72,7 +72,7 @@
   },
   {
    "title": "Regras do jogo",
-   "text": "Declare <code>function parse(src)</code>. Cada teste roda num escopo novo. Funções declaradas no início da linha (<code>function nome() {}</code>) aparecem na árvore de chamadas e são vigiadas contra recursão à esquerda. Limites: 2,5 s por teste, 2.500 níveis de recursão e 500 mil chamadas. <code>console.log</code> vai para a aba Console."
+   "text": "Declare <code>function parse(src)</code>. Cada teste roda num escopo novo. Funções declaradas no início da linha (<code>function name() {}</code>) aparecem na árvore de chamadas e são vigiadas contra recursão à esquerda. Limites: 2,5 s por teste, 2.500 níveis de recursão e 500 mil chamadas. <code>console.log</code> vai para a aba Console."
   },
   {
    "title": "Árvore de chamadas",

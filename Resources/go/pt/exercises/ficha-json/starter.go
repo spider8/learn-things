@@ -1,11 +1,11 @@
 package main
 
-type Livro struct {
-	Titulo  string
-	Paginas int
+type Book struct {
+	Title string
+	Pages int
 }
 
-// LerLivro monta um Livro com a ficha em JSON.
-func LerLivro(dados []byte) (Livro, error) {
-	return Livro{}, nil
+// ReadBook monta um Book com a ficha em JSON.
+func ReadBook(data []byte) (Book, error) {
+	return Book{}, nil
 }

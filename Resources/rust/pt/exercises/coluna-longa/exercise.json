@@ -1,5 +1,6 @@
 {
   "title": "Cabe na coluna?",
+  "file": "wide_column",
   "concept": "largura em format!",
   "kind": "predict",
   "summary": "A palavra tem quatro letras. O que a largura 3 faz com ela?",

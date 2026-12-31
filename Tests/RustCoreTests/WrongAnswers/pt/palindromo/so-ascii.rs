@@ -1,22 +1,22 @@
-fn inverter(texto: &str) -> String {
-    let mut invertido = String::new();
-    for c in texto.chars().rev() {
-        invertido.push(c);
+fn reverse(text: &str) -> String {
+    let mut reversed = String::new();
+    for c in text.chars().rev() {
+        reversed.push(c);
     }
-    invertido
+    reversed
 }
 
-fn eh_palindromo(frase: &str) -> bool {
-    let mut letras = String::new();
-    for c in frase.chars() {
+fn is_palindrome(sentence: &str) -> bool {
+    let mut letters = String::new();
+    for c in sentence.chars() {
         if c != ' ' {
-            letras.push(c.to_ascii_lowercase());
+            letters.push(c.to_ascii_lowercase());
         }
     }
-    letras == inverter(&letras)
+    letters == reverse(&letters)
 }
 
 fn main() {
-    println!("{}", inverter("ação"));
-    println!("{}", eh_palindromo("A sacada da casa"));
+    println!("{}", reverse("ação"));
+    println!("{}", is_palindrome("A sacada da casa"));
 }

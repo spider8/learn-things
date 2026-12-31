@@ -60,7 +60,7 @@ Com isso entram os paralelos, os meridianos e a nuvem de pontos. Os senos e coss
 
 ## D · Do mapa ao globo
 
-A barra leva `t` de 0, o mapa, a 1, o globo, com a câmera parada. Para um lugar do lado da frente, a posição é `lerpPoint(plano, globo, t)`. Cada trajetória é uma reta, e o conjunto delas parece uma folha se enrolando. É uma mistura de posições, como na etapa 5, e não um giro.
+A barra leva `t` de 0, o mapa, a 1, o globo, com a câmera parada. Para um lugar do lado da frente, a posição é `lerpPoint(flat, globe, t)`. Cada trajetória é uma reta, e o conjunto delas parece uma folha se enrolando. É uma mistura de posições, como na etapa 5, e não um giro.
 
 O lado de trás precisa de uma decisão. A cena mostra duas, lado a lado. A mais simples, à esquerda, dá um prazo só a todo o hemisfério oculto: em `t = 0,01` os pontos de trás somem juntos. A outra, à direita, dá a cada lugar um prazo e um destino. O prazo é `1 + cosc`, que vale 1 na borda e 0 no antípoda. O destino é a borda do disco, a uma distância R do centro, na direção da posição plana.
 

@@ -1,17 +1,18 @@
 {
   "title": "Quem tem o método",
+  "file": "pointer_in_interface",
   "concept": "métodos com receptor ponteiro e interfaces",
   "kind": "fix",
-  "summary": "`Lampada` tem o método `Alternar`, com receptor por ponteiro, e `Ligar` recebe qualquer `Interruptor`. A função `NovaLigada` não compila na linha em que passa a lâmpada.\n\nFaça compilar sem mudar o receptor de `Alternar`. A lâmpada continua sendo acesa por `Ligar`, que conta cada acionamento.",
+  "summary": "`Lamp` tem o método `Toggle`, com receptor por ponteiro, e `TurnOn` recebe qualquer `Switch`. A função `NewLitLamp` não compila na linha em que passa a lâmpada.\n\nFaça compilar sem mudar o receptor de `Toggle`. A lâmpada continua sendo acesa por `TurnOn`, que conta cada acionamento.",
   "hints": [
-    "O compilador diz `method Alternar has pointer receiver`: quem tem o método é `*Lampada`, e não `Lampada`.",
-    "Passe o endereço: `Ligar(&l)`."
+    "O compilador diz `method Toggle has pointer receiver`: quem tem o método é `*Lamp`, e não `Lamp`.",
+    "Passe o endereço: `TurnOn(&l)`."
   ],
   "required": [
     {
-      "word": "Ligar(…)",
-      "reason": "Quem acende a lâmpada é `Ligar`, e não a própria `NovaLigada`.",
-      "pattern": "(?<!\\bfunc )\\bLigar\\s*\\("
+      "word": "TurnOn(…)",
+      "reason": "Quem acende a lâmpada é `TurnOn`, e não a própria `NewLitLamp`.",
+      "pattern": "(?<!\\bfunc )\\bTurnOn\\s*\\("
     }
   ]
 }

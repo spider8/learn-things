@@ -1,17 +1,17 @@
-fn trocar<T>(itens: &mut [T], i: usize, j: usize) -> bool {
-    if i >= itens.len() || j >= itens.len() {
+fn safe_swap<T>(slice: &mut [T], i: usize, j: usize) -> bool {
+    if i >= slice.len() || j >= slice.len() {
         return false;
     }
     if i == j {
         return true;
     }
-    let ptr = itens.as_mut_ptr();
+    let ptr = slice.as_mut_ptr();
     unsafe { ptr.add(i).swap(ptr.add(j)) };
     true
 }
 
 fn main() {
     let mut v = [10, 20, 30];
-    trocar(&mut v, 0, 2);
+    safe_swap(&mut v, 0, 2);
     println!("{v:?}");
 }

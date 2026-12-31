@@ -1,38 +1,38 @@
 trait Animal {
-    fn nome(&self) -> String;
-    fn som(&self) -> String;
+    fn name(&self) -> String;
+    fn sound(&self) -> String;
 
-    fn apresentar(&self) -> String {
-        format!("{} faz {}", self.nome(), self.som())
+    fn introduce(&self) -> String {
+        format!("{} faz {}", self.name(), self.sound())
     }
 }
 
-struct Cachorro {
-    nome: String,
+struct Dog {
+    name: String,
 }
 
-struct Gato {
-    nome: String,
-    vidas: u8,
+struct Cat {
+    name: String,
+    lives: u8,
 }
 
-impl Animal for Cachorro {
-    fn nome(&self) -> String {
-        self.nome.clone()
+impl Animal for Dog {
+    fn name(&self) -> String {
+        self.name.clone()
     }
 
-    fn som(&self) -> String {
+    fn sound(&self) -> String {
         String::from("au au")
     }
 }
 
 // Esqueceu a apresentação própria do gato.
-impl Animal for Gato {
-    fn nome(&self) -> String {
-        format!("{} ({} vidas)", self.nome, self.vidas)
+impl Animal for Cat {
+    fn name(&self) -> String {
+        format!("{} ({} vidas)", self.name, self.lives)
     }
 
-    fn som(&self) -> String {
+    fn sound(&self) -> String {
         String::from("miau")
     }
 }

@@ -1,5 +1,6 @@
 {
   "title": "Escopo curto",
+  "file": "short_scope",
   "concept": "lifetime 'a em duas entradas",
   "kind": "predict",
   "summary": "Ao rodar, a palavra mais longa seria a de fora do bloco, que ainda vale no `println!`. O que acontece?",
@@ -29,6 +30,6 @@
     "expect": {
       "error": "E0597"
     },
-    "explanation": "A assinatura diz que o resultado vale pelo mesmo `'a` das duas entradas, ou seja, só enquanto **as duas** valem. `dentro` é descartada no fim do bloco, e o `println!` usa `resultado` depois disso. O compilador não sabe, nem tenta saber, que o `if` escolheria a de fora: ele confere o que a assinatura promete. Por isso recusa com E0597, e nunca chega a haver uma referência solta para entrar em pânico."
+    "explanation": "A assinatura diz que o resultado vale pelo mesmo `'a` das duas entradas, ou seja, só enquanto **as duas** valem. `inner` é descartada no fim do bloco, e o `println!` usa `result` depois disso. O compilador não sabe, nem tenta saber, que o `if` escolheria a de fora: ele confere o que a assinatura promete. Por isso recusa com E0597, e nunca chega a haver uma referência solta para entrar em pânico."
   }
 }

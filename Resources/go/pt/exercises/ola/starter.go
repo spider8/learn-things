@@ -1,6 +1,6 @@
 package main
 
-// Saudacao devolve "Olá, <nome>!".
-func Saudacao(nome string) string {
+// Greeting devolve "Olá, <nome>!".
+func Greeting(name string) string {
 	return ""
 }

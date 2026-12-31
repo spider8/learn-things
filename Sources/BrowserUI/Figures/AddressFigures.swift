@@ -118,18 +118,15 @@ struct AddressSketch: Equatable {
 }
 
 extension AddressSketch {
-    static func page(_ lang: AppLanguage) -> String { lang.t("http://pocket.test/history/css.html?v=2#end", "http://pocket.test/historia/css.html?v=2#fim") }
-
-    static func links(_ lang: AppLanguage) -> [String] {
-        ["mosaic.html", "../index.html", "../../../index.html", "/index.html", "?v=3", lang.t("#top", "#topo"), lang.t("//other.test/x", "//outro.test/x"), lang.t("%2e%2e/café.html", "%2e%2e/página.html")]
-    }
+    static let page = "http://pocket.test/history/css.html?v=2#end"
+    static let links = ["mosaic.html", "../index.html", "../../../index.html", "/index.html", "?v=3", "#top", "//other.test/x", "%2e%2e/café.html"]
 }
 
 private struct URLResolveFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var still
-    /// O que o aluno digitou; sem nada, o exemplo do idioma.
+    /// O que o aluno digitou; sem nada, o exemplo.
     @State private var typedPage: String?
     @State private var typedLink: String?
     @State private var example = 1
@@ -137,8 +134,8 @@ private struct URLResolveFigure: View {
     private static let page = EngineInk.html
     private static let link = EngineInk.click
 
-    private var cases: [String] { AddressSketch.links(lang) }
-    private var page: String { typedPage ?? AddressSketch.page(lang) }
+    private var cases: [String] { AddressSketch.links }
+    private var page: String { typedPage ?? AddressSketch.page }
     private var link: String { typedLink ?? cases[example] }
 
     private func open(_ text: String) {
@@ -151,7 +148,7 @@ private struct URLResolveFigure: View {
         let base = AddressSketch.parse(page), result = base.flatMap { AddressSketch.parse(link, page: $0) }
         VStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 10) {
-                field(lang.t("the page", "a página"), Binding { page } set: { typedPage = $0 == AddressSketch.page(lang) ? nil : $0 }, Self.page)
+                field(lang.t("the page", "a página"), Binding { page } set: { typedPage = $0 == AddressSketch.page ? nil : $0 }, Self.page)
                 if let base { lent(base, result) }
                 field(lang.t("the link", "o link"), Binding { link } set: { open($0) }, Self.link)
                 FlowLayout(spacing: 6) {

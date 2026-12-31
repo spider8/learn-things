@@ -18,12 +18,12 @@ import "testing"
 
 // Dois vira quatro
 func TestDois(t *testing.T) {
-\tconfira(t, "Dobro(2)", Dobro(2), 4)
+\tcheck(t, "Dobro(2)", Dobro(2), 4)
 }
 
 // Zero continua zero
 func TestZero(t *testing.T) {
-\tconfira(t, "Dobro(0)", Dobro(0), 0)
+\tcheck(t, "Dobro(0)", Dobro(0), 0)
 }
 """
 
@@ -226,11 +226,11 @@ func TestZero(t *testing.T) {
         let stdout = """
         === RUN   TestBordas
             conceito_test.go:15: Conceito(90)
-                obtido: "B"
-                esperado: "A"
+                got: "B"
+                want: "A"
             conceito_test.go:16: Conceito(75)
-                obtido: "C"
-                esperado: "B"
+                got: "C"
+                want: "B"
             conceito_test.go:20: não devia chegar aqui
         --- FAIL: TestBordas (0.00s)
         FAIL
@@ -308,7 +308,7 @@ func TestZero(t *testing.T) {
     func floodedDeadlockIsStillADeadlock(_ language: AppLanguage) async throws {
         let course = try #require(courses[language])
         let exercise = try #require(course.exercise(id: "saque"))
-        let (from, to) = language == .pt ? ("valor > c.saldo", "valor > c.Saldo()") : ("amount > a.balance", "amount > a.Balance()")
+        let (from, to) = ("amount > a.balance", "amount > a.Balance()")
         let code = exercise.solution.replacingOccurrences(of: from, with: to)
         let lines = code.components(separatedBy: "\n")
         let call = try #require(lines.firstIndex { $0.contains(to) }) + 1
@@ -322,7 +322,7 @@ func TestZero(t *testing.T) {
             #expect(result.outcome == .failed && result.panicked && result.fatal, "\(result.test.title): \(result.outcome)")
             #expect(ErrorGlossary.match(result.message ?? "", in: language)?.id == "panico-deadlock-mutex", "\(result.message ?? "")")
         }
-        // Com uma goroutine só, quem espera é o `Lock` do Saldo, chamado de dentro do Sacar.
+        // Com uma goroutine só, quem espera é o `Lock` de `Balance`, chamado de dentro de `Withdraw`.
         #expect(results[0].location?.line == lock)
         #expect(results[0].message?.contains("\(call)") == true, "\(results[0].message ?? "")")
     }
@@ -389,8 +389,8 @@ func TestZero(t *testing.T) {
 
     @Test(.enabled(if: toolchain != nil)) func mapRacesPointAtTheUnlockedRead() async throws {
         let exercise = try #require(course.exercise(id: "presenca"))
-        let code = exercise.solution.replacing("\tp.mu.Lock()\n\tdefer p.mu.Unlock()\n\treturn", with: "\treturn")
-        let line = try #require(code.components(separatedBy: "\n").firstIndex { $0.contains("return p.vezes") }) + 1
+        let code = exercise.solution.replacing("\ta.mu.Lock()\n\tdefer a.mu.Unlock()\n\treturn", with: "\treturn")
+        let line = try #require(code.components(separatedBy: "\n").firstIndex { $0.contains("return a.counts") }) + 1
         guard case .ran(let results, _) = await runner!.test(exercise, code: code) else {
             Issue.record("não rodou")
             return
@@ -465,19 +465,19 @@ func TestZero(t *testing.T) {
         ==================
         WARNING: DATA RACE
         \(first.0) at 0x00c000012518 by goroutine 19:
-          exercicio.\(first.1)
+          exercise.\(first.1)
               /tmp/x/conta.go:\(first.2) +0x88
-          exercicio.TestX.func1()
+          exercise.TestX.func1()
               /tmp/x/conta_test.go:38 +0x38
 
         Previous \(second.0) at 0x00c000012518 by goroutine 11:
           runtime.mapaccess1_faststr()
               /opt/go/src/internal/runtime/maps/runtime_faststr.go:103 +0x28c
-          exercicio.\(second.1)
+          exercise.\(second.1)
               /tmp/x/conta.go:\(second.2) +0x4c
 
         Goroutine 19 (running) created at:
-          exercicio.Outra()
+          exercise.Outra()
               /tmp/x/conta.go:1 +0x6c
         ==================
         """, file: "conta.go", source: source)
@@ -540,7 +540,7 @@ func TestZero(t *testing.T) {
         let runtimeOnly = """
         WARNING: DATA RACE
         Write at 0x00c00011a990 by goroutine 25:
-          exercicio.(*P).Marcar()
+          exercise.(*P).Marcar()
               /tmp/x/conta.go:4 +0xc8
 
         Previous read at 0x00c00011a990 by goroutine 11:
@@ -552,11 +552,11 @@ func TestZero(t *testing.T) {
         ==================
         WARNING: DATA RACE
         Write at 0x00c000092018 by goroutine 25:
-          exercicio.(*P).Marcar()
+          exercise.(*P).Marcar()
               /tmp/x/conta.go:4 +0xd4
 
         Previous read at 0x00c000092018 by goroutine 11:
-          exercicio.(*P).Vezes()
+          exercise.(*P).Vezes()
               /tmp/x/conta.go:7 +0x7c
         ==================
         """
@@ -640,8 +640,8 @@ func TestZero(t *testing.T) {
         #expect(ErrorGlossary.match("[]int does not satisfy comparable", in: .pt)?.id == "fora-da-restricao")
         #expect(ErrorGlossary.match("string does not satisfy Forma (missing method Area)", in: .pt)?.id == "nao-implementa")
         #expect(ErrorGlossary.match("Reais does not satisfy float64 (possibly missing ~ for float64 in float64)", in: .pt)?.id == "falta-til")
-        #expect(ErrorGlossary.match("fmt.Sprintf format %v with arg d causes recursive (exercicio.Dia).String method call", in: .pt)?.id == "vet-recursao")
-        #expect(ErrorGlossary.match("fmt.Sprint arg d causes recursive call to (exercicio.Dia).String method", in: .pt)?.id == "vet-recursao")
+        #expect(ErrorGlossary.match("fmt.Sprintf format %v with arg d causes recursive (exercise.Dia).String method call", in: .pt)?.id == "vet-recursao")
+        #expect(ErrorGlossary.match("fmt.Sprint arg d causes recursive call to (exercise.Dia).String method", in: .pt)?.id == "vet-recursao")
         #expect(ErrorGlossary.match("cannot use f (variable of struct type F) as Pessoa value in argument to g", in: .pt)?.id == "struct-por-outra")
         #expect(ErrorGlossary.match("cannot use p (variable of struct type P) as *P value in argument to g", in: .pt)?.id == "struct-por-outra")
         #expect(ErrorGlossary.match("cannot convert f (variable of struct type F) to type Pessoa", in: .pt)?.id == "struct-por-outra")

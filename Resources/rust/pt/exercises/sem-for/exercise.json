@@ -1,5 +1,6 @@
 {
   "title": "Sem laços",
+  "file": "no_loops",
   "concept": "map, filter, collect e all no lugar do for",
   "kind": "refactor",
   "summary": "As três funções funcionam, cada uma com um `for` e variáveis de apoio. Reescreva cada uma como um encadeamento de iteradores, **sem laços**: nem `for`, nem `while`, nem `loop`.",

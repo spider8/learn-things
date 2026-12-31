@@ -1,15 +1,15 @@
 // Implemente as duas funções. Nenhuma delas copia os itens.
 
-fn soma(valores: &[i32]) -> i32 {
+fn sum(values: &[i32]) -> i32 {
     0
 }
 
-fn sem_as_pontas(valores: &[i32]) -> &[i32] {
-    valores
+fn without_ends(values: &[i32]) -> &[i32] {
+    values
 }
 
 fn main() {
-    let notas = [3, 7, 9, 4, 10];
-    let meio = sem_as_pontas(&notas);
-    println!("{meio:?} somam {}", soma(meio));
+    let scores = [3, 7, 9, 4, 10];
+    let middle = without_ends(&scores);
+    println!("{middle:?} somam {}", sum(middle));
 }

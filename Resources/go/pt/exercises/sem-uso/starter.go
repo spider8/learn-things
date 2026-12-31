@@ -3,7 +3,7 @@
 package main
 
 // Area devolve a área de um retângulo.
-func Area(largura int, altura int) int {
-	perimetro := 2 * (largura + altura)
-	return largura * altura
+func Area(width int, height int) int {
+	perimeter := 2 * (width + height)
+	return width * height
 }

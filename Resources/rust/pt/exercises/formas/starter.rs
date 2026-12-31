@@ -2,29 +2,29 @@
 
 use std::f64::consts::PI;
 
-enum Forma {
-    Circulo { raio: f64 },
-    Retangulo { largura: f64, altura: f64 },
-    Triangulo { base: f64, altura: f64 },
+enum Shape {
+    Circle { radius: f64 },
+    Rectangle { width: f64, height: f64 },
+    Triangle { base: f64, height: f64 },
 }
 
-impl Forma {
+impl Shape {
     fn area(&self) -> f64 {
         0.0
     }
 
-    fn nome(&self) -> &str {
+    fn name(&self) -> &str {
         ""
     }
 }
 
 fn main() {
-    let formas = [
-        Forma::Circulo { raio: 1.0 },
-        Forma::Retangulo { largura: 3.0, altura: 2.0 },
-        Forma::Triangulo { base: 4.0, altura: 5.0 },
+    let shapes = [
+        Shape::Circle { radius: 1.0 },
+        Shape::Rectangle { width: 3.0, height: 2.0 },
+        Shape::Triangle { base: 4.0, height: 5.0 },
     ];
-    for f in &formas {
-        println!("{}: {:.2}", f.nome(), f.area());
+    for s in &shapes {
+        println!("{}: {:.2}", s.name(), s.area());
     }
 }

@@ -385,15 +385,15 @@ function drawGlobeMorph(sketch: Sketch, state: GlobeState, sites: Site[], chosen
   const show = (at: Vec2 | null) => (at ? sketch.v(at, 1) : hidden);
   if (cosc >= 0) {
     const front = sketch.section(sketch.t('In front: one interpolation', 'Na frente: uma interpolação'));
-    front.push({ label: sketch.t('lerp(map, globe, t)', 'lerp(mapa, globo, t)'), value: show(transition(flat, globe, cosc, center, radius, t, true)), focus: true });
+    front.push({ label: 'lerp(map, globe, t)', value: show(transition(flat, globe, cosc, center, radius, t, true)), focus: true });
     return;
   }
   const single = sketch.section(panels[0][0]);
   single.push({ label: sketch.t('gone once t ≥ 0.01', 'some quando t ≥ 0,01'), value: t < 0.01 ? sketch.t('still on the map', 'ainda no mapa') : hidden, focus: true });
   const each = sketch.section(panels[1][0]);
   const deadline = 1 + cosc;
-  each.push({ label: sketch.t('deadline = 1 + cosc', 'prazo = 1 + cosc'), value: sketch.n(deadline) });
+  each.push({ label: 'deadline = 1 + cosc', value: sketch.n(deadline) });
   // Vencido o prazo o ponto já sumiu, e não há fração do caminho a mostrar.
-  if (t < deadline) each.push({ label: sketch.t('fraction = t / deadline', 'fração = t / prazo'), value: `${sketch.n(t)} / ${sketch.n(deadline)} = ${sketch.n(t / deadline)}` });
+  if (t < deadline) each.push({ label: 'fraction = t / deadline', value: `${sketch.n(t)} / ${sketch.n(deadline)} = ${sketch.n(t / deadline)}` });
   each.push({ label: sketch.t('position', 'posição'), value: show(transition(flat, globe, cosc, center, radius, t, true)), focus: true });
 }

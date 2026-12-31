@@ -1,19 +1,19 @@
-fn resumo<'a>(totais: &[(&'a str, i64)], min: i64, max: i64) -> (Vec<String>, Option<&'a str>) {
-    let mut linhas = Vec::new();
-    let mut maior = min;
-    let mut melhor = None;
-    for &(nome, soma) in totais {
-        if soma >= min && soma <= max {
-            linhas.push(format!("{nome}: {soma}"));
-            if soma > maior {
-                maior = soma;
-                melhor = Some(nome);
+fn summary<'a>(totals: &[(&'a str, i64)], min: i64, max: i64) -> (Vec<String>, Option<&'a str>) {
+    let mut lines = Vec::new();
+    let mut highest = min;
+    let mut best = None;
+    for &(name, total) in totals {
+        if total >= min && total <= max {
+            lines.push(format!("{name}: {total}"));
+            if total > highest {
+                highest = total;
+                best = Some(name);
             }
         }
     }
-    (linhas, melhor)
+    (lines, best)
 }
 
 fn main() {
-    println!("{:?}", resumo(&[("Lua", -3), ("Sol", 20)], -10, 30));
+    println!("{:?}", summary(&[("Lua", -3), ("Sol", 20)], -10, 30));
 }

@@ -1,28 +1,32 @@
-enum Entrega {
-    Moto,
-    Carro,
-    Bicicleta,
+enum Delivery {
+    Motorbike,
+    Car,
+    Bicycle,
 }
 
-use Entrega::*;
+use Delivery::*;
 
-fn prazo_em_minutos(e: &Entrega) -> u32 {
-    match e {
-        Moto => 30,
-        Carro => 45,
-        Bicicleta => 50,
+fn minutes_to_deliver(d: &Delivery) -> u32 {
+    match d {
+        Motorbike => 30,
+        Car => 45,
+        Bicycle => 50,
     }
 }
 
-fn taxa_em_centavos(e: &Entrega) -> u32 {
-    match e {
-        Moto => 800,
-        Carro => 1_200,
-        Bicicleta => 500,
+fn fee_in_cents(d: &Delivery) -> u32 {
+    match d {
+        Motorbike => 800,
+        Car => 1_200,
+        Bicycle => 500,
     }
 }
 
 fn main() {
-    let pedido = Bicicleta;
-    println!("{} min, {} centavos", prazo_em_minutos(&pedido), taxa_em_centavos(&pedido));
+    let order = Bicycle;
+    println!(
+        "{} min, {} centavos",
+        minutes_to_deliver(&order),
+        fee_in_cents(&order)
+    );
 }

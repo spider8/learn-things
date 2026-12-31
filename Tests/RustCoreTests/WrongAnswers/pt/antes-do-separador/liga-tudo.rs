@@ -1,13 +1,13 @@
 // Muda o main em vez da assinatura: o teste com separador temporário não compila.
-fn antes_de<'a>(texto: &'a str, separador: &'a str) -> &'a str {
-    match texto.find(separador) {
-        Some(i) => &texto[..i],
-        None => texto,
+fn before<'a>(text: &'a str, separator: &'a str) -> &'a str {
+    match text.find(separator) {
+        Some(i) => &text[..i],
+        None => text,
     }
 }
 
 fn main() {
-    let linha = String::from("cidade=Recife");
-    let separador = String::from("=");
-    println!("{}", antes_de(&linha, &separador));
+    let line = String::from("city=Recife");
+    let separator = String::from("=");
+    println!("{}", before(&line, &separator));
 }

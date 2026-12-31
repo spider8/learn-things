@@ -57,7 +57,7 @@ Falta decidir a ordem em que os bytes vão para o arquivo. Com o byte que vale m
 4.096 e 70.000 nas duas ordens, com o peso de cada byte embaixo dele: em big-endian, `10 00` e `00 01 11 70`; em little-endian, `00 10` e `70 11 01 00`. A cor mais forte é a do byte que vale mais.
 ```
 
-Ler dois bytes em big-endian é `data[at] * 256 + data[at + 1]`. Escrever é o caminho de volta: `Math.floor(valor / 256)` no primeiro byte e `valor % 256` no segundo. O curso traz essas contas prontas para 2 e 4 bytes (`getU16`, `putU16`, `getU32`, `putU32`); as da varint e dos inteiros do registro são suas.
+Ler dois bytes em big-endian é `data[at] * 256 + data[at + 1]`. Escrever é o caminho de volta: `Math.floor(value / 256)` no primeiro byte e `value % 256` no segundo. O curso traz essas contas prontas para 2 e 4 bytes (`getU16`, `putU16`, `getU32`, `putU32`); as da varint e dos inteiros do registro são suas.
 
 ## Números negativos
 

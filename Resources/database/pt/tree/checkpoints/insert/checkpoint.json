@@ -13,7 +13,7 @@
     "Deixe a divisão para depois. Monte a célula, recuse o que deve ser recusado e ponha a célula na folha: os quatro primeiros testes passam só com isso.",
     "`findLeaf(pager, root, rowid)` dá o caminho, e o último passo é a folha com a posição onde a célula entra. Se nessa posição já houver uma célula com o mesmo rowid, é o erro de UNIQUE. `insertCell` devolve `false` quando não há lugar, e só então a divisão começa.",
     "Escreva a divisão como uma função do caminho e do nível: ela recebe a lista de células que precisa morar em `path[level].page`, escreve as partes e monta a lista nova de células do pai. Se a lista do pai não couber na página dele, chame a mesma função um nível acima; quando `level` é 0, é o caso da raiz.",
-    "No pai, troque a célula na posição do caminho (ou o filho da direita, se a posição for `cellCount`) para que aponte para a página nova, depois insira antes dela uma célula `(página antiga, divisor)`. Uma lista cabe quando a soma de cada célula mais 2 não passa de 4096 menos o `headerSize`; `rewrite` escreve a lista inteira de uma vez."
+    "No pai, troque a célula na posição do caminho (ou o filho da direita, se a posição for `cellCount`) para que aponte para a página nova, depois insira antes dela uma célula `(old page, divider)`. Uma lista cabe quando a soma de cada célula mais 2 não passa de 4096 menos o `headerSize`; `rewrite` escreve a lista inteira de uma vez."
   ],
   "reading": {
     "title": "Crescer por cima",

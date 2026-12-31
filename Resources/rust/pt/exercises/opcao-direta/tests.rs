@@ -2,26 +2,26 @@ use super::*;
 
 /// Sem nota
 #[test]
-fn caso_1() {
+fn case_1() {
     assert_eq!(bonus(None), None);
 }
 
 /// Zero também é nota
 #[test]
-fn caso_2() {
+fn case_2() {
     assert_eq!(bonus(Some(0)), Some(2));
 }
 
 /// Perto do limite, a soma para em 10
 #[test]
-fn caso_4() {
-    for (nota, esperado) in [(7, 9), (8, 10), (9, 10), (10, 10)] {
-        assert_eq!(bonus(Some(nota)), Some(esperado), "nota = {nota}");
+fn case_4() {
+    for (grade, expected) in [(7, 9), (8, 10), (9, 10), (10, 10)] {
+        assert_eq!(bonus(Some(grade)), Some(expected), "nota = {grade}");
     }
 }
 
 /// Limite sem estouro
 #[test]
-fn caso_3() {
+fn case_3() {
     assert_eq!(bonus(Some(255)), Some(10));
 }

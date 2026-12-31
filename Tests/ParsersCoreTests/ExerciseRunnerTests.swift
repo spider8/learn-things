@@ -178,8 +178,8 @@ func traceRecordsRuleCalls(_ language: AppLanguage) async {
     let ex = book(for: language).exercise(id: "hora")!
     let result = await sharedRunner(for: language).trace(code: ex.solution, exercise: ex, input: "12:30")
     #expect(result.ok)
-    #expect(result.ruleNames.contains(language.t("time", "hora")))
-    #expect(result.ruleNames.contains(language.t("digit", "digito")))
+    #expect(result.ruleNames.contains("time"))
+    #expect(result.ruleNames.contains("digit"))
     #expect(result.events.count > 8)
     #expect(result.events.first?.first?.number == 1)
 }
@@ -196,8 +196,7 @@ func traceRecordsRuleCalls(_ language: AppLanguage) async {
 @Test(arguments: AppLanguage.allCases)
 func recoveryExerciseExposesMarks(_ language: AppLanguage) async {
     let ex = book(for: language).exercise(id: "panico")!
-    let field = language.t("errors", "erros")
-    let input = ex.tests.first { $0.output?[field]?.array?.isEmpty == false }!.input
+    let input = ex.tests.first { $0.output?["errors"]?.array?.isEmpty == false }!.input
     let result = await sharedRunner(for: language).trace(code: ex.solution, exercise: ex, input: input)
     #expect(result.ok)
     #expect(!result.marks.isEmpty)
@@ -223,7 +222,7 @@ func callTreeFromTrace(_ language: AppLanguage) async {
     #expect(parse.rule == "parse")
     #expect(parse.start == 0 && parse.end == 5)
     let rule = tree.nodes[parse.children[0]]
-    #expect(rule.rule == language.t("time", "hora"))
+    #expect(rule.rule == "time")
     #expect(rule.children.count == 4)
     #expect(rule.children.map { tree.nodes[$0].start } == [0, 1, 3, 4])
     #expect(tree.cursor(at: tree.stepCount) == 5)

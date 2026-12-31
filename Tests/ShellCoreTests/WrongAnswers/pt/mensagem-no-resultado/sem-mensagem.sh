@@ -1,14 +1,14 @@
 #!/bin/bash
 # Mostra quantos itens foram vendidos na região do argumento.
-total_da_regiao() {
-  local regiao quantidade total=0
-  while IFS=, read -r _ regiao _ quantidade _; do
-    if [ "$regiao" = "$1" ]; then
-      total=$((total + quantidade))
+region_total() {
+  local region quantity total=0
+  while IFS=, read -r _ region _ quantity _; do
+    if [ "$region" = "$1" ]; then
+      total=$((total + quantity))
     fi
-  done < vendas.csv
+  done < sales.csv
   echo "$total"
 }
 
-total=$(total_da_regiao "$1")
+total=$(region_total "$1")
 echo "$1: $total itens"

@@ -6,12 +6,12 @@ import (
 	"time"
 )
 
-// terminou espera o grupo, mas não para sempre.
-func terminou(wg *sync.WaitGroup) bool {
-	fim := make(chan struct{})
-	go func() { wg.Wait(); close(fim) }()
+// finished espera o grupo, mas não para sempre.
+func finished(wg *sync.WaitGroup) bool {
+	done := make(chan struct{})
+	go func() { wg.Wait(); close(done) }()
 	select {
-	case <-fim:
+	case <-done:
 		return true
 	case <-time.After(2 * time.Second):
 		return false
@@ -19,98 +19,98 @@ func terminou(wg *sync.WaitGroup) bool {
 }
 
 // Uma transferência de cada vez
-func TestSimples(t *testing.T) {
-	a, b := &Conta{numero: 1, saldo: 100}, &Conta{numero: 2, saldo: 10}
-	confira(t, "Transferir(a, b, 30) com 100 em a", Transferir(a, b, 30), true)
-	confira(t, "saldos depois", []int{a.saldo, b.saldo}, []int{70, 40})
-	confira(t, "Transferir(b, a, 41) com 40 em b", Transferir(b, a, 41), false)
-	confira(t, "Transferir(b, a, 40) com 40 em b", Transferir(b, a, 40), true)
-	confira(t, "saldos no fim", []int{a.saldo, b.saldo}, []int{110, 0})
+func TestSimple(t *testing.T) {
+	a, b := &Account{number: 1, balance: 100}, &Account{number: 2, balance: 10}
+	check(t, "Transfer(a, b, 30) com 100 em a", Transfer(a, b, 30), true)
+	check(t, "saldos depois", []int{a.balance, b.balance}, []int{70, 40})
+	check(t, "Transfer(b, a, 41) com 40 em b", Transfer(b, a, 41), false)
+	check(t, "Transfer(b, a, 40) com 40 em b", Transfer(b, a, 40), true)
+	check(t, "saldos no fim", []int{a.balance, b.balance}, []int{110, 0})
 }
 
 // Milhares de transferências opostas ao mesmo tempo
-func TestSentidosOpostos(t *testing.T) {
-	a, b := &Conta{numero: 1, saldo: 1000}, &Conta{numero: 2, saldo: 1000}
+func TestOppositeDirections(t *testing.T) {
+	a, b := &Account{number: 1, balance: 1000}, &Account{number: 2, balance: 1000}
 	var wg sync.WaitGroup
 	for range 4 {
 		wg.Go(func() {
 			for range 3000 {
-				Transferir(a, b, 1)
+				Transfer(a, b, 1)
 			}
 		})
 		wg.Go(func() {
 			for range 3000 {
-				Transferir(b, a, 1)
+				Transfer(b, a, 1)
 			}
 		})
 	}
-	if !terminou(&wg) {
+	if !finished(&wg) {
 		t.Fatal("as transferências ficaram presas: ninguém terminou em 2 segundos")
 	}
-	confira(t, "a soma das duas contas", a.saldo+b.saldo, 2000)
+	check(t, "a soma das duas contas", a.balance+b.balance, 2000)
 }
 
 // O dinheiro nunca some no meio do caminho
-func TestSemDinheiroNoCaminho(t *testing.T) {
-	a, b := &Conta{numero: 1, saldo: 100}, &Conta{numero: 2, saldo: 100}
+func TestNoMoneyInTransit(t *testing.T) {
+	a, b := &Account{number: 1, balance: 100}, &Account{number: 2, balance: 100}
 	var wg sync.WaitGroup
 	wg.Go(func() {
 		for range 5000 {
-			Transferir(a, b, 1)
-			Transferir(b, a, 1)
+			Transfer(a, b, 1)
+			Transfer(b, a, 1)
 		}
 	})
-	erradas := 0
+	wrong := 0
 	wg.Go(func() {
 		for range 5000 {
 			a.mu.Lock()
 			b.mu.Lock()
-			if a.saldo+b.saldo != 200 {
-				erradas++
+			if a.balance+b.balance != 200 {
+				wrong++
 			}
 			b.mu.Unlock()
 			a.mu.Unlock()
 		}
 	})
-	if !terminou(&wg) {
+	if !finished(&wg) {
 		t.Fatal("quem somava os saldos ficou preso com a transferência")
 	}
-	confira(t, "vezes em que a soma não deu 200", erradas, 0)
+	check(t, "vezes em que a soma não deu 200", wrong, 0)
 }
 
 // Três contas: cada transferência segura as duas dela até o fim
-func TestTresContas(t *testing.T) {
-	contas := []*Conta{{numero: 1, saldo: 1000}, {numero: 2, saldo: 1000}, {numero: 3, saldo: 1000}}
+func TestThreeAccounts(t *testing.T) {
+	accounts := []*Account{{number: 1, balance: 1000}, {number: 2, balance: 1000}, {number: 3, balance: 1000}}
 	var wg sync.WaitGroup
-	for i := range contas {
-		for j := range contas {
+	for i := range accounts {
+		for j := range accounts {
 			if i != j {
 				wg.Go(func() {
 					for range 100_000 {
-						Transferir(contas[i], contas[j], 1)
+						Transfer(accounts[i], accounts[j], 1)
 					}
 				})
 			}
 		}
 	}
-	if !terminou(&wg) {
+	if !finished(&wg) {
 		t.Fatal("as transferências ficaram presas: ninguém terminou em 2 segundos")
 	}
-	confira(t, "a soma das três contas", contas[0].saldo+contas[1].saldo+contas[2].saldo, 3000)
+	check(t, "a soma das três contas", accounts[0].balance+accounts[1].balance+accounts[2].balance, 3000)
 }
 
 // A de menor número é travada primeiro
-func TestOrdemDasTravas(t *testing.T) {
-	a, b := &Conta{numero: 1, saldo: 100}, &Conta{numero: 2, saldo: 100}
+func TestLockOrder(t *testing.T) {
+	a, b := &Account{number: 1, balance: 100}, &Account{number: 2, balance: 100}
 	a.mu.Lock()
 	var wg sync.WaitGroup
-	wg.Go(func() { Transferir(b, a, 1) })
+	wg.Go(func() { Transfer(b, a, 1) })
 	time.Sleep(20 * time.Millisecond)
-	livre := b.mu.TryLock()
-	if livre {
+	free := b.mu.TryLock()
+	if free {
 		b.mu.Unlock()
 	}
 	a.mu.Unlock()
-	confira(t, "a conta 2 livre enquanto Transferir(b, a, 1) espera pela conta 1", livre, true)
-	confira(t, "a transferência terminou", terminou(&wg), true)
+	check(t, "a conta 2 livre enquanto Transfer(b, a, 1) espera pela conta 1", free, true)
+	check(t, "a transferência terminou", finished(&wg), true)
 }

@@ -1,5 +1,6 @@
 {
   "title": "Os mesmos oito bits",
+  "file": "same_bits",
   "concept": "as entre inteiros do mesmo tamanho",
   "kind": "predict",
   "summary": "O `as` troca o tipo sem trocar os bits. O que aparece?",

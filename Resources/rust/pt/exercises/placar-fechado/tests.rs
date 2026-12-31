@@ -2,49 +2,49 @@ use super::*;
 
 /// Um placar novo começa em 0 x 0
 #[test]
-fn comeca_zerado() {
-    assert_eq!(jogo::Placar::novo().texto(), "0 x 0");
+fn starts_at_zero() {
+    assert_eq!(game::Scoreboard::new().text(), "0 x 0");
 }
 
 /// Cada gol conta para o seu lado
 #[test]
-fn gols() {
-    let mut p = jogo::Placar::novo();
-    p.gol_da_casa();
-    p.gol_da_casa();
-    p.gol_do_visitante();
-    assert_eq!(p.texto(), "2 x 1");
+fn goals() {
+    let mut s = game::Scoreboard::new();
+    s.home_goal();
+    s.home_goal();
+    s.away_goal();
+    assert_eq!(s.text(), "2 x 1");
 }
 
 /// Os campos continuam fechados para quem está fora do módulo
 #[test]
-fn campos_privados() {
-    fn fechado(campo: &dyn std::any::Any) -> bool {
-        campo.is::<()>()
+fn private_fields() {
+    fn closed(field: &dyn std::any::Any) -> bool {
+        field.is::<()>()
     }
-    let p = jogo::Placar::novo();
-    assert!(fechado(&p.casa), "o campo `casa` está público");
-    assert!(fechado(&p.visitante), "o campo `visitante` está público");
+    let p = game::Scoreboard::new();
+    assert!(closed(&p.home), "o campo `home` está público");
+    assert!(closed(&p.away), "o campo `away` está público");
 }
 
 // Fora do módulo, o Rust pula um campo privado e procura o mesmo nome no alvo do Deref.
 // Se o campo do placar for público, é ele que aparece aqui.
-pub struct Alvo {
-    casa: (),
-    visitante: (),
+pub struct Decoy {
+    home: (),
+    away: (),
 }
-impl std::ops::Deref for jogo::Placar {
-    type Target = Alvo;
+impl std::ops::Deref for game::Scoreboard {
+    type Target = Decoy;
     fn deref(&self) -> &Self::Target {
-        &Alvo { casa: (), visitante: () }
+        &Decoy { home: (), away: () }
     }
 }
 
 /// O segundo gol do visitante soma com o primeiro
 #[test]
-fn dois_gols_do_visitante() {
-    let mut p = jogo::Placar::novo();
-    p.gol_do_visitante();
-    p.gol_do_visitante();
-    assert_eq!(p.texto(), "0 x 2");
+fn two_away_goals() {
+    let mut s = game::Scoreboard::new();
+    s.away_goal();
+    s.away_goal();
+    assert_eq!(s.text(), "0 x 2");
 }

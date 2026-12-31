@@ -71,13 +71,13 @@ Uma face pode passar numa e falhar em outra. O globo da etapa 10 tinha uma quart
 
 ## Os outros cinco planos
 
-O pedaço do mundo que a câmera vê é uma pirâmide sem a ponta, o **tronco de visão**, *frustum* em inglês. Seis planos o fecham: o próximo, o distante e quatro lados, que passam pelo olho e pelas bordas da tela. Um ponto da câmera está dentro quando a profundidade z fica entre `near` e `far`, |y| não passa de z × tan(campo / 2), e |x| não passa disso vezes 640 / 400. Com 60° de campo e profundidade 100, os limites são 57,7 e 92,4.
+O pedaço do mundo que a câmera vê é uma pirâmide sem a ponta, o **tronco de visão**, *frustum* em inglês. Seis planos o fecham: o próximo, o distante e quatro lados, que passam pelo olho e pelas bordas da tela. Um ponto da câmera está dentro quando a profundidade z fica entre `near` e `far`, |y| não passa de z × tan(field / 2), e |x| não passa disso vezes 640 / 400. Com 60° de campo e profundidade 100, os limites são 57,7 e 92,4.
 
 ```figure frustum-orbit
 O pedaço do mundo que a câmera vê é uma pirâmide sem a ponta: gire por fora, mova os planos e veja quais arestas cada um corta.
 ```
 
-O algoritmo da face serve para os seis, com a saída de um plano como entrada do seguinte. Só mudam duas contas: se o canto está dentro e onde a aresta cruza. No plano próximo as duas saem de `z − near`, que é positivo dentro e zero no plano. No lado direito saem de z × tan(campo / 2) × 1,6 − x, que se comporta do mesmo jeito.
+O algoritmo da face serve para os seis, com a saída de um plano como entrada do seguinte. Só mudam duas contas: se o canto está dentro e onde a aresta cruza. No plano próximo as duas saem de `z − near`, que é positivo dentro e zero no plano. No lado direito saem de z × tan(field / 2) × 1,6 − x, que se comporta do mesmo jeito.
 
 Este motor só faz o próximo. Os lados, o SVG corta sozinho. O distante interessa a quem guarda profundidades com precisão limitada. O próximo é o único que evita um resultado errado, e os outros evitam trabalho.
 

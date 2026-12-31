@@ -5,7 +5,7 @@ import (
 )
 
 // O laço acaba na leitura sem bytes, com o erro dela esquecido.
-func Tamanho(r io.Reader) (int, error) {
+func Size(r io.Reader) (int, error) {
 	b := make([]byte, 8)
 	total := 0
 	for n, err := r.Read(b); n > 0; n, err = r.Read(b) {

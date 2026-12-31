@@ -18,7 +18,7 @@ enum SedFigures: String, FigureGroup {
 
 // MARK: A volta de cada linha
 
-/// As quatro primeiras linhas de `notas.txt`, só com o nome e a primeira nota.
+/// As quatro primeiras linhas de `grades.txt`, só com o nome e a primeira nota.
 nonisolated enum GradeSample {
     static let lines = ["ana 8.5", "bruno 6.0", "carla 9.5", "davi 4.0"]
 }
@@ -51,8 +51,8 @@ private struct SedCycleFigure: View {
         switch problem {
         case .empty: lang.t("Type a script, such as `2p`.", "Digite um script, como `2p`.")
         case .unknown: lang.t("This drawing knows `p d s N h H g G x = q`, separated by `;`.", "Este desenho conhece `p d s N h H g G x = q`, separados por `;`.")
-        case .address: lang.t("The address is a number, `$`, `/text/` or two of these with a comma.", "O endereço é um número, `$`, `/texto/` ou dois destes com vírgula.")
-        case .substitution: lang.t("A substitution is `s/find/replace/`, with an optional `g` or `p`. This drawing has no groups.", "A troca é `s/procura/troca/`, com `g` ou `p` no fim. Este desenho não tem grupos.")
+        case .address: lang.t("The address is a number, `$`, `/text/` or two of these with a comma.", "O endereço é um número, `$`, `/text/` ou dois destes com vírgula.")
+        case .substitution: lang.t("A substitution is `s/find/replace/`, with an optional `g` or `p`. This drawing has no groups.", "A troca é `s/find/replace/`, com `g` ou `p` no fim. Este desenho não tem grupos.")
         case .tooLong: lang.t("This script takes more than \(SedSketch.stepLimit) steps. Try a shorter one.", "Este script passa de \(SedSketch.stepLimit) passos. Tente um mais curto.")
         }
     }

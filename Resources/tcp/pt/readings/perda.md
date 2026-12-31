@@ -10,7 +10,7 @@ A saída é deixar vários segmentos no caminho ao mesmo tempo. O que já saiu e
 
 Ao contrário, a mesma conta diz quanto precisa estar em voo para encher um enlace. Para 1 Gbit/s, que são 125 MB/s, com 42 ms, são 5,25 MB. Esse número é o **produto banda × atraso**. O campo da janela tem 16 bits e não passa de 65.535; o capítulo “O que um TCP real tem a mais” mostra a opção que o multiplica.
 
-Quem escolhe o tamanho é o receptor. Todo segmento que volta traz, além do ack, quantos bytes ainda cabem do lado de lá: o espaço livre do `ByteStream` de entrada, limitado a 65.535. O emissor guarda dois números. UNA é o primeiro byte ainda não confirmado, e NXT é o próximo que vai sair. A regra é `UNA ≤ NXT ≤ UNA + janela`, sempre. Quando um ack confirma o começo, UNA avança e o limite avança junto: é a **janela deslizante**.
+Quem escolhe o tamanho é o receptor. Todo segmento que volta traz, além do ack, quantos bytes ainda cabem do lado de lá: o espaço livre do `ByteStream` de entrada, limitado a 65.535. O emissor guarda dois números. UNA é o primeiro byte ainda não confirmado, e NXT é o próximo que vai sair. A regra é `UNA ≤ NXT ≤ UNA + window`, sempre. Quando um ack confirma o começo, UNA avança e o limite avança junto: é a **janela deslizante**.
 
 ```figure sliding-window
 A janela sobre o fluxo. Mude o tamanho dela, reproduza e perca um bloco: a moldura só anda quando o começo é confirmado.

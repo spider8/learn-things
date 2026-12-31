@@ -1,13 +1,13 @@
 // Inverte os bytes e remonta: quebra as letras acentuadas.
-fn inverter(texto: &str) -> String {
-    let mut bytes = texto.as_bytes().to_vec();
+fn reverse(text: &str) -> String {
+    let mut bytes = text.as_bytes().to_vec();
     bytes.reverse();
     String::from_utf8_lossy(&bytes).to_string()
 }
 
-fn eh_palindromo(frase: &str) -> bool {
-    let letras = frase.replace(' ', "").to_lowercase();
-    letras == inverter(&letras)
+fn is_palindrome(sentence: &str) -> bool {
+    let letters = sentence.replace(' ', "").to_lowercase();
+    letters == reverse(&letters)
 }
 
 fn main() {}

@@ -1,3 +1,3 @@
 #!/bin/bash
-read linha
-echo "[$linha]"
+read line
+echo "[$line]"

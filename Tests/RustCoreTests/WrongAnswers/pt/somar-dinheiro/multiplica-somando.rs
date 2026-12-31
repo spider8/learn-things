@@ -1,28 +1,28 @@
 use std::ops::{Add, Mul};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-struct Dinheiro {
-    centavos: i64,
+struct Money {
+    cents: i64,
 }
 
-impl Add for Dinheiro {
-    type Output = Dinheiro;
+impl Add for Money {
+    type Output = Money;
 
-    fn add(self, outro: Dinheiro) -> Dinheiro {
-        Dinheiro { centavos: self.centavos + outro.centavos }
+    fn add(self, other: Money) -> Money {
+        Money { cents: self.cents + other.cents }
     }
 }
 
-impl Mul<i64> for Dinheiro {
-    type Output = Dinheiro;
+impl Mul<i64> for Money {
+    type Output = Money;
 
-    fn mul(self, vezes: i64) -> Dinheiro {
-        Dinheiro { centavos: self.centavos + vezes }
+    fn mul(self, times: i64) -> Money {
+        Money { cents: self.cents + times }
     }
 }
 
 fn main() {
-    let cafe = Dinheiro { centavos: 650 };
-    let pao = Dinheiro { centavos: 420 };
-    println!("{:?}", cafe * 2 + pao);
+    let coffee = Money { cents: 650 };
+    let bread = Money { cents: 420 };
+    println!("{:?}", coffee * 2 + bread);
 }

@@ -1,17 +1,17 @@
 use std::collections::HashMap;
 
 #[derive(Debug, PartialEq, Eq)]
-struct RelatorioTexto {
-    linhas: usize,
-    palavras: usize,
-    caracteres: usize,
-    principais: Vec<(String, usize)>,
+struct TextReport {
+    lines: usize,
+    words: usize,
+    chars: usize,
+    top_words: Vec<(String, usize)>,
 }
 
-fn analisar(texto: &str, top: usize) -> RelatorioTexto {
+fn analyze(text: &str, top: usize) -> TextReport {
     let mut freq: HashMap<String, usize> = HashMap::new();
     let mut total = 0usize;
-    for raw in texto.split_whitespace() {
+    for raw in text.split_whitespace() {
         let word = raw.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase();
         if !word.is_empty() {
             total += 1;
@@ -21,14 +21,14 @@ fn analisar(texto: &str, top: usize) -> RelatorioTexto {
     let mut ranking: Vec<(String, usize)> = freq.into_iter().collect();
     ranking.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
     ranking.truncate(top);
-    RelatorioTexto {
-        linhas: texto.lines().count(),
-        palavras: total,
-        caracteres: texto.chars().count(),
-        principais: ranking,
+    TextReport {
+        lines: text.lines().count(),
+        words: total,
+        chars: text.chars().count(),
+        top_words: ranking,
     }
 }
 
 fn main() {
-    println!("{:?}", analisar("Café, café! Rust.", 2));
+    println!("{:?}", analyze("Café, café! Rust.", 2));
 }

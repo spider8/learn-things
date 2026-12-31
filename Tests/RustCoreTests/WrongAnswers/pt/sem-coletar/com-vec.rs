@@ -1,9 +1,9 @@
-fn primeiro(v: &[i32]) -> Option<i32> {
-    let mut todos = vec![];
+fn first(v: &[i32]) -> Option<i32> {
+    let mut all = vec![];
     for &x in v {
-        if x % 7 == 0 { todos.push(x); }
+        if x % 7 == 0 { all.push(x); }
     }
-    todos.first().copied()
+    all.first().copied()
 }
 
 fn main() {}

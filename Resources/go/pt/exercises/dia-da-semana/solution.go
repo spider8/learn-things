@@ -2,25 +2,25 @@ package main
 
 import "fmt"
 
-// Dia é um dia da semana.
-type Dia int
+// Day é um dia da semana.
+type Day int
 
 const (
-	Domingo Dia = iota
-	Segunda
-	Terca
-	Quarta
-	Quinta
-	Sexta
-	Sabado
+	Sunday Day = iota
+	Monday
+	Tuesday
+	Wednesday
+	Thursday
+	Friday
+	Saturday
 )
 
-var nomes = []string{"domingo", "segunda", "terca", "quarta", "quinta", "sexta", "sabado"}
+var names = []string{"domingo", "segunda", "terca", "quarta", "quinta", "sexta", "sabado"}
 
-// String devolve o nome do dia, ou Dia(n) para um valor fora da lista.
-func (d Dia) String() string {
-	if d < 0 || int(d) >= len(nomes) {
-		return fmt.Sprintf("Dia(%d)", int(d))
+// String devolve o nome do dia, ou Day(n) para um valor fora da lista.
+func (d Day) String() string {
+	if d < 0 || int(d) >= len(names) {
+		return fmt.Sprintf("Day(%d)", int(d))
 	}
-	return nomes[d]
+	return names[d]
 }

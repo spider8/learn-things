@@ -1,17 +1,17 @@
-fn soma_dos_quadrados(valores: &[i32]) -> i32 {
-    valores.iter().map(|v| v * v).sum()
+fn sum_of_squares(values: &[i32]) -> i32 {
+    values.iter().map(|v| v * v).sum()
 }
 
-fn palavras_compridas(texto: &str, minimo: usize) -> Vec<&str> {
-    texto.split(' ').filter(|p| p.chars().count() >= minimo).collect()
+fn long_words(text: &str, min: usize) -> Vec<&str> {
+    text.split(' ').filter(|w| w.chars().count() >= min).collect()
 }
 
-fn todos_positivos(valores: &[i32]) -> bool {
-    valores.iter().all(|v| *v > 0)
+fn all_positive(values: &[i32]) -> bool {
+    values.iter().all(|v| *v > 0)
 }
 
 fn main() {
-    println!("{}", soma_dos_quadrados(&[1, 2, 3]));
-    println!("{:?}", palavras_compridas("o sabiá cantou na palmeira", 5));
-    println!("{}", todos_positivos(&[3, 1, 4]));
+    println!("{}", sum_of_squares(&[1, 2, 3]));
+    println!("{:?}", long_words("o sabiá cantou na palmeira", 5));
+    println!("{}", all_positive(&[3, 1, 4]));
 }

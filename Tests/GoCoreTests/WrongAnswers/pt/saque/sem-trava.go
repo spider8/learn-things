@@ -2,22 +2,22 @@ package main
 
 import "sync"
 
-type Conta struct {
-	mu    sync.Mutex
-	saldo int
+type Account struct {
+	mu      sync.Mutex
+	balance int
 }
 
-func (c *Conta) Saldo() int {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.saldo
+func (a *Account) Balance() int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.balance
 }
 
 // Confere e desconta sem travar.
-func (c *Conta) Sacar(valor int) bool {
-	if valor > c.saldo {
+func (a *Account) Withdraw(amount int) bool {
+	if amount > a.balance {
 		return false
 	}
-	c.saldo -= valor
+	a.balance -= amount
 	return true
 }

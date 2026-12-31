@@ -7,7 +7,7 @@ public struct GrammarAnalysis: Sendable {
     /// Regras que podem começar por si mesmas, direta ou indiretamente.
     public let leftRecursive: [String]
     /// As chamadas que a descida faz sem ler nada, da primeira regra até uma se repetir:
-    /// `[expr, expr]`, ou `[expr, termo, termo]`. Vazio quando ela não entra em laço logo no início.
+    /// `[expr, expr]`, ou `[expr, term, term]`. Vazio quando ela não entra em laço logo no início.
     public let descentLoop: [String]
     /// Não terminais usados e nunca definidos.
     public let undefined: [String]
@@ -19,7 +19,7 @@ public struct GrammarAnalysis: Sendable {
     /// Regras com um `{ x }` em que `x` pode não ler nada: o laço da descida gira sem avançar.
     public let emptyLoops: [String]
     /// Regras ambíguas com certeza: a regra pode começar e pode terminar nela mesma, como em
-    /// `expr = expr "+" expr | numero`, e a mesma entrada ganha duas árvores. Não acha toda
+    /// `expr = expr "+" expr | number`, e a mesma entrada ganha duas árvores. Não acha toda
     /// ambiguidade, porque isso nenhum programa consegue.
     public let ambiguous: [String]
     /// Regras sem um caso que termine, como `a = "(" a ")"`: nenhum texto finito as satisfaz.
@@ -272,12 +272,12 @@ public enum CalcGrammar {
         case .pt:
             """
             (* calc.gram: a gramática da bancada *)
-            expr     = expr ( "+" | "-" ) termo | termo ;
-            termo    = termo ( "*" | "/" ) unario | unario ;
-            unario   = "-" unario | potencia ;
-            potencia = fator "^" unario | fator ;
-            fator    = numero | "(" expr ")" ;
-            numero   = "0".."9" { "0".."9" } ;
+            expr   = expr ( "+" | "-" ) term | term ;
+            term   = term ( "*" | "/" ) unary | unary ;
+            unary  = "-" unary | power ;
+            power  = factor "^" unary | factor ;
+            factor = number | "(" expr ")" ;
+            number = "0".."9" { "0".."9" } ;
             """
         }
     }

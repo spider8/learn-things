@@ -1,5 +1,6 @@
 {
   "title": "O código de cada parte",
+  "file": "status-of-each-part.sh",
   "concept": "PIPESTATUS e o comando que o apaga",
   "kind": "predict",
   "summary": "Sem rodar, diga as três linhas que este script imprime.",
@@ -30,6 +31,6 @@
     "expect": {
       "stdout": "0 1 0\n0\n0\n"
     },
-    "explanation": "O primeiro `echo` mostra o código das três partes: `true` deu 0, `false` deu 1 e o último `true` deu 0. Só que o `echo` também é um pipeline, de uma parte só, e deu certo: quando o segundo `echo` lê o `PIPESTATUS`, ele já fala do primeiro, e é só `0`. Para usar os códigos mais de uma vez, guarde-os na hora: `codigos=(\"${PIPESTATUS[@]}\")`. No último, sem `pipefail`, o código do pipeline é o do `true` do fim."
+    "explanation": "O primeiro `echo` mostra o código das três partes: `true` deu 0, `false` deu 1 e o último `true` deu 0. Só que o `echo` também é um pipeline, de uma parte só, e deu certo: quando o segundo `echo` lê o `PIPESTATUS`, ele já fala do primeiro, e é só `0`. Para usar os códigos mais de uma vez, guarde-os na hora: `statuses=(\"${PIPESTATUS[@]}\")`. No último, sem `pipefail`, o código do pipeline é o do `true` do fim."
   }
 }

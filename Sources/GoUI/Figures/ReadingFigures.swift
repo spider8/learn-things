@@ -101,7 +101,7 @@ private struct JSONFieldsFigure: View {
         let fields = JSONField.book(lang, forms)
         VStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 8) {
-                GoSnippet.text("type \(lang.t("Book", "Livro")) struct {", 13 * scale.figureScale)
+                GoSnippet.text("type Book struct {", 13 * scale.figureScale)
                 ForEach(Array(fields.enumerated()), id: \.offset) { index, field in row(index, field) }
                 GoSnippet.text("}", 13 * scale.figureScale)
             }

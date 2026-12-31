@@ -1,11 +1,19 @@
 // Compara antes de subtrair, e o total faz a própria conta.
-const TEMPO_DE_FORNO: u32 = 40;
-const MINUTOS_POR_CAMADA: u32 = 3;
-fn minutos_restantes(no_forno: u32) -> u32 {
-    if no_forno >= TEMPO_DE_FORNO { 0 } else { TEMPO_DE_FORNO - no_forno }
+const BAKE_TIME: u32 = 40;
+const MINUTES_PER_LAYER: u32 = 3;
+fn minutes_left(in_oven: u32) -> u32 {
+    if in_oven >= BAKE_TIME {
+        0
+    } else {
+        BAKE_TIME - in_oven
+    }
 }
-fn tempo_de_preparo(camadas: u32) -> u32 { MINUTOS_POR_CAMADA * camadas }
-fn tempo_total(camadas: u32, no_forno: u32) -> u32 { MINUTOS_POR_CAMADA * camadas + no_forno }
+fn prep_time(layers: u32) -> u32 {
+    MINUTES_PER_LAYER * layers
+}
+fn total_time(layers: u32, in_oven: u32) -> u32 {
+    MINUTES_PER_LAYER * layers + in_oven
+}
 fn main() {
-    println!("{} {}", minutos_restantes(40), tempo_total(3, 40));
+    println!("{} {}", minutes_left(40), total_time(3, 40));
 }

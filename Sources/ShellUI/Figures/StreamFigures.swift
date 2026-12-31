@@ -37,19 +37,14 @@ nonisolated struct DescriptorSketch: Sendable {
     }
 
     let order: Order
-    let lang: AppLanguage
     let states: [State]
 
-    static let names = (pt: ("notas.txt", "nao-existe.txt", "tudo.txt"), en: ("grades.txt", "missing.txt", "all.txt"))
-    static func names(_ lang: AppLanguage) -> (here: String, missing: String, output: String) {
-        let names = lang == .pt ? Self.names.pt : Self.names.en
-        return (names.0, names.1, names.2)
-    }
-    static func list(_ lang: AppLanguage) -> String { names(lang).here + "\n" }
-    static func complaint(_ lang: AppLanguage) -> String { "ls: \(names(lang).missing): No such file or directory\n" }
+    static let names = (here: "grades.txt", missing: "missing.txt", output: "all.txt")
+    static let list = names.here + "\n"
+    static let complaint = "ls: \(names.missing): No such file or directory\n"
 
-    static func redirections(_ order: Order, _ lang: AppLanguage) -> [String] {
-        let file = names(lang).output
+    static func redirections(_ order: Order) -> [String] {
+        let file = names.output
         return switch order {
         case .fileFirst: ["> \(file)", "2>&1"]
         case .copyFirst: ["2>&1", "> \(file)"]
@@ -57,14 +52,13 @@ nonisolated struct DescriptorSketch: Sendable {
         }
     }
 
-    static func command(_ order: Order, _ lang: AppLanguage) -> String {
-        (["ls \(names(lang).here) \(names(lang).missing)"] + redirections(order, lang)).joined(separator: " ")
+    static func command(_ order: Order) -> String {
+        (["ls \(names.here) \(names.missing)"] + redirections(order)).joined(separator: " ")
     }
 
     /// Os passos: herdou, primeiro redirecionamento, segundo, a queixa, a lista.
-    init(_ order: Order, _ lang: AppLanguage) {
+    init(_ order: Order) {
         self.order = order
-        self.lang = lang
         var state = State(), states = [state]
         func open(_ number: Int) {
             state.openings.append(Opening())
@@ -99,9 +93,9 @@ nonisolated struct DescriptorSketch: Sendable {
             }
             states.append(state)
         }
-        write(Self.complaint(lang), 2)
+        write(Self.complaint, 2)
         states.append(state)
-        write(Self.list(lang), 1)
+        write(Self.list, 1)
         states.append(state)
         self.states = states
     }
@@ -114,7 +108,7 @@ private struct DescriptorFigure: View {
     @State private var step = 0
 
     var body: some View {
-        let sketch = DescriptorSketch(order, lang)
+        let sketch = DescriptorSketch(order)
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Redirections", "Redirecionamentos"), selection: $order, options: DescriptorSketch.Order.allCases.map { ($0, $0.rawValue) })
             SteppedFigure(step: $step, notes: notes(sketch), pace: .milliseconds(2300)) { step in
@@ -131,8 +125,8 @@ private struct DescriptorFigure: View {
     /// O comando, com o redirecionamento da vez aceso.
     private func command(_ sketch: DescriptorSketch, _ step: Int) -> some View {
         FlowLayout(spacing: 6) {
-            ScriptText("ls \(DescriptorSketch.names(lang).here) \(DescriptorSketch.names(lang).missing)", size: 12.5).fixedSize().padding(.vertical, 4)
-            ForEach(Array(DescriptorSketch.redirections(order, lang).enumerated()), id: \.offset) { index, text in
+            ScriptText("ls \(DescriptorSketch.names.here) \(DescriptorSketch.names.missing)", size: 12.5).fixedSize().padding(.vertical, 4)
+            ForEach(Array(DescriptorSketch.redirections(order).enumerated()), id: \.offset) { index, text in
                 Mono(text, color: step == index + 1 ? Theme.text : Theme.secondary, weight: .semibold)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 3)
@@ -142,15 +136,15 @@ private struct DescriptorFigure: View {
     }
 
     private func outputs(_ sketch: DescriptorSketch, _ state: DescriptorSketch.State) -> some View {
-        let whole = DescriptorSketch.complaint(lang) + DescriptorSketch.list(lang)
+        let whole = DescriptorSketch.complaint + DescriptorSketch.list
         return ViewThatFits(in: .horizontal) {
             HStack(alignment: .top, spacing: 14) {
                 panel(lang.t("on the screen", "na tela"), AttributedString(state.screen), whole)
-                panel(DescriptorSketch.names(lang).output, file(state), whole)
+                panel(DescriptorSketch.names.output, file(state), whole)
             }
             VStack(spacing: 10) {
                 panel(lang.t("on the screen", "na tela"), AttributedString(state.screen), whole)
-                panel(DescriptorSketch.names(lang).output, file(state), whole)
+                panel(DescriptorSketch.names.output, file(state), whole)
             }
         }
     }
@@ -186,7 +180,7 @@ private struct DescriptorFigure: View {
     }
 
     private func notes(_ sketch: DescriptorSketch) -> [String] {
-        let file = DescriptorSketch.names(lang).output
+        let file = DescriptorSketch.names.output
         let first = lang.t("The process that will become `ls` is born with a copy of the shell's table: the three numbers point at the Terminal.",
                            "O processo que vai virar o `ls` nasce com uma cópia da tabela do shell: os três números apontam para o Terminal.")
         return switch order {
@@ -208,7 +202,7 @@ private struct DescriptorFigure: View {
             first,
             lang.t("`> \(file)` opens the file and puts it on row 1, with the position at zero.", "`> \(file)` abre o arquivo e o põe na linha 1, com a posição no zero."),
             lang.t("`2> \(file)` opens the **same file again**. It is another opening, with a position of its own, also at zero.", "`2> \(file)` abre o **mesmo arquivo outra vez**. É outra abertura, com uma posição só dela, também no zero."),
-            lang.t("`ls` complains through 2: \(DescriptorSketch.complaint(lang).utf8.count) bytes. Only that opening's position moves on.", "O `ls` reclama pelo 2: \(DescriptorSketch.complaint(lang).utf8.count) bytes. Só a posição dessa abertura avança."),
+            lang.t("`ls` complains through 2: \(DescriptorSketch.complaint.utf8.count) bytes. Only that opening's position moves on.", "O `ls` reclama pelo 2: \(DescriptorSketch.complaint.utf8.count) bytes. Só a posição dessa abertura avança."),
             lang.t("The list goes out through 1, whose position is still zero, and covers the first \(sketch.states[4].lost) bytes of the complaint. Text was lost, with no warning.", "A lista sai pelo 1, que ainda está no zero, e cobre os primeiros \(sketch.states[4].lost) bytes da queixa. Perdeu-se texto, sem nenhum aviso."),
         ]
         }
@@ -238,7 +232,7 @@ private struct DescriptorBoard: View {
             .pin(0, 0)
             target(lang.t("Terminal", "Terminal"), detail: nil, tint: Theme.secondary).pin(places[0])
             ForEach(state.openings.indices, id: \.self) { index in
-                target(DescriptorSketch.names(lang).output, detail: lang.t("position \(state.openings[index].position)", "posição \(state.openings[index].position)"), tint: ShellInk.glob)
+                target(DescriptorSketch.names.output, detail: lang.t("position \(state.openings[index].position)", "posição \(state.openings[index].position)"), tint: ShellInk.glob)
                     .transition(.opacity)
                     .pin(places[index + 1])
             }

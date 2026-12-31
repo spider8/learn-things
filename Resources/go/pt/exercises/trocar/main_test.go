@@ -3,16 +3,16 @@ package main
 import "testing"
 
 // Troca dois números
-func TestTroca(t *testing.T) {
+func TestSwap(t *testing.T) {
 	x, y := 3, 8
-	Trocar(&x, &y)
-	confira(t, "x depois da troca", x, 8)
-	confira(t, "y depois da troca", y, 3)
+	Swap(&x, &y)
+	check(t, "x depois da troca", x, 8)
+	check(t, "y depois da troca", y, 3)
 }
 
 // A mesma variável dos dois lados continua igual
-func TestMesma(t *testing.T) {
+func TestSame(t *testing.T) {
 	x := 5
-	Trocar(&x, &x)
-	confira(t, "x trocado com ele mesmo", x, 5)
+	Swap(&x, &x)
+	check(t, "x trocado com ele mesmo", x, 5)
 }

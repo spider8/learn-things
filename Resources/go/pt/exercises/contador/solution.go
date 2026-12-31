@@ -1,21 +1,21 @@
 package main
 
-// Contador conta quantas vezes Incrementar foi chamado.
-type Contador struct {
+// Counter conta quantas vezes Increment foi chamado.
+type Counter struct {
 	total int
 }
 
-// Incrementar soma um ao contador.
-func (c *Contador) Incrementar() {
+// Increment soma um ao contador.
+func (c *Counter) Increment() {
 	c.total++
 }
 
-// Zerar volta o contador a zero.
-func (c *Contador) Zerar() {
+// Reset volta o contador a zero.
+func (c *Counter) Reset() {
 	c.total = 0
 }
 
-// Valor devolve o total.
-func (c *Contador) Valor() int {
+// Value devolve o total.
+func (c *Counter) Value() int {
 	return c.total
 }

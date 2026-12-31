@@ -2,7 +2,7 @@ import CodeCore
 import Foundation
 import LearnCore
 
-/// Um pipeline visto etapa por etapa: `cut -d, -f2 vendas.csv | sort | uniq -c` vira três
+/// Um pipeline visto etapa por etapa: `cut -d, -f2 sales.csv | sort | uniq -c` vira três
 /// rodadas, `cut`, `cut | sort` e `cut | sort | uniq -c`, cada uma mostrando o que sai daquele
 /// ponto do cano.
 extension PipelineTrace {

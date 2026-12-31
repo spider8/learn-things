@@ -1,30 +1,30 @@
-fn media(valores: &[f64]) -> Option<f64> {
-    if valores.is_empty() {
+fn mean(values: &[f64]) -> Option<f64> {
+    if values.is_empty() {
         return None;
     }
-    let mut soma = 0.0;
-    for v in valores {
-        soma += v;
+    let mut sum = 0.0;
+    for v in values {
+        sum += v;
     }
-    Some(soma / valores.len() as f64)
+    Some(sum / values.len() as f64)
 }
 
-fn mediana(valores: &[i32]) -> Option<f64> {
-    if valores.is_empty() {
+fn median(values: &[i32]) -> Option<f64> {
+    if values.is_empty() {
         return None;
     }
-    let mut ordenados = valores.to_vec();
-    ordenados.sort();
-    ordenados.dedup();
-    let meio = ordenados.len() / 2;
-    if ordenados.len() % 2 == 1 {
-        Some(ordenados[meio] as f64)
+    let mut sorted = values.to_vec();
+    sorted.sort();
+    sorted.dedup();
+    let mid = sorted.len() / 2;
+    if sorted.len() % 2 == 1 {
+        Some(sorted[mid] as f64)
     } else {
-        Some((ordenados[meio - 1] as f64 + ordenados[meio] as f64) / 2.0)
+        Some((sorted[mid - 1] as f64 + sorted[mid] as f64) / 2.0)
     }
 }
 
 fn main() {
-    println!("{:?}", media(&[7.0, 8.5, 9.0]));
-    println!("{:?}", mediana(&[5, 1, 4, 2]));
+    println!("{:?}", mean(&[7.0, 8.5, 9.0]));
+    println!("{:?}", median(&[5, 1, 4, 2]));
 }

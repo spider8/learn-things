@@ -55,8 +55,8 @@ private struct StructBytesFigure: View {
     private func user(_ index: Int, at start: Int, tint: Color) -> [ByteBlock] {
         [
             ByteBlock(lang.t("name: pointer, len, cap", "nome: ponteiro, len, cap"), at: start + UserBytes.name, count: 24, tint: tint, id: "\(index)-name"),
-            ByteBlock(lang.t("logins", "acessos"), at: start + UserBytes.visits, count: 4, tint: tint, id: "\(index)-visits"),
-            ByteBlock(lang.t("active", "ativo"), at: start + UserBytes.active, count: 1, tint: tint, id: "\(index)-active"),
+            ByteBlock("logins", at: start + UserBytes.visits, count: 4, tint: tint, id: "\(index)-visits"),
+            ByteBlock("active", at: start + UserBytes.active, count: 1, tint: tint, id: "\(index)-active"),
         ]
     }
 
@@ -66,14 +66,13 @@ private struct StructBytesFigure: View {
 
     /// O segundo usuário colado no byte 29: cada número de 8 bytes dele fica partido entre duas linhas.
     private var crossing: [ByteBlock] {
-        let name = lang.t("name", "nome")
         return [
-            ByteBlock(name, at: 29, count: 3, tint: Theme.fail, id: "1-name-a"),
+            ByteBlock("name", at: 29, count: 3, tint: Theme.fail, id: "1-name-a"),
             ByteBlock(lang.t("each number split in two", "cada número partido em dois"), at: 32, count: 16, tint: Theme.fail, id: "1-name"),
-            ByteBlock(name, at: 48, count: 5, tint: Theme.fail, id: "1-name-b"),
-            ByteBlock(lang.t("logins", "acessos"), at: 53, count: 3, tint: RustInk.second, id: "1-visits"),
-            ByteBlock(lang.t("…ins", "…sos"), at: 56, count: 1, tint: RustInk.second, id: "1-visits-b"),
-            ByteBlock(lang.t("active", "ativo"), at: 57, count: 1, tint: RustInk.second, id: "1-active"),
+            ByteBlock("name", at: 48, count: 5, tint: Theme.fail, id: "1-name-b"),
+            ByteBlock("logins", at: 53, count: 3, tint: RustInk.second, id: "1-visits"),
+            ByteBlock("…ins", at: 56, count: 1, tint: RustInk.second, id: "1-visits-b"),
+            ByteBlock("active", at: 57, count: 1, tint: RustInk.second, id: "1-active"),
         ]
     }
 

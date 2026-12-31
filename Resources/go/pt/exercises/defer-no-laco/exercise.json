@@ -1,5 +1,6 @@
 {
   "title": "Adiado dentro do laço",
+  "file": "defer_in_loop",
   "concept": "a variável do laço é nova a cada volta",
   "kind": "predict",
   "summary": "Cada volta do laço adia uma função anônima que imprime `i`. Depois do laço, o programa imprime `fim`. Diga o que sai na tela.",

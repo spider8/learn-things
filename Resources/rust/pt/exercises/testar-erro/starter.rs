@@ -1,9 +1,9 @@
-fn verificar_porta(f: fn(&str) -> Result<u16, &'static str>) {
+fn check_port(f: fn(&str) -> Result<u16, &'static str>) {
     let _ = f;
 }
 
 fn main() {
-    verificar_porta(|s| {
+    check_port(|s| {
         let s = s.trim();
         if s.is_empty() { return Err("vazio"); }
         match s.parse::<u16>() {

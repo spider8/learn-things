@@ -1,11 +1,11 @@
 package main
 
-// Usuario é quem fez login.
-type Usuario struct {
-	Nome string
+// User é quem fez login.
+type User struct {
+	Name string
 }
 
-// Saudacao cumprimenta o usuário, ou o visitante quando u é nil.
-func Saudacao(u *Usuario) string {
-	return "Olá, " + u.Nome + "!"
+// Greeting cumprimenta o usuário, ou o visitante quando u é nil.
+func Greeting(u *User) string {
+	return "Olá, " + u.Name + "!"
 }

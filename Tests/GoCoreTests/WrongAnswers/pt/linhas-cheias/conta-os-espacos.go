@@ -5,7 +5,7 @@ import (
 	"io"
 )
 
-func LinhasCheias(r io.Reader) (int, error) {
+func FullLines(r io.Reader) (int, error) {
 	s := bufio.NewScanner(r)
 	total := 0
 	for s.Scan() {

@@ -1,48 +1,48 @@
 use std::thread::{self, JoinHandle, ThreadId};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct ResumoArquivo {
-    nome: String,
-    linhas: usize,
-    palavras: usize,
+struct FileStats {
+    name: String,
+    lines: usize,
+    words: usize,
     bytes: usize,
 }
 
-fn iniciar_lotes(
-    arquivos: Vec<(String, String)>,
+fn spawn_batches(
+    files: Vec<(String, String)>,
     workers: usize,
-) -> Vec<JoinHandle<(ThreadId, Vec<ResumoArquivo>)>> {
-    let tamanho = arquivos.len().div_ceil(workers.max(1));
-    let mut iter = arquivos.into_iter().peekable();
+) -> Vec<JoinHandle<(ThreadId, Vec<FileStats>)>> {
+    let chunk_size = files.len().div_ceil(workers.max(1));
+    let mut iter = files.into_iter().peekable();
     let mut handles = Vec::new();
     while iter.peek().is_some() {
-        let lote: Vec<_> = iter.by_ref().take(tamanho).collect();
+        let batch: Vec<_> = iter.by_ref().take(chunk_size).collect();
         handles.push(thread::spawn(move || {
-            let resumos = lote.into_iter().map(|(nome, texto)| ResumoArquivo {
-                nome,
-                linhas: texto.lines().count(),
-                palavras: texto.split_whitespace().count(),
-                bytes: texto.len(),
+            let stats = batch.into_iter().map(|(name, text)| FileStats {
+                name,
+                lines: text.lines().count(),
+                words: text.split_whitespace().count(),
+                bytes: text.len(),
             }).collect();
-            (thread::current().id(), resumos)
+            (thread::current().id(), stats)
         }));
     }
     handles
 }
 
-fn processar_em_paralelo(
-    arquivos: Vec<(String, String)>,
+fn process_parallel(
+    files: Vec<(String, String)>,
     workers: usize,
-) -> Vec<ResumoArquivo> {
-    let mut todos: Vec<ResumoArquivo> = iniciar_lotes(arquivos, workers)
+) -> Vec<FileStats> {
+    let mut all: Vec<FileStats> = spawn_batches(files, workers)
         .into_iter()
         .flat_map(|h| h.join().unwrap().1)
         .collect();
-    todos.sort_by(|a, b| a.nome.cmp(&b.nome));
-    todos
+    all.sort_by(|a, b| a.name.cmp(&b.name));
+    all
 }
 
 fn main() {
-    let entrada = vec![("b.txt".into(), "um dois".into()), ("a.txt".into(), "três".into())];
-    println!("{:?}", processar_em_paralelo(entrada, 2));
+    let input = vec![("b.txt".into(), "um dois".into()), ("a.txt".into(), "três".into())];
+    println!("{:?}", process_parallel(input, 2));
 }

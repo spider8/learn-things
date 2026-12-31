@@ -1,8 +1,8 @@
 use std::num::ParseIntError;
 
-fn somar(textos: &[&str]) -> Result<i32, ParseIntError> {
+fn add_all(texts: &[&str]) -> Result<i32, ParseIntError> {
     let mut total = 0;
-    for t in textos {
+    for t in texts {
         let n: i32 = t.parse()?;
         println!("somou {n}");
         total += n;
@@ -11,5 +11,5 @@ fn somar(textos: &[&str]) -> Result<i32, ParseIntError> {
 }
 
 fn main() {
-    println!("{:?}", somar(&["1", "dois", "3"]));
+    println!("{:?}", add_all(&["1", "dois", "3"]));
 }

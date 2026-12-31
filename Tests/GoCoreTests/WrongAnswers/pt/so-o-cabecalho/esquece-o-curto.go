@@ -2,6 +2,6 @@ package main
 
 import "slices"
 
-func Cabecalho(arquivo []byte, n int) []byte {
-	return slices.Clone(arquivo[:n])
+func Header(file []byte, n int) []byte {
+	return slices.Clone(file[:n])
 }

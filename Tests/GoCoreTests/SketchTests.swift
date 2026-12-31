@@ -13,7 +13,7 @@ import Testing
         let folder = FileManager.default.temporaryDirectory.appending(path: "learn-go-sketch-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
-        for (name, source) in files.merging(["go.mod": "module exercicio\n\ngo 1.25\n"], uniquingKeysWith: { own, _ in own }) {
+        for (name, source) in files.merging(["go.mod": "module exercise\n\ngo 1.25\n"], uniquingKeysWith: { own, _ in own }) {
             let file = folder.appending(path: name)
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try source.write(to: file, atomically: true, encoding: .utf8)
@@ -329,8 +329,8 @@ import Testing
         #expect(output == ["true false"])
     }
 
-    @Test(arguments: AppLanguage.allCases) func figureProgramsPrintWhatTheFigureSays(_ lang: AppLanguage) throws {
-        for program in FigureProgram.all(lang) {
+    @Test func figureProgramsPrintWhatTheFigureSays() throws {
+        for program in FigureProgram.all {
             let printed = try go(["run", "."], ["main.go": GoLanguage.program(program.whole)], mayFail: program.error != nil)
             if let error = program.error {
                 #expect(printed.contains { $0.contains(error) }, "\(program.code)\n\(printed)")
@@ -341,7 +341,7 @@ import Testing
     }
 
     @Test(arguments: FigureProgram.Escape.allCases) func theCompilerDecidesWhereTheVariableLives(_ version: FigureProgram.Escape) throws {
-        let report = try go(["build", "-gcflags=-m", "."], ["main.go": GoLanguage.program(version.program(.pt).whole)])
+        let report = try go(["build", "-gcflags=-m", "."], ["main.go": GoLanguage.program(version.program.whole)])
         let moved = report.filter { $0.contains("moved to heap") }
         #expect(moved.count == (version.verdict == nil ? 0 : 1), "\(report)")
         if let verdict = version.verdict { #expect(moved[0].hasSuffix(verdict)) }
@@ -617,7 +617,7 @@ import Testing
 
     /// As 45 combinações de tipo e restrição, e as 20 de restrição e operação, no compilador.
     @Test func constraintsAdmitWhatTheCompilerAdmits() throws {
-        var source = "package figura\n\nimport \"cmp\"\n\ntype Reais float64\ntype usaCmp interface{ cmp.Ordered }\n\n", names: [Int: String] = [:], refused: Set<String> = []
+        var source = "package figura\n\nimport \"cmp\"\n\ntype Dollars float64\ntype usaCmp interface{ cmp.Ordered }\n\n", names: [Int: String] = [:], refused: Set<String> = []
         func add(_ line: String, _ name: String, _ accepted: Bool) {
             source += line + "\n"
             names[source.split(separator: "\n", omittingEmptySubsequences: false).count - 1] = name
@@ -680,7 +680,7 @@ import Testing
         let sketch = InitSketch(program, lang)
         var files = ["nota/nota.go": "package nota\n\nimport \"fmt\"\n\nfunc De[T any](linha string, valor T) T {\n\tfmt.Println(linha, valor)\n\treturn valor\n}\n"]
         for package in sketch.packages {
-            let imports = ["exercicio/nota"] + (package.imports.map { ["exercicio/\($0)"] } ?? []) + (package.name == "main" ? ["fmt"] : [])
+            let imports = ["exercise/nota"] + (package.imports.map { ["exercise/\($0)"] } ?? []) + (package.name == "main" ? ["fmt"] : [])
             var source = "package \(package.name)\n\nimport (\n" + imports.map { "\t\"\($0)\"\n" }.joined() + ")\n"
             for (index, row) in package.rows.enumerated() {
                 let label = "\"\(package.name) \(index)\""
@@ -720,7 +720,7 @@ import Testing
         try publish("exemplo.com/b", "v1.0.0", "\nrequire exemplo.com/c v1.5.0\n")
         for version in VersionSketch.published { try publish("exemplo.com/c", "v1.\(version).0") }
         let output = try go(["list", "-mod=mod", "-m", "exemplo.com/c"],
-                            ["go.mod": "module exercicio\n\ngo 1.25\n\nrequire (\n\texemplo.com/a v1.2.0\n\texemplo.com/b v1.0.0\n\(direct.map { "\texemplo.com/c v1.\($0).0\n" } ?? ""))\n"],
+                            ["go.mod": "module exercise\n\ngo 1.25\n\nrequire (\n\texemplo.com/a v1.2.0\n\texemplo.com/b v1.0.0\n\(direct.map { "\texemplo.com/c v1.\($0).0\n" } ?? ""))\n"],
                             environment: ["GOPROXY": "file://\(folder.path)", "GONOSUMDB": "*", "GOFLAGS": "-mod=mod", "GONOSUMCHECK": "1", "GOSUMDB": "off", "GOMODCACHE": folder.appending(path: "cache").path])
         #expect(output == ["exemplo.com/c v1.\(VersionSketch.chosen([asked, 5] + (direct.map { [$0] } ?? []))).0"])
     }

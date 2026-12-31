@@ -58,7 +58,7 @@ A segunda é que dá para voltar sem conta nova: o olho + 34,64 × direita + 21,
 
 A etapa 10 do percurso guiado não pede o olho diretamente. Ela pede um **alvo**, o ponto para onde a câmera olha, uma distância e um deslocamento lateral, e monta o olho com a sua base: alvo − frente × distância + direita × deslocamento. Recuar ao longo da frente afasta a câmera do alvo. Somar um pouco da direita desliza a câmera de lado sem girá-la. A miniatura vista de cima mostra essas três coisas: o alvo, o olho e as setas da base.
 
-Muitos programas fazem o contrário: recebem o olho e o alvo e tiram a base deles, numa função que costuma se chamar `lookAt(olho, alvo, cima)`. A frente é o passo até o alvo, normalizado. A direita é o produto vetorial entre o alto do mundo, `(0, 0, 1)`, e a frente, também normalizado. O alto da câmera é o produto entre a frente e a direita. A ordem dentro de cada produto depende da mão dos eixos, assunto do fim desta leitura.
+Muitos programas fazem o contrário: recebem o olho e o alvo e tiram a base deles, numa função que costuma se chamar `lookAt(eye, target, up)`. A frente é o passo até o alvo, normalizado. A direita é o produto vetorial entre o alto do mundo, `(0, 0, 1)`, e a frente, também normalizado. O alto da câmera é o produto entre a frente e a direita. A ordem dentro de cada produto depende da mão dos eixos, assunto do fim desta leitura.
 
 Esse caminho tem um buraco. Olhando direto para baixo, a frente e o alto do mundo ficam na mesma linha, o produto vetorial dá `(0, 0, 0)` e não sobra direita nenhuma. Os dois ângulos deste curso evitam o caso.
 

@@ -1,8 +1,8 @@
 package main
 
-func Podio(nomes []string) []string {
-	if len(nomes) < 3 {
-		return nomes
+func Podium(names []string) []string {
+	if len(names) < 3 {
+		return names
 	}
-	return nomes[:3:3]
+	return names[:3:3]
 }

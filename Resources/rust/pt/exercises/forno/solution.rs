@@ -1,20 +1,20 @@
-const TEMPO_DE_FORNO: u32 = 40;
-const MINUTOS_POR_CAMADA: u32 = 3;
+const BAKE_TIME: u32 = 40;
+const MINUTES_PER_LAYER: u32 = 3;
 
-fn minutos_restantes(no_forno: u32) -> u32 {
-    TEMPO_DE_FORNO.saturating_sub(no_forno)
+fn minutes_left(in_oven: u32) -> u32 {
+    BAKE_TIME.saturating_sub(in_oven)
 }
 
-fn tempo_de_preparo(camadas: u32) -> u32 {
-    camadas * MINUTOS_POR_CAMADA
+fn prep_time(layers: u32) -> u32 {
+    layers * MINUTES_PER_LAYER
 }
 
-fn tempo_total(camadas: u32, no_forno: u32) -> u32 {
-    tempo_de_preparo(camadas) + no_forno
+fn total_time(layers: u32, in_oven: u32) -> u32 {
+    prep_time(layers) + in_oven
 }
 
 fn main() {
-    println!("faltam {} minutos", minutos_restantes(30));
-    println!("preparo: {} minutos", tempo_de_preparo(4));
-    println!("até agora: {} minutos", tempo_total(4, 30));
+    println!("faltam {} minutos", minutes_left(30));
+    println!("preparo: {} minutos", prep_time(4));
+    println!("até agora: {} minutos", total_time(4, 30));
 }

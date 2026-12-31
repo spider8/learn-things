@@ -72,7 +72,7 @@
   {
     "id": "falta-til",
     "title": "Tipo definido fora da restrição",
-    "text": "Na restrição, `float64` aceita só o próprio `float64`. Um tipo criado a partir dele, como `type Reais float64`, fica de fora. Com `~float64`, a restrição aceita todos os tipos cuja base é `float64`."
+    "text": "Na restrição, `float64` aceita só o próprio `float64`. Um tipo criado a partir dele, como `type Money float64`, fica de fora. Com `~float64`, a restrição aceita todos os tipos cuja base é `float64`."
   },
   {
     "id": "fora-da-restricao",
@@ -92,12 +92,12 @@
   {
     "id": "nao-implementa",
     "title": "O tipo não satisfaz a interface",
-    "text": "Falta um método da interface, ou ele tem outra assinatura. Um caso comum: o método foi escrito com receptor de ponteiro (`func (c *Conta) …`), e aí só `*Conta` satisfaz a interface, não `Conta`. Passe `&valor`, ou mude o receptor."
+    "text": "Falta um método da interface, ou ele tem outra assinatura. Um caso comum: o método foi escrito com receptor de ponteiro (`func (a *Account) …`), e aí só `*Account` satisfaz a interface, não `Account`. Passe `&value`, ou mude o receptor."
   },
   {
     "id": "struct-por-outra",
     "title": "Uma struct no lugar de outro tipo",
-    "text": "O Go não troca uma struct por outra, nem quando uma está embutida na outra. Se a sua struct embute a que o lugar pede, passe só essa parte, pelo nome do tipo: `f.Pessoa`. Se o lugar pede um ponteiro (`*Pessoa`), passe o endereço: `&p`."
+    "text": "O Go não troca uma struct por outra, nem quando uma está embutida na outra. Se a sua struct embute a que o lugar pede, passe só essa parte, pelo nome do tipo: `e.Person`. Se o lugar pede um ponteiro (`*Person`), passe o endereço: `&p`."
   },
   {
     "id": "declaracao-na-condicao",
@@ -122,12 +122,12 @@
   {
     "id": "generico-sem-tipo",
     "title": "Falta dizer o tipo do genérico",
-    "text": "O tipo é genérico, e sozinho ainda não está completo: diga com que tipo ele trabalha, entre colchetes, como em `Pilha[int]`. Numa variável não há argumento de onde o Go possa deduzir."
+    "text": "O tipo é genérico, e sozinho ainda não está completo: diga com que tipo ele trabalha, entre colchetes, como em `Stack[int]`. Numa variável não há argumento de onde o Go possa deduzir."
   },
   {
     "id": "restricao-como-tipo",
     "title": "Uma restrição usada como tipo",
-    "text": "Uma interface com uma lista de tipos (`int | float64`), ou o `comparable`, só serve entre os colchetes de um genérico: `func Soma[T Numero](a, b T) T`. Uma variável precisa de um tipo de verdade, ou de uma interface só com métodos."
+    "text": "Uma interface com uma lista de tipos (`int | float64`), ou o `comparable`, só serve entre os colchetes de um genérico: `func Add[T Number](a, b T) T`. Uma variável precisa de um tipo de verdade, ou de uma interface só com métodos."
   },
   {
     "id": "sublinhado-como-valor",
@@ -137,7 +137,7 @@
   {
     "id": "nil-sem-tipo",
     "title": "nil sem dizer de que tipo",
-    "text": "O Go deduz o tipo da variável pelo valor, e o `nil` serve para muitos tipos. Escreva o tipo: `var p *Conta`, `var err error`. Sem valor inicial, elas já valem `nil`."
+    "text": "O Go deduz o tipo da variável pelo valor, e o `nil` serve para muitos tipos. Escreva o tipo: `var p *Account`, `var err error`. Sem valor inicial, elas já valem `nil`."
   },
   {
     "id": "tipos-incompativeis",
@@ -152,7 +152,7 @@
   {
     "id": "campo-promovido",
     "title": "Campo promovido no literal",
-    "text": "O campo pertence à struct embutida. Ao ler, `f.Nome` serve de atalho; no literal, até o Go 1.26, o campo embutido é preenchido pelo nome do tipo: `Funcionario{Pessoa: Pessoa{Nome: \"Ana\"}}`. O Go 1.27 aceita o atalho, mas só em módulos que declaram `go 1.27`, e os deste app declaram `go 1.25`."
+    "text": "O campo pertence à struct embutida. Ao ler, `e.Name` serve de atalho; no literal, até o Go 1.26, o campo embutido é preenchido pelo nome do tipo: `Employee{Person: Person{Name: \"Ana\"}}`. O Go 1.27 aceita o atalho, mas só em módulos que declaram `go 1.27`, e os deste app declaram `go 1.25`."
   },
   {
     "id": "versao-do-modulo",
@@ -162,17 +162,17 @@
   {
     "id": "metodo-de-ponteiro",
     "title": "O método precisa de um ponteiro",
-    "text": "O método tem receptor de ponteiro, e este valor não está numa variável, então não tem endereço para o Go passar. Guarde-o numa variável antes de chamar, ou crie já com `&`: `(&Conta{}).Deposita(10)`."
+    "text": "O método tem receptor de ponteiro, e este valor não está numa variável, então não tem endereço para o Go passar. Guarde-o numa variável antes de chamar, ou crie já com `&`: `(&Account{}).Deposit(10)`."
   },
   {
     "id": "literal-de-struct",
     "title": "O literal da struct não bate com os campos",
-    "text": "Confira o nome de cada campo na declaração da struct; maiúscula e minúscula contam. Com nomes, `Ponto{X: 1}`, os que faltam ficam com o valor zero. Sem nomes, `Ponto{1, 2}`, é preciso dar todos, na ordem. Os dois jeitos não se misturam."
+    "text": "Confira o nome de cada campo na declaração da struct; maiúscula e minúscula contam. Com nomes, `Point{X: 1}`, os que faltam ficam com o valor zero. Sem nomes, `Point{1, 2}`, é preciso dar todos, na ordem. Os dois jeitos não se misturam."
   },
   {
     "id": "sem-campo-ou-metodo",
     "title": "Campo ou método que não existe",
-    "text": "O tipo não tem esse campo nem esse método: erro de digitação, maiúscula trocada (`nome` e `Nome` são nomes diferentes), ou método definido para o ponteiro e chamado num valor que não pode ter o endereço tirado."
+    "text": "O tipo não tem esse campo nem esse método: erro de digitação, maiúscula trocada (`name` e `Name` são nomes diferentes), ou método definido para o ponteiro e chamado num valor que não pode ter o endereço tirado."
   },
   {
     "id": "nao-exportado",
@@ -212,7 +212,7 @@
   {
     "id": "nome-invalido-na-declaracao",
     "title": ":= só cria variáveis",
-    "text": "O `:=` declara nomes novos, e um campo ou um elemento, como `p.Nome` ou `v[0]`, não é uma variável nova. Para gravar nele, use `=`."
+    "text": "O `:=` declara nomes novos, e um campo ou um elemento, como `p.Name` ou `v[0]`, não é uma variável nova. Para gravar nele, use `=`."
   },
   {
     "id": "fora-de-laco",
@@ -222,7 +222,7 @@
   {
     "id": "rotulo-sem-uso",
     "title": "Rótulo que ninguém usa",
-    "text": "Um rótulo (`fora:`) só serve de destino para `break`, `continue` ou `goto`, e o Go recusa um que nenhum deles cita. Escreva `break fora` onde queria sair do laço de fora, ou apague o rótulo."
+    "text": "Um rótulo (`outer:`) só serve de destino para `break`, `continue` ou `goto`, e o Go recusa um que nenhum deles cita. Escreva `break outer` onde queria sair do laço de fora, ou apague o rótulo."
   },
   {
     "id": "rotulo-invalido",
@@ -247,7 +247,7 @@
   {
     "id": "metodo-em-tipo-alheio",
     "title": "Método num tipo que não é seu",
-    "text": "Só se dá método a um tipo declarado no próprio pacote, e `int`, `string` ou `strings.Builder` não são. Crie o seu tipo a partir dele, `type Centavos int`, e ponha o método nele; ou escreva uma função comum, que recebe o valor."
+    "text": "Só se dá método a um tipo declarado no próprio pacote, e `int`, `string` ou `strings.Builder` não são. Crie o seu tipo a partir dele, `type Cents int`, e ponha o método nele; ou escreva uma função comum, que recebe o valor."
   },
   {
     "id": "nao-e-ponteiro",
@@ -257,7 +257,7 @@
   {
     "id": "sem-endereco",
     "title": "Isso não tem endereço",
-    "text": "O `&` pede algo guardado num lugar fixo da memória: uma variável, um campo, um elemento de slice. Uma constante, o resultado de uma função e o valor dentro de um mapa não têm. Guarde numa variável antes: `x := 3` e `p := &x`. O literal de struct é a exceção: `&Ponto{1, 2}` vale."
+    "text": "O `&` pede algo guardado num lugar fixo da memória: uma variável, um campo, um elemento de slice. Uma constante, o resultado de uma função e o valor dentro de um mapa não têm. Guarde numa variável antes: `x := 3` e `p := &x`. O literal de struct é a exceção: `&Point{1, 2}` vale."
   },
   {
     "id": "divisao-constante",
@@ -312,12 +312,12 @@
   {
     "id": "falta-a-chamada",
     "title": "defer e go pedem uma chamada",
-    "text": "Depois do `defer` ou do `go` vem uma chamada de função, com os parênteses: `defer fechar()`. Numa função anônima, eles ficam depois da chave final: `defer func() { … }()`."
+    "text": "Depois do `defer` ou do `go` vem uma chamada de função, com os parênteses: `defer closeIt()`. Numa função anônima, eles ficam depois da chave final: `defer func() { … }()`."
   },
   {
     "id": "ciclo-na-declaracao",
     "title": "Uma declaração que depende de si mesma",
-    "text": "Para montar isto, o Go precisaria do próprio resultado: duas variáveis do pacote que se usam, ou uma struct com um campo do seu próprio tipo, que teria tamanho infinito. Na struct, o campo deve ser um ponteiro, `proximo *No`, que tem tamanho fixo e pode valer `nil`."
+    "text": "Para montar isto, o Go precisaria do próprio resultado: duas variáveis do pacote que se usam, ou uma struct com um campo do seu próprio tipo, que teria tamanho infinito. Na struct, o campo deve ser um ponteiro, `next *Node`, que tem tamanho fixo e pode valer `nil`."
   },
   {
     "id": "range-invalido",
@@ -352,7 +352,7 @@
   {
     "id": "tamanho-maior-que-capacidade",
     "title": "Tamanho maior que a capacidade",
-    "text": "No `make([]int, tamanho, capacidade)`, o tamanho vem primeiro e não pode passar da capacidade, que é o espaço reservado. Troque os dois de lugar."
+    "text": "No `make([]int, length, capacity)`, o tamanho vem primeiro e não pode passar da capacidade, que é o espaço reservado. Troque os dois de lugar."
   },
   {
     "id": "indice-fixo",
@@ -392,7 +392,7 @@
   {
     "id": "incremento",
     "title": "++ e -- não devolvem valor",
-    "text": "No Go, `i++` é um comando, e não uma expressão: fica sozinho na linha e não cabe numa atribuição, num argumento nem num `return`. Separe em duas linhas, `proximo := i` e `i++`, na ordem de que você precisa. A forma `++i` não existe."
+    "text": "No Go, `i++` é um comando, e não uma expressão: fica sozinho na linha e não cabe numa atribuição, num argumento nem num `return`. Separe em duas linhas, `next := i` e `i++`, na ordem de que você precisa. A forma `++i` não existe."
   },
   {
     "id": "parametro-com-padrao",
@@ -402,7 +402,7 @@
   {
     "id": "fora-de-funcao",
     "title": "Comando fora de uma função",
-    "text": "Fora das funções só cabem declarações: `var`, `const`, `func`, `type` e `import`. O `:=` só existe dentro de uma função: no nível do pacote, escreva `var limite = 10`. Um `if`, um laço ou uma chamada vão para dentro da `main` ou de outra função. Se a linha devia estar dentro de uma, procure uma `}` a mais antes dela."
+    "text": "Fora das funções só cabem declarações: `var`, `const`, `func`, `type` e `import`. O `:=` só existe dentro de uma função: no nível do pacote, escreva `var limit = 10`. Um `if`, um laço ou uma chamada vão para dentro da `main` ou de outra função. Se a linha devia estar dentro de uma, procure uma `}` a mais antes dela."
   },
   {
     "id": "else-embaixo",
@@ -417,7 +417,7 @@
   {
     "id": "vet-recursao",
     "title": "O método chama a si mesmo",
-    "text": "Para escrever um valor, o `fmt` chama o método `String()` dele (ou `Error()`). Se esse método passa o próprio valor ao `fmt`, ele se chama de novo, sem fim. Converta para o tipo de base antes: num `type Dia int`, use `int(d)`; numa struct, passe os campos."
+    "text": "Para escrever um valor, o `fmt` chama o método `String()` dele (ou `Error()`). Se esse método passa o próprio valor ao `fmt`, ele se chama de novo, sem fim. Converta para o tipo de base antes: num `type Day int`, use `int(d)`; numa struct, passe os campos."
   },
   {
     "id": "vet-texto-de-numero",
@@ -432,7 +432,7 @@
   {
     "id": "vet-cancelar",
     "title": "Falta chamar o cancel do contexto",
-    "text": "O `WithCancel`, o `WithTimeout` e o `WithDeadline` devolvem uma função que solta o que o contexto guarda. Se ninguém a chama, isso fica preso até o prazo vencer ou o contexto de cima acabar. Receba a função e escreva `defer cancelar()` na linha seguinte."
+    "text": "O `WithCancel`, o `WithTimeout` e o `WithDeadline` devolvem uma função que solta o que o contexto guarda. Se ninguém a chama, isso fica preso até o prazo vencer ou o contexto de cima acabar. Receba a função e escreva `defer cancel()` na linha seguinte."
   },
   {
     "id": "vet-formato",
@@ -462,7 +462,7 @@
   {
     "id": "panico-nil",
     "title": "Uso de um valor nil",
-    "text": "O código seguiu um ponteiro que vale `nil`, chamou um método por uma interface `nil`, ou chamou uma variável de função que ainda não recebeu nenhuma. Confira com `if p == nil` antes de usar, ou garanta o valor antes: `&Tipo{}` ou `new(Tipo)` para o ponteiro, uma função para a variável de função."
+    "text": "O código seguiu um ponteiro que vale `nil`, chamou um método por uma interface `nil`, ou chamou uma variável de função que ainda não recebeu nenhuma. Confira com `if p == nil` antes de usar, ou garanta o valor antes: `&Type{}` ou `new(Type)` para o ponteiro, uma função para a variável de função."
   },
   {
     "id": "panico-mapa-nil",

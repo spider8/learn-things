@@ -1,12 +1,12 @@
 #!/bin/bash
-falhou=0
+failed=0
 find "$1" -type f -name '*.jpeg' -print0 | while IFS= read -r -d '' f; do
-  novo="${f%.jpeg}.jpg"
-  if [ -e "$novo" ]; then
-    echo "$novo já existe" >&2
-    falhou=1
-  elif ! mv -- "$f" "$novo"; then
-    falhou=1
+  new="${f%.jpeg}.jpg"
+  if [ -e "$new" ]; then
+    echo "$new já existe" >&2
+    failed=1
+  elif ! mv -- "$f" "$new"; then
+    failed=1
   fi
 done
-exit "$falhou"
+exit "$failed"

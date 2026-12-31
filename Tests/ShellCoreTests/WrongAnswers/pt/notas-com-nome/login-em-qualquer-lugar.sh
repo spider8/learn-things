@@ -1,5 +1,5 @@
 #!/bin/bash
-sort medias.txt | while read -r login media; do
-  linha=$(grep "$login" nomes.txt) && echo "$login $media ${linha#* }"
+sort averages.txt | while read -r login average; do
+  line=$(grep "$login" names.txt) && echo "$login $average ${line#* }"
 done
 exit 0

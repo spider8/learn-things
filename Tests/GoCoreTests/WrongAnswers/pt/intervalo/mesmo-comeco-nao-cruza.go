@@ -1,20 +1,20 @@
 package main
 
-// Intervalo é um trecho do dia em minutos desde a meia-noite, de Inicio até Fim (sem incluir o Fim).
-type Intervalo struct {
-	Inicio int
-	Fim    int
+// Interval é um trecho do dia em minutos desde a meia-noite, de Start até End (sem incluir o End).
+type Interval struct {
+	Start int
+	End   int
 }
 
-// Duracao devolve quantos minutos o intervalo tem.
-func (i Intervalo) Duracao() int {
-	return i.Fim - i.Inicio
+// Duration devolve quantos minutos o intervalo tem.
+func (i Interval) Duration() int {
+	return i.End - i.Start
 }
 
-// Sobrepoe diz se os dois intervalos têm algum minuto em comum.
-func (i Intervalo) Sobrepoe(outro Intervalo) bool {
-	if i.Inicio == i.Fim || outro.Inicio == outro.Fim {
+// Overlaps diz se os dois intervalos têm algum minuto em comum.
+func (i Interval) Overlaps(other Interval) bool {
+	if i.Start == i.End || other.Start == other.End {
 		return false
 	}
-	return (outro.Inicio > i.Inicio && outro.Inicio < i.Fim) || (i.Inicio > outro.Inicio && i.Inicio < outro.Fim)
+	return (other.Start > i.Start && other.Start < i.End) || (i.Start > other.Start && i.Start < other.End)
 }

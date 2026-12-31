@@ -1,6 +1,6 @@
 package main
 
-func Podio(nomes []string) []string {
-	n := min(3, len(nomes))
-	return nomes[:n:len(nomes)]
+func Podium(names []string) []string {
+	n := min(3, len(names))
+	return names[:n:len(names)]
 }

@@ -38,7 +38,7 @@
       "Litoral"
     ],
     "files": {
-      "vendas.csv": "data,regiao,produto,quantidade,preco\n2026-12-01,Litoral Sul,caneta,3,2.50\n2026-12-02,Litoral,lapis,1,1.20\n2026-12-03,Leste,regua,2,3.50\n"
+      "sales.csv": "date,region,product,quantity,price\n2026-12-01,Litoral Sul,caneta,3,2.50\n2026-12-02,Litoral,lapis,1,1.20\n2026-12-03,Leste,regua,2,3.50\n"
     },
     "stdout": "Litoral Sul: 1\nleste: 0\nLitoral: 1\n"
   }

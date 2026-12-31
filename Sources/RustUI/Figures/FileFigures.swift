@@ -38,7 +38,7 @@ nonisolated struct BufferedRead: Sendable {
     static let sizes = [1, 8, 16, 32]
 
     static func text(_ lang: AppLanguage) -> String {
-        lang.t("theme=dark\nlang=en\nfont=14\n", "tema=escuro\nidioma=pt\nfonte=14\n")
+        lang.t("theme=dark\nlang=en\nfont=14\n", "theme=escuro\nlang=pt\nfont=14\n")
     }
 
     let bytes: [UInt8]
@@ -219,8 +219,8 @@ nonisolated struct SafeSave: Sendable {
         let note: String
     }
 
-    static func old(_ lang: AppLanguage) -> String { lang.t("{\"theme\":\"light\"}", "{\"tema\":\"claro\"}") }
-    static func new(_ lang: AppLanguage) -> String { lang.t("{\"theme\":\"dark\"}", "{\"tema\":\"escuro\"}") }
+    static func old(_ lang: AppLanguage) -> String { lang.t("{\"theme\":\"light\"}", "{\"theme\":\"claro\"}") }
+    static func new(_ lang: AppLanguage) -> String { lang.t("{\"theme\":\"dark\"}", "{\"theme\":\"escuro\"}") }
     static func half(_ lang: AppLanguage) -> String { String(new(lang).prefix(12)) }
 
     let steps: [Step]

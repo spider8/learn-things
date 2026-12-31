@@ -72,7 +72,7 @@ private let selectorPieces = [".a", ".b", ".c", ".x", "div", "p", "span", "body"
 
 /// Combinações curtas dos pedaços acima, as boas e as ruins.
 private let selectorsToTry: [String] = {
-    var all = SelectorMatchFigure.examples.map(\.selector) + SpecificityFigure.pairs(.pt).flatMap { [$0.0, $0.1] } + SpecificityFigure.pairs(.en).flatMap { [$0.0, $0.1] }
+    var all = SelectorMatchFigure.examples.map(\.selector) + SpecificityFigure.pairs.flatMap { [$0.0, $0.1] }
     for a in selectorPieces {
         for b in selectorPieces {
             all.append(a + b)

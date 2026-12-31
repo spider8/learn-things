@@ -1,19 +1,19 @@
 #!/bin/bash
-nota=$1
-formato='^-?[0-9]+$'
-if [[ ! $nota =~ $formato ]]; then
+grade=$1
+format='^-?[0-9]+$'
+if [[ ! $grade =~ $format ]]; then
   echo "erro: a nota precisa ser um inteiro" >&2
   exit 2
 fi
-sinal=${nota%%[0-9]*}
-nota=$((${sinal}10#${nota#-}))
-if (( nota > 100 )); then
+sign=${grade%%[0-9]*}
+grade=$((${sign}10#${grade#-}))
+if (( grade > 100 )); then
   echo "erro: a nota vai até 100" >&2
   exit 2
 fi
-if (( nota >= 70 )); then
+if (( grade >= 70 )); then
   echo "aprovado"
-elif (( nota >= 50 )); then
+elif (( grade >= 50 )); then
   echo "recuperação"
 else
   echo "reprovado"

@@ -1,13 +1,16 @@
 use std::thread;
 
-fn total_de_letras(frases: Vec<String>) -> usize {
+fn total_letters(phrases: Vec<String>) -> usize {
     thread::scope(|s| {
-        let threads: Vec<_> = frases.iter().map(|p| s.spawn(|| p.chars().count())).collect();
+        let threads: Vec<_> = phrases
+            .iter()
+            .map(|p| s.spawn(|| p.chars().count()))
+            .collect();
         threads.into_iter().map(|t| t.join().unwrap()).sum()
     })
 }
 
 fn main() {
-    let frases = ["olá", "mundo"].map(String::from).to_vec();
-    println!("{}", total_de_letras(frases));
+    let phrases = ["olá", "mundo"].map(String::from).to_vec();
+    println!("{}", total_letters(phrases));
 }

@@ -1,5 +1,6 @@
 {
   "title": "O que vale cada constante",
+  "file": "iota_values",
   "concept": "iota, linhas repetidas e o _",
   "kind": "predict",
   "summary": "Um bloco de constantes usa `iota` numa conta, pula uma linha com `_` e muda de expressão no meio. Escolha o que o programa imprime.",

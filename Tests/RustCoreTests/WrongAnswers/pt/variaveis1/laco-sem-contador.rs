@@ -1,8 +1,8 @@
 // O laço ficou, mas não conta nada: a declaração não foi consertada.
-fn contar_ate(n: u32) -> u32 {
-    let contador = 0;
+fn count_to(n: u32) -> u32 {
+    let counter = 0;
     for _ in 0..n {
-        let _ = contador + 1;
+        let _ = counter + 1;
     }
     n
 }

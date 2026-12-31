@@ -1,24 +1,24 @@
 #[derive(Debug, PartialEq)]
-enum ErroDePorta {
-    Vazia,
-    NaoNumero,
-    Reservada(u16),
+enum PortError {
+    Empty,
+    NotANumber,
+    Reserved(u16),
 }
 
-fn ler_porta(texto: &str) -> Result<u16, ErroDePorta> {
-    let texto = texto.trim();
-    if texto.is_empty() {
-        return Err(ErroDePorta::Vazia);
+fn parse_port(text: &str) -> Result<u16, PortError> {
+    let text = text.trim();
+    if text.is_empty() {
+        return Err(PortError::Empty);
     }
-    let porta: u16 = texto.parse().map_err(|_| ErroDePorta::NaoNumero)?;
-    if porta < 1024 {
-        return Err(ErroDePorta::Reservada(porta));
+    let port: u16 = text.parse().map_err(|_| PortError::NotANumber)?;
+    if port < 1024 {
+        return Err(PortError::Reserved(port));
     }
-    Ok(porta)
+    Ok(port)
 }
 
 fn main() {
-    for texto in ["8080", " 443 ", "", "http", "22", "70000"] {
-        println!("{texto:?} -> {:?}", ler_porta(texto));
+    for text in ["8080", " 443 ", "", "http", "22", "70000"] {
+        println!("{text:?} -> {:?}", parse_port(text));
     }
 }

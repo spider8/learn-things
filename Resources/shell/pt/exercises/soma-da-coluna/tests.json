@@ -2,7 +2,7 @@
   {
     "name": "Quantidades",
     "args": [
-      "vendas.csv",
+      "sales.csv",
       "4"
     ],
     "stdout": "487.00\n"
@@ -10,7 +10,7 @@
   {
     "name": "Preços",
     "args": [
-      "vendas.csv",
+      "sales.csv",
       "5"
     ],
     "stdout": "588.50\n"
@@ -18,48 +18,48 @@
   {
     "name": "Outro arquivo",
     "args": [
-      "pequeno.csv",
+      "small.csv",
       "2"
     ],
     "files": {
-      "pequeno.csv": "item,valor\na,1.5\nb,2.25\n"
+      "small.csv": "item,price\na,1.5\nb,2.25\n"
     },
     "stdout": "3.75\n"
   },
   {
     "name": "Arquivo que não existe",
     "args": [
-      "nada.csv",
+      "missing.csv",
       "4"
     ],
     "stdout": "",
-    "stderr": "soma-da-coluna.sh: não consigo ler nada.csv",
+    "stderr": "column-sum.sh: não consigo ler missing.csv",
     "status": 1
   },
   {
     "name": "Coluna que não é número",
     "args": [
-      "vendas.csv",
+      "sales.csv",
       "abc"
     ],
     "stdout": "",
-    "stderr": "soma-da-coluna.sh: coluna inválida: abc",
+    "stderr": "column-sum.sh: coluna inválida: abc",
     "status": 2
   },
   {
     "name": "Coluna zero",
     "args": [
-      "vendas.csv",
+      "sales.csv",
       "0"
     ],
     "stdout": "",
-    "stderr": "soma-da-coluna.sh: coluna inválida: 0",
+    "stderr": "column-sum.sh: coluna inválida: 0",
     "status": 2
   },
   {
     "name": "Sem a coluna, mostra o uso",
     "args": [
-      "vendas.csv"
+      "sales.csv"
     ],
     "stdout": "",
     "stderr": "uso:",
@@ -68,53 +68,53 @@
   {
     "name": "Um número com letra não é coluna",
     "args": [
-      "vendas.csv",
+      "sales.csv",
       "4x"
     ],
     "stdout": "",
-    "stderr": "soma-da-coluna.sh: coluna inválida: 4x",
+    "stderr": "column-sum.sh: coluna inválida: 4x",
     "status": 2
   },
   {
     "name": "Um decimal não é coluna",
     "args": [
-      "vendas.csv",
+      "sales.csv",
       "4.5"
     ],
     "stdout": "",
-    "stderr": "soma-da-coluna.sh: coluna inválida: 4.5",
+    "stderr": "column-sum.sh: coluna inválida: 4.5",
     "status": 2
   },
   {
     "name": "Um arquivo com espaço no nome",
     "args": [
-      "minha lista.csv",
+      "my list.csv",
       "2"
     ],
     "files": {
-      "minha lista.csv": "item,valor\na,1.5\nb,2\n"
+      "my list.csv": "item,price\na,1.5\nb,2\n"
     },
     "stdout": "3.50\n"
   },
   {
     "name": "Um cabeçalho que é um número",
     "args": [
-      "anos.csv",
+      "years.csv",
       "2"
     ],
     "files": {
-      "anos.csv": "cidade,2025\nRecife,3\nNatal,5\n"
+      "years.csv": "city,2025\nRecife,3\nNatal,5\n"
     },
     "stdout": "8.00\n"
   },
   {
     "name": "A décima coluna",
     "args": [
-      "largo.csv",
+      "wide.csv",
       "10"
     ],
     "files": {
-      "largo.csv": "a,b,c,d,e,f,g,h,i,j\n1,1,1,1,1,1,1,1,1,2.5\n1,1,1,1,1,1,1,1,1,4\n"
+      "wide.csv": "a,b,c,d,e,f,g,h,i,j\n1,1,1,1,1,1,1,1,1,2.5\n1,1,1,1,1,1,1,1,1,4\n"
     },
     "stdout": "6.50\n"
   }

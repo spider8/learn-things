@@ -1,8 +1,9 @@
 {
   "title": "Contagem até zero",
+  "file": "count_to_zero",
   "concept": "condição de while e descida até zero",
   "kind": "fix",
-  "summary": "`contar(n)` devolve os números de `n` até 0, **com o zero**: `contar(3)` é `[3, 2, 1, 0]`. O laço foi escrito como se faz em C, e o compilador o recusa. Trocar só a condição não basta: rode os testes e veja o que falta.\n\n`Vec` é uma lista que cresce, e `push` põe um número no fim dela. O capítulo *Vec, String e HashMap* trata dele.",
+  "summary": "`count_down(n)` devolve os números de `n` até 0, **com o zero**: `count_down(3)` é `[3, 2, 1, 0]`. O laço foi escrito como se faz em C, e o compilador o recusa. Trocar só a condição não basta: rode os testes e veja o que falta.\n\n`Vec` é uma lista que cresce, e `push` põe um número no fim dela. O capítulo *Vec, String e HashMap* trata dele.",
   "hints": [
     "O E0308 diz que o `while` esperava um `bool` e recebeu um `u32`: em Rust, um número não vale como condição.",
     "Com `i > 0`, o zero fica de fora. Com `i >= 0`, a condição é sempre verdadeira, e o `i -= 1` do zero para o programa.",

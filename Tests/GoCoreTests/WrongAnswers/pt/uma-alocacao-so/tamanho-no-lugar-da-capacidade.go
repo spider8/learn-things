@@ -1,9 +1,9 @@
 package main
 
-func Quadrados(numeros []int) []int {
-	quadrados := make([]int, len(numeros))
-	for _, n := range numeros {
-		quadrados = append(quadrados, n*n)
+func Squares(numbers []int) []int {
+	squares := make([]int, len(numbers))
+	for _, n := range numbers {
+		squares = append(squares, n*n)
 	}
-	return quadrados
+	return squares
 }

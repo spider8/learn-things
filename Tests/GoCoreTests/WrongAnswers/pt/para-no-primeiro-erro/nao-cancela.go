@@ -5,17 +5,17 @@ import (
 	"sync"
 )
 
-func Todas(ctx context.Context, tarefas []func(context.Context) error) error {
+func All(ctx context.Context, tasks []func(context.Context) error) error {
 	var wg sync.WaitGroup
-	var uma sync.Once
-	var primeiro error
-	for _, tarefa := range tarefas {
+	var once sync.Once
+	var first error
+	for _, task := range tasks {
 		wg.Go(func() {
-			if err := tarefa(ctx); err != nil {
-				uma.Do(func() { primeiro = err })
+			if err := task(ctx); err != nil {
+				once.Do(func() { first = err })
 			}
 		})
 	}
 	wg.Wait()
-	return primeiro
+	return first
 }

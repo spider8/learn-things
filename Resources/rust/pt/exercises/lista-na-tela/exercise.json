@@ -1,12 +1,13 @@
 {
   "title": "Uma lista na tela",
+  "file": "list_display",
   "concept": "a regra do órfão e o newtype",
   "kind": "fix",
-  "summary": "`mostrar` devolve os itens de uma lista separados por vírgula, `pão, leite`, ou `(vazia)`. O `Display` já está escrito, mas foi dado direto ao `Vec<String>`, e o compilador não deixa. Crie um tipo seu em volta do `Vec` e dê o `Display` a ele.",
+  "summary": "`show` devolve os itens de uma lista separados por vírgula, `pão, leite`, ou `(vazia)`. O `Display` já está escrito, mas foi dado direto ao `Vec<String>`, e o compilador não deixa. Crie um tipo seu em volta do `Vec` e dê o `Display` a ele.",
   "hints": [
     "O E0117 é a regra do órfão: `Display` e `Vec` são os dois da biblioteca padrão.",
-    "Um newtype resolve: `struct Lista(Vec<String>);`, e `impl fmt::Display for Lista`.",
-    "Dentro do `fmt`, a lista agora é `self.0`. Em `mostrar`, embrulhe os itens: `Lista(itens).to_string()`."
+    "Um newtype resolve: `struct List(Vec<String>);`, e `impl fmt::Display for List`.",
+    "Dentro do `fmt`, a lista agora é `self.0`. Em `show`, embrulhe os itens: `List(items).to_string()`."
   ],
   "required": [
     {

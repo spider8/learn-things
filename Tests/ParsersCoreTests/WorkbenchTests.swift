@@ -66,18 +66,18 @@ func leftRecursiveGrammarMakesTheDescentLoop(_ language: AppLanguage) {
     #expect(Workbench.run(source, options: .init(technique: .pratt, descentLoop: ["expr", "expr"], language: language)).value == 12)
 }
 
-/// Corrigir só `expr` não basta: a descida entra no laço de `termo`, que o aviso da bancada aponta.
+/// Corrigir só `expr` não basta: a descida entra no laço de `term`, que o aviso da bancada aponta.
 @Test func theDescentLoopsInTheRuleTheNoticeNames() throws {
     let analysis = try GrammarAnalysis(source: """
-    expr = termo { "+" termo } ;
-    termo = termo "*" numero | numero ;
-    numero = "0".."9" ;
+    expr = term { "+" term } ;
+    term = term "*" number | number ;
+    number = "0".."9" ;
     """, language: .pt)
-    #expect(analysis.descentLoop == ["expr", "termo", "termo"])
+    #expect(analysis.descentLoop == ["expr", "term", "term"])
     let run = Workbench.run(source, options: .init(technique: .descent, descentLoop: analysis.descentLoop, language: .pt))
-    #expect(run.error?.message.contains("recursão à esquerda em termo") == true)
-    #expect(run.events.first?.message == "expr() começa chamando termo(), como manda a regra")
-    #expect(run.events.dropLast().last?.stack == ["expr()"] + Array(repeating: "termo()", count: 6))
+    #expect(run.error?.message.contains("recursão à esquerda em term") == true)
+    #expect(run.events.first?.message == "expr() começa chamando term(), como manda a regra")
+    #expect(run.events.dropLast().last?.stack == ["expr()"] + Array(repeating: "term()", count: 6))
 }
 
 @Test func theDescentLoopFollowsIndirectRecursion() throws {
@@ -93,15 +93,14 @@ func leftRecursiveGrammarMakesTheDescentLoop(_ language: AppLanguage) {
 /// O `calc.gram` põe o menos acima da potência, e a descida chama as funções dele.
 @Test(arguments: AppLanguage.allCases)
 func theDescentFollowsCalcGram(_ language: AppLanguage) throws {
-    let unary = language.t("unary", "unario"), power = language.t("power", "potencia")
     let run = Workbench.run("-2 ^ 2", options: .init(technique: .descent, language: language))
     let last = try #require(run.events.last)
     #expect(run.sExpression(at: last) == "(- (^ 2 2))")
-    #expect(run.events.first?.stack == ["expr()", language.t("term()", "termo()"), "\(unary)()"])
+    #expect(run.events.first?.stack == ["expr()", "term()", "unary()"])
     let names = try EBNF.parse(CalcGrammar.source(for: language), language: language).map(\.name)
     for event in run.events { #expect(event.stack.allSatisfy { names.contains(String($0.dropLast(2))) }) }
     let rules = try EBNF.parse(CalcGrammar.source(for: language), language: language)
-    #expect(rules.first { $0.name == unary }?.expr.references == [unary, power])
+    #expect(rules.first { $0.name == "unary" }?.expr.references == ["unary", "power"])
 }
 
 @Test func everyTechniqueAgreesOnTheUnaryMinus() throws {

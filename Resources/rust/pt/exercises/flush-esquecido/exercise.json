@@ -1,12 +1,13 @@
 {
   "title": "O que ficou no buffer",
+  "file": "forgotten_flush",
   "concept": "BufWriter, flush e empréstimo",
   "kind": "fix",
-  "summary": "`relatorio` grava as linhas em `destino` por um `BufWriter` e devolve os bytes. O compilador recusa: o `BufWriter` ainda está com `destino` emprestado, e pode ter dados que não chegaram lá.\n\nFaça compilar e devolva **todos** os bytes, sem tirar o `BufWriter`. Um erro ao gravar o que falta deve sair no `Result`.",
+  "summary": "`report` grava as linhas em `target` por um `BufWriter` e devolve os bytes. O compilador recusa: o `BufWriter` ainda está com `target` emprestado, e pode ter dados que não chegaram lá.\n\nFaça compilar e devolva **todos** os bytes, sem tirar o `BufWriter`. Um erro ao gravar o que falta deve sair no `Result`.",
   "hints": [
-    "O E0505 aponta `Drop`: ao ser descartado, o `BufWriter` ainda escreve em `destino`. Ele precisa acabar antes do `Ok(destino)`.",
-    "Primeiro garanta que tudo chegou, com `flush()?`. Depois termine o empréstimo, com `drop(saida)` ou com um bloco em volta dele.",
-    "A sugestão do compilador, `destino.clone()`, compila e grava numa cópia que ninguém devolve."
+    "O E0505 aponta `Drop`: ao ser descartado, o `BufWriter` ainda escreve em `target`. Ele precisa acabar antes do `Ok(target)`.",
+    "Primeiro garanta que tudo chegou, com `flush()?`. Depois termine o empréstimo, com `drop(output)` ou com um bloco em volta dele.",
+    "A sugestão do compilador, `target.clone()`, compila e grava numa cópia que ninguém devolve."
   ],
   "required": [
     {

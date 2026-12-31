@@ -1,6 +1,6 @@
 #!/bin/bash
-arquivo="minha lista.txt"
-echo "pão e café" > "$arquivo"
-# Sem aspas, o nome vira dois: o wc recebe "minha" e "lista.txt".
-wc -l $arquivo
-wc -l "$arquivo"
+file="my list.txt"
+echo "pão e café" > "$file"
+# Sem aspas, o nome vira dois: o wc recebe "my" e "list.txt".
+wc -l $file
+wc -l "$file"

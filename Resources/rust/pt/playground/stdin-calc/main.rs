@@ -1,13 +1,13 @@
 use std::io::{self, BufRead};
 
-fn avaliar(linha: &str) -> Result<f64, String> {
-    let partes: Vec<&str> = linha.split_whitespace().collect();
-    if partes.len() != 3 {
+fn evaluate(line: &str) -> Result<f64, String> {
+    let parts: Vec<&str> = line.split_whitespace().collect();
+    if parts.len() != 3 {
         return Err("use: <numero> <op> <numero>".into());
     }
-    let a: f64 = partes[0].parse().map_err(|_| format!("número inválido: {}", partes[0]))?;
-    let b: f64 = partes[2].parse().map_err(|_| format!("número inválido: {}", partes[2]))?;
-    match partes[1] {
+    let a: f64 = parts[0].parse().map_err(|_| format!("número inválido: {}", parts[0]))?;
+    let b: f64 = parts[2].parse().map_err(|_| format!("número inválido: {}", parts[2]))?;
+    match parts[1] {
         "+" => Ok(a + b),
         "-" => Ok(a - b),
         "*" => Ok(a * b),
@@ -18,12 +18,12 @@ fn avaliar(linha: &str) -> Result<f64, String> {
 }
 
 fn main() {
-    for linha in io::stdin().lock().lines().map_while(Result::ok) {
-        let limpa = linha.trim();
-        if limpa.is_empty() { continue; }
-        match avaliar(limpa) {
-            Ok(r) => println!("{limpa} = {r}"),
-            Err(e) => println!("{limpa} -> erro: {e}"),
+    for line in io::stdin().lock().lines().map_while(Result::ok) {
+        let clean = line.trim();
+        if clean.is_empty() { continue; }
+        match evaluate(clean) {
+            Ok(r) => println!("{clean} = {r}"),
+            Err(e) => println!("{clean} -> erro: {e}"),
         }
     }
 }

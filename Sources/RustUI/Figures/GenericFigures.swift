@@ -33,7 +33,7 @@ nonisolated struct GenericCopies {
     let calls: [Call]
 
     init(_ lang: AppLanguage) {
-        name = lang.t("largest", "maior")
+        name = "largest"
         calls = [
             Call(argument: "&[34, 50, 25]", type: "i32", size: 4, result: "50"),
             Call(argument: "&[7, 9, 4]", type: "i32", size: 4, result: "9"),
@@ -151,9 +151,8 @@ nonisolated struct ErrorConversion {
     let target: Target
     /// Há um `impl From<ParseIntError>` para o erro do programa.
     let hasImpl: Bool
-    let lang: AppLanguage
 
-    var own: String { lang.t("AgeError", "ErroDeIdade") }
+    var own: String { "AgeError" }
 
     var type: String {
         switch target {
@@ -167,15 +166,14 @@ nonisolated struct ErrorConversion {
     static let error = "error[E0277]: `?` couldn't convert the error to "
 
     var program: String {
-        let variant = lang.t("NotANumber", "NaoNumero")
-        let conversion = hasImpl ? "\nimpl From<ParseIntError> for \(own) {\n    fn from(e: ParseIntError) -> Self { \(own)::\(variant)(e) }\n}\n" : ""
+        let conversion = hasImpl ? "\nimpl From<ParseIntError> for \(own) {\n    fn from(e: ParseIntError) -> Self { \(own)::NotANumber(e) }\n}\n" : ""
         return """
         #![allow(dead_code, unused_imports)]
         use std::{error::Error, num::ParseIntError};
 
         #[derive(Debug)]
         enum \(own) {
-            \(variant)(ParseIntError),
+            NotANumber(ParseIntError),
         }
         \(conversion)
         fn f(s: &str) -> Result<i32, \(type)> {
@@ -193,7 +191,7 @@ nonisolated struct ErrorConversion {
     var result: String {
         switch target {
         case .same, .any: "ParseIntError"
-        case .own: "\(lang.t("NotANumber", "NaoNumero"))(ParseIntError)"
+        case .own: "NotANumber(ParseIntError)"
         }
     }
 }
@@ -205,7 +203,7 @@ private struct ConvertFigure: View {
     @State private var hasImpl = true
 
     var body: some View {
-        let conversion = ErrorConversion(target: target, hasImpl: hasImpl, lang: lang)
+        let conversion = ErrorConversion(target: target, hasImpl: hasImpl)
         VStack(spacing: 14) {
             VStack(spacing: 6) {
                 FigureNote(lang.t("the function returns `Result<i32, …>` with", "a função devolve `Result<i32, …>` com"))
@@ -220,8 +218,8 @@ private struct ConvertFigure: View {
             }
             .moves(target)
             .moves(hasImpl)
-            RustcSays(answer(conversion), reserving: [answer(ErrorConversion(target: .own, hasImpl: false, lang: lang))])
-            FigureNote(note(conversion), reserving: ErrorConversion.Target.allCases.flatMap { target in [true, false].map { note(ErrorConversion(target: target, hasImpl: $0, lang: lang)) } }, lines: .center)
+            RustcSays(answer(conversion), reserving: [answer(ErrorConversion(target: .own, hasImpl: false))])
+            FigureNote(note(conversion), reserving: ErrorConversion.Target.allCases.flatMap { target in [true, false].map { note(ErrorConversion(target: target, hasImpl: $0)) } }, lines: .center)
                 .frame(maxWidth: 560)
         }
     }

@@ -1,9 +1,9 @@
 package main
 
-func Coletas(alocado, vivo, raizes, gogc int) int {
+func Collections(allocated, live, roots, gogc int) int {
 	if gogc < 0 {
 		return 0
 	}
-	alvo := vivo + (vivo+raizes)*gogc/100
-	return alocado / alvo
+	target := live + (live+roots)*gogc/100
+	return allocated / target
 }

@@ -1,6 +1,6 @@
 #!/bin/bash
-# Para cada região dos argumentos, mostra quantas vendas ela teve em vendas.csv.
-for regiao in "$@"; do
-  n=$(grep -c ",$regiao," vendas.csv)
-  echo "$regiao: $n"
+# Para cada região dos argumentos, mostra quantas vendas ela teve em sales.csv.
+for region in "$@"; do
+  n=$(grep -c ",$region," sales.csv)
+  echo "$region: $n"
 done

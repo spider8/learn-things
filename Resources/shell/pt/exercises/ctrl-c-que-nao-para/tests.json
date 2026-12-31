@@ -2,45 +2,45 @@
   {
     "name": "sem interrupção",
     "files": {
-      "passo1.sh": "echo \"passo 1\"\n",
-      "passo2.sh": "echo \"passo 2\"\n",
-      "passo3.sh": "echo \"passo 3\"\n"
+      "step1.sh": "echo \"passo 1\"\n",
+      "step2.sh": "echo \"passo 2\"\n",
+      "step3.sh": "echo \"passo 3\"\n"
     },
     "stdout": "pronto\n",
     "status": 0,
     "filesAfter": {
-      "relatorio.txt": "passo 1\npasso 2\npasso 3\n"
+      "report.txt": "passo 1\npasso 2\npasso 3\n"
     },
     "absent": [
-      "parcial.txt"
+      "partial.txt"
     ]
   },
   {
     "name": "Ctrl-C no segundo passo",
     "files": {
-      "passo1.sh": "echo \"passo 1\"\n",
-      "passo2.sh": "echo \"passo 2\"\nkill -s INT \"$PPID\"\ntrap - INT\nkill -s INT $$\n",
-      "passo3.sh": "echo \"passo 3\"\n"
+      "step1.sh": "echo \"passo 1\"\n",
+      "step2.sh": "echo \"passo 2\"\nkill -s INT \"$PPID\"\ntrap - INT\nkill -s INT $$\n",
+      "step3.sh": "echo \"passo 3\"\n"
     },
     "stdout": "",
     "status": 130,
     "absent": [
-      "parcial.txt",
-      "relatorio.txt"
+      "partial.txt",
+      "report.txt"
     ]
   },
   {
     "name": "Ctrl-C no primeiro passo",
     "files": {
-      "passo1.sh": "echo \"passo 1\"\nkill -s INT \"$PPID\"\ntrap - INT\nkill -s INT $$\n",
-      "passo2.sh": "echo \"passo 2\"\n",
-      "passo3.sh": "echo \"passo 3\"\n"
+      "step1.sh": "echo \"passo 1\"\nkill -s INT \"$PPID\"\ntrap - INT\nkill -s INT $$\n",
+      "step2.sh": "echo \"passo 2\"\n",
+      "step3.sh": "echo \"passo 3\"\n"
     },
     "stdout": "",
     "status": 130,
     "absent": [
-      "parcial.txt",
-      "relatorio.txt"
+      "partial.txt",
+      "report.txt"
     ]
   }
 ]

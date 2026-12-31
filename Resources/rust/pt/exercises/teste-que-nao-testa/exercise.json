@@ -1,8 +1,9 @@
 {
   "title": "O teste que nunca falha",
+  "file": "never_failing_test",
   "concept": "valor esperado independente",
   "kind": "write",
-  "summary": "A regra da loja: compras a partir de 100 reais têm 10% de desconto; as menores pagam o preço cheio.\n\nEste teste calcula o esperado chamando a própria função, e por isso aprova qualquer versão dela. Reescreva `verificar_desconto` para aceitar a versão certa e falhar com as erradas.",
+  "summary": "A regra da loja: compras a partir de 100 reais têm 10% de desconto; as menores pagam o preço cheio.\n\nEste teste calcula o esperado chamando a própria função, e por isso aprova qualquer versão dela. Reescreva `check_discount` para aceitar a versão certa e falhar com as erradas.",
   "hints": [
     "O esperado é um número que você calcula pela regra e escreve no teste. Quanto paga quem compra 200?",
     "Um valor com desconto e um sem são pouco. Onde a regra muda?",

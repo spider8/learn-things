@@ -192,7 +192,7 @@ private struct LeakSteps: View {
     private var waitsReader: String { lang.t("waits for a reader that won't come", "espera uma leitura que não vem") }
 
     private func worker(_ step: Int) -> some View {
-        GoroutineCard(name: lang.t("the answer", "a resposta"), line: step < 3 ? lang.t("fetching…", "buscando…") : lang.t("c <- answer", "c <- resposta"),
+        GoroutineCard(name: lang.t("the answer", "a resposta"), line: step < 3 ? lang.t("fetching…", "buscando…") : "c <- answer",
                       state: step < 3 ? .running : buffered ? .done : .stuck(waitsReader), reserving: [waitsReader])
     }
 

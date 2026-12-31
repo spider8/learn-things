@@ -230,11 +230,11 @@ private struct VersionSelectionFigure: View {
         VStack(spacing: 14) {
             FlowLayout(spacing: 14) {
                 HStack(spacing: 8) {
-                    Text(lang.t("\(report) asks for", "\(report) pede")).font(Theme.scaled(12, scale: scale, maxFactor: 1.4)).foregroundStyle(Theme.secondary)
-                    FigurePicker(label: lang.t("Version \(report) asks for", "Versão que \(report) pede"), selection: $asked, options: [3, 5, 7].map { ($0, Self.version($0)) })
+                    Text(lang.t("report asks for", "report pede")).font(Theme.scaled(12, scale: scale, maxFactor: 1.4)).foregroundStyle(Theme.secondary)
+                    FigurePicker(label: lang.t("Version report asks for", "Versão que report pede"), selection: $asked, options: [3, 5, 7].map { ($0, Self.version($0)) })
                 }
                 .fixedSize()
-                Toggle(isOn: $direct) { Text(verbatim: "go get \(colors)@\(Self.version(Self.newest))").font(.system(size: 12, weight: .medium, design: .monospaced)) }
+                Toggle(isOn: $direct) { Text(verbatim: "go get colors@\(Self.version(Self.newest))").font(.system(size: 12, weight: .medium, design: .monospaced)) }
                     .toggleStyle(.button)
                     .figureControls()
             }
@@ -245,9 +245,6 @@ private struct VersionSelectionFigure: View {
         .animation(still ? nil : .smooth(duration: 0.45), value: asks)
     }
 
-    private var report: String { lang.t("report", "relatorio") }
-    private var chart: String { lang.t("chart", "grafico") }
-    private var colors: String { lang.t("colors", "cores") }
     private static func version(_ minor: Int) -> String { "v1.\(minor).0" }
 
     private var drawing: some View {
@@ -265,11 +262,11 @@ private struct VersionSelectionFigure: View {
                 if direct { arrow(mine, module, place(Self.newest), cell, tint: tint(Self.newest)).transition(.opacity) }
                 arrow(left, module, place(asked), cell, tint: tint(asked))
                 arrow(right, module, place(Self.other), cell, tint: tint(Self.other))
-                label(lang.t("shop", "loja"), lang.t("your module", "o seu módulo"), size: module).position(mine)
-                label(report, "v1.2.0", size: module).position(left)
-                label(chart, "v1.0.0", size: module).position(right)
+                label("shop", lang.t("your module", "o seu módulo"), size: module).position(mine)
+                label("report", "v1.2.0", size: module).position(left)
+                label("chart", "v1.0.0", size: module).position(right)
                 ForEach(VersionSketch.published, id: \.self) { published($0, size: cell).position(place($0)) }
-                Text(lang.t("the published versions of \(colors)", "as versões publicadas de \(colors)"))
+                Text(lang.t("the published versions of colors", "as versões publicadas de colors"))
                     .font(Theme.scaled(11, scale: scale, maxFactor: 1.4)).foregroundStyle(Theme.secondary)
                     .position(x: width / 2, y: row + cell.height / 2 + 12 * s)
             }
@@ -329,7 +326,7 @@ private struct VersionSelectionFigure: View {
         if asks[0] == Self.other {
             return lang.t("Both ask for at least \(second), and that is the one that goes in. \(newest) exists, but nobody asked for it.", "Os dois pedem pelo menos a \(second), e é ela que entra. A \(newest) existe, mas ninguém pediu.")
         }
-        return lang.t("`\(report)` asks for at least \(first), and `\(chart)`, at least \(second). The higher of the two goes in: \(Self.version(max(asks[0], Self.other))). \(newest) exists, but nobody asked for it.",
-                      "O `\(report)` pede pelo menos a \(first), e o `\(chart)`, pelo menos a \(second). Entra a maior das duas: \(Self.version(max(asks[0], Self.other))). A \(newest) existe, mas ninguém pediu.")
+        return lang.t("`report` asks for at least \(first), and `chart`, at least \(second). The higher of the two goes in: \(Self.version(max(asks[0], Self.other))). \(newest) exists, but nobody asked for it.",
+                      "O `report` pede pelo menos a \(first), e o `chart`, pelo menos a \(second). Entra a maior das duas: \(Self.version(max(asks[0], Self.other))). A \(newest) existe, mas ninguém pediu.")
     }
 }

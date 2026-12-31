@@ -24,7 +24,7 @@ extension RunOutcome {
     fileprivate var warnings: [String] { diagnostics.filter { $0.level == .warning }.map(\.message) }
 }
 
-/// Os programas têm o mesmo nome de função e de tipo que a figura escreve em cada idioma.
+/// Os programas têm os nomes de função e de tipo que a figura escreve.
 @Suite(.enabled(if: toolchain != nil)) struct RustBasicsFigureTests {
     // MARK: Primeiros passos, variáveis, tipos e laços
 
@@ -76,9 +76,9 @@ extension RunOutcome {
             == sums.map { "\($0.wrapping) \($0.saturating) \($0.checked.map { "Some(\($0))" } ?? "None")\n" }.joined())
     }
 
-    @Test(arguments: AppLanguage.allCases) func blockValue(_ lang: AppLanguage) async {
-        #expect(await rustc(inMain(BlockValueSteps.program(semicolon: false, lang))).output == "9\n")
-        let failed = await rustc(inMain(BlockValueSteps.program(semicolon: true, lang)))
+    @Test func blockValue() async {
+        #expect(await rustc(inMain(BlockValueSteps.program(semicolon: false))).output == "9\n")
+        let failed = await rustc(inMain(BlockValueSteps.program(semicolon: true)))
         #expect(failed.firstError == "error[E0308]: mismatched types")
         #expect(failed.diagnostics.first?.rendered.contains("expected `i32`, found `()`") == true)
     }
@@ -88,10 +88,10 @@ extension RunOutcome {
         #expect(await rustc(inMain(body.joined(separator: "\n"))).output == RangeChoice.allCases.map { "\($0.items)\n" }.joined())
     }
 
-    @Test(arguments: AppLanguage.allCases) func labels(_ lang: AppLanguage) async {
+    @Test func labels() async {
         for labelled in [true, false] {
-            let row = lang.t("row", "linha"), column = lang.t("column", "coluna"), test = "            if \(row) * \(column) == 4"
-            let program = LabelSteps.program(labelled: labelled, lang).replacingOccurrences(of: "        if \(row) * \(column) == 4", with: "        print!(\"{\(row)}{\(column)} \");\n\(test)")
+            let test = "            if row * column == 4"
+            let program = LabelSteps.program(labelled: labelled).replacingOccurrences(of: "        if row * column == 4", with: "        print!(\"{row}{column} \");\n\(test)")
             #expect(await rustc("#![allow(unused_labels)]\n" + inMain(program)).output == LabelSteps.turns(labelled: labelled).map { "\($0.row)\($0.column) " }.joined())
         }
     }
@@ -100,7 +100,7 @@ extension RunOutcome {
 
     @Test(arguments: AppLanguage.allCases) func ownership(_ lang: AppLanguage) async {
         #expect(await rustc(OwnershipSteps.strings(lang)).output == OwnershipSteps.stringSteps(lang).last!.output! + "\n")
-        #expect(await rustc(OwnershipSteps.numbers(lang)).output == OwnershipSteps.numberSteps(lang).last!.output! + "\n")
+        #expect(await rustc(OwnershipSteps.numbers).output == OwnershipSteps.numberSteps(lang).last!.output! + "\n")
         let word = lang.t("café", "olá")
         let sizes = await rustc(inMain("let s = String::from(\"\(word)\"); let t = s.clone(); println!(\"len {}, cap {} {:02X?} {}\", s.len(), s.capacity(), s.as_bytes(), s.as_ptr() == t.as_ptr());"))
         #expect(sizes.output == lang.t("len 5, cap 5 [63, 61, 66, C3, A9] false\n", "len 4, cap 4 [6F, 6C, C3, A1] false\n"))
@@ -108,34 +108,32 @@ extension RunOutcome {
 
     /// O texto seguinte recebe o bloco que acabou de voltar, e o outro recebe um novo.
     @Test(arguments: AppLanguage.allCases) func doubleFree(_ lang: AppLanguage) async {
-        let name = lang.t("name", "nome"), password = lang.t("password", "senha")
         let watched = DoubleFreeSteps.program(lang)
             .replacingOccurrences(of: "fn main() {", with: "fn main() {\n    let at;")
             .replacingOccurrences(of: "let s2 = s1;", with: "let s2 = s1;\n        at = s2.as_ptr();")
-            .replacingOccurrences(of: "from(\"123\");", with: "from(\"123\");\n    println!(\"{} {}\", \(name).as_ptr() == at, \(password).as_ptr() == at);")
+            .replacingOccurrences(of: "from(\"123\");", with: "from(\"123\");\n    println!(\"{} {}\", name.as_ptr() == at, password.as_ptr() == at);")
         #expect(await rustc(watched).output == "true false\n")
         let late = DoubleFreeSteps.program(lang).replacingOccurrences(of: "let s2 = s1;", with: "let s2 = s1; println!(\"{s1}\");")
         #expect(await rustc(late).firstError == "error[E0382]: borrow of moved value: `s1`")
     }
 
-    @Test(arguments: AppLanguage.allCases) func pushMovesTheBuffer(_ lang: AppLanguage) async {
-        let grades = lang.t("grades", "notas")
+    @Test func pushMovesTheBuffer() async {
         for roomy in [false, true] {
-            let program = PushSteps.program(roomy: roomy, lang), lines = program.split(separator: "\n")
-            #expect(await rustc(inMain(program)).firstError == PushSteps.error(lang))
+            let program = PushSteps.program(roomy: roomy), lines = program.split(separator: "\n")
+            #expect(await rustc(inMain(program)).firstError == PushSteps.error)
             // Sem a referência, o mesmo `push` roda, e a capacidade é a do desenho.
             let made = lines.prefix(roomy ? 2 : 1).joined(separator: "\n")
-            let ran = await rustc(inMain("\(made)\nlet (cap, at) = (\(grades).capacity(), \(grades).as_ptr());\n\(grades).push(10);\nprintln!(\"{cap} {} {}\", \(grades).capacity(), at == \(grades).as_ptr());"))
+            let ran = await rustc(inMain("\(made)\nlet (cap, at) = (grades.capacity(), grades.as_ptr());\ngrades.push(10);\nprintln!(\"{cap} {} {}\", grades.capacity(), at == grades.as_ptr());"))
             #expect(ran.output.hasPrefix(roomy ? "4 4 true" : "3 6 "))
         }
     }
 
-    @Test(arguments: AppLanguage.allCases) func borrowLifelines(_ lang: AppLanguage) async {
+    @Test func borrowLifelines() async {
         for life in BorrowLife.allCases {
-            let outcome = await rustc(inMain(life.program(lang)))
+            let outcome = await rustc(inMain(life.program))
             #expect((outcome.process != nil) == life.compiles, "\(life)")
             if !life.compiles {
-                #expect(outcome.firstError == PushSteps.error(lang))
+                #expect(outcome.firstError == PushSteps.error)
                 #expect(outcome.diagnostics.first { $0.level == .error }?.line == life.push + 2)
             }
         }
@@ -173,16 +171,15 @@ extension RunOutcome {
     }
 
     @Test(arguments: AppLanguage.allCases) func textHomes(_ lang: AppLanguage) async {
-        let name = lang.t("name", "nome")
-        let body = "let \(name) = String::from(\"\(TextHome.word(lang))\");\n" + TextHome.allCases.map { "let x: \($0.type) = \($0.code(lang)); println!(\"{}\", size_of_val(&x));" }.joined(separator: "\n")
+        let body = "let name = String::from(\"\(TextHome.word(lang))\");\n" + TextHome.allCases.map { "let x: \($0.type) = \($0.code(lang)); println!(\"{}\", size_of_val(&x));" }.joined(separator: "\n")
         #expect(await rustc(inMain(body)).output == TextHome.allCases.map { "\($0.size)\n" }.joined())
     }
 
     // MARK: Structs e enums
 
     @Test func structBytes() async {
-        let program = "use std::mem::offset_of;\n#[allow(dead_code)] struct U { nome: String, acessos: u32, ativo: bool }"
-        let body = "println!(\"{} {} {} {} {}\", offset_of!(U, nome), offset_of!(U, acessos), offset_of!(U, ativo), size_of::<String>() + 5, size_of::<U>());"
+        let program = "use std::mem::offset_of;\n#[allow(dead_code)] struct U { name: String, visits: u32, active: bool }"
+        let body = "println!(\"{} {} {} {} {}\", offset_of!(U, name), offset_of!(U, visits), offset_of!(U, active), size_of::<String>() + 5, size_of::<U>());"
         #expect(await rustc(inMain(body, before: program)).output == "\(UserBytes.name) \(UserBytes.visits) \(UserBytes.active) \(UserBytes.fields) \(UserBytes.size)\n")
     }
 
@@ -201,21 +198,16 @@ extension RunOutcome {
     }
 
     @Test(arguments: AppLanguage.allCases) func enumLayouts(_ lang: AppLanguage) async {
-        let types = lang == .pt ? """
-        #![allow(dead_code)]
-        enum Forma { Circulo { raio: f64 }, Retangulo { largura: f64, altura: f64 }, Triangulo { base: f64, altura: f64 } }
-        enum Pagamento { Dinheiro, Pix { chave: String }, Cartao { final_do_numero: u16, parcelas: u8 } }
-        """ : """
+        let types = """
         #![allow(dead_code)]
         enum Shape { Circle { radius: f64 }, Rectangle { width: f64, height: f64 }, Triangle { base: f64, height: f64 } }
         enum Payment { Cash, Transfer { email: String }, Card { last_digits: u16, installments: u8 } }
         """
-        let digits = lang.t("last_digits", "final_do_numero"), parts = lang.t("installments", "parcelas")
         let read = "\nfn bytes<T>(v: &T) { let p = v as *const T as *const std::mem::MaybeUninit<u8>; print!(\"{}\", size_of::<T>()); for i in 0..size_of::<T>() { print!(\" {:02X}\", unsafe { (*p.add(i)).assume_init() }); } println!(); }"
         for kind in EnumLayouts.kinds(lang) {
             for value in kind.values {
                 #expect(value.chunks.reduce(0) { $0 + $1.count } == kind.size, "\(value.code)")
-                let code = value.code.replacingOccurrences(of: "4242, 3", with: "\(digits): 4242, \(parts): 3").replacingOccurrences(of: "\"ana\"", with: "String::from(\"ana\")")
+                let code = value.code.replacingOccurrences(of: "4242, 3", with: "last_digits: 4242, installments: 3").replacingOccurrences(of: "\"ana\"", with: "String::from(\"ana\")")
                 let path = kind.name.hasPrefix("Option") ? code : "\(kind.name)::\(code)"
                 let line = await rustc(inMain("let v: \(kind.name) = \(path); bytes(&v);", before: types + read)).output.split(whereSeparator: \.isWhitespace).map(String.init)
                 #expect(line.first == "\(kind.size)", "\(value.code): \(line)")
@@ -229,21 +221,18 @@ extension RunOutcome {
         }
     }
 
-    @Test(arguments: AppLanguage.allCases) func matchFunnel(_ lang: AppLanguage) async {
-        let payment = lang.t("Payment", "Pagamento")
-        let type = lang == .pt ? "enum Pagamento { Dinheiro, Pix { chave: String }, Cartao { final_do_numero: u16, parcelas: u8 } }"
-            : "enum Payment { Cash, Transfer { email: String }, Card { last_digits: u16, installments: u8 } }"
-        let digits = lang.t("last_digits", "final_do_numero")
+    @Test func matchFunnel() async {
+        let type = "enum Payment { Cash, Transfer { email: String }, Card { last_digits: u16, installments: u8 } }"
         for generalFirst in [false, true] {
             for withoutCash in [false, true] {
                 var funnel = Funnel()
                 (funnel.generalFirst, funnel.withoutCash) = (generalFirst, withoutCash)
-                let arms = funnel.arms.enumerated().map { "        \(payment)::\(Funnel.pattern($0.element, lang)) => \($0.offset + 1)," }.joined(separator: "\n")
-                let values = Funnel.Value.allCases.map { "\(payment)::" + $0.code(lang).replacingOccurrences(of: "4242", with: "\(digits): 4242").replacingOccurrences(of: "\"ana\"", with: "String::from(\"ana\")") }
-                let program = "#![allow(dead_code, unused_variables)]\n\(type)\nfn arm(p: &\(payment)) -> usize {\n    match p {\n\(arms)\n    }\n}\nfn main() {\n    for p in [\(values.joined(separator: ", "))] { print!(\"{} \", arm(&p)); }\n}\n"
+                let arms = funnel.arms.enumerated().map { "        Payment::\(Funnel.pattern($0.element)) => \($0.offset + 1)," }.joined(separator: "\n")
+                let values = Funnel.Value.allCases.map { "Payment::" + $0.code.replacingOccurrences(of: "4242", with: "last_digits: 4242").replacingOccurrences(of: "\"ana\"", with: "String::from(\"ana\")") }
+                let program = "#![allow(dead_code, unused_variables)]\n\(type)\nfn arm(p: &Payment) -> usize {\n    match p {\n\(arms)\n    }\n}\nfn main() {\n    for p in [\(values.joined(separator: ", "))] { print!(\"{} \", arm(&p)); }\n}\n"
                 let outcome = await rustc(program)
                 if withoutCash {
-                    #expect(outcome.firstError == Funnel.error(lang))
+                    #expect(outcome.firstError == Funnel.error)
                 } else {
                     #expect(outcome.output == Funnel.Value.allCases.map { "\(funnel.tried($0)) " }.joined())
                     #expect(outcome.warnings == (generalFirst ? ["unreachable pattern"] : []))
@@ -322,8 +311,8 @@ extension RunOutcome {
         }
     }
 
-    @Test(arguments: AppLanguage.allCases) func moduleTree(_ lang: AppLanguage) async {
-        let map = ModuleMap(lang)
+    @Test func moduleTree() async {
+        let map = ModuleMap()
         // Um programa com os mesmos itens, em que cada módulo tem uma função que tenta um caminho.
         func program(calling path: String, from module: [String]) -> String {
             func contents(_ parent: [String]) -> String {
@@ -369,10 +358,10 @@ extension RunOutcome {
         #expect(generic.copies([0, 1, 3]) == ["i32", "&str"])
     }
 
-    @Test(arguments: AppLanguage.allCases) func questionFrom(_ lang: AppLanguage) async {
+    @Test func questionFrom() async {
         for target in ErrorConversion.Target.allCases {
             for hasImpl in [true, false] {
-                let conversion = ErrorConversion(target: target, hasImpl: hasImpl, lang: lang)
+                let conversion = ErrorConversion(target: target, hasImpl: hasImpl)
                 let outcome = await rustc(conversion.program)
                 if conversion.works {
                     let error = "ParseIntError { kind: InvalidDigit }"
@@ -384,32 +373,30 @@ extension RunOutcome {
         }
     }
 
-    @Test(arguments: AppLanguage.allCases) func orphanRule(_ lang: AppLanguage) async {
-        let summary = lang.t("Summary", "Resumo"), order = lang.t("Order", "Pedido")
+    @Test func orphanRule() async {
         for owner in TraitOwner.allCases {
             let method = owner.ownTrait ? "{}" : "{ fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { write!(f, \"x\") } }"
-            let outcome = await rustc("#![allow(dead_code, unused_imports)]\nuse std::fmt::Display;\ntrait \(summary) {}\nstruct \(order);\n\(owner.line(lang)) \(method)\nfn main() {}\n")
+            let outcome = await rustc("#![allow(dead_code, unused_imports)]\nuse std::fmt::Display;\ntrait Summary {}\nstruct Order;\n\(owner.line) \(method)\nfn main() {}\n")
             #expect(outcome.firstError == (owner.allowed ? nil : TraitOwner.error))
         }
     }
 
-    @Test(arguments: AppLanguage.allCases) func operators(_ lang: AppLanguage) async {
-        let point = lang.t("Point", "Ponto")
-        let plain = "#![allow(dead_code, unused_mut, unused_variables, unused_must_use)]\nstruct \(point);"
+    @Test func operators() async {
+        let plain = "#![allow(dead_code, unused_mut, unused_variables, unused_must_use)]\nstruct Point;"
         let rich = """
         #![allow(unused_mut, unused_variables)]
         use std::ops::{Add, AddAssign, Deref, Index};
-        #[derive(Clone, Copy, PartialEq, Debug)] struct \(point)(i32);
-        impl Add for \(point) { type Output = \(point); fn add(self, o: \(point)) -> \(point) { \(point)(self.0 + o.0) } }
-        impl AddAssign for \(point) { fn add_assign(&mut self, o: \(point)) { self.0 += o.0; } }
-        impl Index<i32> for \(point) { type Output = i32; fn index(&self, _: i32) -> &i32 { &self.0 } }
-        impl Deref for \(point) { type Target = i32; fn deref(&self) -> &i32 { &self.0 } }
+        #[derive(Clone, Copy, PartialEq, Debug)] struct Point(i32);
+        impl Add for Point { type Output = Point; fn add(self, o: Point) -> Point { Point(self.0 + o.0) } }
+        impl AddAssign for Point { fn add_assign(&mut self, o: Point) { self.0 += o.0; } }
+        impl Index<i32> for Point { type Output = i32; fn index(&self, _: i32) -> &i32 { &self.0 } }
+        impl Deref for Point { type Target = i32; fn deref(&self) -> &i32 { &self.0 } }
         """
-        for operation in OperatorCall.all(lang) {
-            let without = await rustc(inMain("let mut a = \(point); let b = \(point); let i = 0; \(operation.id);", before: plain))
+        for operation in OperatorCall.all {
+            let without = await rustc(inMain("let mut a = Point; let b = Point; let i = 0; \(operation.id);", before: plain))
             #expect(without.firstError == operation.error)
             let changes = operation.id.contains("+=")
-            func value(_ code: String) -> String { changes ? "{ let mut a = \(point)(3); let b = \(point)(4); \(code); a }" : "{ let a = \(point)(3); let b = \(point)(4); let i = 0; \(code) }" }
+            func value(_ code: String) -> String { changes ? "{ let mut a = Point(3); let b = Point(4); \(code); a }" : "{ let a = Point(3); let b = Point(4); let i = 0; \(code) }" }
             let same = await rustc(inMain("println!(\"{}\", \(value(operation.id)) == \(value(operation.call)));", before: rich))
             #expect(same.output == "true\n", "\(operation.id): \(same.firstError ?? same.output)")
         }

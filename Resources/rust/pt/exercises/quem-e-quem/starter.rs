@@ -1,23 +1,23 @@
 mod a {
-    pub fn nome() -> &'static str {
+    pub fn name() -> &'static str {
         "a"
     }
 
     pub mod b {
-        pub fn nome() -> &'static str {
+        pub fn name() -> &'static str {
             "b"
         }
 
-        pub fn quem() -> String {
-            format!("{} {}", self::nome(), super::nome())
+        pub fn who() -> String {
+            format!("{} {}", self::name(), super::name())
         }
     }
 }
 
-fn nome() -> &'static str {
+fn name() -> &'static str {
     "raiz"
 }
 
 fn main() {
-    println!("{} {}", a::b::quem(), crate::nome());
+    println!("{} {}", a::b::who(), crate::name());
 }

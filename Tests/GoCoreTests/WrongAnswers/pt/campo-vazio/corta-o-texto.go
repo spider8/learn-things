@@ -5,30 +5,30 @@ import (
 	"strings"
 )
 
-// ErroDeCampo diz qual campo do cadastro está vazio.
-type ErroDeCampo struct {
-	Campo string
+// FieldError diz qual campo do cadastro está vazio.
+type FieldError struct {
+	Field string
 }
 
-func (e ErroDeCampo) Error() string {
-	return "campo vazio: " + e.Campo
+func (e FieldError) Error() string {
+	return "campo vazio: " + e.Field
 }
 
-func Cadastrar(nome, email string) error {
-	if nome == "" {
-		return fmt.Errorf("cadastro: %w", ErroDeCampo{Campo: "nome"})
+func SignUp(name, email string) error {
+	if name == "" {
+		return fmt.Errorf("cadastro: %w", FieldError{Field: "nome"})
 	}
 	if email == "" {
-		return fmt.Errorf("cadastro: %w", ErroDeCampo{Campo: "email"})
+		return fmt.Errorf("cadastro: %w", FieldError{Field: "email"})
 	}
 	return nil
 }
 
 // Lê a mensagem no lugar do tipo: leva junto o que vier depois do campo.
-func CampoComErro(err error) string {
+func FailedField(err error) string {
 	if err == nil {
 		return ""
 	}
-	_, campo, _ := strings.Cut(err.Error(), "campo vazio: ")
-	return campo
+	_, field, _ := strings.Cut(err.Error(), "campo vazio: ")
+	return field
 }

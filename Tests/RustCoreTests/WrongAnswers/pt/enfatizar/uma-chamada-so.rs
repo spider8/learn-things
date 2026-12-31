@@ -1,11 +1,11 @@
-fn enfatizar(mut texto: String) -> String {
-    texto.push('!');
-    texto
+fn emphasize(mut text: String) -> String {
+    text.push('!');
+    text
 }
 
 // Chama enfatizar uma vez e escreve o segundo ponto à mão.
-fn enfatizar_duas_vezes(texto: String) -> String {
-    enfatizar(texto) + "!"
+fn emphasize_twice(text: String) -> String {
+    emphasize(text) + "!"
 }
 
 fn main() {}

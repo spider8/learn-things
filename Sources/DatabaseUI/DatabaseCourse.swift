@@ -362,7 +362,7 @@ private struct FileHeader: View {
                 .frame(width: 28, height: 28)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text(app.t("pocket.db", "bolso.db")).font(.body.weight(.semibold).monospaced())
+                Text("pocket.db").font(.body.weight(.semibold).monospaced())
                 Text(size)
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(Theme.secondary)

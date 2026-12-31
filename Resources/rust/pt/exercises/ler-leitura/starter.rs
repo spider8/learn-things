@@ -1,15 +1,15 @@
 #[derive(Debug, PartialEq, Eq)]
-enum ErroLinha {
-    SemVirgula,
-    NomeVazio,
-    NumeroInvalido,
+enum LineError {
+    MissingComma,
+    EmptyName,
+    InvalidNumber,
 }
 
-fn ler_leitura(linha: &str) -> Result<(&str, i32), ErroLinha> {
-    let _ = linha;
-    Err(ErroLinha::SemVirgula)
+fn parse_reading(line: &str) -> Result<(&str, i32), LineError> {
+    let _ = line;
+    Err(LineError::MissingComma)
 }
 
 fn main() {
-    println!("{:?}", ler_leitura(" Sol , -12 "));
+    println!("{:?}", parse_reading(" Sol , -12 "));
 }

@@ -30,31 +30,26 @@ extension GuideEngine {
         return try evaluate("__readings(\(args.joined(separator: ", ")))")
     }
 
-    /// The simplified ESTree AST for `let total = price * (1 + rate);` (or `preco`/`taxa` in PT).
+    /// The simplified ESTree AST for `let total = price * (1 + rate);`.
     public func journeyTree() throws -> GuideTree {
         define(Self.grammarBridge)
-        return try evaluate("__journeyTree(Engine.getLang())")
+        return try evaluate("__journeyTree")
     }
 
     // A árvore fixa é criada uma vez só, para manter os mesmos ids entre chamadas.
     private static let grammarBridge = """
-    const __journeyTrees = {};
-    function __journeyTree(lang) {
-      const key = lang === 'pt' ? 'pt' : 'en';
-      if (__journeyTrees[key]) return __journeyTrees[key];
+    const __journeyTree = (() => {
       const id = (name) => ({ tag: 'Identifier', label: name, kind: 'id' });
-      const tree = {
+      return {
         tag: 'VariableDeclaration', label: 'let', kind: 'kw', children: [
           id('total'),
           { tag: 'BinaryExpression', label: '*', kind: 'op', children: [
-            id(key === 'pt' ? 'preco' : 'price'),
-            { tag: 'BinaryExpression', label: '+', kind: 'op', children: [{ tag: 'Literal', label: '1', kind: 'num' }, id(key === 'pt' ? 'taxa' : 'rate')] },
+            id('price'),
+            { tag: 'BinaryExpression', label: '+', kind: 'op', children: [{ tag: 'Literal', label: '1', kind: 'num' }, id('rate')] },
           ] },
         ],
       };
-      __journeyTrees[key] = tree;
-      return tree;
-    }
+    })();
     function __syntaxTrees(src) {
       const toks = Engine.lex(src);
       return { cst: Engine.cst(toks), ast: Engine.astToTree(Engine.pratt(toks)) };

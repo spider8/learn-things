@@ -1,11 +1,12 @@
 {
   "title": "Quantas coletas até o fim",
+  "file": "collections",
   "concept": "o alvo do heap pelo GOGC",
   "kind": "write",
-  "summary": "Um programa mantém `vivo` MB em uso, tem `raizes` MB de pilhas e variáveis globais, e aloca `alocado` MB do começo ao fim, quase tudo lixo logo depois. Implemente `Coletas`, que diz quantas vezes o coletor vai rodar com aquele `gogc`.\n\nDepois de cada coleta, o heap volta a `vivo` e pode crescer até o alvo da fórmula do capítulo. Uma coleta acontece cada vez que ele chega lá. Com `gogc` negativo, que é o `GOGC=off`, o coletor não roda.",
+  "summary": "Um programa mantém `live` MB em uso, tem `roots` MB de pilhas e variáveis globais, e aloca `allocated` MB do começo ao fim, quase tudo lixo logo depois. Implemente `Collections`, que diz quantas vezes o coletor vai rodar com aquele `gogc`.\n\nDepois de cada coleta, o heap volta a `live` e pode crescer até o alvo da fórmula do capítulo. Uma coleta acontece cada vez que ele chega lá. Com `gogc` negativo, que é o `GOGC=off`, o coletor não roda.",
   "hints": [
     "O que importa é o espaço entre uma coleta e a outra: o alvo menos o que já está vivo.",
-    "Esse espaço é `(vivo + raizes) * gogc / 100`. O `vivo` da frente da fórmula se cancela.",
-    "O número de coletas é `alocado` dividido pelo espaço, sem a parte quebrada: se não chegou ao alvo, a última não acontece."
+    "Esse espaço é `(live + roots) * gogc / 100`. O `live` da frente da fórmula se cancela.",
+    "O número de coletas é `allocated` dividido pelo espaço, sem a parte quebrada: se não chegou ao alvo, a última não acontece."
   ]
 }

@@ -2,23 +2,23 @@ package main
 
 import "sync"
 
-type Conta struct {
-	mu     sync.Mutex
-	numero int
-	saldo  int
+type Account struct {
+	mu      sync.Mutex
+	number  int
+	balance int
 }
 
-func Transferir(de, para *Conta, valor int) bool {
-	de.mu.Lock()
-	if valor > de.saldo {
-		de.mu.Unlock()
+func Transfer(from, to *Account, amount int) bool {
+	from.mu.Lock()
+	if amount > from.balance {
+		from.mu.Unlock()
 		return false
 	}
-	de.saldo -= valor
-	de.mu.Unlock()
+	from.balance -= amount
+	from.mu.Unlock()
 
-	para.mu.Lock()
-	para.saldo += valor
-	para.mu.Unlock()
+	to.mu.Lock()
+	to.balance += amount
+	to.mu.Unlock()
 	return true
 }

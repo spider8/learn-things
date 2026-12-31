@@ -1,17 +1,17 @@
 // Implemente os quatro métodos. O campo fica privado: a única forma de
-// criar uma Temperatura é pelas funções do módulo, que recusam o impossível.
+// criar uma Temperature é pelas funções do módulo, que recusam o impossível.
 
-mod clima {
-    pub struct Temperatura {
+mod weather {
+    pub struct Temperature {
         celsius: f64,
     }
 
-    impl Temperatura {
-        pub fn de_celsius(graus: f64) -> Option<Temperatura> {
+    impl Temperature {
+        pub fn from_celsius(degrees: f64) -> Option<Temperature> {
             None
         }
 
-        pub fn de_fahrenheit(graus: f64) -> Option<Temperatura> {
+        pub fn from_fahrenheit(degrees: f64) -> Option<Temperature> {
             None
         }
 
@@ -26,7 +26,7 @@ mod clima {
 }
 
 fn main() {
-    match clima::Temperatura::de_celsius(25.0) {
+    match weather::Temperature::from_celsius(25.0) {
         Some(t) => println!("{:.1} °C = {:.1} °F", t.celsius(), t.fahrenheit()),
         None => println!("temperatura impossível"),
     }

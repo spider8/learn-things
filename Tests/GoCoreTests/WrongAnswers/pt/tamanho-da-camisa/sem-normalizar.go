@@ -2,23 +2,23 @@ package main
 
 import "fmt"
 
-type Tamanho int
+type Size int
 
 const (
-	Indefinido Tamanho = iota
-	P
+	Undefined Size = iota
+	S
 	M
-	G
-	GG
+	L
+	XL
 )
 
-var tamanhos = map[string]Tamanho{"P": P, "M": M, "G": G, "GG": GG}
+var sizes = map[string]Size{"P": S, "M": M, "G": L, "GG": XL}
 
 // Não tira espaços nem passa para maiúsculas.
-func LerTamanho(texto string) (Tamanho, error) {
-	t, ok := tamanhos[texto]
+func ParseSize(text string) (Size, error) {
+	s, ok := sizes[text]
 	if !ok {
-		return Indefinido, fmt.Errorf("tamanho desconhecido: %q", texto)
+		return Undefined, fmt.Errorf("tamanho desconhecido: %q", text)
 	}
-	return t, nil
+	return s, nil
 }

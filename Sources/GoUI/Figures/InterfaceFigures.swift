@@ -31,12 +31,12 @@ private struct InterfacePairFigure: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            SnippetChoice(selection: Binding(get: { pair }, set: { chosen = $0 }), options: InterfacePair.allCases.map { ($0, $0.statement(lang)) })
+            SnippetChoice(selection: Binding(get: { pair }, set: { chosen = $0 }), options: InterfacePair.allCases.map { ($0, $0.statement) })
             FittedSketch(sketch: sketch, size: CGSize(width: 350, height: 74), spoken: note(pair))
                 .environment(\.figureNote, note(pair))
             Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 7) {
                 answer("f == nil", pair.isNil ? "true" : "false", tint: Theme.text)
-                answer("fmt.Printf(\"%T\", f)", pair.type(lang) ?? "<nil>", tint: pair.type(lang) == nil ? Theme.text : GoInk.type)
+                answer("fmt.Printf(\"%T\", f)", pair.type ?? "<nil>", tint: pair.type == nil ? Theme.text : GoInk.type)
                 answer("f.Area()", pair.area ?? "panic: nil pointer dereference", tint: pair.area == nil ? Theme.fail : GoInk.value)
             }
             FigureNote(note(pair), reserving: InterfacePair.allCases.map(note), lines: .center).frame(maxWidth: 520)
@@ -68,7 +68,7 @@ private struct InterfacePairFigure: View {
 
     private var sketch: Sketch {
         var sketch = Sketch()
-        let type = pair.type(lang)
+        let type = pair.type
         sketch.labels = [
             .init(id: "f", text: "f", at: CGPoint(x: 8, y: 45), anchor: .center, tint: GoInk.function, size: 14, strong: true, mono: true),
             .init(id: "type-name", text: lang.t("type", "tipo"), at: CGPoint(x: 94, y: 12), anchor: .center, size: 11.5),
@@ -103,15 +103,14 @@ private struct DispatchFigure: View {
     }
 
     private var steps: [Step] {
-        let rectangle = lang.t("Rectangle", "Retangulo"), circle = lang.t("Circle", "Circulo")
         return [
             Step(line: 3, shape: 0, total: "0", note: lang.t("First iteration: `f` receives the pair of the rectangle.", "Primeira volta: `f` recebe o par do retângulo.")),
-            Step(line: 4, shape: 0, stage: 1, total: "0", note: lang.t("The first half points to the table of this pair, `Shape` and `\(rectangle)`.", "A primeira metade aponta para a tabela deste par, `Forma` e `\(rectangle)`.")),
+            Step(line: 4, shape: 0, stage: 1, total: "0", note: lang.t("The first half points to the table of this pair, `Shape` and `Rectangle`.", "A primeira metade aponta para a tabela deste par, `Shape` e `Rectangle`.")),
             Step(line: 4, shape: 0, stage: 2, total: "0", note: lang.t("In the `Area` line of the table is the address of the code to call.", "Na linha `Area` da tabela está o endereço do código a chamar.")),
             Step(line: 4, shape: 0, stage: 3, total: "0", note: lang.t("The second half brings the value, which goes in as the receiver.", "A segunda metade traz o valor, que entra como receptor.")),
             Step(line: 4, shape: 0, stage: 4, total: "10", note: lang.t("The method returns 10.", "O método devolve 10.")),
             Step(line: 3, shape: 1, total: "10", note: lang.t("Second iteration: `f` receives another pair.", "Segunda volta: `f` recebe outro par.")),
-            Step(line: 4, shape: 1, stage: 3, total: "10", note: lang.t("The same line of code, another table: now `\(circle).Area` runs.", "A mesma linha de código, outra tabela: agora roda `\(circle).Area`.")),
+            Step(line: 4, shape: 1, stage: 3, total: "10", note: lang.t("The same line of code, another table: now `Circle.Area` runs.", "A mesma linha de código, outra tabela: agora roda `Circle.Area`.")),
             Step(line: 4, shape: 1, stage: 4, total: "13.14", note: lang.t("It returns 3.14, and the total goes to 13.14.", "Ele devolve 3.14, e o total vai a 13.14.")),
         ]
     }
@@ -119,7 +118,7 @@ private struct DispatchFigure: View {
     var body: some View {
         let steps = steps
         FigureSteps(notes: steps.map(\.note)) { index in
-            SketchStage(program: Dispatch.program(lang).code, line: steps[index].line, sketch: sketch(steps[index]), size: CGSize(width: 350, height: 232), spoken: steps[index].note)
+            SketchStage(program: Dispatch.program.code, line: steps[index].line, sketch: sketch(steps[index]), size: CGSize(width: 350, height: 232), spoken: steps[index].note)
         }
     }
 
@@ -139,12 +138,12 @@ private struct DispatchFigure: View {
         sketch.labels.append(.init(id: "total", text: "total \(step.total)", at: CGPoint(x: 350, y: 33), anchor: .trailing, tint: stage == 4 ? GoInk.now : Theme.secondary, size: 12, strong: true, mono: true))
 
         // Uma tabela por par de interface e tipo, e o código de cada método.
-        let types = [lang.t("Rectangle", "Retangulo"), lang.t("Circle", "Circulo")]
-        let bodies = [lang.t("r.Width * r.Height", "r.Largura * r.Altura"), lang.t("3.14 * c.Radius²", "3.14 * c.Raio²")]
+        let types = ["Rectangle", "Circle"]
+        let bodies = ["r.Width * r.Height", "3.14 * c.Radius²"]
         let receivers = ["r = {2 5}", "c = {1}"], results = ["10", "3.14"]
         for i in 0...1 {
             let x = CGFloat(i) * 180, on = i == shape
-            sketch.boxes.append(.init(id: "table-\(i)", rect: CGRect(x: x, y: 84, width: 170, height: 58), look: on ? (stage == 1 ? .lit : .plain) : .dim, title: "\(lang.t("Shape", "Forma")) · \(types[i])"))
+            sketch.boxes.append(.init(id: "table-\(i)", rect: CGRect(x: x, y: 84, width: 170, height: 58), look: on ? (stage == 1 ? .lit : .plain) : .dim, title: "Shape · \(types[i])"))
             sketch.cells.append(.init(id: "method-\(i)", text: "Area", rect: CGRect(x: x + 8, y: 106, width: 154, height: 28), tint: GoInk.function, look: on ? (stage == 2 ? .lit : .plain) : .dim, size: 12, alignment: .leading))
             sketch.boxes.append(.init(id: "code-\(i)", rect: CGRect(x: x, y: 166, width: 170, height: 66), tint: GoInk.function, look: on ? (stage >= 3 ? .lit : .plain) : .dim, title: "\(types[i]).Area", titleTint: GoInk.function))
             sketch.labels.append(.init(id: "body-\(i)", text: bodies[i], at: CGPoint(x: x + 9, y: 197), anchor: .leading, tint: on ? Theme.text : Theme.tertiary, size: 11.5, mono: true))

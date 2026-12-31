@@ -20,7 +20,7 @@ O mesmo feixe de largura 1 cobre 1 dividido pelo cosseno: a 60 graus ele cobre 2
 
 Essa proporção é a **lei do cosseno de Lambert**, publicada por Johann Heinrich Lambert em 1760. Uma superfície que a obedece e parece igualmente clara vista de qualquer lado se chama **lambertiana**.
 
-A conta usa uma direção de luz só para a cena inteira. Essa luz é **direcional**, como a do Sol: a fonte está tão longe que a direção é a mesma em todas as faces. A lâmpada perto do papel é uma luz **pontual**. A direção dela muda de face para face, `subtract(lampada, ponto)`, e a força cai com o quadrado da distância, porque a mesma luz atravessa esferas cada vez maiores: a 2 metros chega um quarto do que chega a 1 metro.
+A conta usa uma direção de luz só para a cena inteira. Essa luz é **direcional**, como a do Sol: a fonte está tão longe que a direção é a mesma em todas as faces. A lâmpada perto do papel é uma luz **pontual**. A direção dela muda de face para face, `subtract(lamp, point)`, e a força cai com o quadrado da distância, porque a mesma luz atravessa esferas cada vez maiores: a 2 metros chega um quarto do que chega a 1 metro.
 
 ## Comprimento 1
 
@@ -36,7 +36,7 @@ O terceiro caso, o de `[0, 0, 0]`, merece atenção. Uma seta de comprimento zer
 
 ## A parcela ambiente
 
-Uma face de costas para a luz dá um cosseno negativo. Usar esse número escureceria a face além do preto, o que não existe. Corte em zero com `Math.max(0, cosseno)`.
+Uma face de costas para a luz dá um cosseno negativo. Usar esse número escureceria a face além do preto, o que não existe. Corte em zero com `Math.max(0, cosine)`.
 
 Mesmo assim, zero é escuro demais. Num quarto de verdade a luz bate nas paredes e volta de todos os lados, e nenhum objeto fica completamente preto do lado da sombra. Simular isso custa caro. O atalho é uma parcela fixa que toda face recebe, a **luz ambiente**, e o resto fica para a luz direta:
 

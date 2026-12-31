@@ -3,16 +3,16 @@ package main
 import "testing"
 
 // Com login
-func TestComLogin(t *testing.T) {
-	confira(t, `Saudacao(&Usuario{Nome: "Rita"})`, Saudacao(&Usuario{Nome: "Rita"}), "Olá, Rita!")
+func TestLoggedIn(t *testing.T) {
+	check(t, `Greeting(&User{Name: "Rita"})`, Greeting(&User{Name: "Rita"}), "Olá, Rita!")
 }
 
 // Sem login
 func TestNil(t *testing.T) {
-	confira(t, "Saudacao(nil)", Saudacao(nil), "Olá, visitante!")
+	check(t, "Greeting(nil)", Greeting(nil), "Olá, visitante!")
 }
 
 // Nome vazio
-func TestNomeVazio(t *testing.T) {
-	confira(t, "Saudacao(&Usuario{})", Saudacao(&Usuario{}), "Olá, visitante!")
+func TestEmptyName(t *testing.T) {
+	check(t, "Greeting(&User{})", Greeting(&User{}), "Olá, visitante!")
 }

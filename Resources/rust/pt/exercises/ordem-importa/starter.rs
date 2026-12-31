@@ -1,7 +1,7 @@
 fn main() {
-    let mut cidades = vec![String::from("Recife"), String::from("Belém")];
-    let primeira = &cidades[0];
-    println!("primeira: {primeira}");
-    cidades.push(String::from("Manaus"));
-    println!("{} cidades", cidades.len());
+    let mut cities = vec![String::from("Recife"), String::from("Belém")];
+    let first = &cities[0];
+    println!("primeira: {first}");
+    cities.push(String::from("Manaus"));
+    println!("{} cidades", cities.len());
 }

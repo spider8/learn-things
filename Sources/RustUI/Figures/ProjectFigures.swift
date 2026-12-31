@@ -70,20 +70,20 @@ nonisolated struct Evaluation: Sendable {
     let depth: [Int: Int]
     let result: String
 
-    static func name(_ level: Level, _ lang: AppLanguage) -> String {
+    static func name(_ level: Level) -> String {
         switch level {
-        case .expression: lang.t("expression", "expressao")
-        case .term: lang.t("term", "termo")
-        case .factor: lang.t("factor", "fator")
+        case .expression: "expression"
+        case .term: "term"
+        case .factor: "factor"
         }
     }
 
     init(_ sample: Sample, _ lang: AppLanguage) {
         var walk = Walk(tokens: sample.tokens, fromTheRight: sample == .minusFromTheRight, lang: lang)
-        walk.add(lit: nil, lang.t("`\(Self.name(.expression, lang))` was called with the whole text ahead of it.", "`\(Self.name(.expression, lang))` foi chamada com o texto inteiro pela frente."))
+        walk.add(lit: nil, lang.t("`\(Self.name(.expression))` was called with the whole text ahead of it.", "`\(Self.name(.expression))` foi chamada com o texto inteiro pela frente."))
         let root = walk.expression()
         walk.frames[0].holds = Walk.text(root.value)
-        walk.add(lit: root.node, lang.t("There is nothing left to read. `\(Self.name(.expression, lang))` returns \(Walk.text(root.value)).", "Não há mais nada para ler. `\(Self.name(.expression, lang))` devolve \(Walk.text(root.value))."))
+        walk.add(lit: root.node, lang.t("There is nothing left to read. `\(Self.name(.expression))` returns \(Walk.text(root.value)).", "Não há mais nada para ler. `\(Self.name(.expression))` devolve \(Walk.text(root.value))."))
         tokens = sample.tokens
         steps = walk.steps
         result = Walk.text(root.value)
@@ -114,7 +114,7 @@ nonisolated struct Evaluation: Sendable {
 
         static func text(_ value: Double) -> String { value == value.rounded() ? "\(Int(value))" : "\(value)" }
 
-        private func name(_ level: Level) -> String { "`\(Evaluation.name(level, lang))`" }
+        private func name(_ level: Level) -> String { "`\(Evaluation.name(level))`" }
 
         mutating func add(lit: Int?, _ note: String) {
             steps.append(Step(read: position, nodes: nodes, edges: edges, values: values, frames: frames, lit: lit, note: note))
@@ -294,7 +294,7 @@ private struct ExpressionStage: View {
 
     private func frame(_ frame: Evaluation.Frame, depth: Int, top: Bool) -> some View {
         HStack(spacing: 8) {
-            Mono(Evaluation.name(frame.level, lang), color: top ? accent : Theme.text, weight: .semibold)
+            Mono(Evaluation.name(frame.level), color: top ? accent : Theme.text, weight: .semibold)
             if !frame.holds.isEmpty { Mono(frame.holds, size: 12, color: Theme.secondary) }
         }
         .padding(.horizontal, 8)

@@ -52,26 +52,25 @@ nonisolated enum EnumLayouts {
 
     static func kinds(_ lang: AppLanguage) -> [Kind] {
         let tag = lang.t("tag", "etiqueta"), unused = lang.t("nobody uses it", "ninguém usa")
-        let width = lang.t("width", "largura"), height = lang.t("height", "altura"), base = "base", radius = lang.t("radius", "raio")
         func double(_ tail: [String]) -> [String] { Array(repeating: "00", count: 8 - tail.count) + tail }
         func number(_ first: String) -> [String] { [first] + Array(repeating: "00", count: 7) }
         let impossible = lang.t("impossible capacity", "capacidade impossível")
         return [
-            Kind(name: lang.t("Shape", "Forma"), size: 24, values: [
-                Value(code: lang.t("Circle { radius: 1.0 }", "Circulo { raio: 1.0 }"), chunks: [
+            Kind(name: "Shape", size: 24, values: [
+                Value(code: "Circle { radius: 1.0 }", chunks: [
                     EnumChunk(at: 0, count: 8, part: .tag, name: tag, bytes: number("00")),
-                    EnumChunk(at: 8, count: 8, part: .data, name: radius, bytes: double(["F0", "3F"])),
+                    EnumChunk(at: 8, count: 8, part: .data, name: "radius", bytes: double(["F0", "3F"])),
                     EnumChunk(at: 16, count: 8, part: .unused, name: unused),
                 ]),
-                Value(code: lang.t("Rectangle { width: 3.0, height: 2.0 }", "Retangulo { largura: 3.0, altura: 2.0 }"), chunks: [
+                Value(code: "Rectangle { width: 3.0, height: 2.0 }", chunks: [
                     EnumChunk(at: 0, count: 8, part: .tag, name: tag, bytes: number("01")),
-                    EnumChunk(at: 8, count: 8, part: .data, name: width, bytes: double(["08", "40"])),
-                    EnumChunk(at: 16, count: 8, part: .data, name: height, bytes: double(["40"])),
+                    EnumChunk(at: 8, count: 8, part: .data, name: "width", bytes: double(["08", "40"])),
+                    EnumChunk(at: 16, count: 8, part: .data, name: "height", bytes: double(["40"])),
                 ]),
-                Value(code: lang.t("Triangle { base: 4.0, height: 5.0 }", "Triangulo { base: 4.0, altura: 5.0 }"), chunks: [
+                Value(code: "Triangle { base: 4.0, height: 5.0 }", chunks: [
                     EnumChunk(at: 0, count: 8, part: .tag, name: tag, bytes: number("02")),
-                    EnumChunk(at: 8, count: 8, part: .data, name: base, bytes: double(["10", "40"])),
-                    EnumChunk(at: 16, count: 8, part: .data, name: height, bytes: double(["14", "40"])),
+                    EnumChunk(at: 8, count: 8, part: .data, name: "base", bytes: double(["10", "40"])),
+                    EnumChunk(at: 16, count: 8, part: .data, name: "height", bytes: double(["14", "40"])),
                 ]),
             ]),
             Kind(name: "Option<u32>", size: 8, values: [
@@ -93,16 +92,16 @@ nonisolated enum EnumLayouts {
                 Value(code: "Some(Box::new(7))", chunks: [EnumChunk(at: 0, count: 8, part: .both, name: lang.t("the address of the 7 on the heap", "o endereço do 7 no heap"))]),
                 Value(code: "None", chunks: [EnumChunk(at: 0, count: 8, part: .tag, name: lang.t("address zero", "endereço zero"), bytes: number("00"))]),
             ]),
-            Kind(name: lang.t("Payment", "Pagamento"), size: 24, values: [
-                Value(code: lang.t("Cash", "Dinheiro"), chunks: [
+            Kind(name: "Payment", size: 24, values: [
+                Value(code: "Cash", chunks: [
                     EnumChunk(at: 0, count: 8, part: .tag, name: impossible),
                     EnumChunk(at: 8, count: 16, part: .unused, name: unused),
                 ]),
-                Value(code: lang.t("Transfer { email: \"ana\" }", "Pix { chave: \"ana\" }"), chunks: [
+                Value(code: "Transfer { email: \"ana\" }", chunks: [
                     EnumChunk(at: 0, count: 8, part: .both, name: lang.t("capacity of the String", "capacidade do String"), bytes: number("03")),
                     EnumChunk(at: 8, count: 16, part: .data, name: lang.t("pointer and len of the String", "ponteiro e len do String")),
                 ]),
-                Value(code: lang.t("Card { 4242, 3 }", "Cartao { 4242, 3 }"), chunks: [
+                Value(code: "Card { 4242, 3 }", chunks: [
                     EnumChunk(at: 0, count: 8, part: .tag, name: impossible),
                     EnumChunk(at: 8, count: 2, part: .data, name: "u16", bytes: ["92", "10"]),
                     EnumChunk(at: 10, count: 1, part: .data, name: "u8", bytes: ["03"]),
@@ -181,12 +180,12 @@ nonisolated struct Funnel: Equatable {
     enum Value: CaseIterable {
         case cash, transfer, single, three
 
-        func code(_ lang: AppLanguage) -> String {
+        var code: String {
             switch self {
-            case .cash: lang.t("Cash", "Dinheiro")
-            case .transfer: lang.t("Transfer { email: \"ana\" }", "Pix { chave: \"ana\" }")
-            case .single: lang.t("Card { 4242, installments: 1 }", "Cartao { 4242, parcelas: 1 }")
-            case .three: lang.t("Card { 4242, installments: 3 }", "Cartao { 4242, parcelas: 3 }")
+            case .cash: "Cash"
+            case .transfer: "Transfer { email: \"ana\" }"
+            case .single: "Card { 4242, installments: 1 }"
+            case .three: "Card { 4242, installments: 3 }"
             }
         }
 
@@ -206,16 +205,16 @@ nonisolated struct Funnel: Equatable {
     /// Os braços que o valor testa, até o primeiro que serve.
     func tried(_ value: Value) -> Int { (arms.firstIndex(where: value.fits) ?? arms.count - 1) + 1 }
 
-    static func pattern(_ arm: Arm, _ lang: AppLanguage) -> String {
+    static func pattern(_ arm: Arm) -> String {
         switch arm {
-        case .cash: lang.t("Cash", "Dinheiro")
-        case .transfer: lang.t("Transfer { email }", "Pix { chave }")
-        case .full: lang.t("Card { last_digits, installments: 1 }", "Cartao { final_do_numero, parcelas: 1 }")
-        case .installments: lang.t("Card { last_digits, installments }", "Cartao { final_do_numero, parcelas }")
+        case .cash: "Cash"
+        case .transfer: "Transfer { email }"
+        case .full: "Card { last_digits, installments: 1 }"
+        case .installments: "Card { last_digits, installments }"
         }
     }
 
-    static func error(_ lang: AppLanguage) -> String { "error[E0004]: non-exhaustive patterns: `&\(lang.t("Payment::Cash", "Pagamento::Dinheiro"))` not covered" }
+    static var error: String { "error[E0004]: non-exhaustive patterns: `&Payment::Cash` not covered" }
     static let warning = "warning: unreachable pattern: no value can reach this"
 }
 
@@ -227,12 +226,12 @@ private struct FunnelFigure: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            FigurePicker(label: lang.t("Value", "Valor"), selection: $value, options: Funnel.Value.allCases.map { ($0, $0.code(lang)) })
+            FigurePicker(label: lang.t("Value", "Valor"), selection: $value, options: Funnel.Value.allCases.map { ($0, $0.code) })
             FlowLayout(spacing: 16) {
                 FigureSwitch(lang.t("general card first", "cartão geral primeiro"), isOn: $funnel.generalFirst)
-                FigureSwitch(lang.t("remove the `Cash` arm", "tirar o braço `Dinheiro`"), isOn: $funnel.withoutCash)
+                FigureSwitch(lang.t("remove the `Cash` arm", "tirar o braço `Cash`"), isOn: $funnel.withoutCash)
             }
-            RustcSays(outcome, reserving: [.fails(Funnel.error(lang)), .warns(Funnel.warning)])
+            RustcSays(outcome, reserving: [.fails(Funnel.error), .warns(Funnel.warning)])
             // Sem um dos braços o valor não importa: nada desce.
             SameHeight(funnel.withoutCash ? nil : value, among: Funnel.Value.allCases + [nil]) { value in
                 if let value {
@@ -250,7 +249,7 @@ private struct FunnelFigure: View {
     }
 
     private var outcome: RustcSays.Outcome {
-        if funnel.withoutCash { return .fails(Funnel.error(lang)) }
+        if funnel.withoutCash { return .fails(Funnel.error) }
         return funnel.generalFirst ? .warns(Funnel.warning) : .compiles(lang.t("Compiles. The four arms cover every payment.", "Compila. Os quatro braços cobrem todo pagamento."))
     }
 
@@ -259,14 +258,14 @@ private struct FunnelFigure: View {
             let arm = funnel.arms[index]
             guard value.fits(arm) else {
                 return switch (value, arm) {
-                case (.three, .full): lang.t("It is a card, but the pattern asks for `installments` to be 1. It goes on.", "É um cartão, mas o padrão exige `parcelas` igual a 1. Segue descendo.")
+                case (.three, .full): lang.t("It is a card, but the pattern asks for `installments` to be 1. It goes on.", "É um cartão, mas o padrão exige `installments` igual a 1. Segue descendo.")
                 default: lang.t("Another variant. It goes on.", "É outra variante. Segue descendo.")
                 }
             }
             return switch arm {
             case .cash: lang.t("It fits. This variant has no data, and the pattern creates no name.", "Serve. Esta variante não tem dado, e o padrão não cria nome nenhum.")
-            case .transfer: lang.t("It fits, and the pattern gives the name `email` to what was inside.", "Serve, e o padrão dá o nome `chave` ao que estava dentro.")
-            case .full: lang.t("It fits: the 1 was a requirement, and `last_digits` is a new name.", "Serve: o 1 era uma exigência, e `final_do_numero` é um nome novo.")
+            case .transfer: lang.t("It fits, and the pattern gives the name `email` to what was inside.", "Serve, e o padrão dá o nome `email` ao que estava dentro.")
+            case .full: lang.t("It fits: the 1 was a requirement, and `last_digits` is a new name.", "Serve: o 1 era uma exigência, e `last_digits` é um nome novo.")
             case .installments where funnel.generalFirst && value == .single:
                 lang.t("The general pattern fits any card and got there first. The arm for paying in full never runs.", "O padrão geral serve para qualquer cartão e chegou antes. O braço do pagamento à vista nunca roda.")
             case .installments: lang.t("Any card fits here. The two pieces of data got names, and nobody below is tested.", "Qualquer cartão serve aqui. Os dois dados ganharam nome, e ninguém abaixo é testado.")
@@ -315,7 +314,7 @@ private struct FunnelFigure: View {
         let unreachable = funnel.generalFirst && !funnel.withoutCash && arm == .full
         let tint = matched ? Theme.pass : here ? RustInk.data : Theme.tertiary
         return HStack(spacing: 8) {
-            CodeLabel(Funnel.pattern(arm, lang) + " =>", color: here ? Theme.text : Theme.secondary, size: size, strong: matched)
+            CodeLabel(Funnel.pattern(arm) + " =>", color: here ? Theme.text : Theme.secondary, size: size, strong: matched)
             Spacer(minLength: 0)
             Group {
                 if unreachable { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warn).accessibilityLabel(lang.t("never reached", "nunca é alcançado")) }

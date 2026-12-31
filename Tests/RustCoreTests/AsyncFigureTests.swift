@@ -6,7 +6,7 @@ import Testing
     @Test(arguments: AppLanguage.allCases)
     func parkedCallPrintsWhatTheStepsShow(_ lang: AppLanguage) async throws {
         let call = ParkedCall(lang)
-        let printed = try await RustProbe.lines(ParkedCall.preamble(lang) + "\n\n" + call.program)
+        let printed = try await RustProbe.lines(ParkedCall.preamble + "\n\n" + call.program)
         #expect(printed == call.steps.last?.output)
         // Cada passo só acrescenta à saída, e a linha acesa existe.
         let count = call.program.components(separatedBy: "\n").count
@@ -14,16 +14,16 @@ import Testing
         #expect(call.steps.allSatisfy { (1...count).contains($0.line) })
         // O capítulo mostra o mesmo programa.
         let chapter = try #require(courses[lang]?.chapter(id: "async-tokio"))
-        #expect(chapter.text.contains(ParkedCall.preamble(lang) + "\n\n" + call.program + "\n```"))
+        #expect(chapter.text.contains(ParkedCall.preamble + "\n\n" + call.program + "\n```"))
     }
 
     @Test func futureSizesAreTheCompilers() async throws {
         let call = ParkedCall(.pt)
-        let bodies = FutureSize.allCases.map { kind in kind.code(.pt).replacingOccurrences(of: "tarefa", with: "tarefa_\(kind.rawValue)") }
-        let sizes = FutureSize.allCases.map { "println!(\"{}\", size_of_val(&tarefa_\($0.rawValue)(3)));" }
+        let bodies = FutureSize.allCases.map { kind in kind.code.replacingOccurrences(of: "work", with: "work_\(kind.rawValue)") }
+        let sizes = FutureSize.allCases.map { "println!(\"{}\", size_of_val(&work_\($0.rawValue)(3)));" }
         let double = call.program.components(separatedBy: "\n").prefix(6).joined(separator: "\n")
-        let printed = try await RustProbe.lines("#![allow(unused)]\n" + ([ParkedCall.preamble(.pt), double] + bodies).joined(separator: "\n\n")
-            + "\n\nfn main() {\n println!(\"{}\", size_of_val(&dobrar(3)));\n" + sizes.joined(separator: "\n") + "\n}")
+        let printed = try await RustProbe.lines("#![allow(unused)]\n" + ([ParkedCall.preamble, double] + bodies).joined(separator: "\n\n")
+            + "\n\nfn main() {\n println!(\"{}\", size_of_val(&double(3)));\n" + sizes.joined(separator: "\n") + "\n}")
         #expect(printed == ([ParkedCall.bytes] + FutureSize.allCases.map(\.bytes)).map(String.init))
     }
 

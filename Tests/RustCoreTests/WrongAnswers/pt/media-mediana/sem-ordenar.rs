@@ -1,20 +1,20 @@
-fn media(valores: &[f64]) -> Option<f64> {
-    if valores.is_empty() {
+fn mean(values: &[f64]) -> Option<f64> {
+    if values.is_empty() {
         return None;
     }
-    let mut soma = 0.0;
-    for v in valores {
-        soma += v;
+    let mut sum = 0.0;
+    for v in values {
+        sum += v;
     }
-    Some(soma / valores.len() as f64)
+    Some(sum / values.len() as f64)
 }
 
 // Pega o do meio sem ordenar.
-fn mediana(valores: &[i32]) -> Option<f64> {
-    if valores.is_empty() {
+fn median(values: &[i32]) -> Option<f64> {
+    if values.is_empty() {
         return None;
     }
-    Some(valores[valores.len() / 2] as f64)
+    Some(values[values.len() / 2] as f64)
 }
 
 fn main() {}

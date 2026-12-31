@@ -13,7 +13,7 @@ Os testes desenham as duas strings, com os pedaços embaixo.
 ## Hints
 - `length` é a soma dos tamanhos dos pedaços. `slice` percorre os pedaços com a posição corrente, e tira de cada um a parte que cai entre `from` e `to`.
 - Em `insert`, percorra os pedaços subtraindo os tamanhos enquanto `at` passar do fim do pedaço atual. Você para com o índice do pedaço e uma posição dentro dele: `0`, o tamanho inteiro, ou algo no meio.
-- Uma posição no meio de um pedaço o troca por três: a parte da esquerda, o pedaço novo, a parte da direita. A parte da direita começa em `piece.start + posição`.
+- Uma posição no meio de um pedaço o troca por três: a parte da esquerda, o pedaço novo, a parte da direita. A parte da direita começa em `piece.start + offset`.
 - Em `delete`, monte uma lista nova. Um pedaço todo fora do trecho fica como está; um pedaço que atravessa `from` fica com a parte da esquerda, e um que atravessa `to` fica com a parte da direita. Um pedaço pode fazer os dois.
 
 ## Reading: Nada é sobrescrito

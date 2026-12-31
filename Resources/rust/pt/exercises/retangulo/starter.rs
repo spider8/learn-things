@@ -1,17 +1,17 @@
-// Implemente os métodos de Retangulo.
+// Implemente os métodos de Rectangle.
 
 #[derive(Debug, PartialEq)]
-struct Retangulo {
-    largura: u32,
-    altura: u32,
+struct Rectangle {
+    width: u32,
+    height: u32,
 }
 
-impl Retangulo {
-    fn new(largura: u32, altura: u32) -> Self {
-        Self { largura: 0, altura: 0 }
+impl Rectangle {
+    fn new(width: u32, height: u32) -> Self {
+        Self { width: 0, height: 0 }
     }
 
-    fn quadrado(lado: u32) -> Self {
+    fn square(side: u32) -> Self {
         Self::new(0, 0)
     }
 
@@ -19,17 +19,17 @@ impl Retangulo {
         0
     }
 
-    fn perimetro(&self) -> u32 {
+    fn perimeter(&self) -> u32 {
         0
     }
 
-    fn cabe_dentro_de(&self, outro: &Retangulo) -> bool {
+    fn fits_inside(&self, other: &Rectangle) -> bool {
         false
     }
 }
 
 fn main() {
-    let foto = Retangulo::new(10, 15);
-    let moldura = Retangulo::new(12, 18);
-    println!("{foto:?}: área {}, cabe: {}", foto.area(), foto.cabe_dentro_de(&moldura));
+    let photo = Rectangle::new(10, 15);
+    let frame = Rectangle::new(12, 18);
+    println!("{photo:?}: área {}, cabe: {}", photo.area(), photo.fits_inside(&frame));
 }

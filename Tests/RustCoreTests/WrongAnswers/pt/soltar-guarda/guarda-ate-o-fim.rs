@@ -1,7 +1,7 @@
 // Tira o drop e não põe nada no lugar: a guarda ainda vive quando borrow() chega.
 use std::cell::RefCell;
 
-fn anexar(v: &RefCell<Vec<i32>>, x: i32) -> usize {
+fn append(v: &RefCell<Vec<i32>>, x: i32) -> usize {
     let mut guard = v.borrow_mut();
     guard.push(x);
     v.borrow().len()

@@ -18,34 +18,34 @@ O `*b` segue o ponteiro até o valor, como numa referência. Guardar um `i32` no
 O último é o que exige o `Box`. Uma lista encadeada é um item seguido de outra lista, ou o fim:
 
 ```rust,compile_fail,E0072
-enum Lista {
-    Item(i32, Lista),
-    Fim,
+enum List {
+    Item(i32, List),
+    End,
 }
 
 fn main() {}
 ```
 
-Para reservar espaço para uma `Lista`, o compilador precisa do tamanho dela, que inclui o de uma `Lista`, que inclui o de uma `Lista`… O tamanho seria infinito. Um `Box<Lista>` tem sempre o tamanho de um ponteiro, e a recursão passa a ficar no heap:
+Para reservar espaço para uma `List`, o compilador precisa do tamanho dela, que inclui o de uma `List`, que inclui o de uma `List`… O tamanho seria infinito. Um `Box<List>` tem sempre o tamanho de um ponteiro, e a recursão passa a ficar no heap:
 
 ```rust
-enum Lista {
-    Item(i32, Box<Lista>),
-    Fim,
+enum List {
+    Item(i32, Box<List>),
+    End,
 }
 
-use Lista::{Fim, Item};
+use List::{End, Item};
 
-fn soma(lista: &Lista) -> i32 {
-    match lista {
-        Item(valor, resto) => valor + soma(resto),
-        Fim => 0,
+fn sum(list: &List) -> i32 {
+    match list {
+        Item(value, rest) => value + sum(rest),
+        End => 0,
     }
 }
 
 fn main() {
-    let lista = Item(1, Box::new(Item(2, Box::new(Item(3, Box::new(Fim))))));
-    println!("{}", soma(&lista));
+    let list = Item(1, Box::new(Item(2, Box::new(Item(3, Box::new(End))))));
+    println!("{}", sum(&list));
 }
 ```
 
@@ -53,14 +53,14 @@ Na memória, só o primeiro `Item` fica na pilha. Cada `Box` guarda o endereço 
 
 ```memoria
 main
-  lista: -> a  Item(1, Box)
+  list: -> a  Item(1, Box)
 heap
   a: Item(2, Box ↓)
   b: Item(3, Box ↓)
-  c: Fim
+  c: End
 ```
 
-O `soma(resto)` recebe um `&Box<Lista>` onde a função pede `&Lista`, e funciona: o compilador segue o ponteiro sozinho quando os tipos pedem, o que se chama *deref coercion*. Isso vale para todo tipo que implementa a trait `Deref`, que diz a que valor o ponteiro leva: `Box`, `Rc`, `Vec` e `String` a implementam. É por isso que um `&String` passa onde se pede `&str`.
+O `sum(rest)` recebe um `&Box<List>` onde a função pede `&List`, e funciona: o compilador segue o ponteiro sozinho quando os tipos pedem, o que se chama *deref coercion*. Isso vale para todo tipo que implementa a trait `Deref`, que diz a que valor o ponteiro leva: `Box`, `Rc`, `Vec` e `String` a implementam. É por isso que um `&String` passa onde se pede `&str`.
 
 Uma lista assim serve para aprender, e cobra caro se for longa. Descartar o primeiro item descarta o segundo, que descarta o terceiro, uma chamada dentro da outra: com 200 mil itens, este programa estoura a pilha ao terminar, compilado sem otimização. Quem precisa de uma lista de verdade usa `Vec` ou desmonta os elos num laço.
 
@@ -69,52 +69,52 @@ Uma lista assim serve para aprender, e cobra caro se for longa. Descartar o prim
 Quando um dono sai de escopo, o Rust chama o `drop` do valor, e é ali que `Box`, `String` e `Vec` devolvem a memória. Um tipo seu pode fazer algo nesse momento implementando a trait `Drop`:
 
 ```rust
-struct Arquivo {
-    nome: &'static str,
+struct File {
+    name: &'static str,
 }
 
-impl Drop for Arquivo {
+impl Drop for File {
     fn drop(&mut self) {
-        println!("fechando {}", self.nome);
+        println!("fechando {}", self.name);
     }
 }
 
 fn main() {
-    let _a = Arquivo { nome: "a.txt" };
-    let b = Arquivo { nome: "b.txt" };
+    let _a = File { name: "a.txt" };
+    let b = File { name: "b.txt" };
     println!("trabalhando");
     drop(b);
     println!("b já foi");
 }
 ```
 
-Para descartar antes, use a função `drop(valor)`, que toma a posse e deixa o valor sair de escopo ali. O método `drop` em si não pode ser chamado direto, o que evita liberar a mesma coisa duas vezes.
+Para descartar antes, use a função `drop(value)`, que toma a posse e deixa o valor sair de escopo ali. O método `drop` em si não pode ser chamado direto, o que evita liberar a mesma coisa duas vezes.
 
 A ordem de tudo isso é definida, e às vezes importa. As variáveis de um bloco saem na ordem **contrária** à da criação, porque a última pode depender das primeiras. O que está dentro de um valor sai na ordem **direta**: os campos de uma struct como foram declarados, os itens de um `Vec` do primeiro ao último.
 
 ```rust
 # #![allow(dead_code)]
-struct Parte(&'static str);
+struct Part(&'static str);
 
-impl Drop for Parte {
+impl Drop for Part {
     fn drop(&mut self) {
         println!("sai {}", self.0);
     }
 }
 
-struct Carro {
-    motor: Parte,
-    rodas: Vec<Parte>,
+struct Car {
+    engine: Part,
+    wheels: Vec<Part>,
 }
 
 fn main() {
-    let _carro = Carro { motor: Parte("motor"), rodas: vec![Parte("roda 1"), Parte("roda 2")] };
-    let _chave = Parte("chave");
+    let _car = Car { engine: Part("motor"), wheels: vec![Part("roda 1"), Part("roda 2")] };
+    let _key = Part("chave");
     println!("fim do main");
 }
 ```
 
-Sai `chave`, criada por último, e depois o carro por dentro: `motor`, `roda 1`, `roda 2`. Dois casos saem antes do fim do bloco. Ao atribuir um valor novo a uma variável, o antigo é descartado na hora. E `let _ = abrir();` não guarda o que a função devolveu, então ele morre ali mesmo; já `let _x = abrir();` cria uma variável comum, que vive até o fim. Com uma variável à direita, `let _ = valor;` não faz nada: nem move o valor, nem o descarta.
+Sai `key`, criada por último, e depois o carro por dentro: `engine`, `roda 1`, `roda 2`. Dois casos saem antes do fim do bloco. Ao atribuir um valor novo a uma variável, o antigo é descartado na hora. E `let _ = open();` não guarda o que a função devolveu, então ele morre ali mesmo; já `let _x = open();` cria uma variável comum, que vive até o fim. Com uma variável à direita, `let _ = value;` não faz nada: nem move o valor, nem o descarta.
 
 Nada disso é só sobre memória. O `drop` é onde um arquivo se fecha, uma trava é solta e uma conexão termina, e por isso a ordem conta: um arquivo deve fechar antes de a pasta temporária dele ser apagada.
 
@@ -126,18 +126,18 @@ Nada disso é só sobre memória. O `drop` é onde um arquivo se fecha, uma trav
 use std::rc::Rc;
 
 struct Playlist {
-    nome: String,
+    name: String,
 }
 
 fn main() {
-    let favoritas = Rc::new(Playlist { nome: String::from("Favoritas") });
-    let da_ana = Rc::clone(&favoritas);
-    println!("{} tem {} donos", da_ana.nome, Rc::strong_count(&favoritas));
+    let favorites = Rc::new(Playlist { name: String::from("Favoritas") });
+    let anas = Rc::clone(&favorites);
+    println!("{} tem {} donos", anas.name, Rc::strong_count(&favorites));
     {
-        let do_rui = Rc::clone(&favoritas);
-        println!("agora {}", Rc::strong_count(&do_rui));
+        let bens = Rc::clone(&favorites);
+        println!("agora {}", Rc::strong_count(&bens));
     }
-    println!("de volta a {}", Rc::strong_count(&favoritas));
+    println!("de volta a {}", Rc::strong_count(&favorites));
 }
 ```
 
@@ -155,10 +155,10 @@ Dividir um valor tem uma condição: ninguém pode alterá-lo. Um `Rc` só entre
 use std::rc::Rc;
 
 fn main() {
-    let nome = Rc::new(String::from("Favoritas"));
-    let da_ana = Rc::clone(&nome);
-    nome.push('!');
-    println!("{da_ana}");
+    let name = Rc::new(String::from("Favoritas"));
+    let anas = Rc::clone(&name);
+    name.push('!');
+    println!("{anas}");
 }
 ```
 
@@ -180,17 +180,17 @@ Este programa pergunta por um valor antes e depois de ele ser descartado. Antes 
 use std::rc::{Rc, Weak};
 
 fn main() {
-    let valor = Rc::new(42);
-    let vinculo: Weak<i32> = Rc::downgrade(&valor);
-    println!("{:?}", vinculo.upgrade());
-    drop(valor);
-    println!("{:?}", vinculo.upgrade());
+    let data = Rc::new(42);
+    let link: Weak<i32> = Rc::downgrade(&data);
+    println!("{:?}", link.upgrade());
+    drop(data);
+    println!("{:?}", link.upgrade());
 }
 ```
 
-O primeiro `println!` imprime `Some(42)`. O `Rc` temporário morre no fim dessa instrução. Depois de `drop(valor)` o valor já foi descartado. O vínculo fraco mantém apenas a alocação com os metadados necessários para detectar esse estado.
+O primeiro `println!` imprime `Some(42)`. O `Rc` temporário morre no fim dessa instrução. Depois de `drop(data)` o valor já foi descartado. O vínculo fraco mantém apenas a alocação com os metadados necessários para detectar esse estado.
 
-Experimente guardar `let outro = vinculo.upgrade();` antes de `drop(valor)`. Imprima `outro` no fim. Por que a segunda consulta agora funciona?
+Experimente guardar `let extra = link.upgrade();` antes de `drop(data)`. Imprima `extra` no fim. Por que a segunda consulta agora funciona?
 
 ## Resumo
 

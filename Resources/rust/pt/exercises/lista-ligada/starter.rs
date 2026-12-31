@@ -1,27 +1,27 @@
 // Implemente as funções da lista encadeada. A recursão é o caminho natural.
 
 #[derive(Debug, PartialEq)]
-enum Lista {
-    Item(i32, Box<Lista>),
-    Fim,
+enum List {
+    Item(i32, Box<List>),
+    End,
 }
 
-use Lista::{Fim, Item};
+use List::{End, Item};
 
-fn de(valores: &[i32]) -> Lista {
-    Fim
+fn from_slice(values: &[i32]) -> List {
+    End
 }
 
-fn tamanho(lista: &Lista) -> usize {
+fn length(list: &List) -> usize {
     0
 }
 
-fn soma(lista: &Lista) -> i32 {
+fn sum(list: &List) -> i32 {
     0
 }
 
 fn main() {
-    let lista = de(&[4, 8, 15]);
-    println!("{:?}", lista);
-    println!("{} itens, soma {}", tamanho(&lista), soma(&lista));
+    let list = from_slice(&[4, 8, 15]);
+    println!("{:?}", list);
+    println!("{} itens, soma {}", length(&list), sum(&list));
 }

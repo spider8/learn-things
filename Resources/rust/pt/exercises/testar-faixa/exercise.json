@@ -1,5 +1,6 @@
 {
   "title": "Testar os limites",
+  "file": "test_clamp",
   "concept": "assert_eq! em fronteiras",
   "kind": "write",
   "summary": "Verifique uma função que limita um inteiro `x` ao intervalo fechado `[min, max]` (com `min <= max`). Suas asserções devem aprovar a implementação correta e falhar se um defeito ignorar o limite inferior, ignorar o limite superior, falhar em intervalos negativos ou errar quando `min == max`.",

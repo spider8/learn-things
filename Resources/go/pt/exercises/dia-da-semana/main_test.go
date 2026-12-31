@@ -6,28 +6,28 @@ import (
 )
 
 // As pontas da semana
-func TestPontas(t *testing.T) {
-	confira(t, "Domingo.String()", Domingo.String(), "domingo")
-	confira(t, "Sabado.String()", Sabado.String(), "sabado")
+func TestEnds(t *testing.T) {
+	check(t, "Sunday.String()", Sunday.String(), "domingo")
+	check(t, "Saturday.String()", Saturday.String(), "sabado")
 }
 
 // Todos os dias, na ordem
-func TestTodos(t *testing.T) {
-	var todos []string
-	for d := Domingo; d <= Sabado; d++ {
-		todos = append(todos, d.String())
+func TestAll(t *testing.T) {
+	var all []string
+	for d := Sunday; d <= Saturday; d++ {
+		all = append(all, d.String())
 	}
-	confira(t, "os sete dias", todos, []string{"domingo", "segunda", "terca", "quarta", "quinta", "sexta", "sabado"})
+	check(t, "os sete dias", all, []string{"domingo", "segunda", "terca", "quarta", "quinta", "sexta", "sabado"})
 }
 
 // O fmt usa o método
 func TestFmt(t *testing.T) {
-	confira(t, `fmt.Sprint("hoje é ", Quarta)`, fmt.Sprint("hoje é ", Quarta), "hoje é quarta")
+	check(t, `fmt.Sprint("hoje é ", Wednesday)`, fmt.Sprint("hoje é ", Wednesday), "hoje é quarta")
 }
 
 // Fora da lista
-func TestInvalido(t *testing.T) {
-	confira(t, "Dia(7).String()", Dia(7).String(), "Dia(7)")
-	confira(t, "Dia(9).String()", Dia(9).String(), "Dia(9)")
-	confira(t, "Dia(-1).String()", Dia(-1).String(), "Dia(-1)")
+func TestInvalid(t *testing.T) {
+	check(t, "Day(7).String()", Day(7).String(), "Day(7)")
+	check(t, "Day(9).String()", Day(9).String(), "Day(9)")
+	check(t, "Day(-1).String()", Day(-1).String(), "Day(-1)")
 }

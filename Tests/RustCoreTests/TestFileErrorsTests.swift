@@ -9,11 +9,11 @@ import Testing
         let code = """
             use std::num::ParseIntError;
             #[derive(Debug)]
-            enum ErroDeIdade { NaoNumero(ParseIntError), Impossivel(i32) }
-            fn ler_idade(texto: &str) -> Result<i32, ErroDeIdade> {
-                let idade = texto.trim().parse::<i32>().map_err(ErroDeIdade::NaoNumero)?;
-                if !(0..=150).contains(&idade) { return Err(ErroDeIdade::Impossivel(idade)); }
-                Ok(idade)
+            enum AgeError { NotANumber(ParseIntError), Impossible(i32) }
+            fn parse_age(text: &str) -> Result<i32, AgeError> {
+                let age = text.trim().parse::<i32>().map_err(AgeError::NotANumber)?;
+                if !(0..=150).contains(&age) { return Err(AgeError::Impossible(age)); }
+                Ok(age)
             }
             fn main() {}
             """
@@ -21,6 +21,6 @@ import Testing
         guard case .compileFailed(let diagnostics) = outcome else { Issue.record("devia falhar: \(outcome)"); return }
         let errors = diagnostics.filter { $0.level == .error }
         #expect(!errors.isEmpty)
-        #expect(errors.allSatisfy { $0.source == .tests && $0.file == "testes.rs" })
+        #expect(errors.allSatisfy { $0.source == .tests && $0.file == "tests.rs" })
     }
 }

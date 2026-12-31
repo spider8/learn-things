@@ -1,6 +1,6 @@
 #!/bin/bash
 set -e
-temporario=$(mktemp "$1.XXXXXX")
-trap 'rm -f "$temporario"' EXIT
-sort "$1" > "$temporario"
-mv "$temporario" "$1"
+tmp=$(mktemp "$1.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+sort "$1" > "$tmp"
+mv "$tmp" "$1"

@@ -1,14 +1,14 @@
-fn inverter(texto: &str) -> String {
-    let mut invertido = String::new();
-    for c in texto.chars().rev() {
-        invertido.push(c);
+fn reverse(text: &str) -> String {
+    let mut reversed = String::new();
+    for c in text.chars().rev() {
+        reversed.push(c);
     }
-    invertido
+    reversed
 }
 
-fn eh_palindromo(frase: &str) -> bool {
-    let letras = frase.to_lowercase();
-    letras == inverter(&letras)
+fn is_palindrome(sentence: &str) -> bool {
+    let letters = sentence.to_lowercase();
+    letters == reverse(&letters)
 }
 
 fn main() {}

@@ -14,9 +14,8 @@ public actor GoRunner: CodeRunner {
     public nonisolated var testTimeLimit: Duration { Self.testTimeLimit }
     public nonisolated var runTimeLimit: Duration { Self.runTimeLimit }
     /// O nome do módulo de tudo o que o app compila.
-    static let module = "exercicio"
-    /// O idioma das mensagens do próprio app e da função de comparação dos testes; as do Go são
-    /// as dele.
+    static let module = "exercise"
+    /// O idioma das mensagens do próprio app; as do Go são as dele.
     public let language: AppLanguage
 
     public init(toolchain: GoToolchain, language: AppLanguage = .en) {
@@ -39,14 +38,14 @@ public actor GoRunner: CodeRunner {
         do { dir = try makeWorkDirectory() } catch { return .failed(t("Could not create the temporary folder: ", "Não deu para criar a pasta temporária: ") + error.localizedDescription) }
         defer { try? FileManager.default.removeItem(at: dir) }
 
-        let binary = dir.appendingPathComponent("testes.bin")
+        let binary = dir.appendingPathComponent("tests.bin")
         let sources = [exercise.fileName: code, GoLanguage.testFileName(exercise): exercise.testSource]
         do {
             try writeModule(in: dir)
             for (name, text) in sources {
                 try text.write(to: dir.appendingPathComponent(name), atomically: true, encoding: .utf8)
             }
-            try Self.helper(language).write(to: dir.appendingPathComponent(Self.helperFile(language)), atomically: true, encoding: .utf8)
+            try Self.helper.write(to: dir.appendingPathComponent(Self.helperFile), atomically: true, encoding: .utf8)
         } catch {
             return .failed(t("Could not save the code: ", "Não deu para gravar o código: ") + error.localizedDescription)
         }
@@ -199,16 +198,11 @@ public actor GoRunner: CodeRunner {
                           rendered: Diagnostic.snippet(code, line: index + 1, column: column, counting: .bytes) ?? "")
     }
 
-    /// `confira(t, "Dobro(2)", Dobro(2), 4)`, ou `check(t, "Double(2)", Double(2), 4)` no inglês:
-    /// compara com `reflect.DeepEqual` e, se diferem, escreve as linhas `obtido:` e `esperado:`
-    /// (`got:` e `want:`) que o app lê. Os `%#v` mostram as aspas de um texto e o tipo de um
+    /// `check(t, "Double(2)", Double(2), 4)`: compara com `reflect.DeepEqual` e, se diferem,
+    /// escreve as linhas `got:` e `want:` que o app lê. Os `%#v` mostram as aspas de um texto e o tipo de um
     /// slice; o prefixo `main.` dos tipos do aluno sai. Dois `error` saem pelo texto deles, a não ser
     /// que seja o mesmo: `&errors.errorString{s:"…"}` é o Go por dentro.
-    static func helper(_ language: AppLanguage) -> String {
-        let (check, what, got, want, show) = language == .en
-            ? ("check", "what", "got", "want", "show")
-            : ("confira", "oQue", "obtido", "esperado", "mostra")
-        return """
+    static let helper = """
         package main
 
         import (
@@ -218,17 +212,17 @@ public actor GoRunner: CodeRunner {
         \t"testing"
         )
 
-        func \(check)[T any](t *testing.T, \(what) string, \(got), \(want) T) {
+        func check[T any](t *testing.T, what string, got, want T) {
         \tt.Helper()
-        \tif reflect.DeepEqual(\(got), \(want)) {
+        \tif reflect.DeepEqual(got, want) {
         \t\treturn
         \t}
-        \tg, w := \(show)(\(got)), \(show)(\(want))
-        \tif _, ok := any(&\(got)).(*error); ok {
+        \tg, w := show(got), show(want)
+        \tif _, ok := any(&got).(*error); ok {
         \t\ttext := func(v any) (s string) {
         \t\t\tdefer func() {
         \t\t\t\tif recover() != nil {
-        \t\t\t\t\ts = \(show)(v)
+        \t\t\t\t\ts = show(v)
         \t\t\t\t}
         \t\t\t}()
         \t\t\tif err, ok := v.(error); ok {
@@ -236,23 +230,20 @@ public actor GoRunner: CodeRunner {
         \t\t\t}
         \t\t\treturn "nil"
         \t\t}
-        \t\tif a, b := text(\(got)), text(\(want)); a != b {
+        \t\tif a, b := text(got), text(want); a != b {
         \t\t\tg, w = a, b
         \t\t}
         \t}
-        \tt.Errorf("%s\\n\(got): %s\\n\(want): %s", \(what), g, w)
+        \tt.Errorf("%s\\ngot: %s\\nwant: %s", what, g, w)
         }
 
-        func \(show)(v any) string {
+        func show(v any) string {
         \treturn strings.ReplaceAll(fmt.Sprintf("%#v", v), "main.", "")
         }
 
         """
-    }
 
-    static func helperFile(_ language: AppLanguage) -> String {
-        language.t("helper_test.go", "apoio_test.go")
-    }
+    static let helperFile = "helper_test.go"
 
     private func writeModule(in dir: URL) throws {
         try "module \(Self.module)\n\ngo \(GoToolchain.languageVersion)\n"
@@ -340,7 +331,7 @@ enum TestOutput {
             var obtained: String?
             var expected: String?
             for line in entry.lines {
-                let (got, want) = language == .en ? ("got: ", "want: ") : ("obtido: ", "esperado: ")
+                let (got, want) = ("got: ", "want: ")
                 if line.hasPrefix(got) {
                     if obtained == nil { obtained = String(line.dropFirst(got.count)) }
                 } else if line.hasPrefix(want) {
@@ -428,7 +419,7 @@ enum TestOutput {
                              truncated: result.truncated, duration: result.duration)
     }
 
-    /// As linhas da pilha que caem no arquivo, na ordem: `\t/caminho/dobro.go:7 +0x84`.
+    /// As linhas da pilha que caem no arquivo, na ordem: `\t/caminho/double.go:7 +0x84`.
     static func frames(in text: String, file: String) -> [SourceLocation] {
         text.components(separatedBy: "\n").compactMap { line in
             guard let m = line.firstMatch(of: /^\s+(?:\S*\/)?([^\/\s]+\.go):(\d+)(?: \+0x[0-9a-f]+)?$/),

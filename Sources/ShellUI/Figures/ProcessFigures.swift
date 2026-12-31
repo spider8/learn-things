@@ -179,7 +179,7 @@ private struct SubshellFigure: View {
             FigureSteps(notes: notes, pace: .milliseconds(2100)) { step in
                 VStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
-                        ScriptText("x=1; export city=Recife; cd /tmp".replacingOccurrences(of: "city", with: city), size: 12)
+                        ScriptText("x=1; export city=Recife; cd /tmp", size: 12)
                         ScriptText(form.code("x=2; cd /"), size: 12)
                     }
                     .fixedSize()
@@ -189,8 +189,6 @@ private struct SubshellFigure: View {
             .id(form)
         }
     }
-
-    private var city: String { lang == .pt ? "cidade" : "city" }
 
     private func board(_ step: Int) -> some View {
         let unit = scale.figureScale, wide = 156 * unit, gap = 22 * unit, line = 27 * unit, top = 30 * unit, tall = top + line * 3 + 8 * unit
@@ -221,7 +219,7 @@ private struct SubshellFigure: View {
     }
 
     private func chip(_ row: Int, _ shell: SubshellForm.Shell, tint: Color) -> some View {
-        let name = ["x", lang.t("folder", "pasta"), city][row], value = [shell.x, shell.folder, shell.city][row]
+        let name = ["x", lang.t("folder", "pasta"), "city"][row], value = [shell.x, shell.folder, shell.city][row]
         return HStack(spacing: 4) {
             Mono(name, color: Theme.secondary, size: 11)
             if value.isEmpty { SmallText(lang.t("(does not exist)", "(não existe)"), color: Theme.tertiary) } else { Mono(value, size: 11.5, weight: .semibold) }
@@ -233,7 +231,7 @@ private struct SubshellFigure: View {
     }
 
     private var notes: [String] {
-        let start = lang.t("Your shell has `x`, which was not exported, a current folder and `\(city)`, which was.", "O seu shell tem `x`, que não foi exportada, uma pasta atual e `\(city)`, que foi.")
+        let start = lang.t("Your shell has `x`, which was not exported, a current folder and `city`, which was.", "O seu shell tem `x`, que não foi exportada, uma pasta atual e `city`, que foi.")
         if form.isYourShell {
             return [
                 start,
@@ -274,12 +272,11 @@ nonisolated struct BackgroundSketch: Sendable {
                                marks: [(0, "0"), (2, lang.t("0.2 s", "0,2 s")), (4, lang.t("0.4 s", "0,4 s")), (6, lang.t("0.6 s", "0,6 s"))])
     }
 
-    func code(_ lang: AppLanguage) -> String {
-        let task = lang.t("task", "tarefa"), failed = lang.t("failed", "falhou")
-        if !parallel { return "for n in 1 2 3; do\n  \(task) $n || \(failed)=$((\(failed) + 1))\ndone" }
+    var code: String {
+        if !parallel { return "for n in 1 2 3; do\n  task $n || failed=$((failed + 1))\ndone" }
         return each
-            ? "for n in 1 2 3; do \(task) $n & pids=\"$pids $!\"; done\nfor pid in $pids; do\n  wait $pid || \(failed)=$((\(failed) + 1))\ndone"
-            : "for n in 1 2 3; do \(task) $n & done\nwait || \(failed)=$((\(failed) + 1))"
+            ? "for n in 1 2 3; do task $n & pids=\"$pids $!\"; done\nfor pid in $pids; do\n  wait $pid || failed=$((failed + 1))\ndone"
+            : "for n in 1 2 3; do task $n & done\nwait || failed=$((failed + 1))"
     }
 
     var failures: Int { parallel && !each ? 0 : 1 }
@@ -295,13 +292,13 @@ private struct BackgroundFigure: View {
             FigurePicker(label: lang.t("How to run", "Como rodar"), selection: $mode, options: [
                 (0, lang.t("one by one", "uma por vez")), (1, lang.t("together, bare wait", "juntas, wait sozinho")), (2, lang.t("together, wait $pid", "juntas, wait $pid")),
             ])
-            ScriptText(sketch.code(lang), size: 12)
+            ScriptText(sketch.code, size: 12)
             FigureSteps(notes: notes(sketch), pace: .milliseconds(1900)) { step in
                 VStack(spacing: 10) {
                     WithWidth { width in TimelineBoard(timeline: sketch.timeline(lang), step: step, width: width) }
                     FlowLayout(spacing: 8) {
                         ValueChip(name: lang.t("time", "tempo"), value: step < 3 ? "…" : sketch.parallel ? lang.t("0.2 s", "0,2 s") : lang.t("0.6 s", "0,6 s"), tint: ShellInk.value)
-                        ValueChip(name: lang.t("failed", "falhou"), value: step < 3 ? "…" : "\(sketch.failures)", tint: step < 3 ? Theme.secondary : sketch.failures == 1 ? Theme.pass : Theme.fail)
+                        ValueChip(name: "failed", value: step < 3 ? "…" : "\(sketch.failures)", tint: step < 3 ? Theme.secondary : sketch.failures == 1 ? Theme.pass : Theme.fail)
                     }
                 }
             }

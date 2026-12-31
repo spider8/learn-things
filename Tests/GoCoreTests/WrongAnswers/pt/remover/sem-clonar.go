@@ -2,6 +2,6 @@ package main
 
 import "slices"
 
-func Remover(nomes []string, i int) []string {
-	return slices.Delete(nomes, i, i+1)
+func RemoveAt(names []string, i int) []string {
+	return slices.Delete(names, i, i+1)
 }

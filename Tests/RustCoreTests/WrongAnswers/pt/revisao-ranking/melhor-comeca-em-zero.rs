@@ -1,15 +1,15 @@
-fn lider<'a>(v: &[(&'a str, u32)], min: u32) -> Option<&'a str> {
-    let mut melhor = 0;
-    let mut nome = None;
-    for &(n, pontos) in v {
-        if pontos >= min && pontos > melhor {
-            melhor = pontos;
-            nome = Some(n);
+fn leader<'a>(v: &[(&'a str, u32)], min: u32) -> Option<&'a str> {
+    let mut best = 0;
+    let mut name = None;
+    for &(n, score) in v {
+        if score >= min && score > best {
+            best = score;
+            name = Some(n);
         }
     }
-    nome
+    name
 }
 
 fn main() {
-    println!("{:?}", lider(&[("Ana", 8), ("Max", 9)], 5));
+    println!("{:?}", leader(&[("Ana", 8), ("Max", 9)], 5));
 }

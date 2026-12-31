@@ -1,7 +1,10 @@
-fn total(preco: &str, quantidade: &str) -> Result<f64, String> {
-    let preco: f64 = preco.trim().parse().map_err(|e| format!("preço: {e}"))?;
-    let quantidade: u32 = quantidade.trim().parse().map_err(|e| format!("quantidade: {e}"))?;
-    Ok(preco * f64::from(quantidade))
+fn total(price: &str, quantity: &str) -> Result<f64, String> {
+    let price: f64 = price.trim().parse().map_err(|e| format!("preço: {e}"))?;
+    let quantity: u32 = quantity
+        .trim()
+        .parse()
+        .map_err(|e| format!("quantidade: {e}"))?;
+    Ok(price * f64::from(quantity))
 }
 
 fn main() {

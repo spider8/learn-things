@@ -1,13 +1,13 @@
 #!/bin/bash
 set -euo pipefail
-# Mostra as linhas de poema.txt que têm a palavra do primeiro argumento, com o
+# Mostra as linhas de poem.txt que têm a palavra do primeiro argumento, com o
 # número da linha. Com -i como segundo argumento, ignora maiúsculas e minúsculas.
 if [ $# -lt 1 ]; then
   echo "uso: $0 palavra [-i]" >&2
   exit 2
 fi
-opcoes=("")
+options=("")
 if [ "${2:-}" = -i ]; then
-  opcoes+=(-i)
+  options+=(-i)
 fi
-grep -n "${opcoes[@]}" "$1" poema.txt
+grep -n "${options[@]}" "$1" poem.txt

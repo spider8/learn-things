@@ -3,10 +3,10 @@ package main
 import "strings"
 
 // Esquece de juntar maiúsculas e minúsculas.
-func ContarPalavras(texto string) map[string]int {
-	contagem := map[string]int{}
-	for _, p := range strings.Fields(texto) {
-		contagem[p]++
+func CountWords(text string) map[string]int {
+	count := map[string]int{}
+	for _, w := range strings.Fields(text) {
+		count[w]++
 	}
-	return contagem
+	return count
 }

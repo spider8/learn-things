@@ -1,2 +1,2 @@
 #!/bin/bash
-grep "/$1\$" usuarios.txt | cut -d: -f1 | paste -d, -
+grep "/$1\$" users.txt | cut -d: -f1 | paste -d, -

@@ -3,10 +3,10 @@
 O `let` dá um nome a um valor. O compilador deduz o tipo pelo valor e pelo uso, então na maior parte do tempo não é preciso escrevê-lo. Quando é preciso, ou quando você quer deixar claro, o tipo vem depois de dois pontos:
 
 ```rust
-let ano = 2024;          // i32: o tipo padrão dos inteiros
-let preco: f64 = 9.90;   // anotação explícita
-let ativo = true;        // bool
-println!("{ano} {preco} {ativo}");
+let year = 2024;          // i32: o tipo padrão dos inteiros
+let price: f64 = 9.90;   // anotação explícita
+let active = true;        // bool
+println!("{year} {price} {active}");
 ```
 
 Esse "dar nome" tem um termo técnico que aparece nas mensagens do compilador: *binding*, a ligação entre um nome e um valor. O livro oficial e o compilador falam muito em *bind* e *binding*; quando aparecerem, pense em "o nome que o `let` criou".
@@ -23,9 +23,9 @@ println!("{total}");
 Toda variável nasce imutável. Depois que o `let` liga o nome ao valor, o valor não muda:
 
 ```rust,compile_fail,E0384
-let tentativas = 0;
-tentativas = tentativas + 1;
-println!("{tentativas}");
+let attempts = 0;
+attempts = attempts + 1;
+println!("{attempts}");
 ```
 
 O erro é o E0384, *cannot assign twice to immutable variable*. Repare no `help` da mensagem: o compilador sugere exatamente o conserto, `let mut`.
@@ -37,10 +37,10 @@ A escolha tem motivo. Quando um valor não pode mudar, quem lê o código sabe q
 Para um valor que muda, peça com `mut`:
 
 ```rust
-let mut tentativas = 0;
-tentativas += 1;
-tentativas += 1;
-println!("{tentativas} tentativas");
+let mut attempts = 0;
+attempts += 1;
+attempts += 1;
+println!("{attempts} tentativas");
 ```
 
 O `mut` é uma marca para o leitor: aqui algo vai mudar. Use quando precisar, e só quando precisar. Se você declarar `mut` e nunca alterar o valor, o compilador avisa (`variable does not need to be mutable`).
@@ -64,18 +64,18 @@ Dentro das chaves, o `x` vale 12; quando o bloco termina, o `x` de dentro deixa 
 Sombrear é diferente de mudar. Com `let`, cada versão do nome continua imutável, e a nova pode até ter **outro tipo**. Isso é útil quando um mesmo dado passa por etapas, como um texto que vira número:
 
 ```rust
-let idade = "  32 ";
-let idade = idade.trim();                  // ainda texto: "32"
-let idade: u32 = idade.parse().unwrap();   // agora um número
-println!("daqui a um ano: {}", idade + 1);
+let age = "  32 ";
+let age = age.trim();                  // ainda texto: "32"
+let age: u32 = age.parse().unwrap();   // agora um número
+println!("daqui a um ano: {}", age + 1);
 ```
 
 Com `mut` isso não funciona, porque uma variável mutável muda de valor, mas nunca de tipo:
 
 ```rust,compile_fail,E0308
-let mut espacos = "   ";
-espacos = espacos.len();
-println!("{espacos}");
+let mut spaces = "   ";
+spaces = spaces.len();
+println!("{spaces}");
 ```
 
 O erro é o E0308, *mismatched types*: o compilador esperava um `&str`, que é o tipo do texto, e recebeu um `usize`, o tipo de um tamanho. A figura mostra de onde vem a diferença:
@@ -91,11 +91,11 @@ Um novo `let` cria outro lugar; `mut` escreve no mesmo.
 Uma constante é declarada com `const`, sempre com o tipo escrito, e o nome vai em maiúsculas com sublinhados:
 
 ```rust
-const SEGUNDOS_POR_HORA: u32 = 60 * 60;
-const LIMITE_DE_TENTATIVAS: u8 = 3;
+const SECONDS_PER_HOUR: u32 = 60 * 60;
+const MAX_ATTEMPTS: u8 = 3;
 
 fn main() {
-    println!("{SEGUNDOS_POR_HORA} segundos, {LIMITE_DE_TENTATIVAS} tentativas");
+    println!("{SECONDS_PER_HOUR} segundos, {MAX_ATTEMPTS} tentativas");
 }
 ```
 
@@ -110,14 +110,14 @@ Uma variável existe do `let` até o fim do bloco em que foi declarada. Fora del
 ```rust,compile_fail,E0425
 fn main() {
     {
-        let mensagem = "só aqui dentro";
-        println!("{mensagem}");
+        let message = "só aqui dentro";
+        println!("{message}");
     }
-    println!("{mensagem}");
+    println!("{message}");
 }
 ```
 
-O erro E0425, *cannot find value*, é o mesmo de um nome digitado errado: para o compilador, fora do bloco, `mensagem` nunca foi declarada. Essa ideia de escopo vai crescer de importância: no capítulo *Ownership*, o fim do escopo é o momento em que a memória de um valor é devolvida.
+O erro E0425, *cannot find value*, é o mesmo de um nome digitado errado: para o compilador, fora do bloco, `message` nunca foi declarada. Essa ideia de escopo vai crescer de importância: no capítulo *Ownership*, o fim do escopo é o momento em que a memória de um valor é devolvida.
 
 ## Resumo
 

@@ -1,11 +1,12 @@
 {
   "title": "Uma fila de qualquer coisa",
+  "file": "queue",
   "concept": "um tipo genérico com métodos",
   "kind": "write",
-  "summary": "Implemente a `Fila[T]`: `Entrar` põe um item no fim, `Sair` tira e devolve o primeiro (com `true`), e `Tamanho` diz quantos itens há. `Sair` numa fila vazia devolve o valor zero de `T` e `false`.\n\nO valor zero de `Fila` já precisa funcionar: `var f Fila[string]` está pronta para uso.",
+  "summary": "Implemente a `Queue[T]`: `Enqueue` põe um item no fim, `Dequeue` tira e devolve o primeiro (com `true`), e `Len` diz quantos itens há. `Dequeue` numa fila vazia devolve o valor zero de `T` e `false`.\n\nO valor zero de `Queue` já precisa funcionar: `var q Queue[string]` está pronta para uso.",
   "hints": [
-    "Guarde os itens numa slice `itens []T` dentro da struct. Uma slice `nil` aceita `append`, então o valor zero já funciona.",
-    "Em `Sair`: se a fila está vazia, `var zero T` e `return zero, false`. Senão, guarde `f.itens[0]`, faça `f.itens = f.itens[1:]` e devolva o primeiro.",
-    "Os métodos que mudam a fila usam receptor por ponteiro, `(f *Fila[T])`."
+    "Guarde os itens numa slice `items []T` dentro da struct. Uma slice `nil` aceita `append`, então o valor zero já funciona.",
+    "Em `Dequeue`: se a fila está vazia, `var zero T` e `return zero, false`. Senão, guarde `q.items[0]`, faça `q.items = q.items[1:]` e devolva o primeiro.",
+    "Os métodos que mudam a fila usam receptor por ponteiro, `(q *Queue[T])`."
   ]
 }

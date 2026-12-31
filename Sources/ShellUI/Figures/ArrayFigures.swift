@@ -60,7 +60,7 @@ private struct CellsFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
 
-    private var name: String { lang.t("queue", "fila") }
+    private let name = "queue"
 
     var body: some View {
         let sketch = ArraySketch(name)

@@ -70,7 +70,7 @@ nonisolated struct RcCounts: Sendable {
     let names: (first: String, second: String, weak: String, inner: String)
 
     init(_ lang: AppLanguage) {
-        let n = (first: lang.t("favorites", "favoritas"), second: lang.t("anas", "da_ana"), weak: lang.t("link", "atalho"), inner: lang.t("bens", "do_rui"))
+        let n = (first: "favorites", second: "anas", weak: "link", inner: "bens")
         names = n
         program = """
         let \(n.first) = Rc::new(Playlist);
@@ -202,8 +202,8 @@ private struct CycleFigure: View {
                     let step = run.steps[index], leaked = back == .strong && index == run.steps.count - 1
                     VStack(spacing: 14) {
                         HStack(alignment: .top, spacing: 64 * scale.figureScale) {
-                            side("parent", lang.t("parent", "pai"), held: step.parentHeld, count: step.parent, leaked: leaked)
-                            side("child", lang.t("child", "filho"), held: step.childHeld, count: step.child, leaked: leaked)
+                            side("parent", "parent", held: step.parentHeld, count: step.parent, leaked: leaked)
+                            side("child", "child", held: step.childHeld, count: step.child, leaked: leaked)
                         }
                         .links(links(step, leaked: leaked))
                         ZStack(alignment: .topLeading) {

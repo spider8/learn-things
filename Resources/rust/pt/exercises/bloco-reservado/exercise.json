@@ -1,5 +1,6 @@
 {
   "title": "O endereço muda?",
+  "file": "reserved_block",
   "concept": "capacidade reservada",
   "kind": "predict",
   "summary": "`as_ptr()` dá o endereço do primeiro item no heap. Depois de encher o `Vec`, ele ainda é o mesmo?",

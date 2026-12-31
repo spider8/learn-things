@@ -2,28 +2,28 @@ package main
 
 import "sync"
 
-// Conta tem um número único e um saldo que várias goroutines mudam.
-type Conta struct {
-	mu     sync.Mutex
-	numero int
-	saldo  int
+// Account tem um número único e um saldo que várias goroutines mudam.
+type Account struct {
+	mu      sync.Mutex
+	number  int
+	balance int
 }
 
-// Transferir passa valor de uma conta para outra, ou devolve false se o saldo não der.
-func Transferir(de, para *Conta, valor int) bool {
-	primeira, segunda := de, para
-	if segunda.numero < primeira.numero {
-		primeira, segunda = segunda, primeira
+// Transfer passa valor de uma conta para outra, ou devolve false se o saldo não der.
+func Transfer(from, to *Account, amount int) bool {
+	first, second := from, to
+	if second.number < first.number {
+		first, second = second, first
 	}
-	primeira.mu.Lock()
-	defer primeira.mu.Unlock()
-	segunda.mu.Lock()
-	defer segunda.mu.Unlock()
+	first.mu.Lock()
+	defer first.mu.Unlock()
+	second.mu.Lock()
+	defer second.mu.Unlock()
 
-	if valor > de.saldo {
+	if amount > from.balance {
 		return false
 	}
-	de.saldo -= valor
-	para.saldo += valor
+	from.balance -= amount
+	to.balance += amount
 	return true
 }

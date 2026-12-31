@@ -1,15 +1,15 @@
-fn enfatizar(mut texto: String) -> String {
-    texto.push('!');
-    texto
+fn emphasize(mut text: String) -> String {
+    text.push('!');
+    text
 }
 
 // Duas voltas do laço são duas chamadas encadeadas.
-fn enfatizar_duas_vezes(texto: String) -> String {
-    let mut texto = texto;
+fn emphasize_twice(text: String) -> String {
+    let mut text = text;
     for _ in 0..2 {
-        texto = enfatizar(texto);
+        text = emphasize(text);
     }
-    texto
+    text
 }
 
 fn main() {}

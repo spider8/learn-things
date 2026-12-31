@@ -1,29 +1,29 @@
 use std::io::{self, BufRead};
-use playground::{Banco, formatar_reais};
+use playground::{Bank, format_dollars};
 
 fn main() {
-    let mut banco = Banco::new();
-    for linha in io::stdin().lock().lines().map_while(Result::ok) {
-        let partes: Vec<&str> = linha.split_whitespace().collect();
-        match partes.as_slice() {
-            ["abrir", nome] => println!("abrir {nome}: {}", banco.abrir(nome)),
-            ["depositar", nome, v] => {
+    let mut bank = Bank::new();
+    for line in io::stdin().lock().lines().map_while(Result::ok) {
+        let parts: Vec<&str> = line.split_whitespace().collect();
+        match parts.as_slice() {
+            ["open", name] => println!("open {name}: {}", bank.open(name)),
+            ["deposit", name, v] => {
                 let c: i64 = v.parse().unwrap_or(0);
-                println!("depositar {nome}: {:?}", banco.depositar(nome, c));
+                println!("deposit {name}: {:?}", bank.deposit(name, c));
             }
-            ["transferir", de, para, v] => {
+            ["transfer", from, to, v] => {
                 let c: i64 = v.parse().unwrap_or(0);
-                println!("transferir {de}->{para}: {:?}", banco.transferir(de, para, c));
+                println!("transfer {from}->{to}: {:?}", bank.transfer(from, to, c));
             }
             _ => {}
         }
     }
     println!("--- Saldos ---");
-    for (nome, centavos) in banco.saldos() {
-        println!("{nome:<10} {}", formatar_reais(centavos));
+    for (name, cents) in bank.balances() {
+        println!("{name:<10} {}", format_dollars(cents));
     }
-    println!("--- Extrato ({} ops) ---", banco.historico().len());
-    for item in banco.historico() {
+    println!("--- Extrato ({} ops) ---", bank.history().len());
+    for item in bank.history() {
         println!("  {item}");
     }
 }

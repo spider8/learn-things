@@ -35,7 +35,7 @@
     {
      "type": "demo",
      "id": "journey",
-     "title": "let total = preco * (1 + taxa);",
+     "title": "let total = price * (1 + rate);",
      "caption": null,
      "steps": [
       "<h4><span>1</span>Para a máquina, é uma fila de caracteres</h4> <p>A linha tem 31 caracteres. Nada nela marca onde termina um nome, nem que os parênteses agrupam alguma coisa. Um espaço vale tanto quanto uma letra.</p>",
@@ -58,7 +58,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>Sem essa divisão, toda regra da gramática teria de aceitar espaços e comentários entre os símbolos. A regra <code>soma = termo \"+\" termo</code> viraria <code>soma = termo ws \"+\" ws termo</code>, e todas as outras engordariam do mesmo jeito. Haveria também um erro mais discreto: uma regra que procura as letras <code>let</code> fica satisfeita com o começo de <code>let1</code>, e o nome vira a palavra <code>let</code> seguida do número 1.</p>",
+     "html": "<p>Sem essa divisão, toda regra da gramática teria de aceitar espaços e comentários entre os símbolos. A regra <code>sum = term \"+\" term</code> viraria <code>sum = term ws \"+\" ws term</code>, e todas as outras engordariam do mesmo jeito. Haveria também um erro mais discreto: uma regra que procura as letras <code>let</code> fica satisfeita com o começo de <code>let1</code>, e o nome vira a palavra <code>let</code> seguida do número 1.</p>",
      "note": false
     },
     {
@@ -251,7 +251,7 @@
          "tone": null
         },
         {
-         "html": "<code>x</code>, <code>x1</code>, <code>taxa</code>",
+         "html": "<code>x</code>, <code>x1</code>, <code>rate</code>",
          "header": false,
          "tone": null
         }
@@ -347,7 +347,7 @@
      "grammar": false,
      "segments": [
       [
-       "// d diz para onde ir; aceita diz que token termina ali",
+       "// d diz para onde ir; accepts diz que token termina ali",
        "comment"
       ],
       [
@@ -363,11 +363,11 @@
        null
       ],
       [
-       "proximoToken",
+       "nextToken",
        "function"
       ],
       [
-       "(texto, inicio) {\n  ",
+       "(text, start) {\n  ",
        null
       ],
       [
@@ -375,7 +375,7 @@
        "keyword"
       ],
       [
-       " estado = ",
+       " state = ",
        null
       ],
       [
@@ -383,7 +383,7 @@
        "number"
       ],
       [
-       ", i = inicio;\n  ",
+       ", i = start;\n  ",
        null
       ],
       [
@@ -391,7 +391,7 @@
        "keyword"
       ],
       [
-       " marca = ",
+       " mark = ",
        null
       ],
       [
@@ -399,7 +399,7 @@
        "keyword"
       ],
       [
-       ";                    ",
+       ";                     ",
        null
       ],
       [
@@ -415,15 +415,15 @@
        "keyword"
       ],
       [
-       " (i < texto.length) {\n    estado = d[estado][",
+       " (i < text.length) {\n    state = d[state][",
        null
       ],
       [
-       "classe",
+       "classOf",
        "function"
       ],
       [
-       "(texto[i])];\n    ",
+       "(text[i])];\n    ",
        null
       ],
       [
@@ -431,7 +431,7 @@
        "keyword"
       ],
       [
-       " (estado === ",
+       " (state === ",
        null
       ],
       [
@@ -447,7 +447,7 @@
        "keyword"
       ],
       [
-       ";   ",
+       ";    ",
        null
       ],
       [
@@ -463,7 +463,7 @@
        "keyword"
       ],
       [
-       " (aceita[estado]) marca = { tipo: aceita[estado], fim: i };\n  }\n  ",
+       " (accepts[state]) mark = { type: accepts[state], end: i };\n  }\n  ",
        null
       ],
       [
@@ -471,7 +471,7 @@
        "keyword"
       ],
       [
-       " (!marca) ",
+       " (!mark) ",
        null
       ],
       [
@@ -483,7 +483,7 @@
        null
       ],
       [
-       "erro",
+       "error",
        "function"
       ],
       [
@@ -495,7 +495,7 @@
        "string"
       ],
       [
-       ", inicio);\n  ",
+       ", start);\n  ",
        null
       ],
       [
@@ -503,7 +503,7 @@
        "keyword"
       ],
       [
-       " { ...marca, inicio, texto: texto.",
+       " { ...mark, start, text: text.",
        null
       ],
       [
@@ -511,7 +511,7 @@
        "function"
       ],
       [
-       "(inicio, marca.fim) };\n}",
+       "(start, mark.end) };\n}",
        null
       ]
      ]
@@ -1176,7 +1176,7 @@
        null
       ],
       [
-       "outro",
+       "other",
        "number"
       ],
       [
@@ -2019,7 +2019,7 @@
        "function"
       ],
       [
-       "(texto) {\n  tokens = ",
+       "(text) {\n  tokens = ",
        null
       ],
       [
@@ -2027,7 +2027,7 @@
        "function"
       ],
       [
-       "(texto);\n  pos = ",
+       "(text);\n  pos = ",
        null
       ],
       [
@@ -2043,7 +2043,7 @@
        "keyword"
       ],
       [
-       " arvore = ",
+       " tree = ",
        null
       ],
       [
@@ -2099,7 +2099,7 @@
        "keyword"
       ],
       [
-       " arvore;\n}",
+       " tree;\n}",
        null
       ]
      ]
@@ -2204,7 +2204,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>O problema começa quando duas alternativas têm o mesmo começo, como <code>nome \"=\" expr</code> e <code>nome \"(\" args \")\"</code>. Há duas saídas. A primeira é <strong>fatorar</strong>: ler o <code>nome</code>, que é comum, e só então olhar o token seguinte. A segunda é o <strong>backtracking</strong>: guardar a posição, tentar uma alternativa e, se ela falhar, voltar o cursor e tentar a outra.</p>",
+     "html": "<p>O problema começa quando duas alternativas têm o mesmo começo, como <code>name \"=\" expr</code> e <code>name \"(\" args \")\"</code>. Há duas saídas. A primeira é <strong>fatorar</strong>: ler o <code>name</code>, que é comum, e só então olhar o token seguinte. A segunda é o <strong>backtracking</strong>: guardar a posição, tentar uma alternativa e, se ela falhar, voltar o cursor e tentar a outra.</p>",
      "note": false
     },
     {
@@ -2282,7 +2282,7 @@
        "function"
       ],
       [
-       "(tokens, tabela, inicial) {\n  ",
+       "(tokens, table, start) {\n  ",
        null
       ],
       [
@@ -2290,7 +2290,7 @@
        "keyword"
       ],
       [
-       " pilha = [",
+       " stack = [",
        null
       ],
       [
@@ -2298,7 +2298,7 @@
        "string"
       ],
       [
-       ", inicial];\n  ",
+       ", start];\n  ",
        null
       ],
       [
@@ -2322,7 +2322,7 @@
        "keyword"
       ],
       [
-       " (pilha.length > ",
+       " (stack.length > ",
        null
       ],
       [
@@ -2338,7 +2338,7 @@
        "keyword"
       ],
       [
-       " topo = pilha.",
+       " top = stack.",
        null
       ],
       [
@@ -2374,11 +2374,11 @@
        null
       ],
       [
-       "ehTerminal",
+       "isTerminal",
        "function"
       ],
       [
-       "(topo)) {\n      ",
+       "(top)) {\n      ",
        null
       ],
       [
@@ -2386,7 +2386,7 @@
        "keyword"
       ],
       [
-       " (topo !== tok.tipo) ",
+       " (top !== tok.type) ",
        null
       ],
       [
@@ -2398,7 +2398,7 @@
        null
       ],
       [
-       "erro",
+       "error",
        "function"
       ],
       [
@@ -2406,7 +2406,7 @@
        null
       ],
       [
-       "`esperava ${topo}`",
+       "`esperava ${top}`",
        "string"
       ],
       [
@@ -2434,7 +2434,7 @@
        "keyword"
       ],
       [
-       " ladoDireito = tabela[topo][tok.tipo];\n      ",
+       " rhs = table[top][tok.type];\n      ",
        null
       ],
       [
@@ -2442,7 +2442,7 @@
        "keyword"
       ],
       [
-       " (!ladoDireito) ",
+       " (!rhs) ",
        null
       ],
       [
@@ -2454,7 +2454,7 @@
        null
       ],
       [
-       "erro",
+       "error",
        "function"
       ],
       [
@@ -2462,11 +2462,11 @@
        null
       ],
       [
-       "`token inesperado em ${topo}`",
+       "`token inesperado em ${top}`",
        "string"
       ],
       [
-       ", tok);\n      pilha.",
+       ", tok);\n      stack.",
        null
       ],
       [
@@ -2474,7 +2474,7 @@
        "function"
       ],
       [
-       "(...ladoDireito.",
+       "(...rhs.",
        null
       ],
       [
@@ -13469,7 +13469,7 @@
        "function"
       ],
       [
-       "(tokens, ACTION, GOTO, regras) {\n  ",
+       "(tokens, ACTION, GOTO, rules) {\n  ",
        null
       ],
       [
@@ -13477,7 +13477,7 @@
        "keyword"
       ],
       [
-       " pilha = [",
+       " stack = [",
        null
       ],
       [
@@ -13533,7 +13533,7 @@
        "keyword"
       ],
       [
-       " estado = pilha.",
+       " state = stack.",
        null
       ],
       [
@@ -13557,7 +13557,7 @@
        "keyword"
       ],
       [
-       " acao = ACTION[estado][tokens[i].tipo];\n    ",
+       " action = ACTION[state][tokens[i].type];\n    ",
        null
       ],
       [
@@ -13565,7 +13565,7 @@
        "keyword"
       ],
       [
-       " (!acao) ",
+       " (!action) ",
        null
       ],
       [
@@ -13577,7 +13577,7 @@
        null
       ],
       [
-       "erro",
+       "error",
        "function"
       ],
       [
@@ -13597,7 +13597,7 @@
        "keyword"
       ],
       [
-       " (acao.tipo === ",
+       " (action.type === ",
        null
       ],
       [
@@ -13605,7 +13605,7 @@
        "string"
       ],
       [
-       ") {\n      pilha.",
+       ") {\n      stack.",
        null
       ],
       [
@@ -13613,7 +13613,7 @@
        "function"
       ],
       [
-       "(acao.estado);               ",
+       "(action.state);                ",
        null
       ],
       [
@@ -13637,7 +13637,7 @@
        "keyword"
       ],
       [
-       " (acao.tipo === ",
+       " (action.type === ",
        null
       ],
       [
@@ -13653,7 +13653,7 @@
        "keyword"
       ],
       [
-       " { lhs, tamanho } = regras[acao.regra];\n      pilha.length -= tamanho;               ",
+       " { lhs, length } = rules[action.rule];\n      stack.length -= length;                ",
        null
       ],
       [
@@ -13661,7 +13661,7 @@
        "comment"
       ],
       [
-       "\n      pilha.",
+       "\n      stack.",
        null
       ],
       [
@@ -13669,7 +13669,7 @@
        "function"
       ],
       [
-       "(GOTO[pilha.",
+       "(GOTO[stack.",
        null
       ],
       [
@@ -14945,11 +14945,11 @@
        null
       ],
       [
-       "aplicar",
+       "apply",
        "function"
       ],
       [
-       "(regra, pos) {\n  ",
+       "(rule, pos) {\n  ",
        null
       ],
       [
@@ -14957,7 +14957,7 @@
        "keyword"
       ],
       [
-       " chave = regra.nome + ",
+       " key = rule.name + ",
        null
       ],
       [
@@ -14981,7 +14981,7 @@
        "function"
       ],
       [
-       "(chave)) ",
+       "(key)) ",
        null
       ],
       [
@@ -14997,7 +14997,7 @@
        "function"
       ],
       [
-       "(chave);  ",
+       "(key);    ",
        null
       ],
       [
@@ -15013,19 +15013,19 @@
        "keyword"
       ],
       [
-       " resultado = regra.",
+       " result = rule.",
        null
       ],
       [
-       "corpo",
+       "body",
        "function"
       ],
       [
-       "(pos);           ",
+       "(pos);              ",
        null
       ],
       [
-       "// { no, fim } ou null",
+       "// { node, end } ou null",
        "comment"
       ],
       [
@@ -15037,7 +15037,7 @@
        "function"
       ],
       [
-       "(chave, resultado);\n  ",
+       "(key, result);\n  ",
        null
       ],
       [
@@ -15045,7 +15045,7 @@
        "keyword"
       ],
       [
-       " resultado;\n}\n\n",
+       " result;\n}\n\n",
        null
       ],
       [
@@ -15061,7 +15061,7 @@
        "keyword"
       ],
       [
-       " expr = {\n  nome: ",
+       " expr = {\n  name: ",
        null
       ],
       [
@@ -15069,7 +15069,7 @@
        "string"
       ],
       [
-       ",\n  corpo: (pos) =>\n    ",
+       ",\n  body: (pos) =>\n    ",
        null
       ],
       [
@@ -15121,7 +15121,7 @@
        null
       ],
       [
-       "aplicar",
+       "apply",
        "function"
       ],
       [
@@ -15236,7 +15236,7 @@
      "grammar": false,
      "segments": [
       [
-       "// Um parser é uma função: (entrada, pos) => { valor, pos } ou null.",
+       "// Um parser é uma função: (entrada, pos) => { value, pos } ou null.",
        "comment"
       ],
       [
@@ -15248,7 +15248,7 @@
        "keyword"
       ],
       [
-       " token = (t) => (inp, pos) =>\n  inp[pos] === t ? { valor: t, pos: pos + ",
+       " token = (t) => (inp, pos) =>\n  inp[pos] === t ? { value: t, pos: pos + ",
        null
       ],
       [
@@ -15280,7 +15280,7 @@
        "keyword"
       ],
       [
-       " valores = [];\n  ",
+       " values = [];\n  ",
        null
       ],
       [
@@ -15344,7 +15344,7 @@
        "keyword"
       ],
       [
-       ";\n    valores.",
+       ";\n    values.",
        null
       ],
       [
@@ -15352,7 +15352,7 @@
        "function"
       ],
       [
-       "(r.valor);\n    pos = r.pos;\n  }\n  ",
+       "(r.value);\n    pos = r.pos;\n  }\n  ",
        null
       ],
       [
@@ -15360,7 +15360,7 @@
        "keyword"
       ],
       [
-       " { valor: valores, pos };\n};\n\n",
+       " { value: values, pos };\n};\n\n",
        null
       ],
       [
@@ -15464,7 +15464,7 @@
        "keyword"
       ],
       [
-       " valores = [];\n  ",
+       " values = [];\n  ",
        null
       ],
       [
@@ -15488,7 +15488,7 @@
        "function"
       ],
       [
-       "(inp, pos)); pos = r.pos) valores.",
+       "(inp, pos)); pos = r.pos) values.",
        null
       ],
       [
@@ -15496,7 +15496,7 @@
        "function"
       ],
       [
-       "(r.valor);\n  ",
+       "(r.value);\n  ",
        null
       ],
       [
@@ -15504,7 +15504,7 @@
        "keyword"
       ],
       [
-       " { valor: valores, pos };\n};\n\n",
+       " { value: values, pos };\n};\n\n",
        null
       ],
       [
@@ -15536,7 +15536,7 @@
        "keyword"
       ],
       [
-       " r && { valor: ",
+       " r && { value: ",
        null
       ],
       [
@@ -15544,7 +15544,7 @@
        "function"
       ],
       [
-       "(r.valor), pos: r.pos };\n};\n\n",
+       "(r.value), pos: r.pos };\n};\n\n",
        null
       ],
       [
@@ -15572,7 +15572,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>Para a gramática de expressões faltam duas peças. Uma lê um dígito e o transforma em número. A outra monta a árvore: o <code>seq</code> de um termo com um <code>many</code> devolve <code>[1, [[\"+\", 2], [\"+\", 3]]]</code>, uma lista rasa, e <code>dobrarEsquerda</code> a dobra em <code>[\"+\", [\"+\", 1, 2], 3]</code>. É o laço <code>while</code> da <a href=\"parsers://chapter/descida-recursiva\">descida recursiva</a>, que embrulha o que já leu a cada operador.</p>",
+     "html": "<p>Para a gramática de expressões faltam duas peças. Uma lê um dígito e o transforma em número. A outra monta a árvore: o <code>seq</code> de um termo com um <code>many</code> devolve <code>[1, [[\"+\", 2], [\"+\", 3]]]</code>, uma lista rasa, e <code>foldLeft</code> a dobra em <code>[\"+\", [\"+\", 1, 2], 3]</code>. É o laço <code>while</code> da <a href=\"parsers://chapter/descida-recursiva\">descida recursiva</a>, que embrulha o que já leu a cada operador.</p>",
      "note": false
     },
     {
@@ -15584,7 +15584,7 @@
        "keyword"
       ],
       [
-       " digito = (inp, pos) =>\n  inp[pos] >= ",
+       " digit = (inp, pos) =>\n  inp[pos] >= ",
        null
       ],
       [
@@ -15600,7 +15600,7 @@
        "string"
       ],
       [
-       " ? { valor: inp[pos], pos: pos + ",
+       " ? { value: inp[pos], pos: pos + ",
        null
       ],
       [
@@ -15624,7 +15624,7 @@
        "keyword"
       ],
       [
-       " numero = ",
+       " number = ",
        null
       ],
       [
@@ -15632,7 +15632,7 @@
        "function"
       ],
       [
-       "(digito, Number);\n\n",
+       "(digit, Number);\n\n",
        null
       ],
       [
@@ -15640,7 +15640,7 @@
        "keyword"
       ],
       [
-       " dobrarEsquerda = ([primeiro, resto]) =>\n  resto.",
+       " foldLeft = ([first, rest]) =>\n  rest.",
        null
       ],
       [
@@ -15648,14 +15648,14 @@
        "function"
       ],
       [
-       "((esq, [op, dir]) => [op, esq, dir], primeiro);",
+       "((left, [op, right]) => [op, left, right], first);",
        null
       ]
      ]
     },
     {
      "type": "prose",
-     "html": "<p>Com isso a gramática cabe em três definições, na mesma ordem em que as regras dependem umas das outras: <code>fator</code>, <code>termo</code>, <code>expr</code>.</p>",
+     "html": "<p>Com isso a gramática cabe em três definições, na mesma ordem em que as regras dependem umas das outras: <code>factor</code>, <code>term</code>, <code>expr</code>.</p>",
      "note": false
     },
     {
@@ -15663,7 +15663,7 @@
      "grammar": false,
      "segments": [
       [
-       "// Chamada: expr(\"1+2*3\", 0) devolve { valor: [\"+\", 1, [\"*\", 2, 3]], pos: 5 }",
+       "// Chamada: expr(\"1+2*3\", 0) devolve { value: [\"+\", 1, [\"*\", 2, 3]], pos: 5 }",
        "comment"
       ],
       [
@@ -15675,7 +15675,7 @@
        "keyword"
       ],
       [
-       " fator = ",
+       " factor = ",
        null
       ],
       [
@@ -15683,7 +15683,7 @@
        "function"
       ],
       [
-       "(\n  numero,\n  ",
+       "(\n  number,\n  ",
        null
       ],
       [
@@ -15747,7 +15747,7 @@
        "keyword"
       ],
       [
-       " termo = ",
+       " term = ",
        null
       ],
       [
@@ -15763,7 +15763,7 @@
        "function"
       ],
       [
-       "(fator, ",
+       "(factor, ",
        null
       ],
       [
@@ -15795,7 +15795,7 @@
        "string"
       ],
       [
-       "), fator))), dobrarEsquerda);\n",
+       "), factor))), foldLeft);\n",
        null
       ],
       [
@@ -15803,7 +15803,7 @@
        "keyword"
       ],
       [
-       " expr  = ",
+       " expr = ",
        null
       ],
       [
@@ -15819,7 +15819,7 @@
        "function"
       ],
       [
-       "(termo, ",
+       "(term, ",
        null
       ],
       [
@@ -15851,7 +15851,7 @@
        "string"
       ],
       [
-       "), termo))), dobrarEsquerda);",
+       "), term))), foldLeft);",
        null
       ]
      ]
@@ -15870,7 +15870,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>A gramática é recursiva: <code>fator</code> usa <code>expr</code>, que usa <code>termo</code>, que usa <code>fator</code>. Alguém precisa vir primeiro no arquivo. Sem o <code>lazy</code>, a definição de <code>fator</code> leria <code>expr</code> na hora de montar o parser, duas definições antes de ela existir. Em JavaScript isso é um <code>ReferenceError</code>, e o programa para sem ter lido texto nenhum.</p>",
+     "html": "<p>A gramática é recursiva: <code>factor</code> usa <code>expr</code>, que usa <code>term</code>, que usa <code>factor</code>. Alguém precisa vir primeiro no arquivo. Sem o <code>lazy</code>, a definição de <code>factor</code> leria <code>expr</code> na hora de montar o parser, duas definições antes de ela existir. Em JavaScript isso é um <code>ReferenceError</code>, e o programa para sem ter lido texto nenhum.</p>",
      "note": false
     },
     {
@@ -15898,7 +15898,7 @@
        "keyword"
       ],
       [
-       " vazio = (inp, pos) => ({ valor: ",
+       " empty = (inp, pos) => ({ value: ",
        null
       ],
       [
@@ -15922,7 +15922,7 @@
        "function"
       ],
       [
-       "(p, vazio);\n\n",
+       "(p, empty);\n\n",
        null
       ],
       [
@@ -16034,11 +16034,11 @@
        "function"
       ],
       [
-       "(op, p))), dobrarEsquerda);\n\n",
+       "(op, p))), foldLeft);\n\n",
        null
       ],
       [
-       "// termo de novo, agora dizendo o que é:",
+       "// term de novo, agora dizendo o que é:",
        "comment"
       ],
       [
@@ -16050,7 +16050,7 @@
        "keyword"
       ],
       [
-       " termo = ",
+       " term = ",
        null
       ],
       [
@@ -16058,7 +16058,7 @@
        "function"
       ],
       [
-       "(fator, ",
+       "(factor, ",
        null
       ],
       [
@@ -16081,7 +16081,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>É aqui que está o ganho da técnica. <code>sepBy(numero, token(\",\"))</code> lê <code>1,2,3</code> e devolve <code>[1, 2, 3]</code>, e serve também para argumentos, elementos de vetor e campos de registro. Num gerador como o Bison, cada uma dessas listas seria escrita de novo na gramática.</p>",
+     "html": "<p>É aqui que está o ganho da técnica. <code>sepBy(number, token(\",\"))</code> lê <code>1,2,3</code> e devolve <code>[1, 2, 3]</code>, e serve também para argumentos, elementos de vetor e campos de registro. Num gerador como o Bison, cada uma dessas listas seria escrita de novo na gramática.</p>",
      "note": false
     },
     {
@@ -16120,7 +16120,7 @@
        "keyword"
       ],
       [
-       " r && f(r.valor)(inp, r.pos);\n};\n\n",
+       " r && f(r.value)(inp, r.pos);\n};\n\n",
        null
       ],
       [
@@ -16128,7 +16128,7 @@
        "keyword"
       ],
       [
-       " exatos = (n) => (inp, pos) =>\n  pos + n <= inp.length ? { valor: inp.",
+       " exactly = (n) => (inp, pos) =>\n  pos + n <= inp.length ? { value: inp.",
        null
       ],
       [
@@ -16152,7 +16152,7 @@
        "keyword"
       ],
       [
-       " texto = ",
+       " text = ",
        null
       ],
       [
@@ -16160,7 +16160,7 @@
        "function"
       ],
       [
-       "(numero, (n) =>\n  ",
+       "(number, (n) =>\n  ",
        null
       ],
       [
@@ -16196,7 +16196,7 @@
        null
       ],
       [
-       "exatos",
+       "exactly",
        "function"
       ],
       [
@@ -16204,7 +16204,7 @@
        null
       ],
       [
-       "// texto(\"3:abc\", 0) devolve { valor: \"abc\", pos: 5 }",
+       "// text(\"3:abc\", 0) devolve { value: \"abc\", pos: 5 }",
        "comment"
       ],
       [
@@ -16212,7 +16212,7 @@
        null
       ],
       [
-       "// texto(\"3:ab\", 0) devolve null: faltou um caractere",
+       "// text(\"3:ab\", 0) devolve null: faltou um caractere",
        "comment"
       ]
      ]
@@ -16243,7 +16243,7 @@
      "grammar": false,
      "segments": [
       [
-       "// Uma falha agora é { falha: 2, esperava: [\"numero\", \"(\"] }",
+       "// Uma falha agora é { failed: 2, expected: [\"number\", \"(\"] }",
        "comment"
       ],
       [
@@ -16255,7 +16255,7 @@
        "keyword"
       ],
       [
-       " maisLonge = (a, b) => {\n  ",
+       " farthest = (a, b) => {\n  ",
        null
       ],
       [
@@ -16263,7 +16263,7 @@
        "keyword"
       ],
       [
-       " (a.falha !== b.falha) ",
+       " (a.failed !== b.failed) ",
        null
       ],
       [
@@ -16271,7 +16271,7 @@
        "keyword"
       ],
       [
-       " a.falha > b.falha ? a : b;\n  ",
+       " a.failed > b.failed ? a : b;\n  ",
        null
       ],
       [
@@ -16279,7 +16279,7 @@
        "keyword"
       ],
       [
-       " { falha: a.falha, esperava: [...a.esperava, ...b.esperava] };\n};",
+       " { failed: a.failed, expected: [...a.expected, ...b.expected] };\n};",
        null
       ]
      ]
@@ -16293,7 +16293,7 @@
      "type": "proscons",
      "pros": [
       "Sem ferramenta externa. A gramática usa os tipos, os módulos e os testes da própria linguagem.",
-      "Padrões viram funções reutilizáveis. “Lista separada por vírgula” é <code>sepBy(item, virgula)</code>.",
+      "Padrões viram funções reutilizáveis. “Lista separada por vírgula” é <code>sepBy(item, comma)</code>.",
       "Ótimos para formatos pequenos e médios: DSLs, arquivos de configuração, protocolos binários.",
       "Dependência de contexto é natural: com <code>bind</code>, o valor lido escolhe o parser seguinte."
      ],
@@ -16385,7 +16385,7 @@
        "function"
       ],
       [
-       "(regras, inicial, tokens) {\n  ",
+       "(rules, start, tokens) {\n  ",
        null
       ],
       [
@@ -16437,7 +16437,7 @@
        null
       ],
       [
-       "contem",
+       "contains",
        "function"
       ],
       [
@@ -16473,7 +16473,7 @@
        "keyword"
       ],
       [
-       " regras[inicial]) ",
+       " rules[start]) ",
        null
       ],
       [
@@ -16489,7 +16489,7 @@
        "number"
       ],
       [
-       ", { lhs: inicial, rhs, ponto: ",
+       ", { lhs: start, rhs, dot: ",
        null
       ],
       [
@@ -16497,7 +16497,7 @@
        "number"
       ],
       [
-       ", origem: ",
+       ", origin: ",
        null
       ],
       [
@@ -16569,7 +16569,7 @@
        "keyword"
       ],
       [
-       " prox = item.rhs[item.ponto];\n\n      ",
+       " next = item.rhs[item.dot];\n\n      ",
        null
       ],
       [
@@ -16577,7 +16577,7 @@
        "keyword"
       ],
       [
-       " (prox === ",
+       " (next === ",
        null
       ],
       [
@@ -16609,7 +16609,7 @@
        "keyword"
       ],
       [
-       " pai ",
+       " parent ",
        null
       ],
       [
@@ -16617,7 +16617,7 @@
        "keyword"
       ],
       [
-       " S[item.origem])\n          ",
+       " S[item.origin])\n          ",
        null
       ],
       [
@@ -16625,7 +16625,7 @@
        "keyword"
       ],
       [
-       " (pai.rhs[pai.ponto] === item.lhs) ",
+       " (parent.rhs[parent.dot] === item.lhs) ",
        null
       ],
       [
@@ -16633,7 +16633,7 @@
        "function"
       ],
       [
-       "(k, { ...pai, ponto: pai.ponto + ",
+       "(k, { ...parent, dot: parent.dot + ",
        null
       ],
       [
@@ -16657,7 +16657,7 @@
        "keyword"
       ],
       [
-       " (prox ",
+       " (next ",
        null
       ],
       [
@@ -16665,7 +16665,7 @@
        "keyword"
       ],
       [
-       " regras) {                  ",
+       " rules) {                   ",
        null
       ],
       [
@@ -16697,7 +16697,7 @@
        "keyword"
       ],
       [
-       " regras[prox]) ",
+       " rules[next]) ",
        null
       ],
       [
@@ -16705,7 +16705,7 @@
        "function"
       ],
       [
-       "(k, { lhs: prox, rhs, ponto: ",
+       "(k, { lhs: next, rhs, dot: ",
        null
       ],
       [
@@ -16713,7 +16713,7 @@
        "number"
       ],
       [
-       ", origem: k });\n      } ",
+       ", origin: k });\n      } ",
        null
       ],
       [
@@ -16729,7 +16729,7 @@
        "keyword"
       ],
       [
-       " (prox === tokens[k]) {              ",
+       " (next === tokens[k]) {              ",
        null
       ],
       [
@@ -16753,7 +16753,7 @@
        "number"
       ],
       [
-       ", { ...item, ponto: item.ponto + ",
+       ", { ...item, dot: item.dot + ",
        null
       ],
       [
@@ -16777,7 +16777,7 @@
        "function"
       ],
       [
-       "(\n    (it) => it.lhs === inicial && it.ponto === it.rhs.length && it.origem === ",
+       "(\n    (it) => it.lhs === start && it.dot === it.rhs.length && it.origin === ",
        null
       ],
       [
@@ -16859,7 +16859,7 @@
        "keyword"
       ],
       [
-       " (prox ",
+       " (next ",
        null
       ],
       [
@@ -16867,7 +16867,7 @@
        "keyword"
       ],
       [
-       " regras) {                  ",
+       " rules) {                   ",
        null
       ],
       [
@@ -16899,7 +16899,7 @@
        "keyword"
       ],
       [
-       " regras[prox]) ",
+       " rules[next]) ",
        null
       ],
       [
@@ -16907,7 +16907,7 @@
        "function"
       ],
       [
-       "(k, { lhs: prox, rhs, ponto: ",
+       "(k, { lhs: next, rhs, dot: ",
        null
       ],
       [
@@ -16915,7 +16915,7 @@
        "number"
       ],
       [
-       ", origem: k });\n  ",
+       ", origin: k });\n  ",
        null
       ],
       [
@@ -16923,7 +16923,7 @@
        "keyword"
       ],
       [
-       " (anulaveis.",
+       " (nullable.",
        null
       ],
       [
@@ -16931,7 +16931,7 @@
        "function"
       ],
       [
-       "(prox)) ",
+       "(next)) ",
        null
       ],
       [
@@ -16939,7 +16939,7 @@
        "function"
       ],
       [
-       "(k, { ...item, ponto: item.ponto + ",
+       "(k, { ...item, dot: item.dot + ",
        null
       ],
       [
@@ -17146,7 +17146,7 @@
        null
       ],
       [
-       "declaracao",
+       "statement",
        "function"
       ],
       [
@@ -17170,7 +17170,7 @@
        null
       ],
       [
-       "declaracaoLet",
+       "letStatement",
        "function"
       ],
       [
@@ -17182,7 +17182,7 @@
        "keyword"
       ],
       [
-       " (e) {\n    erros.",
+       " (e) {\n    errors.",
        null
       ],
       [
@@ -17190,7 +17190,7 @@
        "function"
       ],
       [
-       "(e);                       ",
+       "(e);                      ",
        null
       ],
       [
@@ -17434,7 +17434,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>O custo acompanha o tamanho da mudança e a altura da árvore, e não o tamanho do arquivo. Isso exige cuidado com as listas. Um arquivo com mil instruções, escrito com a regra <code>lista → lista instrução</code>, vira uma árvore de mil níveis, e uma edição no começo teria mil ancestrais. As implementações guardam as repetições como árvores balanceadas.</p>",
+     "html": "<p>O custo acompanha o tamanho da mudança e a altura da árvore, e não o tamanho do arquivo. Isso exige cuidado com as listas. Um arquivo com mil instruções, escrito com a regra <code>list → list statement</code>, vira uma árvore de mil níveis, e uma edição no começo teria mil ancestrais. As implementações guardam as repetições como árvores balanceadas.</p>",
      "note": false
     },
     {
@@ -17978,7 +17978,7 @@
          "tone": null
         },
         {
-         "html": "pergunta 4: <code>autor:ana AND (praia OR mar)</code> é quase só expressão, com dois ou três operadores e parênteses",
+         "html": "pergunta 4: <code>author:ana AND (praia OR mar)</code> é quase só expressão, com dois ou três operadores e parênteses",
          "header": false,
          "tone": null
         },
@@ -18303,7 +18303,7 @@
       ],
       [
        "não-terminal",
-       "Nome de uma construção, definido por produções: <code>expr</code>, <code>declaração</code>. <a href=\"parsers://chapter/gramaticas\">Gramáticas</a>"
+       "Nome de uma construção, definido por produções: <code>expr</code>, <code>statement</code>. <a href=\"parsers://chapter/gramaticas\">Gramáticas</a>"
       ],
       [
        "produção",
@@ -19145,7 +19145,7 @@
     null
    ],
    [
-    "ehNumero",
+    "isNumber",
     "function"
    ],
    [

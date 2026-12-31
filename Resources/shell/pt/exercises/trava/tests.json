@@ -7,7 +7,7 @@
     ],
     "stdout": "oi\n",
     "absent": [
-      "trava"
+      "lock"
     ]
   },
   {
@@ -15,12 +15,12 @@
     "args": [
       "printf",
       "[%s]\\n",
-      "minhas férias",
+      "summer trip",
       "b"
     ],
-    "stdout": "[minhas férias]\n[b]\n",
+    "stdout": "[summer trip]\n[b]\n",
     "absent": [
-      "trava"
+      "lock"
     ]
   },
   {
@@ -30,13 +30,13 @@
       "x"
     ],
     "files": {
-      "trava/": ""
+      "lock/": ""
     },
     "stdout": "",
     "status": 1,
     "stderr": "já está rodando",
     "filesAfter": {
-      "trava/": ""
+      "lock/": ""
     }
   },
   {
@@ -49,7 +49,7 @@
     "stdout": "",
     "status": 7,
     "absent": [
-      "trava"
+      "lock"
     ]
   },
   {
@@ -57,11 +57,11 @@
     "args": [
       "bash",
       "-c",
-      "[ -d trava ] && echo 1"
+      "[ -d lock ] && echo 1"
     ],
     "stdout": "1\n",
     "absent": [
-      "trava"
+      "lock"
     ]
   }
 ]

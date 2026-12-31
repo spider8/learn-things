@@ -1,30 +1,30 @@
 package main
 
-// Interruptor é qualquer coisa que liga e desliga.
-type Interruptor interface {
-	Alternar()
+// Switch é qualquer coisa que liga e desliga.
+type Switch interface {
+	Toggle()
 }
 
-// Lampada acende e apaga.
-type Lampada struct {
-	Acesa bool
+// Lamp acende e apaga.
+type Lamp struct {
+	On bool
 }
 
-// Alternar troca o estado da lâmpada.
-func (l *Lampada) Alternar() {
-	l.Acesa = !l.Acesa
+// Toggle troca o estado da lâmpada.
+func (l *Lamp) Toggle() {
+	l.On = !l.On
 }
 
-// Acionamentos conta quantas vezes Ligar foi chamada.
-var Acionamentos int
+// Presses conta quantas vezes TurnOn foi chamada.
+var Presses int
 
-// Ligar alterna o interruptor e conta o acionamento.
-func Ligar(i Interruptor) {
-	Acionamentos++
-	i.Alternar()
+// TurnOn alterna o interruptor e conta o acionamento.
+func TurnOn(s Switch) {
+	Presses++
+	s.Toggle()
 }
 
-// NovaLigada devolve uma lâmpada já acesa.
-func NovaLigada() Lampada {
-	return Lampada{Acesa: true}
+// NewLitLamp devolve uma lâmpada já acesa.
+func NewLitLamp() Lamp {
+	return Lamp{On: true}
 }

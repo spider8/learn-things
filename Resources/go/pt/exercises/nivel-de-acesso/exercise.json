@@ -1,5 +1,6 @@
 {
   "title": "Cair no caso de baixo",
+  "file": "access_level",
   "concept": "switch não continua sozinho, só com fallthrough",
   "kind": "predict",
   "summary": "O `switch` escolhe o caso do nível 2, que termina com `fallthrough`. Diga o que o programa imprime.",
@@ -15,6 +16,6 @@
     ],
     "answer": "dois",
     "expect": { "output": "escrita\nadmin\n" },
-    "explanation": "O `switch` roda o caso `2`, que imprime `escrita`. O `fallthrough` faz a execução continuar no corpo do caso seguinte, `3`, sem conferir se `nivel` é 3, e imprime `admin`. O caso `3` não tem `fallthrough`, então o `switch` termina ali, e o `default` não roda."
+    "explanation": "O `switch` roda o caso `2`, que imprime `escrita`. O `fallthrough` faz a execução continuar no corpo do caso seguinte, `3`, sem conferir se `level` é 3, e imprime `admin`. O caso `3` não tem `fallthrough`, então o `switch` termina ali, e o `default` não roda."
   }
 }

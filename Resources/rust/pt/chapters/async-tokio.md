@@ -10,16 +10,16 @@ Isso resolve **espera**, não conta. Comprimir um vídeo ou somar um bilhão de 
 
 Chamar uma `async fn` **não executa** o corpo dela. A chamada devolve na hora um valor que implementa a trait `std::future::Future`, e o corpo só anda quando alguém chama o método `poll` desse valor. Cada `poll` avança até o corpo terminar ou até ele precisar esperar por algo, e responde qual dos dois aconteceu.
 
-Para ver isso sem rede nem relógio, este programa tem uma `Pausa`, um futuro que pede para esperar na primeira consulta e fica pronto na segunda. O `main` faz o papel de quem consulta:
+Para ver isso sem rede nem relógio, este programa tem uma `Pause`, um futuro que pede para esperar na primeira consulta e fica pronto na segunda. O `main` faz o papel de quem consulta:
 
 ```rust,playground
 use std::future::Future;
 use std::pin::{Pin, pin};
 use std::task::{Context, Poll, Waker};
 
-struct Pausa(bool);
+struct Pause(bool);
 
-impl Future for Pausa {
+impl Future for Pause {
     type Output = ();
 
     fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
@@ -32,15 +32,15 @@ impl Future for Pausa {
     }
 }
 
-async fn dobrar(n: i32) -> i32 {
+async fn double(n: i32) -> i32 {
     println!("começa com {n}");
-    Pausa(false).await;
+    Pause(false).await;
     println!("retoma com {n}");
     n * 2
 }
 
 fn main() {
-    let mut fut = pin!(dobrar(3));
+    let mut fut = pin!(double(3));
     let waker = Waker::noop();
     let mut cx = Context::from_waker(waker);
     let r = fut.as_mut().poll(&mut cx);
@@ -66,7 +66,7 @@ O que ainda será usado depois do `.await` ocupa lugar dentro do futuro. A barra
 
 ## O que o `.await` faz
 
-Um futuro pode esperar por outro, e é para isso que serve o `.await`. Dentro de uma `async fn`, `dobrar(a).await` é um laço escondido: ele consulta o futuro de dentro; se a resposta é `Ready(v)`, a expressão vale `v` e o corpo segue; se é `Pending`, a função de fora também devolve `Pending` a quem a consultou. O "ainda não" sobe assim de futuro em futuro até quem começou tudo, e a thread fica livre sem que nenhuma função no caminho precise saber por quê.
+Um futuro pode esperar por outro, e é para isso que serve o `.await`. Dentro de uma `async fn`, `double(a).await` é um laço escondido: ele consulta o futuro de dentro; se a resposta é `Ready(v)`, a expressão vale `v` e o corpo segue; se é `Pending`, a função de fora também devolve `Pending` a quem a consultou. O "ainda não" sobe assim de futuro em futuro até quem começou tudo, e a thread fica livre sem que nenhuma função no caminho precise saber por quê.
 
 Quem começa tudo é o **executor**, o laço que chama `poll` no futuro de fora. A biblioteca padrão define a trait `Future` e a sintaxe, e deixa o executor por sua conta ou por conta de uma biblioteca, como o **Tokio**. Um de poucas linhas já roda futuros simples:
 
@@ -75,26 +75,26 @@ use std::future::Future;
 use std::pin::pin;
 use std::task::{Context, Poll, Waker};
 
-fn executar<F: Future>(fut: F) -> F::Output {
+fn block_on<F: Future>(fut: F) -> F::Output {
     let mut fut = pin!(fut);
     let mut cx = Context::from_waker(Waker::noop());
     loop {
-        if let Poll::Ready(valor) = fut.as_mut().poll(&mut cx) {
-            return valor;
+        if let Poll::Ready(value) = fut.as_mut().poll(&mut cx) {
+            return value;
         }
     }
 }
 
-async fn dobrar(n: i32) -> i32 {
+async fn double(n: i32) -> i32 {
     n * 2
 }
 
-async fn soma_dobrada(a: i32, b: i32) -> i32 {
-    dobrar(a).await + dobrar(b).await
+async fn sum_doubled(a: i32, b: i32) -> i32 {
+    double(a).await + double(b).await
 }
 
 fn main() {
-    println!("resultado = {}", executar(soma_dobrada(10, 11)));
+    println!("resultado = {}", block_on(sum_doubled(10, 11)));
 }
 ```
 
@@ -104,7 +104,7 @@ Esse executor é uma demonstração de consulta repetida: ele chama `poll` sem p
 
 Cada chamada a `poll` devolve uma de duas respostas, e cada uma é uma promessa:
 
-- `Poll::Ready(valor)`: acabou, aqui está o resultado. O futuro não deve ser consultado de novo.
+- `Poll::Ready(value)`: acabou, aqui está o resultado. O futuro não deve ser consultado de novo.
 - `Poll::Pending`: ainda não, **e eu aviso quando valer a pena perguntar de novo**. O aviso é o `Waker` que vem dentro do `Context`: antes de responder `Pending`, o futuro o entrega a quem vai saber que a espera acabou, ou, se já pode continuar, o aciona na hora com `wake_by_ref()`.
 
 ```rust
@@ -112,9 +112,9 @@ use std::future::Future;
 use std::pin::{Pin, pin};
 use std::task::{Context, Poll, Waker};
 
-struct Contagem(u8);
+struct Countdown(u8);
 
-impl Future for Contagem {
+impl Future for Countdown {
     type Output = &'static str;
 
     fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
@@ -129,10 +129,10 @@ impl Future for Contagem {
 }
 
 fn main() {
-    let mut f = pin!(Contagem(2));
+    let mut f = pin!(Countdown(2));
     let mut cx = Context::from_waker(Waker::noop());
-    for passo in 1..=3 {
-        println!("passo {passo}: {:?}", f.as_mut().poll(&mut cx));
+    for step in 1..=3 {
+        println!("passo {step}: {:?}", f.as_mut().poll(&mut cx));
     }
 }
 ```
@@ -145,7 +145,7 @@ Quem devolve `Pending` tem de garantir que alguém chame o `wake`.
 
 É por isso que a [documentação de `Future::poll`](https://doc.rust-lang.org/std/future/trait.Future.html#tymethod.poll) exige que um futuro pendente cuide do aviso. Um futuro que responde `Pending` e esquece dele funciona no executor que consulta sem parar e fica parado para sempre num executor de verdade.
 
-O `Pin` na assinatura responde a um problema. Entre um `.await` e outro, o futuro de uma `async fn` guarda as variáveis locais dentro de si, e uma delas pode ser uma referência a outra. Se ele fosse movido depois de começar, essa referência apontaria para o endereço antigo. `Pin<&mut F>` é a garantia de que o valor não sai mais do lugar, e por isso `poll` só aceita um futuro assim. O `pin!` fixa o futuro na pilha; `Box::pin`, no heap. Tipos sem referência a si mesmos, como `Contagem`, são `Unpin`: neles o `Pin` não restringe nada, e o `self.0 -= 1` compila.
+O `Pin` na assinatura responde a um problema. Entre um `.await` e outro, o futuro de uma `async fn` guarda as variáveis locais dentro de si, e uma delas pode ser uma referência a outra. Se ele fosse movido depois de começar, essa referência apontaria para o endereço antigo. `Pin<&mut F>` é a garantia de que o valor não sai mais do lugar, e por isso `poll` só aceita um futuro assim. O `pin!` fixa o futuro na pilha; `Box::pin`, no heap. Tipos sem referência a si mesmos, como `Countdown`, são `Unpin`: neles o `Pin` não restringe nada, e o `self.0 -= 1` compila.
 
 ## Concorrência assíncrona com Tokio
 
@@ -154,14 +154,14 @@ Para rede, temporizadores e milhares de tarefas concorrentes em produção, o ec
 ```rust,ignore
 use tokio::time::{Duration, sleep};
 
-async fn tarefa(nome: &str, ms: u64) -> String {
+async fn task(name: &str, ms: u64) -> String {
     sleep(Duration::from_millis(ms)).await;
-    format!("{nome} terminou em {ms} ms")
+    format!("{name} terminou em {ms} ms")
 }
 
 #[tokio::main]
 async fn main() {
-    let (a, b) = tokio::join!(tarefa("A", 120), tarefa("B", 80));
+    let (a, b) = tokio::join!(task("A", 120), task("B", 80));
     println!("{a}\n{b}");
 }
 ```
@@ -180,16 +180,16 @@ Cancelar um futuro é só descartá-lo: ele para no `.await` em que estava, as v
 
 ## A trava que atravessa um `.await`
 
-A exigência de `Send` aparece cedo, e quase sempre pelo mesmo motivo: uma guarda de `std::sync::Mutex` viva durante um `.await`. A guarda precisa ser solta na thread que a pegou, então ela não é `Send`, e o futuro que a guarda dentro de si também não. Esta `agendar` pede o mesmo que o `tokio::spawn`:
+A exigência de `Send` aparece cedo, e quase sempre pelo mesmo motivo: uma guarda de `std::sync::Mutex` viva durante um `.await`. A guarda precisa ser solta na thread que a pegou, então ela não é `Send`, e o futuro que a guarda dentro de si também não. Esta `schedule` pede o mesmo que o `tokio::spawn`:
 
 ```rust,compile_fail
 # use std::future::Future;
 # use std::pin::Pin;
 # use std::task::{Context, Poll};
 #
-# struct Pausa(bool);
+# struct Pause(bool);
 #
-# impl Future for Pausa {
+# impl Future for Pause {
 #     type Output = ();
 #     fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
 #         if self.0 { return Poll::Ready(()); }
@@ -202,16 +202,16 @@ use std::sync::Mutex;
 
 static TOTAL: Mutex<i32> = Mutex::new(0);
 
-async fn registrar(n: i32) {
+async fn record(n: i32) {
     let mut total = TOTAL.lock().unwrap();
     *total += n;
-    Pausa(false).await;
+    Pause(false).await;
 }
 
-fn agendar<F: Future + Send + 'static>(_futuro: F) {}
+fn schedule<F: Future + Send + 'static>(_future: F) {}
 
 fn main() {
-    agendar(registrar(1));
+    schedule(record(1));
 }
 ```
 

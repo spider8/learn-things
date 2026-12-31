@@ -1,8 +1,9 @@
 {
   "title": "Relatório completo",
+  "file": "station_report",
   "concept": "revisão cumulativa do curso",
   "kind": "write",
-  "summary": "Combine leitura, validação e agregação. A função recebe um texto com uma leitura `Estacao,valor` por linha:\n\n- Pule linhas vazias ou só com espaços, preservando a numeração real, que começa em 1.\n- Uma linha não vazia é inválida sem vírgula, com nome vazio ou com um valor que não é `i32`. Devolva `Err(numero_da_linha)` da primeira falha.\n- Sem falhas, devolva os totais em `i64`, em ordem alfabética.",
+  "summary": "Combine leitura, validação e agregação. A função recebe um texto com uma leitura `Station,value` por linha:\n\n- Pule linhas vazias ou só com espaços, preservando a numeração real, que começa em 1.\n- Uma linha não vazia é inválida sem vírgula, com nome vazio ou com um valor que não é `i32`. Devolva `Err(line_number)` da primeira falha.\n- Sem falhas, devolva os totais em `i64`, em ordem alfabética.",
   "hints": [
     "Numere todas as linhas com `lines().enumerate()` antes de pular as vazias.",
     "Use `BTreeMap<&str, i64>` para somar em `i64` já em ordem alfabética e converta as chaves para `String` no retorno."

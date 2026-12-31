@@ -1,6 +1,6 @@
-fn soma_dos_pares(valores: &[i32]) -> i32 {
+fn sum_of_evens(values: &[i32]) -> i32 {
     let mut total = 0;
-    for v in valores {
+    for v in values {
         if v % 2 == 0 {
             total += v;
         }
@@ -8,18 +8,18 @@ fn soma_dos_pares(valores: &[i32]) -> i32 {
     total
 }
 
-fn dobrar_todos(valores: &mut Vec<i32>) {
-    for v in valores {
+fn double_all(values: &mut Vec<i32>) {
+    for v in values {
         *v *= 2;
     }
 }
 
-fn maior(valores: &[i32]) -> Option<i32> {
-    let Some(&primeiro) = valores.first() else {
+fn largest(values: &[i32]) -> Option<i32> {
+    let Some(&first) = values.first() else {
         return None;
     };
-    let mut m = primeiro;
-    for v in &valores[1..] {
+    let mut m = first;
+    for v in &values[1..] {
         if *v > m {
             m = *v;
         }
@@ -28,8 +28,8 @@ fn maior(valores: &[i32]) -> Option<i32> {
 }
 
 fn main() {
-    let mut numeros = vec![3, 8, 5, 2];
-    println!("{}", soma_dos_pares(&numeros));
-    dobrar_todos(&mut numeros);
-    println!("{numeros:?} {:?}", maior(&numeros));
+    let mut numbers = vec![3, 8, 5, 2];
+    println!("{}", sum_of_evens(&numbers));
+    double_all(&mut numbers);
+    println!("{numbers:?} {:?}", largest(&numbers));
 }

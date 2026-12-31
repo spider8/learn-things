@@ -7,28 +7,28 @@ import (
 )
 
 // O erro puro
-func TestPuro(t *testing.T) {
-	confira(t, "PodeTentarDeNovo(ErrSemEstoque)", PodeTentarDeNovo(ErrSemEstoque), true)
+func TestBare(t *testing.T) {
+	check(t, "CanRetry(ErrOutOfStock)", CanRetry(ErrOutOfStock), true)
 }
 
 // O erro embrulhado com o número do pedido
-func TestEmbrulhado(t *testing.T) {
-	err := fmt.Errorf("pedido 12: %w", ErrSemEstoque)
-	confira(t, `PodeTentarDeNovo("pedido 12: sem estoque")`, PodeTentarDeNovo(err), true)
+func TestWrapped(t *testing.T) {
+	err := fmt.Errorf("pedido 12: %w", ErrOutOfStock)
+	check(t, `CanRetry("pedido 12: sem estoque")`, CanRetry(err), true)
 }
 
 // Embrulhado duas vezes
-func TestDuasCamadas(t *testing.T) {
-	err := fmt.Errorf("checkout: %w", fmt.Errorf("pedido 12: %w", ErrSemEstoque))
-	confira(t, "PodeTentarDeNovo com duas camadas", PodeTentarDeNovo(err), true)
+func TestTwoLayers(t *testing.T) {
+	err := fmt.Errorf("checkout: %w", fmt.Errorf("pedido 12: %w", ErrOutOfStock))
+	check(t, "CanRetry com duas camadas", CanRetry(err), true)
 }
 
 // Outro erro com a mesma mensagem não conta
-func TestOutroErro(t *testing.T) {
-	confira(t, `PodeTentarDeNovo(errors.New("sem estoque"))`, PodeTentarDeNovo(errors.New("sem estoque")), false)
+func TestOtherError(t *testing.T) {
+	check(t, `CanRetry(errors.New("sem estoque"))`, CanRetry(errors.New("sem estoque")), false)
 }
 
 // Sem erro, não há o que repetir
 func TestNil(t *testing.T) {
-	confira(t, "PodeTentarDeNovo(nil)", PodeTentarDeNovo(nil), false)
+	check(t, "CanRetry(nil)", CanRetry(nil), false)
 }

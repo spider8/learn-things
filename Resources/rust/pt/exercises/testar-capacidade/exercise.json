@@ -1,10 +1,11 @@
 {
   "title": "Testar a capacidade",
+  "file": "test_capacity",
   "concept": "assert! e casos de limite",
   "kind": "write",
-  "summary": "Escreva asserções para verificar uma função `aceita(usadas, capacidade) -> bool`. A caixa aceita uma nova mensagem somente quando `usadas < capacidade`. Sua verificação deve passar na implementação correta e falhar quando um defeito usar `<=`, sempre aceitar, sempre recusar ou aceitar capacidade zero.",
+  "summary": "Escreva asserções para verificar uma função `accepts(used, capacity) -> bool`. A caixa aceita uma nova mensagem somente quando `used < capacity`. Sua verificação deve passar na implementação correta e falhar quando um defeito usar `<=`, sempre aceitar, sempre recusar ou aceitar capacidade zero.",
   "hints": [
-    "Pense em entradas que separem cada defeito da regra `usadas < capacidade`.",
-    "Inclua um caso com espaço sobrando, um exatamente cheio (`usadas == capacidade`) e um com capacidade zero."
+    "Pense em entradas que separem cada defeito da regra `used < capacity`.",
+    "Inclua um caso com espaço sobrando, um exatamente cheio (`used == capacity`) e um com capacidade zero."
   ]
 }

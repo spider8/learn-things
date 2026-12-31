@@ -6,22 +6,22 @@ Uma **thread** roda um pedaço do programa ao mesmo tempo que o resto. `thread::
 use std::thread;
 
 fn main() {
-    let numeros = vec![1, 2, 3, 4];
-    let soma = thread::spawn(move || numeros.iter().sum::<i32>());
+    let numbers = vec![1, 2, 3, 4];
+    let sum = thread::spawn(move || numbers.iter().sum::<i32>());
     println!("calculando ao mesmo tempo");
-    println!("soma: {}", soma.join().unwrap());
+    println!("soma: {}", sum.join().unwrap());
 }
 ```
 
-O `move` não é enfeite. A thread nova pode continuar rodando depois que a função que a criou terminou, então uma referência emprestada da pilha dela poderia ficar solta. Sem o `move`, a closure só pegaria `numeros` emprestado, e o compilador recusa:
+O `move` não é enfeite. A thread nova pode continuar rodando depois que a função que a criou terminou, então uma referência emprestada da pilha dela poderia ficar solta. Sem o `move`, a closure só pegaria `numbers` emprestado, e o compilador recusa:
 
 ```rust,compile_fail,E0373
 use std::thread;
 
 fn main() {
-    let numeros = vec![1, 2, 3, 4];
-    let soma = thread::spawn(|| numeros.iter().sum::<i32>());
-    println!("soma: {}", soma.join().unwrap());
+    let numbers = vec![1, 2, 3, 4];
+    let sum = thread::spawn(|| numbers.iter().sum::<i32>());
+    println!("soma: {}", sum.join().unwrap());
 }
 ```
 
@@ -30,13 +30,13 @@ A exigência é geral: o que vai para um `spawn` não pode ter nada emprestado c
 ```rust,compile_fail,E0521
 use std::thread;
 
-fn soma(numeros: &[i32]) -> i32 {
-    let t = thread::spawn(move || numeros.iter().sum::<i32>());
+fn sum(numbers: &[i32]) -> i32 {
+    let t = thread::spawn(move || numbers.iter().sum::<i32>());
     t.join().unwrap()
 }
 
 fn main() {
-    println!("{}", soma(&[1, 2, 3]));
+    println!("{}", sum(&[1, 2, 3]));
 }
 ```
 
@@ -49,15 +49,15 @@ No primeiro exemplo, `move` entrega o vetor à closure. O desenho mostra os dois
 ```memoria
 --- Antes de spawn
 main
-  numeros: -> v  Vec
+  numbers: -> v  Vec
 heap
   v: [1 2 3 4]
 --- Durante a soma
 main
-  numeros: movido
-  soma: JoinHandle
+  numbers: movido
+  sum: JoinHandle
 worker
-  numeros: -> v  Vec
+  numbers: -> v  Vec
 heap
   v: [1 2 3 4]
 ```
@@ -70,24 +70,24 @@ heap
 use std::thread;
 
 fn main() {
-    let dados = vec![2, 4, 6, 8];
-    let (esquerda, direita) = dados.split_at(2);
-    let soma = thread::scope(|s| {
-        let a = s.spawn(|| esquerda.iter().sum::<i32>());
-        let b = s.spawn(|| direita.iter().sum::<i32>());
+    let data = vec![2, 4, 6, 8];
+    let (left, right) = data.split_at(2);
+    let sum = thread::scope(|s| {
+        let a = s.spawn(|| left.iter().sum::<i32>());
+        let b = s.spawn(|| right.iter().sum::<i32>());
         a.join().unwrap() + b.join().unwrap()
     });
-    println!("{dados:?} => {soma}");
+    println!("{data:?} => {sum}");
 }
 ```
 
 ```memoria
 main
-  dados: -> v  Vec
+  data: -> v  Vec
 worker A
-  esquerda: -> v[0]  len 2
+  left: -> v[0]  len 2
 worker B
-  direita: -> v[2]  len 2
+  right: -> v[2]  len 2
 heap
   v: [2 4 6 8]
 ```
@@ -111,9 +111,9 @@ fn main() {
     }
     drop(tx);
 
-    let mut recebidos: Vec<i32> = rx.iter().collect();
-    recebidos.sort();
-    println!("{recebidos:?}");
+    let mut received: Vec<i32> = rx.iter().collect();
+    received.sort();
+    println!("{received:?}");
 }
 ```
 
@@ -137,21 +137,21 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 
 fn main() {
-    let contador = Arc::new(Mutex::new(0));
+    let counter = Arc::new(Mutex::new(0));
     let mut threads = Vec::new();
 
     for _ in 0..8 {
-        let contador = Arc::clone(&contador);
+        let counter = Arc::clone(&counter);
         threads.push(thread::spawn(move || {
             for _ in 0..1000 {
-                *contador.lock().unwrap() += 1;
+                *counter.lock().unwrap() += 1;
             }
         }));
     }
     for t in threads {
         t.join().unwrap();
     }
-    println!("{}", *contador.lock().unwrap());
+    println!("{}", *counter.lock().unwrap());
 }
 ```
 
@@ -168,14 +168,14 @@ use std::sync::Arc;
 use std::thread;
 
 fn main() {
-    let contador = Arc::new(0);
-    let mut c = Arc::clone(&contador);
+    let counter = Arc::new(0);
+    let mut c = Arc::clone(&counter);
     thread::spawn(move || {
         *c += 1;
     })
     .join()
     .unwrap();
-    println!("{contador}");
+    println!("{counter}");
 }
 ```
 
@@ -205,17 +205,17 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::thread;
 
 fn main() {
-    let contador = AtomicU32::new(0);
+    let counter = AtomicU32::new(0);
     thread::scope(|s| {
         for _ in 0..8 {
             s.spawn(|| {
                 for _ in 0..1000 {
-                    contador.fetch_add(1, Ordering::Relaxed);
+                    counter.fetch_add(1, Ordering::Relaxed);
                 }
             });
         }
     });
-    println!("{}", contador.into_inner());
+    println!("{}", counter.into_inner());
 }
 ```
 
@@ -245,9 +245,9 @@ use std::rc::Rc;
 use std::thread;
 
 fn main() {
-    let dado = Rc::new(5);
-    let outra = Rc::clone(&dado);
-    thread::spawn(move || println!("{outra}")).join().unwrap();
+    let data = Rc::new(5);
+    let other = Rc::clone(&data);
+    thread::spawn(move || println!("{other}")).join().unwrap();
 }
 ```
 

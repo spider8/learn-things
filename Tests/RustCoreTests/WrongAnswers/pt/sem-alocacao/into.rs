@@ -1,6 +1,6 @@
-fn largura(s: &str) -> usize {
-    let copia = Box::<str>::from(s);
-    copia.find(':').unwrap_or(copia.len())
+fn width(s: &str) -> usize {
+    let copy = Box::<str>::from(s);
+    copy.find(':').unwrap_or(copy.len())
 }
 
 fn main() {}

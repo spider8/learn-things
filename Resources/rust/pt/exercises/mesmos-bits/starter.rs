@@ -1,5 +1,5 @@
 fn main() {
-    let alto: u8 = 200;
-    let baixo: i8 = -1;
-    println!("{} {}", alto as i8, baixo as u8);
+    let high: u8 = 200;
+    let low: i8 = -1;
+    println!("{} {}", high as i8, low as u8);
 }

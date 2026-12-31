@@ -1,4 +1,4 @@
 // A cor para em 255 em vez de dar a volta.
-fn aumentar(volume: u8, passo: u8) -> u8 { volume.saturating_add(passo) }
-fn diminuir(volume: u8, passo: u8) -> u8 { volume.saturating_sub(passo) }
-fn proxima_cor(cor: u8) -> u8 { cor.saturating_add(1) }
+fn turn_up(volume: u8, step: u8) -> u8 { volume.saturating_add(step) }
+fn turn_down(volume: u8, step: u8) -> u8 { volume.saturating_sub(step) }
+fn next_color(color: u8) -> u8 { color.saturating_add(1) }

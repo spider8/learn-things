@@ -3,8 +3,8 @@
 O `sort` lê todas as linhas, ordena e imprime. Sem opção nenhuma, ele compara as linhas como texto, do primeiro caractere em diante, e `-r` inverte a ordem:
 
 ```bash
-cut -d: -f1 usuarios.txt | sort | paste -s -d' ' -
-cut -d: -f1 usuarios.txt | sort -r | paste -s -d' ' -
+cut -d: -f1 users.txt | sort | paste -s -d' ' -
+cut -d: -f1 users.txt | sort -r | paste -s -d' ' -
 ```
 
 "Como texto" depende do idioma. Com o idioma em `en_US.UTF-8`, como aqui e na maioria dos Macs, maiúsculas e minúsculas ficam juntas e as letras com acento ficam perto das sem acento. Com `LC_ALL=C`, o `sort` compara os bytes: todas as maiúsculas vêm antes de todas as minúsculas, e o `é` vai para o fim. Scripts que precisam da mesma ordem em qualquer máquina costumam fixar `LC_ALL=C`:
@@ -34,15 +34,15 @@ printf '2K\n512\n1M\n30K\n' | sort -h | paste -s -d' ' -
 `-k` escolhe a chave, a parte da linha que o `sort` compara, e `-t` diz o que separa os campos. Sem `-t`, os campos são separados por espaços. `-k4,4` é a chave que começa e termina no campo 4, e as letras depois dela valem só para essa chave: `-k4,4nr` é "o campo 4, como número, do maior para o menor". As três vendas com mais itens:
 
 ```bash
-tail -n +2 vendas.csv | sort -t, -k4,4nr | head -3
+tail -n +2 sales.csv | sort -t, -k4,4nr | head -3
 ```
 
 O `,4` importa. `-k2` quer dizer "do campo 2 **até o fim da linha**", e uma chave assim engole tudo o que vem depois. Com duas chaves, região e depois quantidade, a diferença aparece:
 
 ```bash
-tail -n +2 vendas.csv | sort -t, -k2,2 -k4,4nr | head -3
+tail -n +2 sales.csv | sort -t, -k2,2 -k4,4nr | head -3
 echo "----------"
-tail -n +2 vendas.csv | sort -t, -k2 -k4,4nr | head -3
+tail -n +2 sales.csv | sort -t, -k2 -k4,4nr | head -3
 ```
 
 Na primeira, as vendas do Centro-Oeste saem da maior para a menor quantidade. Na segunda, a primeira chave vai da região até o preço, então duas vendas só empatam se forem iguais do campo 2 em diante, e a quantidade nunca é consultada: elas saíram em ordem de produto. Dê sempre o fim da chave.
@@ -66,7 +66,7 @@ Com `n` isso não acontece, porque o número é lido depois dos espaços.
 `-u` imprime cada linha uma vez só. As regiões do arquivo, sem o cabeçalho:
 
 ```bash
-tail -n +2 vendas.csv | cut -d, -f2 | sort -u
+tail -n +2 sales.csv | cut -d, -f2 | sort -u
 ```
 
 `-f` ignora a diferença entre maiúsculas e minúsculas na comparação. Junto com `-u`, ele trata `Sul` e `sul` como a mesma linha e fica com uma delas:
@@ -83,7 +83,7 @@ Com `-k`, o `-u` olha só a chave: `sort -t, -k2,2 -u` deixa uma linha por regi�
 Quando duas linhas empatam na chave, o `sort` desempata comparando as linhas inteiras. `-s` desliga esse desempate e deixa as linhas empatadas na ordem em que chegaram. É o que permite ordenar em duas passadas: primeiro pela quantidade, depois pela região, sem perder a ordem da primeira passada dentro de cada região:
 
 ```bash
-tail -n +2 vendas.csv | sort -t, -k4,4nr | sort -t, -k2,2 -s | head -4
+tail -n +2 sales.csv | sort -t, -k4,4nr | sort -t, -k2,2 -s | head -4
 ```
 
 Sem o `-s`, a segunda passada desempataria pela linha inteira, que começa pela data, e a ordem por quantidade se perderia. Aqui daria para usar duas chaves num `sort` só; as passadas servem quando a ordem anterior vem de outro programa.
@@ -91,8 +91,8 @@ Sem o `-s`, a segunda passada desempataria pela linha inteira, que começa pela 
 `-c` não ordena: confere se a entrada já está em ordem. Se estiver, ele não diz nada e termina com 0; se não, aponta a primeira linha fora do lugar e termina com 1.
 
 ```bash,falha,erro:disorder
-sort -c notas.txt && echo "notas.txt está em ordem"
-sort -c usuarios.txt
+sort -c grades.txt && echo "grades.txt está em ordem"
+sort -c users.txt
 ```
 
 ## uniq: só os vizinhos
@@ -142,7 +142,7 @@ O `sort` do meio tem um custo que os outros não têm. O `cut` e o `uniq` trabal
 Nos empates, o `sort -rn` desempata pela linha inteira, também invertida: `4 Sul` vem antes de `4 Nordeste`. Para desempatar em ordem alfabética, use duas chaves, a contagem numérica e invertida e depois o nome:
 
 ```bash
-tail -n +2 vendas.csv | cut -d, -f2 | sort | uniq -c | sort -k1,1nr -k2,2
+tail -n +2 sales.csv | cut -d, -f2 | sort | uniq -c | sort -k1,1nr -k2,2
 ```
 
 ## Duas listas: comm
@@ -151,18 +151,18 @@ O `comm` compara duas listas **ordenadas** e imprime três colunas: o que só es
 
 ```bash
 grep '"POST' access.log | cut -d' ' -f1 | sort -u > post.txt
-grep ' 404 ' access.log | cut -d' ' -f1 | sort -u > erro404.txt
-comm post.txt erro404.txt
+grep ' 404 ' access.log | cut -d' ' -f1 | sort -u > got404.txt
+comm post.txt got404.txt
 ```
 
 As opções `-1`, `-2` e `-3` escondem a coluna de mesmo número. `-12` deixa só a terceira, o que está nas duas; `-23` deixa só a primeira, o que está só na primeira:
 
 ```bash
 #| grep '"POST' access.log | cut -d' ' -f1 | sort -u > post.txt
-#| grep ' 404 ' access.log | cut -d' ' -f1 | sort -u > erro404.txt
-comm -12 post.txt erro404.txt
+#| grep ' 404 ' access.log | cut -d' ' -f1 | sort -u > got404.txt
+comm -12 post.txt got404.txt
 echo "----------"
-comm -23 post.txt erro404.txt
+comm -23 post.txt got404.txt
 ```
 
 ```figure comm-columns

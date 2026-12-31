@@ -2,10 +2,10 @@ package main
 
 import "context"
 
-// Todas roda as tarefas ao mesmo tempo. O primeiro erro cancela as outras e é devolvido.
-func Todas(ctx context.Context, tarefas []func(context.Context) error) error {
-	for _, tarefa := range tarefas {
-		if err := tarefa(ctx); err != nil {
+// All roda as tarefas ao mesmo tempo. O primeiro erro cancela as outras e é devolvido.
+func All(ctx context.Context, tasks []func(context.Context) error) error {
+	for _, task := range tasks {
+		if err := task(ctx); err != nil {
 			return err
 		}
 	}

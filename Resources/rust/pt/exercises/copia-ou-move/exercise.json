@@ -1,5 +1,6 @@
 {
   "title": "Cópia ou move",
+  "file": "copy_or_move",
   "concept": "tipos Copy e o String",
   "kind": "predict",
   "summary": "Duas atribuições parecidas: uma com um `i32`, outra com um `String`. Uma delas move o valor. Diga o que acontece com o programa inteiro.",

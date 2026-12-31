@@ -1,14 +1,14 @@
 package main
 
-func Maior(v []int) (int, bool) {
+func Largest(v []int) (int, bool) {
 	if v == nil {
 		return 0, false
 	}
-	maior := v[0]
+	largest := v[0]
 	for _, n := range v {
-		if n > maior {
-			maior = n
+		if n > largest {
+			largest = n
 		}
 	}
-	return maior, true
+	return largest, true
 }

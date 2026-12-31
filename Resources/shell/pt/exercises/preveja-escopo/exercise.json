@@ -1,11 +1,12 @@
 {
   "title": "De quem é a variável",
+  "file": "whose-variable.sh",
   "concept": "local vale também para quem a função chama",
   "kind": "predict",
   "summary": "Sem rodar, diga as duas linhas que este script imprime.",
   "hints": [
-    "`mudar` atribui a uma variável que não é dela. O bash procura `nivel` primeiro em quem a chamou.",
-    "Depois que `testar` termina, o `local` dela some. O que sobrou no script?"
+    "`change` atribui a uma variável que não é dela. O bash procura `level` primeiro em quem a chamou.",
+    "Depois que `try_it` termina, o `local` dela some. O que sobrou no script?"
   ],
   "prediction": {
     "options": [
@@ -30,6 +31,6 @@
     "expect": {
       "stdout": "mudado\nfora\n"
     },
-    "explanation": "`testar` criou um `nivel` só dela, e chamou `mudar`. A busca por `nivel` começa em quem chamou, então `mudar` achou o de `testar` e trocou esse: `mudado`. Quando `testar` terminou, a variável dela foi embora, e a do script nunca tinha sido tocada: `fora`. Sem o `local`, só haveria uma variável, e as duas linhas seriam `mudado`."
+    "explanation": "`try_it` criou um `level` só dela, e chamou `change`. A busca por `level` começa em quem chamou, então `change` achou o de `try_it` e trocou esse: `mudado`. Quando `try_it` terminou, a variável dela foi embora, e a do script nunca tinha sido tocada: `fora`. Sem o `local`, só haveria uma variável, e as duas linhas seriam `mudado`."
   }
 }

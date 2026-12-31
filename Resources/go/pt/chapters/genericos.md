@@ -5,32 +5,32 @@ Imagine uma função que diz se um valor está numa slice. Para `[]int` ela é u
 Com **parâmetros de tipo**, a função é escrita uma vez, com o tipo como parâmetro entre colchetes:
 
 ```go
-func Contem[T comparable](lista []T, alvo T) bool {
-	for _, v := range lista {
-		if v == alvo {
+func Contains[T comparable](list []T, target T) bool {
+	for _, v := range list {
+		if v == target {
 			return true
 		}
 	}
 	return false
 }
 
-fmt.Println(Contem([]int{3, 7, 9}, 7))
-fmt.Println(Contem([]string{"go", "rust"}, "zig"))
+fmt.Println(Contains([]int{3, 7, 9}, 7))
+fmt.Println(Contains([]string{"go", "rust"}, "zig"))
 ```
 
 `T` é o parâmetro de tipo, e `comparable` é a **restrição**: o que `T` precisa saber fazer. Aqui, ser comparável com `==`, porque o laço compara. Na chamada, o compilador deduz `T` pelos argumentos: `int` na primeira, `string` na segunda. E ele continua checando tudo: misturar tipos não compila.
 
 ```go,compile_fail,erro:cannot use "sete"
-func Contem[T comparable](lista []T, alvo T) bool {
-	for _, v := range lista {
-		if v == alvo {
+func Contains[T comparable](list []T, target T) bool {
+	for _, v := range list {
+		if v == target {
 			return true
 		}
 	}
 	return false
 }
 
-fmt.Println(Contem([]int{3, 7, 9}, "sete"))
+fmt.Println(Contains([]int{3, 7, 9}, "sete"))
 ```
 
 ## Restrições são interfaces
@@ -38,28 +38,28 @@ fmt.Println(Contem([]int{3, 7, 9}, "sete"))
 Uma restrição é uma interface. A mais aberta é `any`, que aceita qualquer tipo, mas por isso mesmo não garante operação nenhuma além de atribuir e passar adiante:
 
 ```go,compile_fail,erro:cannot use operator
-func Maior[T any](a, b T) T {
+func Max[T any](a, b T) T {
 	if a > b {
 		return a
 	}
 	return b
 }
 
-fmt.Println(Maior(3, 8))
+fmt.Println(Max(3, 8))
 ```
 
 Nem todo tipo tem `>`: um mapa, por exemplo, não tem. Para comparar com `<` e `>`, a biblioteca padrão tem a restrição `cmp.Ordered`, que reúne os inteiros, os números de ponto flutuante e os textos:
 
 ```go
-func Maior[T cmp.Ordered](a, b T) T {
+func Max[T cmp.Ordered](a, b T) T {
 	if a > b {
 		return a
 	}
 	return b
 }
 
-fmt.Println(Maior(3, 8), Maior(2.5, -1.0))
-fmt.Println(Maior("abacaxi", "banana"))
+fmt.Println(Max(3, 8), Max(2.5, -1.0))
+fmt.Println(Max("abacaxi", "banana"))
 ```
 
 Essa função existe pronta na linguagem desde o Go 1.21: `max(3, 8)` e `min(3, 8)` aceitam os mesmos tipos, sem import.
@@ -73,45 +73,45 @@ Escolha a restrição: quais tipos entram, e o que o corpo da função pode faze
 Um caso merece cuidado. O `comparable` aceita também `any` e outras interfaces, desde o Go 1.20, embora o valor guardado nelas possa não se comparar. O programa compila, e a falta aparece na execução:
 
 ```go,should_panic
-func Contem[T comparable](lista []T, alvo T) bool {
-	for _, v := range lista {
-		if v == alvo {
+func Contains[T comparable](list []T, target T) bool {
+	for _, v := range list {
+		if v == target {
 			return true
 		}
 	}
 	return false
 }
 
-fmt.Println(Contem([]any{1, "go"}, any("go")))
-fmt.Println(Contem([]any{[]int{1}}, any([]int{1})))
+fmt.Println(Contains([]any{1, "go"}, any("go")))
+fmt.Println(Contains([]any{[]int{1}}, any([]int{1})))
 ```
 
 O segundo compara duas slices escondidas em `any`, e o programa para com `comparing uncomparable type []int`.
 
 ## Uma restrição própria
 
-Uma interface usada como restrição pode listar tipos, separados por `|`. O `~` na frente de um tipo inclui também os tipos definidos a partir dele, como um `type Reais float64`:
+Uma interface usada como restrição pode listar tipos, separados por `|`. O `~` na frente de um tipo inclui também os tipos definidos a partir dele, como um `type Dollars float64`:
 
 ```go
-type Numero interface {
+type Number interface {
 	~int | ~int64 | ~float64
 }
 
-func Soma[T Numero](valores []T) T {
+func Sum[T Number](values []T) T {
 	var total T
-	for _, v := range valores {
+	for _, v := range values {
 		total += v
 	}
 	return total
 }
 
-type Reais float64
+type Dollars float64
 
-fmt.Println(Soma([]int{1, 2, 3}))
-fmt.Println(Soma([]Reais{9.90, 0.10}))
+fmt.Println(Sum([]int{1, 2, 3}))
+fmt.Println(Sum([]Dollars{9.90, 0.10}))
 ```
 
-Agora `+` vale dentro de `Soma`, porque todos os tipos da lista o aceitam. E o `var total T` cria o valor zero do tipo que vier, seja `0` ou `0.0`.
+Agora `+` vale dentro de `Sum`, porque todos os tipos da lista o aceitam. E o `var total T` cria o valor zero do tipo que vier, seja `0` ou `0.0`.
 
 Uma interface com lista de tipos só pode ser usada como restrição, nunca como tipo de uma variável. Uma interface comum, de métodos, serve para as duas coisas: `[T fmt.Stringer]` aceita qualquer tipo com `String() string`.
 
@@ -120,37 +120,37 @@ Uma interface com lista de tipos só pode ser usada como restrição, nunca como
 Structs também podem ter parâmetros de tipo. Uma pilha, escrita uma vez, serve para guardar qualquer coisa:
 
 ```go
-type Pilha[T any] struct {
-	itens []T
+type Stack[T any] struct {
+	items []T
 }
 
-func (p *Pilha[T]) Empilhar(v T) {
-	p.itens = append(p.itens, v)
+func (s *Stack[T]) Push(v T) {
+	s.items = append(s.items, v)
 }
 
-func (p *Pilha[T]) Desempilhar() (T, bool) {
+func (s *Stack[T]) Pop() (T, bool) {
 	var zero T
-	if len(p.itens) == 0 {
+	if len(s.items) == 0 {
 		return zero, false
 	}
-	n := len(p.itens) - 1
-	topo := p.itens[n]
-	p.itens[n] = zero
-	p.itens = p.itens[:n]
-	return topo, true
+	n := len(s.items) - 1
+	top := s.items[n]
+	s.items[n] = zero
+	s.items = s.items[:n]
+	return top, true
 }
 
-var p Pilha[string]
-p.Empilhar("a")
-p.Empilhar("b")
-fmt.Println(p.Desempilhar())
-fmt.Println(p.Desempilhar())
-fmt.Println(p.Desempilhar())
+var s Stack[string]
+s.Push("a")
+s.Push("b")
+fmt.Println(s.Pop())
+fmt.Println(s.Pop())
+fmt.Println(s.Pop())
 ```
 
-O `p.itens[n] = zero` parece sobrar, e não sobra. Cortar a slice não apaga nada: o item continua no array, fora do alcance de quem usa a pilha, e o coletor de lixo não pode soltar o que ele aponta. Zerar a casa antes do corte resolve.
+O `s.items[n] = zero` parece sobrar, e não sobra. Cortar a slice não apaga nada: o item continua no array, fora do alcance de quem usa a pilha, e o coletor de lixo não pode soltar o que ele aponta. Zerar a casa antes do corte resolve.
 
-Ao usar o tipo, o parâmetro vai entre colchetes, `Pilha[string]`, porque não há argumento de onde deduzi-lo. Os métodos repetem o parâmetro no receptor, `(p *Pilha[T])`. Até o Go 1.26, eles não podiam ter parâmetros de tipo próprios; o Go 1.27 passou a aceitar métodos genéricos, mas só em módulos que declaram essa versão, o que não é o caso dos exercícios deste app.
+Ao usar o tipo, o parâmetro vai entre colchetes, `Stack[string]`, porque não há argumento de onde deduzi-lo. Os métodos repetem o parâmetro no receptor, `(s *Stack[T])`. Até o Go 1.26, eles não podiam ter parâmetros de tipo próprios; o Go 1.27 passou a aceitar métodos genéricos, mas só em módulos que declaram essa versão, o que não é o caso dos exercícios deste app.
 
 ## Quando o tipo não dá para deduzir
 
@@ -175,20 +175,20 @@ Com `Zero[int]()` ou `Zero[string]()`, o programa compila. Escrever `var n int =
 
 ## Funções como argumento
 
-Os genéricos combinam bem com funções passadas como argumento. Um `Mapear` que transforma cada elemento de uma slice tem dois parâmetros de tipo, o de entrada e o de saída:
+Os genéricos combinam bem com funções passadas como argumento. Um `Map` que transforma cada elemento de uma slice tem dois parâmetros de tipo, o de entrada e o de saída:
 
 ```go
-func Mapear[E, S any](lista []E, f func(E) S) []S {
-	saida := make([]S, 0, len(lista))
-	for _, v := range lista {
-		saida = append(saida, f(v))
+func Map[E, S any](list []E, f func(E) S) []S {
+	out := make([]S, 0, len(list))
+	for _, v := range list {
+		out = append(out, f(v))
 	}
-	return saida
+	return out
 }
 
-nomes := []string{"ana", "bruno"}
-fmt.Println(Mapear(nomes, strings.ToUpper))
-fmt.Println(Mapear(nomes, func(s string) int { return len(s) }))
+names := []string{"ana", "bruno"}
+fmt.Println(Map(names, strings.ToUpper))
+fmt.Println(Map(names, func(s string) int { return len(s) }))
 ```
 
 Os pacotes `slices` e `maps`, que você usou nos capítulos anteriores, são escritos exatamente assim: `slices.Contains`, `slices.Max` e `maps.Keys` são funções genéricas da biblioteca padrão. A última devolve um iterador, que é o assunto do próximo capítulo.
@@ -199,4 +199,4 @@ Genéricos resolvem um problema específico: o **mesmo código** repetido para t
 
 Quando o que muda entre os tipos é o **comportamento** (cada forma calcula a área do seu jeito), a ferramenta é uma interface de métodos, como no capítulo de interfaces. E quando há um tipo só, uma função comum é mais fácil de ler. Comece sem genéricos e introduza-os quando aparecer a segunda cópia de uma função.
 
-Não conte com eles para ganhar velocidade. O compilador não faz uma cópia da função para cada tipo, e sim uma por **forma na memória**: `float64` e `Reais`, que é feito dele, dividem a mesma, e todos os ponteiros dividem outra. Quando a função precisa saber o tipo de verdade, para chamar um método, por exemplo, ela o procura numa tabela que recebe junto com os argumentos. O executável cresce pouco, e o preço é que uma função genérica pode ser um pouco mais lenta que a mesma escrita à mão para um tipo só.
+Não conte com eles para ganhar velocidade. O compilador não faz uma cópia da função para cada tipo, e sim uma por **forma na memória**: `float64` e `Dollars`, que é feito dele, dividem a mesma, e todos os ponteiros dividem outra. Quando a função precisa saber o tipo de verdade, para chamar um método, por exemplo, ela o procura numa tabela que recebe junto com os argumentos. O executável cresce pouco, e o preço é que uma função genérica pode ser um pouco mais lenta que a mesma escrita à mão para um tipo só.

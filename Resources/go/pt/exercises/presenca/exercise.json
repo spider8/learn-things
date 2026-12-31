@@ -1,13 +1,14 @@
 {
   "title": "Lista de presença",
+  "file": "attendance",
   "concept": "um mapa compartilhado precisa de trava",
   "kind": "write",
   "race": true,
-  "summary": "`Presenca` anota quantas vezes cada pessoa passou pela catraca. As catracas são goroutines, e um mapa escrito por várias goroutines ao mesmo tempo derruba o programa com `concurrent map writes`.\n\nImplemente `NovaPresenca`, `Marcar` e `Vezes` com um mutex protegendo o mapa.",
+  "summary": "`Attendance` anota quantas vezes cada pessoa passou pela catraca. As catracas são goroutines, e um mapa escrito por várias goroutines ao mesmo tempo derruba o programa com `concurrent map writes`.\n\nImplemente `NewAttendance`, `Mark` e `Count` com um mutex protegendo o mapa.",
   "hints": [
-    "A struct guarda `mu sync.Mutex` e `vezes map[string]int`. `NovaPresenca` cria o mapa: escrever num mapa `nil` é pânico.",
-    "`Marcar` trava, soma um em `p.vezes[nome]` e destrava. `Vezes` trava para ler.",
-    "Use `defer p.mu.Unlock()` logo depois de cada `Lock`."
+    "A struct guarda `mu sync.Mutex` e `counts map[string]int`. `NewAttendance` cria o mapa: escrever num mapa `nil` é pânico.",
+    "`Mark` trava, soma um em `a.counts[name]` e destrava. `Count` trava para ler.",
+    "Use `defer a.mu.Unlock()` logo depois de cada `Lock`."
   ],
   "required": [
     {

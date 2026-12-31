@@ -1,10 +1,10 @@
 package main
 
-// Inverte devolve o texto com as letras na ordem contrária.
-func Inverte(s string) string {
-	resultado := ""
+// Reverse devolve o texto com as letras na ordem contrária.
+func Reverse(s string) string {
+	result := ""
 	for _, r := range s {
-		resultado = string(r) + resultado
+		result = string(r) + result
 	}
-	return resultado
+	return result
 }

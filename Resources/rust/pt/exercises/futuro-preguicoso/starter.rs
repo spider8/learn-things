@@ -1,8 +1,8 @@
-async fn avisar() {
+async fn notify() {
     println!("dentro");
 }
 
 fn main() {
-    let _fut = avisar();
+    let _fut = notify();
     println!("fim");
 }

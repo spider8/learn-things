@@ -2,18 +2,18 @@ package main
 
 import "fmt"
 
-type Endereco struct {
-	Rua    string
-	Numero int
-	Cidade string
+type Address struct {
+	Street string
+	Number int
+	City   string
 }
 
-type Destinatario struct {
-	Nome string
-	Endereco
+type Recipient struct {
+	Name string
+	Address
 }
 
 // Esquece o endereço sem número: escreve 0.
-func (d Destinatario) Envelope() string {
-	return fmt.Sprintf("%s\n%s, %d\n%s", d.Nome, d.Rua, d.Numero, d.Cidade)
+func (r Recipient) Envelope() string {
+	return fmt.Sprintf("%s\n%s, %d\n%s", r.Name, r.Street, r.Number, r.City)
 }

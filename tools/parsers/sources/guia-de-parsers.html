@@ -660,7 +660,7 @@ footer.end { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--ru
       <div class="scrolly" id="journey">
         <div class="scrolly-fig"><figure class="fig journey" id="journey-fig" data-stage="1">
           <div class="fig-head">
-            <span class="fig-title">let total = preco * (1 + taxa);</span>
+            <span class="fig-title">let total = price * (1 + rate);</span>
             <div class="stage-nav" role="group" aria-label="Etapa">
               <button type="button" data-go="1" aria-pressed="true" aria-label="Etapa 1">1</button>
               <button type="button" data-go="2" aria-pressed="false" aria-label="Etapa 2">2</button>
@@ -706,7 +706,7 @@ footer.end { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--ru
 
       <p>Quase todo front-end divide o trabalho em duas etapas. O <strong>lexer</strong> (ou scanner, ou tokenizador) usa regras regulares, do tipo que uma expressão regular resolve, e devolve a maior sequência de caracteres que forma um token. O <strong>parser</strong> cuida do que elas não alcançam: um par de parênteses dentro de outro, sem limite de profundidade. O <a href="#lexico">capítulo seguinte</a> abre o lexer, e o de <a href="#gramaticas">gramáticas</a> mostra por que a fronteira passa bem ali.</p>
 
-      <p>Sem essa divisão, toda regra da gramática teria de aceitar espaços e comentários entre os símbolos. A regra <code>soma = termo "+" termo</code> viraria <code>soma = termo ws "+" ws termo</code>, e todas as outras engordariam do mesmo jeito. Haveria também um erro mais discreto: uma regra que procura as letras <code>let</code> fica satisfeita com o começo de <code>let1</code>, e o nome vira a palavra <code>let</code> seguida do número 1.</p>
+      <p>Sem essa divisão, toda regra da gramática teria de aceitar espaços e comentários entre os símbolos. A regra <code>sum = term "+" term</code> viraria <code>sum = term ws "+" ws term</code>, e todas as outras engordariam do mesmo jeito. Haveria também um erro mais discreto: uma regra que procura as letras <code>let</code> fica satisfeita com o começo de <code>let1</code>, e o nome vira a palavra <code>let</code> seguida do número 1.</p>
 
       <p>O ganho aparece nos números da linha acima. O lexer passa uma vez por cada um dos 31 caracteres, com uma decisão simples em cada um, e o parser só precisa pensar em 11 tokens.</p>
 
@@ -750,7 +750,7 @@ footer.end { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--ru
 
       <div class="tbl-wrap"><table><thead><tr><th>classe</th><th>expressão regular</th><th>exemplos</th></tr></thead><tbody>
 <tr><th><code>NUM</code></th><td><code>[0-9]+(\.[0-9]+)?</code></td><td><code>7</code>, <code>12.5</code></td></tr>
-<tr><th><code>ID</code></th><td><code>[a-z][a-z0-9]*</code></td><td><code>x</code>, <code>x1</code>, <code>taxa</code></td></tr>
+<tr><th><code>ID</code></th><td><code>[a-z][a-z0-9]*</code></td><td><code>x</code>, <code>x1</code>, <code>rate</code></td></tr>
 <tr><th><code>LT</code>, <code>LE</code></th><td><code>&lt;</code>, <code>&lt;=</code></td><td><code>&lt;</code>, <code>&lt;=</code></td></tr>
 <tr><th><code>SET</code>, <code>EQ</code>, <code>NE</code></th><td><code>=</code>, <code>==</code>, <code>!=</code></td><td><code>=</code>, <code>==</code>, <code>!=</code></td></tr>
 </tbody></table></div>
@@ -774,19 +774,19 @@ footer.end { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--ru
 
       <p>Em <code>x1&lt;=12.5</code>, o primeiro caractere já é um nome válido, e <code>&lt;</code> já é um token. O lexer não para em nenhum dos dois. A regra é a do <strong>maior casamento</strong> (<em>maximal munch</em>): continuar enquanto houver seta para o próximo caractere e, ao travar, voltar ao último estado final por onde passou. Por isso é preciso guardar uma marca.</p>
 
-      <pre><code><span class="c-com">// d diz para onde ir; aceita diz que token termina ali</span>
-<span class="c-kw">function</span> <span class="c-fn">proximoToken</span>(texto, inicio) {
-  <span class="c-kw">let</span> estado = <span class="c-num">0</span>, i = inicio;
-  <span class="c-kw">let</span> marca = <span class="c-kw">null</span>;                    <span class="c-com">// o último estado final</span>
+      <pre><code><span class="c-com">// d diz para onde ir; accepts diz que token termina ali</span>
+<span class="c-kw">function</span> <span class="c-fn">nextToken</span>(text, start) {
+  <span class="c-kw">let</span> state = <span class="c-num">0</span>, i = start;
+  <span class="c-kw">let</span> mark = <span class="c-kw">null</span>;                     <span class="c-com">// o último estado final</span>
 
-  <span class="c-kw">while</span> (i &lt; texto.length) {
-    estado = d[estado][<span class="c-fn">classe</span>(texto[i])];
-    <span class="c-kw">if</span> (estado === <span class="c-kw">undefined</span>) <span class="c-kw">break</span>;   <span class="c-com">// não há seta: travou</span>
+  <span class="c-kw">while</span> (i &lt; text.length) {
+    state = d[state][<span class="c-fn">classOf</span>(text[i])];
+    <span class="c-kw">if</span> (state === <span class="c-kw">undefined</span>) <span class="c-kw">break</span>;    <span class="c-com">// não há seta: travou</span>
     i++;
-    <span class="c-kw">if</span> (aceita[estado]) marca = { tipo: aceita[estado], fim: i };
+    <span class="c-kw">if</span> (accepts[state]) mark = { type: accepts[state], end: i };
   }
-  <span class="c-kw">if</span> (!marca) <span class="c-kw">throw</span> <span class="c-fn">erro</span>(<span class="c-str">"caractere inesperado"</span>, inicio);
-  <span class="c-kw">return</span> { ...marca, inicio, texto: texto.<span class="c-fn">slice</span>(inicio, marca.fim) };
+  <span class="c-kw">if</span> (!mark) <span class="c-kw">throw</span> <span class="c-fn">error</span>(<span class="c-str">"caractere inesperado"</span>, start);
+  <span class="c-kw">return</span> { ...mark, start, text: text.<span class="c-fn">slice</span>(start, mark.end) };
 }</code></pre>
 
       <figure class="fig" id="maximal-munch-runner">
@@ -899,7 +899,7 @@ footer.end { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--ru
       <p>Dá para escrever uma gramática sem essa dúvida, separando os comandos casados (<code>m</code>), em que todo <code>if</code> tem o seu <code>else</code>, dos descasados (<code>u</code>):</p>
 
       <pre class="grammar"><span class="g-nt">s</span> <span class="g-meta">→</span> <span class="g-nt">m</span> <span class="g-meta">|</span> <span class="g-nt">u</span>
-<span class="g-nt">m</span> <span class="g-meta">→</span> <span class="g-op">"if"</span> <span class="g-punct">"("</span> <span class="g-nt">e</span> <span class="g-punct">")"</span> <span class="g-nt">m</span> <span class="g-op">"else"</span> <span class="g-nt">m</span> <span class="g-meta">|</span> <span class="g-num">outro</span>
+<span class="g-nt">m</span> <span class="g-meta">→</span> <span class="g-op">"if"</span> <span class="g-punct">"("</span> <span class="g-nt">e</span> <span class="g-punct">")"</span> <span class="g-nt">m</span> <span class="g-op">"else"</span> <span class="g-nt">m</span> <span class="g-meta">|</span> <span class="g-num">other</span>
 <span class="g-nt">u</span> <span class="g-meta">→</span> <span class="g-op">"if"</span> <span class="g-punct">"("</span> <span class="g-nt">e</span> <span class="g-punct">")"</span> <span class="g-nt">s</span>
   <span class="g-meta">|</span> <span class="g-op">"if"</span> <span class="g-punct">"("</span> <span class="g-nt">e</span> <span class="g-punct">")"</span> <span class="g-nt">m</span> <span class="g-op">"else"</span> <span class="g-nt">u</span></pre>
 
@@ -1071,12 +1071,12 @@ footer.end { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--ru
 
       <p>O contrato deixa um buraco. <code>expr()</code> lê a maior expressão que consegue e volta satisfeita, mesmo que ainda haja tokens. Em <code>1 + 2 3</code> ela devolve a soma e deixa o <code>3</code> para trás, e o programa errado passa como certo. Quem chama a regra inicial precisa conferir se a entrada acabou:</p>
 
-      <pre><code><span class="c-kw">function</span> <span class="c-fn">parse</span>(texto) {
-  tokens = <span class="c-fn">lex</span>(texto);
+      <pre><code><span class="c-kw">function</span> <span class="c-fn">parse</span>(text) {
+  tokens = <span class="c-fn">lex</span>(text);
   pos = <span class="c-num">0</span>;
-  <span class="c-kw">const</span> arvore = <span class="c-fn">expr</span>();
+  <span class="c-kw">const</span> tree = <span class="c-fn">expr</span>();
   <span class="c-kw">if</span> (pos &lt; tokens.length) <span class="c-kw">throw</span> <span class="c-kw">new</span> <span class="c-fn">SyntaxError</span>(<span class="c-str">`sobrou ${peek()}`</span>);
-  <span class="c-kw">return</span> arvore;
+  <span class="c-kw">return</span> tree;
 }</code></pre>
 
       <p>O tempo é <strong>O(n)</strong>. Cada token é consumido uma vez só, e entre um consumo e o seguinte o parser sobe e desce no máximo os três níveis da gramática, que são fixos. A memória é a da pilha de chamadas, e cresce com o aninhamento: mil parênteses abertos são três mil chamadas à espera. Uma entrada hostil pode estourá-la, e por isso parsers de produção impõem um limite de profundidade.</p>
@@ -1104,7 +1104,7 @@ footer.end { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--ru
 
       <p>Os tokens que podem começar uma alternativa formam o conjunto <strong>FIRST</strong> dela, que o capítulo <a href="#ll1">LL(1) por tabela</a> ensina a calcular. Cada <code>if (peek() === …)</code> de um parser desses é um teste de FIRST escrito à mão. Se os próximos k tokens sempre bastam para escolher, o parser é <strong>LL(k)</strong> e nunca volta atrás.</p>
 
-      <p>O problema começa quando duas alternativas têm o mesmo começo, como <code>nome "=" expr</code> e <code>nome "(" args ")"</code>. Há duas saídas. A primeira é <strong>fatorar</strong>: ler o <code>nome</code>, que é comum, e só então olhar o token seguinte. A segunda é o <strong>backtracking</strong>: guardar a posição, tentar uma alternativa e, se ela falhar, voltar o cursor e tentar a outra.</p>
+      <p>O problema começa quando duas alternativas têm o mesmo começo, como <code>name "=" expr</code> e <code>name "(" args ")"</code>. Há duas saídas. A primeira é <strong>fatorar</strong>: ler o <code>name</code>, que é comum, e só então olhar o token seguinte. A segunda é o <strong>backtracking</strong>: guardar a posição, tentar uma alternativa e, se ela falhar, voltar o cursor e tentar a outra.</p>
 
       <p>O retrocesso é cômodo e tem um preço que não se vê no código. Se cada nível de parênteses faz o parser ler de novo o que já leu, o trabalho se multiplica a cada nível: a gramática do capítulo <a href="#peg">PEG e packrat</a> gasta 16, 52 e 160 chamadas para 1, 2 e 3 pares de parênteses. Por isso parsers escritos à mão só tentam e voltam em pontos específicos. O C++ é o caso extremo: distinguir uma declaração de uma expressão pode exigir analisar o trecho inteiro de forma tentativa.</p>
 
@@ -1145,21 +1145,21 @@ footer.end { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--ru
 
       <p>O raciocínio é o da descida recursiva, mas as decisões saem do código e vão para uma tabela. O parser mantém uma pilha explícita com os símbolos que ainda espera encontrar. A cada passo ele olha o topo da pilha e o próximo token. Se o topo é um terminal, precisa ser igual ao token. Se é um não-terminal, a tabela diz qual produção usar.</p>
 
-      <pre><code><span class="c-kw">function</span> <span class="c-fn">parseLL1</span>(tokens, tabela, inicial) {
-  <span class="c-kw">const</span> pilha = [<span class="c-str">"$"</span>, inicial];
+      <pre><code><span class="c-kw">function</span> <span class="c-fn">parseLL1</span>(tokens, table, start) {
+  <span class="c-kw">const</span> stack = [<span class="c-str">"$"</span>, start];
   <span class="c-kw">let</span> i = <span class="c-num">0</span>;
 
-  <span class="c-kw">while</span> (pilha.length &gt; <span class="c-num">0</span>) {
-    <span class="c-kw">const</span> topo = pilha.<span class="c-fn">pop</span>();
+  <span class="c-kw">while</span> (stack.length &gt; <span class="c-num">0</span>) {
+    <span class="c-kw">const</span> top = stack.<span class="c-fn">pop</span>();
     <span class="c-kw">const</span> tok = tokens[i];                    <span class="c-com">// lookahead de 1 token</span>
 
-    <span class="c-kw">if</span> (<span class="c-fn">ehTerminal</span>(topo)) {
-      <span class="c-kw">if</span> (topo !== tok.tipo) <span class="c-kw">throw</span> <span class="c-fn">erro</span>(<span class="c-str">`esperava ${topo}`</span>, tok);
+    <span class="c-kw">if</span> (<span class="c-fn">isTerminal</span>(top)) {
+      <span class="c-kw">if</span> (top !== tok.type) <span class="c-kw">throw</span> <span class="c-fn">error</span>(<span class="c-str">`esperava ${top}`</span>, tok);
       i++;                                    <span class="c-com">// casou: avança na entrada</span>
     } <span class="c-kw">else</span> {
-      <span class="c-kw">const</span> ladoDireito = tabela[topo][tok.tipo];
-      <span class="c-kw">if</span> (!ladoDireito) <span class="c-kw">throw</span> <span class="c-fn">erro</span>(<span class="c-str">`token inesperado em ${topo}`</span>, tok);
-      pilha.<span class="c-fn">push</span>(...ladoDireito.<span class="c-fn">toReversed</span>()); <span class="c-com">// empilha de trás para frente</span>
+      <span class="c-kw">const</span> rhs = table[top][tok.type];
+      <span class="c-kw">if</span> (!rhs) <span class="c-kw">throw</span> <span class="c-fn">error</span>(<span class="c-str">`token inesperado em ${top}`</span>, tok);
+      stack.<span class="c-fn">push</span>(...rhs.<span class="c-fn">toReversed</span>()); <span class="c-com">// empilha de trás para frente</span>
     }
   }
 }</code></pre>
@@ -2120,22 +2120,22 @@ NUD.num = (t) =&gt; <span class="c-fn">Number</span>(t);
 
       <p>Quem escolhe entre shift e reduce é um autômato. Cada estado representa um conjunto de <strong>itens</strong>: produções com um ponto marcando até onde já se leu. O item <code>E → E • "+" T</code> quer dizer “já vi um E; se vier <code>+</code>, sigo nesta regra”. A tabela ACTION diz o que fazer para cada par de estado e token. A tabela GOTO diz para qual estado ir depois de uma redução.</p>
 
-      <pre><code><span class="c-kw">function</span> <span class="c-fn">parseLR</span>(tokens, ACTION, GOTO, regras) {
-  <span class="c-kw">const</span> pilha = [<span class="c-num">0</span>];                         <span class="c-com">// pilha de estados</span>
+      <pre><code><span class="c-kw">function</span> <span class="c-fn">parseLR</span>(tokens, ACTION, GOTO, rules) {
+  <span class="c-kw">const</span> stack = [<span class="c-num">0</span>];                         <span class="c-com">// pilha de estados</span>
   <span class="c-kw">let</span> i = <span class="c-num">0</span>;
 
   <span class="c-kw">while</span> (<span class="c-kw">true</span>) {
-    <span class="c-kw">const</span> estado = pilha.<span class="c-fn">at</span>(-<span class="c-num">1</span>);
-    <span class="c-kw">const</span> acao = ACTION[estado][tokens[i].tipo];
-    <span class="c-kw">if</span> (!acao) <span class="c-kw">throw</span> <span class="c-fn">erro</span>(<span class="c-str">"token inesperado"</span>, tokens[i]);
+    <span class="c-kw">const</span> state = stack.<span class="c-fn">at</span>(-<span class="c-num">1</span>);
+    <span class="c-kw">const</span> action = ACTION[state][tokens[i].type];
+    <span class="c-kw">if</span> (!action) <span class="c-kw">throw</span> <span class="c-fn">error</span>(<span class="c-str">"token inesperado"</span>, tokens[i]);
 
-    <span class="c-kw">if</span> (acao.tipo === <span class="c-str">"shift"</span>) {
-      pilha.<span class="c-fn">push</span>(acao.estado);               <span class="c-com">// empilha e avança na entrada</span>
+    <span class="c-kw">if</span> (action.type === <span class="c-str">"shift"</span>) {
+      stack.<span class="c-fn">push</span>(action.state);                <span class="c-com">// empilha e avança na entrada</span>
       i++;
-    } <span class="c-kw">else</span> <span class="c-kw">if</span> (acao.tipo === <span class="c-str">"reduce"</span>) {
-      <span class="c-kw">const</span> { lhs, tamanho } = regras[acao.regra];
-      pilha.length -= tamanho;               <span class="c-com">// desempilha o lado direito inteiro</span>
-      pilha.<span class="c-fn">push</span>(GOTO[pilha.<span class="c-fn">at</span>(-<span class="c-num">1</span>)][lhs]);   <span class="c-com">// e desvia pelo não-terminal</span>
+    } <span class="c-kw">else</span> <span class="c-kw">if</span> (action.type === <span class="c-str">"reduce"</span>) {
+      <span class="c-kw">const</span> { lhs, length } = rules[action.rule];
+      stack.length -= length;                <span class="c-com">// desempilha o lado direito inteiro</span>
+      stack.<span class="c-fn">push</span>(GOTO[stack.<span class="c-fn">at</span>(-<span class="c-num">1</span>)][lhs]);   <span class="c-com">// e desvia pelo não-terminal</span>
     } <span class="c-kw">else</span> {
       <span class="c-kw">return</span> <span class="c-str">"aceito"</span>;
     }
@@ -2377,21 +2377,21 @@ state 4
       <p>O <strong>packrat parsing</strong> parte de uma observação: todas essas leituras fazem a mesma pergunta, “<code>term</code> casa a partir da posição 1, e até onde?”. Basta responder uma vez e guardar a resposta, inclusive quando ela é “não casa”. A chave é o par (regra, posição):</p>
 <pre><code><span class="c-kw">const</span> memo = <span class="c-kw">new</span> <span class="c-fn">Map</span>();
 
-<span class="c-kw">function</span> <span class="c-fn">aplicar</span>(regra, pos) {
-  <span class="c-kw">const</span> chave = regra.nome + <span class="c-str">"@"</span> + pos;
-  <span class="c-kw">if</span> (memo.<span class="c-fn">has</span>(chave)) <span class="c-kw">return</span> memo.<span class="c-fn">get</span>(chave);  <span class="c-com">// packrat: nunca repete trabalho</span>
-  <span class="c-kw">const</span> resultado = regra.<span class="c-fn">corpo</span>(pos);           <span class="c-com">// { no, fim } ou null</span>
-  memo.<span class="c-fn">set</span>(chave, resultado);
-  <span class="c-kw">return</span> resultado;
+<span class="c-kw">function</span> <span class="c-fn">apply</span>(rule, pos) {
+  <span class="c-kw">const</span> key = rule.name + <span class="c-str">"@"</span> + pos;
+  <span class="c-kw">if</span> (memo.<span class="c-fn">has</span>(key)) <span class="c-kw">return</span> memo.<span class="c-fn">get</span>(key);    <span class="c-com">// packrat: nunca repete trabalho</span>
+  <span class="c-kw">const</span> result = rule.<span class="c-fn">body</span>(pos);              <span class="c-com">// { node, end } ou null</span>
+  memo.<span class="c-fn">set</span>(key, result);
+  <span class="c-kw">return</span> result;
 }
 
 <span class="c-com">// expr ← term "+" expr / term "-" expr / term</span>
 <span class="c-kw">const</span> expr = {
-  nome: <span class="c-str">"expr"</span>,
-  corpo: (pos) =&gt;
+  name: <span class="c-str">"expr"</span>,
+  body: (pos) =&gt;
     <span class="c-fn">seq</span>(pos, term, <span class="c-str">"+"</span>, expr) ??                <span class="c-com">// escolha ordenada:</span>
     <span class="c-fn">seq</span>(pos, term, <span class="c-str">"-"</span>, expr) ??                <span class="c-com">// a primeira alternativa que casar vence</span>
-    <span class="c-fn">aplicar</span>(term, pos),
+    <span class="c-fn">apply</span>(term, pos),
 };</code></pre>
 
       <figure class="fig" id="packrat-memo-table">
@@ -2448,20 +2448,20 @@ state 4
         <div><dt>Como se obtém</dt><dd>biblioteca na própria linguagem</dd></div>
       </dl>
       <p>Um <strong>combinador</strong> é uma função que recebe parsers e devolve outro parser. Começa-se com parsers minúsculos, que reconhecem um token, e monta-se o resto com operações de sequência, escolha e repetição. O resultado é uma descida recursiva construída por composição de funções. A gramática vira código comum da linguagem hospedeira, sem gerador e sem etapa de build.</p>
-<pre><code><span class="c-com">// Um parser é uma função: (entrada, pos) =&gt; { valor, pos } ou null.</span>
+<pre><code><span class="c-com">// Um parser é uma função: (entrada, pos) =&gt; { value, pos } ou null.</span>
 
 <span class="c-kw">const</span> token = (t) =&gt; (inp, pos) =&gt;
-  inp[pos] === t ? { valor: t, pos: pos + <span class="c-num">1</span> } : <span class="c-kw">null</span>;
+  inp[pos] === t ? { value: t, pos: pos + <span class="c-num">1</span> } : <span class="c-kw">null</span>;
 
 <span class="c-kw">const</span> seq = (...ps) =&gt; (inp, pos) =&gt; {
-  <span class="c-kw">const</span> valores = [];
+  <span class="c-kw">const</span> values = [];
   <span class="c-kw">for</span> (<span class="c-kw">const</span> p <span class="c-kw">of</span> ps) {
     <span class="c-kw">const</span> r = <span class="c-fn">p</span>(inp, pos);
     <span class="c-kw">if</span> (!r) <span class="c-kw">return</span> <span class="c-kw">null</span>;
-    valores.<span class="c-fn">push</span>(r.valor);
+    values.<span class="c-fn">push</span>(r.value);
     pos = r.pos;
   }
-  <span class="c-kw">return</span> { valor: valores, pos };
+  <span class="c-kw">return</span> { value: values, pos };
 };
 
 <span class="c-kw">const</span> choice = (...ps) =&gt; (inp, pos) =&gt; {
@@ -2473,34 +2473,34 @@ state 4
 };
 
 <span class="c-kw">const</span> many = (p) =&gt; (inp, pos) =&gt; {
-  <span class="c-kw">const</span> valores = [];
-  <span class="c-kw">for</span> (<span class="c-kw">let</span> r; (r = <span class="c-fn">p</span>(inp, pos)); pos = r.pos) valores.<span class="c-fn">push</span>(r.valor);
-  <span class="c-kw">return</span> { valor: valores, pos };
+  <span class="c-kw">const</span> values = [];
+  <span class="c-kw">for</span> (<span class="c-kw">let</span> r; (r = <span class="c-fn">p</span>(inp, pos)); pos = r.pos) values.<span class="c-fn">push</span>(r.value);
+  <span class="c-kw">return</span> { value: values, pos };
 };
 
 <span class="c-kw">const</span> map = (p, f) =&gt; (inp, pos) =&gt; {
   <span class="c-kw">const</span> r = <span class="c-fn">p</span>(inp, pos);
-  <span class="c-kw">return</span> r &amp;&amp; { valor: <span class="c-fn">f</span>(r.valor), pos: r.pos };
+  <span class="c-kw">return</span> r &amp;&amp; { value: <span class="c-fn">f</span>(r.value), pos: r.pos };
 };
 
 <span class="c-kw">const</span> lazy = (f) =&gt; (inp, pos) =&gt; <span class="c-fn">f</span>()(inp, pos);</code></pre>
       <p>Todas as peças seguem o mesmo contrato: recebem a entrada e uma posição, e devolvem um valor e a posição seguinte, ou <code>null</code> quando não casam. Falhar é um resultado como outro qualquer, e não uma exceção. Quem decide o que fazer com ele é a peça de cima. O <code>seq</code> desiste e passa a falha adiante. O <code>choice</code> tenta o parser seguinte. O <code>many</code> entende a falha como fim da repetição e devolve a lista que já tem, mesmo vazia. O <code>map</code> não analisa nada: só troca o valor.</p>
-      <p>Para a gramática de expressões faltam duas peças. Uma lê um dígito e o transforma em número. A outra monta a árvore: o <code>seq</code> de um termo com um <code>many</code> devolve <code>[1, [["+", 2], ["+", 3]]]</code>, uma lista rasa, e <code>dobrarEsquerda</code> a dobra em <code>["+", ["+", 1, 2], 3]</code>. É o laço <code>while</code> da <a href="#descida-recursiva">descida recursiva</a>, que embrulha o que já leu a cada operador.</p>
-<pre><code><span class="c-kw">const</span> digito = (inp, pos) =&gt;
-  inp[pos] &gt;= <span class="c-str">"0"</span> &amp;&amp; inp[pos] &lt;= <span class="c-str">"9"</span> ? { valor: inp[pos], pos: pos + <span class="c-num">1</span> } : <span class="c-kw">null</span>;
+      <p>Para a gramática de expressões faltam duas peças. Uma lê um dígito e o transforma em número. A outra monta a árvore: o <code>seq</code> de um termo com um <code>many</code> devolve <code>[1, [["+", 2], ["+", 3]]]</code>, uma lista rasa, e <code>foldLeft</code> a dobra em <code>["+", ["+", 1, 2], 3]</code>. É o laço <code>while</code> da <a href="#descida-recursiva">descida recursiva</a>, que embrulha o que já leu a cada operador.</p>
+<pre><code><span class="c-kw">const</span> digit = (inp, pos) =&gt;
+  inp[pos] &gt;= <span class="c-str">"0"</span> &amp;&amp; inp[pos] &lt;= <span class="c-str">"9"</span> ? { value: inp[pos], pos: pos + <span class="c-num">1</span> } : <span class="c-kw">null</span>;
 
-<span class="c-kw">const</span> numero = <span class="c-fn">map</span>(digito, Number);
+<span class="c-kw">const</span> number = <span class="c-fn">map</span>(digit, Number);
 
-<span class="c-kw">const</span> dobrarEsquerda = ([primeiro, resto]) =&gt;
-  resto.<span class="c-fn">reduce</span>((esq, [op, dir]) =&gt; [op, esq, dir], primeiro);</code></pre>
-      <p>Com isso a gramática cabe em três definições, na mesma ordem em que as regras dependem umas das outras: <code>fator</code>, <code>termo</code>, <code>expr</code>.</p>
-<pre><code><span class="c-com">// Chamada: expr("1+2*3", 0) devolve { valor: ["+", 1, ["*", 2, 3]], pos: 5 }</span>
-<span class="c-kw">const</span> fator = <span class="c-fn">choice</span>(
-  numero,
+<span class="c-kw">const</span> foldLeft = ([first, rest]) =&gt;
+  rest.<span class="c-fn">reduce</span>((left, [op, right]) =&gt; [op, left, right], first);</code></pre>
+      <p>Com isso a gramática cabe em três definições, na mesma ordem em que as regras dependem umas das outras: <code>factor</code>, <code>term</code>, <code>expr</code>.</p>
+<pre><code><span class="c-com">// Chamada: expr("1+2*3", 0) devolve { value: ["+", 1, ["*", 2, 3]], pos: 5 }</span>
+<span class="c-kw">const</span> factor = <span class="c-fn">choice</span>(
+  number,
   <span class="c-fn">map</span>(<span class="c-fn">seq</span>(<span class="c-fn">token</span>(<span class="c-str">"("</span>), <span class="c-fn">lazy</span>(() =&gt; expr), <span class="c-fn">token</span>(<span class="c-str">")"</span>)), ([, e]) =&gt; e),
 );
-<span class="c-kw">const</span> termo = <span class="c-fn">map</span>(<span class="c-fn">seq</span>(fator, <span class="c-fn">many</span>(<span class="c-fn">seq</span>(<span class="c-fn">token</span>(<span class="c-str">"*"</span>), fator))), dobrarEsquerda);
-<span class="c-kw">const</span> expr  = <span class="c-fn">map</span>(<span class="c-fn">seq</span>(termo, <span class="c-fn">many</span>(<span class="c-fn">seq</span>(<span class="c-fn">token</span>(<span class="c-str">"+"</span>), termo))), dobrarEsquerda);</code></pre>
+<span class="c-kw">const</span> term = <span class="c-fn">map</span>(<span class="c-fn">seq</span>(factor, <span class="c-fn">many</span>(<span class="c-fn">seq</span>(<span class="c-fn">token</span>(<span class="c-str">"*"</span>), factor))), foldLeft);
+<span class="c-kw">const</span> expr = <span class="c-fn">map</span>(<span class="c-fn">seq</span>(term, <span class="c-fn">many</span>(<span class="c-fn">seq</span>(<span class="c-fn">token</span>(<span class="c-str">"+"</span>), term))), foldLeft);</code></pre>
 
       <figure class="fig" id="combinator-run">
         <div class="fig-head"><span class="fig-title">Cada caixa é uma chamada</span></div>
@@ -2508,49 +2508,49 @@ state 4
       </figure>
 
       <h3>Por que <code>lazy</code> é obrigatório</h3>
-      <p>A gramática é recursiva: <code>fator</code> usa <code>expr</code>, que usa <code>termo</code>, que usa <code>fator</code>. Alguém precisa vir primeiro no arquivo. Sem o <code>lazy</code>, a definição de <code>fator</code> leria <code>expr</code> na hora de montar o parser, duas definições antes de ela existir. Em JavaScript isso é um <code>ReferenceError</code>, e o programa para sem ter lido texto nenhum.</p>
+      <p>A gramática é recursiva: <code>factor</code> usa <code>expr</code>, que usa <code>term</code>, que usa <code>factor</code>. Alguém precisa vir primeiro no arquivo. Sem o <code>lazy</code>, a definição de <code>factor</code> leria <code>expr</code> na hora de montar o parser, duas definições antes de ela existir. Em JavaScript isso é um <code>ReferenceError</code>, e o programa para sem ter lido texto nenhum.</p>
       <p><code>lazy</code> recebe uma função e só a chama durante a análise. A essa altura as três constantes já têm valor. Desligue a chave “com lazy” na figura para ver onde a construção para. Linguagens de avaliação preguiçosa, como Haskell, não precisam dessa peça, porque nelas toda definição já espera ser usada.</p>
 
       <h3>As outras peças saem destas</h3>
       <p>Uma biblioteca de combinadores traz dezenas de funções, e quase todas são composições das seis. O parser opcional é uma escolha com um parser que sempre casa sem consumir. A lista com separador é um item seguido de pares (separador, item). E a cadeia de operadores à esquerda, que apareceu duas vezes na gramática, vira uma função com nome:</p>
-<pre><code><span class="c-kw">const</span> vazio = (inp, pos) =&gt; ({ valor: <span class="c-kw">null</span>, pos });
-<span class="c-kw">const</span> opt = (p) =&gt; <span class="c-fn">choice</span>(p, vazio);
+<pre><code><span class="c-kw">const</span> empty = (inp, pos) =&gt; ({ value: <span class="c-kw">null</span>, pos });
+<span class="c-kw">const</span> opt = (p) =&gt; <span class="c-fn">choice</span>(p, empty);
 
 <span class="c-kw">const</span> sepBy = (p, sep) =&gt; <span class="c-fn">map</span>(
   <span class="c-fn">opt</span>(<span class="c-fn">seq</span>(p, <span class="c-fn">many</span>(<span class="c-fn">map</span>(<span class="c-fn">seq</span>(sep, p), ([, item]) =&gt; item)))),
   (r) =&gt; (r ? [r[<span class="c-num">0</span>], ...r[<span class="c-num">1</span>]] : []),
 );
 
-<span class="c-kw">const</span> chainl1 = (p, op) =&gt; <span class="c-fn">map</span>(<span class="c-fn">seq</span>(p, <span class="c-fn">many</span>(<span class="c-fn">seq</span>(op, p))), dobrarEsquerda);
+<span class="c-kw">const</span> chainl1 = (p, op) =&gt; <span class="c-fn">map</span>(<span class="c-fn">seq</span>(p, <span class="c-fn">many</span>(<span class="c-fn">seq</span>(op, p))), foldLeft);
 
-<span class="c-com">// termo de novo, agora dizendo o que é:</span>
-<span class="c-kw">const</span> termo = <span class="c-fn">chainl1</span>(fator, <span class="c-fn">token</span>(<span class="c-str">"*"</span>));</code></pre>
-      <p>É aqui que está o ganho da técnica. <code>sepBy(numero, token(","))</code> lê <code>1,2,3</code> e devolve <code>[1, 2, 3]</code>, e serve também para argumentos, elementos de vetor e campos de registro. Num gerador como o Bison, cada uma dessas listas seria escrita de novo na gramática.</p>
+<span class="c-com">// term de novo, agora dizendo o que é:</span>
+<span class="c-kw">const</span> term = <span class="c-fn">chainl1</span>(factor, <span class="c-fn">token</span>(<span class="c-str">"*"</span>));</code></pre>
+      <p>É aqui que está o ganho da técnica. <code>sepBy(number, token(","))</code> lê <code>1,2,3</code> e devolve <code>[1, 2, 3]</code>, e serve também para argumentos, elementos de vetor e campos de registro. Num gerador como o Bison, cada uma dessas listas seria escrita de novo na gramática.</p>
 
       <h3>O parser seguinte pode depender do valor</h3>
       <p>Em todas as peças até aqui, o que vem depois já está decidido antes da leitura. <code>bind</code> tira esse limite: roda um parser, entrega o valor a uma função, e a função devolve o parser que continua. O exemplo clássico é um texto precedido do próprio tamanho, como <code>3:abc</code>.</p>
 <pre><code><span class="c-kw">const</span> bind = (p, f) =&gt; (inp, pos) =&gt; {
   <span class="c-kw">const</span> r = p(inp, pos);
-  <span class="c-kw">return</span> r &amp;&amp; f(r.valor)(inp, r.pos);
+  <span class="c-kw">return</span> r &amp;&amp; f(r.value)(inp, r.pos);
 };
 
-<span class="c-kw">const</span> exatos = (n) =&gt; (inp, pos) =&gt;
-  pos + n &lt;= inp.length ? { valor: inp.<span class="c-fn">slice</span>(pos, pos + n), pos: pos + n } : <span class="c-kw">null</span>;
+<span class="c-kw">const</span> exactly = (n) =&gt; (inp, pos) =&gt;
+  pos + n &lt;= inp.length ? { value: inp.<span class="c-fn">slice</span>(pos, pos + n), pos: pos + n } : <span class="c-kw">null</span>;
 
-<span class="c-kw">const</span> texto = <span class="c-fn">bind</span>(numero, (n) =&gt;
-  <span class="c-fn">map</span>(<span class="c-fn">seq</span>(<span class="c-fn">token</span>(<span class="c-str">":"</span>), <span class="c-fn">exatos</span>(n)), ([, t]) =&gt; t));
+<span class="c-kw">const</span> text = <span class="c-fn">bind</span>(number, (n) =&gt;
+  <span class="c-fn">map</span>(<span class="c-fn">seq</span>(<span class="c-fn">token</span>(<span class="c-str">":"</span>), <span class="c-fn">exactly</span>(n)), ([, t]) =&gt; t));
 
-<span class="c-com">// texto("3:abc", 0) devolve { valor: "abc", pos: 5 }</span>
-<span class="c-com">// texto("3:ab", 0) devolve null: faltou um caractere</span></code></pre>
+<span class="c-com">// text("3:abc", 0) devolve { value: "abc", pos: 5 }</span>
+<span class="c-com">// text("3:ab", 0) devolve null: faltou um caractere</span></code></pre>
       <p>Com números de qualquer tamanho, nenhuma <a href="#gramaticas">gramática livre de contexto</a> descreve esse formato: um zero a mais no número multiplica por dez o tamanho do texto, e uma gramática só faz dois trechos crescerem juntos na mesma proporção. Ele é comum em protocolos: os arquivos <code>.torrent</code> guardam textos assim. O preço é que ninguém consegue mais olhar a gramática de fora, já que parte dela só existe depois de ler a entrada.</p>
 
       <h3>O <code>null</code> não diz o que deu errado</h3>
       <p>Chame <code>expr("1+", 0)</code>. A resposta é o valor <code>1</code> e a posição 1, e não um erro: depois do <code>+</code> faltou um termo, o <code>seq</code> devolveu <code>null</code>, e o <code>many</code> entendeu que a lista tinha acabado. Quem chamou descobre que sobrou texto, mas a causa, “esperava um número ou <code>(</code> na posição 2”, foi jogada fora no caminho.</p>
       <p>O conserto é a falha carregar informação: até onde a leitura chegou e o que se esperava ali. Quando duas alternativas falham, fica a que foi mais longe; no empate, juntam-se as listas de esperados. O <code>many</code> também precisa guardar a falha que encerrou a repetição, porque pode ser ela a explicação do texto que sobrou.</p>
-<pre><code><span class="c-com">// Uma falha agora é { falha: 2, esperava: ["numero", "("] }</span>
-<span class="c-kw">const</span> maisLonge = (a, b) =&gt; {
-  <span class="c-kw">if</span> (a.falha !== b.falha) <span class="c-kw">return</span> a.falha &gt; b.falha ? a : b;
-  <span class="c-kw">return</span> { falha: a.falha, esperava: [...a.esperava, ...b.esperava] };
+<pre><code><span class="c-com">// Uma falha agora é { failed: 2, expected: ["number", "("] }</span>
+<span class="c-kw">const</span> farthest = (a, b) =&gt; {
+  <span class="c-kw">if</span> (a.failed !== b.failed) <span class="c-kw">return</span> a.failed &gt; b.failed ? a : b;
+  <span class="c-kw">return</span> { failed: a.failed, expected: [...a.expected, ...b.expected] };
 };</code></pre>
       <p>O Parsec, a biblioteca de Haskell que popularizou a técnica, vai por outro caminho. Se uma alternativa <strong>consumiu</strong> algum caractere e depois falhou, o <code>choice</code> não tenta a seguinte: o erro é dali mesmo. Isso mantém a mensagem perto da causa e evita guardar a entrada para voltar. Quando voltar é o que se quer, marca-se o parser com <code>try</code>, que faz a falha dele parecer que não consumiu nada.</p>
 
@@ -2559,7 +2559,7 @@ state 4
           <h4>Vantagens</h4>
           <ul>
             <li>Sem ferramenta externa. A gramática usa os tipos, os módulos e os testes da própria linguagem.</li>
-            <li>Padrões viram funções reutilizáveis. “Lista separada por vírgula” é <code>sepBy(item, virgula)</code>.</li>
+            <li>Padrões viram funções reutilizáveis. “Lista separada por vírgula” é <code>sepBy(item, comma)</code>.</li>
             <li>Ótimos para formatos pequenos e médios: DSLs, arquivos de configuração, protocolos binários.</li>
             <li>Dependência de contexto é natural: com <code>bind</code>, o valor lido escolhe o parser seguinte.</li>
           </ul>
@@ -2598,29 +2598,29 @@ state 4
         <li><strong>completar</strong>: o ponto chegou ao fim, então o parser volta ao conjunto de origem e avança todo item que esperava por esse não-terminal.</li>
       </ul>
       <p>O texto é aceito se, no último conjunto, houver uma produção do símbolo inicial com o ponto no fim e origem 0. Pela leitura do item, isso quer dizer que ela casou com a entrada inteira.</p>
-<pre><code><span class="c-kw">function</span> <span class="c-fn">earley</span>(regras, inicial, tokens) {
+<pre><code><span class="c-kw">function</span> <span class="c-fn">earley</span>(rules, start, tokens) {
   <span class="c-kw">const</span> S = Array.<span class="c-fn">from</span>({ length: tokens.length + <span class="c-num">1</span> }, () =&gt; []);   <span class="c-com">// um conjunto por posição</span>
-  <span class="c-kw">const</span> add = (k, item) =&gt; { <span class="c-kw">if</span> (!<span class="c-fn">contem</span>(S[k], item)) S[k].<span class="c-fn">push</span>(item); };
+  <span class="c-kw">const</span> add = (k, item) =&gt; { <span class="c-kw">if</span> (!<span class="c-fn">contains</span>(S[k], item)) S[k].<span class="c-fn">push</span>(item); };
 
-  <span class="c-kw">for</span> (<span class="c-kw">const</span> rhs <span class="c-kw">of</span> regras[inicial]) <span class="c-fn">add</span>(<span class="c-num">0</span>, { lhs: inicial, rhs, ponto: <span class="c-num">0</span>, origem: <span class="c-num">0</span> });
+  <span class="c-kw">for</span> (<span class="c-kw">const</span> rhs <span class="c-kw">of</span> rules[start]) <span class="c-fn">add</span>(<span class="c-num">0</span>, { lhs: start, rhs, dot: <span class="c-num">0</span>, origin: <span class="c-num">0</span> });
 
   <span class="c-kw">for</span> (<span class="c-kw">let</span> k = <span class="c-num">0</span>; k &lt;= tokens.length; k++) {
     <span class="c-kw">for</span> (<span class="c-kw">const</span> item <span class="c-kw">of</span> S[k]) {                      <span class="c-com">// S[k] cresce durante o laço</span>
-      <span class="c-kw">const</span> prox = item.rhs[item.ponto];
+      <span class="c-kw">const</span> next = item.rhs[item.dot];
 
-      <span class="c-kw">if</span> (prox === <span class="c-kw">undefined</span>) {                     <span class="c-com">// completar</span>
-        <span class="c-kw">for</span> (<span class="c-kw">const</span> pai <span class="c-kw">of</span> S[item.origem])
-          <span class="c-kw">if</span> (pai.rhs[pai.ponto] === item.lhs) <span class="c-fn">add</span>(k, { ...pai, ponto: pai.ponto + <span class="c-num">1</span> });
-      } <span class="c-kw">else</span> <span class="c-kw">if</span> (prox <span class="c-kw">in</span> regras) {                  <span class="c-com">// prever</span>
-        <span class="c-kw">for</span> (<span class="c-kw">const</span> rhs <span class="c-kw">of</span> regras[prox]) <span class="c-fn">add</span>(k, { lhs: prox, rhs, ponto: <span class="c-num">0</span>, origem: k });
-      } <span class="c-kw">else</span> <span class="c-kw">if</span> (prox === tokens[k]) {              <span class="c-com">// ler</span>
-        <span class="c-fn">add</span>(k + <span class="c-num">1</span>, { ...item, ponto: item.ponto + <span class="c-num">1</span> });
+      <span class="c-kw">if</span> (next === <span class="c-kw">undefined</span>) {                     <span class="c-com">// completar</span>
+        <span class="c-kw">for</span> (<span class="c-kw">const</span> parent <span class="c-kw">of</span> S[item.origin])
+          <span class="c-kw">if</span> (parent.rhs[parent.dot] === item.lhs) <span class="c-fn">add</span>(k, { ...parent, dot: parent.dot + <span class="c-num">1</span> });
+      } <span class="c-kw">else</span> <span class="c-kw">if</span> (next <span class="c-kw">in</span> rules) {                   <span class="c-com">// prever</span>
+        <span class="c-kw">for</span> (<span class="c-kw">const</span> rhs <span class="c-kw">of</span> rules[next]) <span class="c-fn">add</span>(k, { lhs: next, rhs, dot: <span class="c-num">0</span>, origin: k });
+      } <span class="c-kw">else</span> <span class="c-kw">if</span> (next === tokens[k]) {              <span class="c-com">// ler</span>
+        <span class="c-fn">add</span>(k + <span class="c-num">1</span>, { ...item, dot: item.dot + <span class="c-num">1</span> });
       }
     }
   }
 
   <span class="c-kw">return</span> S[tokens.length].<span class="c-fn">some</span>(
-    (it) =&gt; it.lhs === inicial &amp;&amp; it.ponto === it.rhs.length &amp;&amp; it.origem === <span class="c-num">0</span>,
+    (it) =&gt; it.lhs === start &amp;&amp; it.dot === it.rhs.length &amp;&amp; it.origin === <span class="c-num">0</span>,
   );
 }</code></pre>
 
@@ -2639,9 +2639,9 @@ state 4
       <h4>A regra vazia escapa do completar</h4>
       <p>O esboço acima tem um defeito. Dê a ele <code>S → A B A</code>, com <code>A</code> e <code>B</code> podendo ser vazios (ε), e uma entrada vazia. O <code>A</code> vazio completa logo que é previsto, e o primeiro item avança para <code>S → A • B A</code>. O <code>B</code> faz o mesmo: <code>S → A B • A</code>. Agora alguém espera um <code>A</code> de novo, mas o <code>A</code> vazio já está no conjunto e já foi processado. Ninguém completa outra vez, e a entrada é recusada.</p>
       <p>O problema é de ordem: completar avança quem <em>já</em> esperava, e quem passa a esperar depois fica para trás. John Aycock e Nigel Horspool publicaram o conserto em 2002. Ao prever um não-terminal que pode ser vazio, avance também o ponto, porque o resultado vazio dele já é conhecido:</p>
-<pre><code>} <span class="c-kw">else</span> <span class="c-kw">if</span> (prox <span class="c-kw">in</span> regras) {                  <span class="c-com">// prever</span>
-  <span class="c-kw">for</span> (<span class="c-kw">const</span> rhs <span class="c-kw">of</span> regras[prox]) <span class="c-fn">add</span>(k, { lhs: prox, rhs, ponto: <span class="c-num">0</span>, origem: k });
-  <span class="c-kw">if</span> (anulaveis.<span class="c-fn">has</span>(prox)) <span class="c-fn">add</span>(k, { ...item, ponto: item.ponto + <span class="c-num">1</span> });
+<pre><code>} <span class="c-kw">else</span> <span class="c-kw">if</span> (next <span class="c-kw">in</span> rules) {                   <span class="c-com">// prever</span>
+  <span class="c-kw">for</span> (<span class="c-kw">const</span> rhs <span class="c-kw">of</span> rules[next]) <span class="c-fn">add</span>(k, { lhs: next, rhs, dot: <span class="c-num">0</span>, origin: k });
+  <span class="c-kw">if</span> (nullable.<span class="c-fn">has</span>(next)) <span class="c-fn">add</span>(k, { ...item, dot: item.dot + <span class="c-num">1</span> });
 }</code></pre>
       <div class="pc">
         <div class="pro">
@@ -2755,11 +2755,11 @@ state 4
       </figure>
 
       <p>O <strong>modo pânico</strong> é simples de implementar em uma descida recursiva:</p>
-<pre><code><span class="c-kw">function</span> <span class="c-fn">declaracao</span>() {
+<pre><code><span class="c-kw">function</span> <span class="c-fn">statement</span>() {
   <span class="c-kw">try</span> {
-    <span class="c-kw">return</span> <span class="c-fn">declaracaoLet</span>();
+    <span class="c-kw">return</span> <span class="c-fn">letStatement</span>();
   } <span class="c-kw">catch</span> (e) {
-    erros.<span class="c-fn">push</span>(e);                       <span class="c-com">// registra e segue em frente</span>
+    errors.<span class="c-fn">push</span>(e);                      <span class="c-com">// registra e segue em frente</span>
     <span class="c-com">// modo pânico: descarta tokens até um ponto de sincronização</span>
     <span class="c-kw">while</span> (<span class="c-fn">peek</span>() !== <span class="c-str">";"</span> &amp;&amp; <span class="c-fn">peek</span>() !== <span class="c-str">"}"</span> &amp;&amp; <span class="c-fn">peek</span>() !== EOF) <span class="c-fn">next</span>();
     <span class="c-kw">if</span> (<span class="c-fn">peek</span>() === <span class="c-str">";"</span>) <span class="c-fn">next</span>();
@@ -2805,7 +2805,7 @@ state 4
         <figcaption>Trocar o 3 recria quatro nós de dezesseis. Somar 6 refaz também <code>4 + 5</code>: o texto dele é o mesmo, mas o token que vinha depois não é.</figcaption>
       </figure>
       <p>Na primeira edição, os quatro nós recriados são os que ficam entre o número e a raiz. Os outros doze voltam em três subárvores inteiras. Na segunda, <code>4 + 5</code> foi fechado porque depois dele vinha <code>)</code>. Agora vem <code>+</code>, e o parser precisa decidir de novo.</p>
-      <p>O custo acompanha o tamanho da mudança e a altura da árvore, e não o tamanho do arquivo. Isso exige cuidado com as listas. Um arquivo com mil instruções, escrito com a regra <code>lista → lista instrução</code>, vira uma árvore de mil níveis, e uma edição no começo teria mil ancestrais. As implementações guardam as repetições como árvores balanceadas.</p>
+      <p>O custo acompanha o tamanho da mudança e a altura da árvore, e não o tamanho do arquivo. Isso exige cuidado com as listas. Um arquivo com mil instruções, escrito com a regra <code>list → list statement</code>, vira uma árvore de mil níveis, e uma edição no começo teria mil ancestrais. As implementações guardam as repetições como árvores balanceadas.</p>
       <p>Há edições que não deixam nada para aproveitar. Digitar <code>/*</code> no começo muda o resultado do lexer dali até o próximo <code>*/</code>, ou até o fim do arquivo. Tim Wagner e Susan Graham descreveram a técnica para parsers LR em 1998, e o tree-sitter é baseado no trabalho deles.</p>
 
       <h3>Análise preguiçosa</h3>
@@ -2876,7 +2876,7 @@ state 4
             <tr><th>O SQL do PostgreSQL</th><td>pergunta 3: centenas de regras, mudadas por muita gente ao longo de décadas. O arquivo da gramática traz <code>%expect 0</code>, que faz a geração falhar se aparecer um conflito</td><td>LALR(1) com Bison</td></tr>
             <tr><th>Realce de código num editor</th><td>pergunta 2: roda a cada tecla, em dezenas de linguagens, quase sempre com o texto incompleto</td><td>tree-sitter</td></tr>
             <tr><th>Um arquivo de configuração próprio</th><td>pergunta 4: a gramática é sua e cabe em uma página. O que importa é a mensagem de erro dizer a linha e o que faltou</td><td>descida recursiva ou combinadores</td></tr>
-            <tr><th>Uma caixa de busca</th><td>pergunta 4: <code>autor:ana AND (praia OR mar)</code> é quase só expressão, com dois ou três operadores e parênteses</td><td>Pratt</td></tr>
+            <tr><th>Uma caixa de busca</th><td>pergunta 4: <code>author:ana AND (praia OR mar)</code> é quase só expressão, com dois ou três operadores e parênteses</td><td>Pratt</td></tr>
           </tbody>
         </table>
       </div>
@@ -2926,7 +2926,7 @@ state 4
       <h3>Gramáticas e linguagens</h3>
       <dl class="gloss">
         <div><dt>terminal</dt><dd>Símbolo da gramática que corresponde a um token. Não se expande. <a href="#gramaticas">Gramáticas</a></dd></div>
-        <div><dt>não-terminal</dt><dd>Nome de uma construção, definido por produções: <code>expr</code>, <code>declaração</code>. <a href="#gramaticas">Gramáticas</a></dd></div>
+        <div><dt>não-terminal</dt><dd>Nome de uma construção, definido por produções: <code>expr</code>, <code>statement</code>. <a href="#gramaticas">Gramáticas</a></dd></div>
         <div><dt>produção</dt><dd>Regra <code>A → α</code> que diz como um não-terminal pode ser expandido. <a href="#gramaticas">Gramáticas</a></dd></div>
         <div><dt>gramática</dt><dd>Conjunto de produções que diz quais textos valem. Na <strong>livre de contexto</strong> (CFG), o lado esquerdo de cada produção é um não-terminal só. <a href="#gramaticas">Gramáticas</a></dd></div>
         <div><dt>EBNF</dt><dd>Notação de gramática com repetição, opção e agrupamento. A repetição se escreve <code>( )*</code> ou <code>{ }</code>, e a opção, <code>?</code> ou <code>[ ]</code>: os exercícios usam as chaves e os colchetes. Não descreve mais linguagens que a BNF, só escreve menos. <a href="#gramaticas">Gramáticas</a></dd></div>
@@ -3075,7 +3075,7 @@ state 4
     <span class="c-fn">expect</span>(<span class="c-str">")"</span>);
     <span class="c-kw">return</span> inner;
   }
-  <span class="c-kw">if</span> (!<span class="c-fn">ehNumero</span>(<span class="c-fn">peek</span>()))
+  <span class="c-kw">if</span> (!<span class="c-fn">isNumber</span>(<span class="c-fn">peek</span>()))
     <span class="c-kw">throw new</span> <span class="c-fn">SyntaxError</span>(<span class="c-str">"esperava um número ou ("</span>);
   <span class="c-kw">return</span> { type: <span class="c-str">"Num"</span>, value: <span class="c-fn">Number</span>(<span class="c-fn">next</span>()) };
 }</code></pre>
@@ -3852,8 +3852,8 @@ if (typeof module !== 'undefined') module.exports = Engine;
   function initJourney() {
     const fig = $('#journey-fig'), wrap = $('#journey'), status = $('#j-status');
     const parts = [
-      ['let', 'kw'], [' ', 'ws'], ['total', 'id'], [' ', 'ws'], ['=', 'op', 1], [' ', 'ws'], ['preco', 'id'], [' ', 'ws'], ['*', 'op'], [' ', 'ws'],
-      ['(', 'punct', 1], ['1', 'num'], [' ', 'ws'], ['+', 'op'], [' ', 'ws'], ['taxa', 'id'], [')', 'punct', 1], [';', 'punct', 1],
+      ['let', 'kw'], [' ', 'ws'], ['total', 'id'], [' ', 'ws'], ['=', 'op', 1], [' ', 'ws'], ['price', 'id'], [' ', 'ws'], ['*', 'op'], [' ', 'ws'],
+      ['(', 'punct', 1], ['1', 'num'], [' ', 'ws'], ['+', 'op'], [' ', 'ws'], ['rate', 'id'], [')', 'punct', 1], [';', 'punct', 1],
     ];
     $('#j-chars').innerHTML = parts
       .map(([text, kind, gone]) => `<span class="tk ${kind === 'ws' ? 'ws' : 'k-' + kind}${gone ? ' gone' : ''}" style="--n:${text.length}">${[...text]
@@ -3864,12 +3864,12 @@ if (typeof module !== 'undefined') module.exports = Engine;
       tag: 'VariableDeclaration', label: 'let', kind: 'kw', children: [
         id('total'),
         { tag: 'BinaryExpression', label: '*', kind: 'op', children: [
-          id('preco'),
-          { tag: 'BinaryExpression', label: '+', kind: 'op', children: [{ tag: 'Literal', label: '1', kind: 'num' }, id('taxa')] },
+          id('price'),
+          { tag: 'BinaryExpression', label: '+', kind: 'op', children: [{ tag: 'Literal', label: '1', kind: 'num' }, id('rate')] },
         ] },
       ],
     };
-    putTree('#j-tree', tree, { label: 'AST da declaração: VariableDeclaration com o identificador total e uma multiplicação de preco pela soma de 1 e taxa', gapX: 8 });
+    putTree('#j-tree', tree, { label: 'AST da declaração: VariableDeclaration com o identificador total e uma multiplicação de price pela soma de 1 e rate', gapX: 8 });
     const STATUS = ['31 caracteres, um depois do outro', '11 tokens e 7 espaços', '11 tokens: é isso que o parser recebe', '1 árvore com 7 nós', '4 tokens não viraram nó: = ( ) ;'];
     const steps = $$('.scrolly-step', wrap);
     const navBtns = $$('.stage-nav button', fig);

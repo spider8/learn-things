@@ -1,5 +1,6 @@
 {
   "title": "Um círculo sem ninguém de fora",
+  "file": "circle",
   "concept": "alcançável pelas raízes",
   "kind": "predict",
   "summary": "Dois objetos apontam um para o outro. O programa guarda um ponteiro comum para o primeiro e um **ponteiro fraco** para o segundo: um que não conta como caminho para o coletor, e cujo `Value` devolve `nil` depois que o objeto é liberado.\n\nEle força uma coleta, depois apaga o único ponteiro comum e força outra. Diga o que aparece.",

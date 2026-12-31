@@ -1,5 +1,6 @@
 {
   "title": "Pare no primeiro",
+  "file": "first_match",
   "concept": "busca preguiçosa",
   "kind": "refactor",
   "summary": "Encontre o primeiro múltiplo de 7 na ordem de entrada, sem montar uma lista temporária. Inclua o zero.",

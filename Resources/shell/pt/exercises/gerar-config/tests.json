@@ -2,12 +2,12 @@
   {
     "name": "loja na 8080",
     "args": [
-      "loja",
+      "shop",
       "8080"
     ],
-    "stdout": "criado: loja.conf\n",
+    "stdout": "criado: shop.conf\n",
     "filesAfter": {
-      "loja.conf": "[loja]\nporta = 8080\nlog = /var/log/loja.log\nsenha = $SENHA\n"
+      "shop.conf": "[shop]\nport = 8080\nlog = /var/log/shop.log\npassword = $PASSWORD\n"
     }
   },
   {
@@ -18,75 +18,75 @@
     ],
     "stdout": "criado: api.conf\n",
     "filesAfter": {
-      "api.conf": "[api]\nporta = 3000\nlog = /var/log/api.log\nsenha = $SENHA\n"
+      "api.conf": "[api]\nport = 3000\nlog = /var/log/api.log\npassword = $PASSWORD\n"
     }
   },
   {
     "name": "Não mexe num arquivo que já existe",
     "args": [
-      "loja",
+      "shop",
       "9090"
     ],
     "files": {
-      "loja.conf": "antigo\n"
+      "shop.conf": "antigo\n"
     },
     "stdout": "",
-    "stderr": "já existe: loja.conf",
+    "stderr": "já existe: shop.conf",
     "status": 1,
     "filesAfter": {
-      "loja.conf": "antigo\n"
+      "shop.conf": "antigo\n"
     }
   },
   {
     "name": "Sem a porta, mostra o uso",
     "args": [
-      "loja"
+      "shop"
     ],
     "stdout": "",
     "stderr": "uso:",
     "status": 2,
     "absent": [
-      "loja.conf"
+      "shop.conf"
     ]
   },
   {
     "name": "A pasta não existe: não anuncia",
     "args": [
-      "sem-pasta/loja",
+      "no-folder/shop",
       "8080"
     ],
     "stdout": "",
-    "stderr": "sem-pasta/loja.conf",
+    "stderr": "no-folder/shop.conf",
     "status": 1,
     "absent": [
-      "sem-pasta/loja.conf"
+      "no-folder/shop.conf"
     ]
   },
   {
     "name": "Um arquivo que já existe, vazio e com espaço no nome",
     "args": [
-      "minha loja",
+      "my shop",
       "9090"
     ],
     "files": {
-      "minha loja.conf": ""
+      "my shop.conf": ""
     },
     "stdout": "",
-    "stderr": "já existe: minha loja.conf",
+    "stderr": "já existe: my shop.conf",
     "status": 1,
     "filesAfter": {
-      "minha loja.conf": ""
+      "my shop.conf": ""
     }
   },
   {
     "name": "Um nome com espaço",
     "args": [
-      "minha loja",
+      "my shop",
       "8080"
     ],
-    "stdout": "criado: minha loja.conf\n",
+    "stdout": "criado: my shop.conf\n",
     "filesAfter": {
-      "minha loja.conf": "[minha loja]\nporta = 8080\nlog = /var/log/minha loja.log\nsenha = $SENHA\n"
+      "my shop.conf": "[my shop]\nport = 8080\nlog = /var/log/my shop.log\npassword = $PASSWORD\n"
     }
   }
 ]

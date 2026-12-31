@@ -30,6 +30,15 @@
     "status": 1
   },
   {
+    "name": "A commented key does not count",
+    "args": [
+      "password"
+    ],
+    "stdout": "",
+    "stderr": "key not found: password",
+    "status": 1
+  },
+  {
     "name": "A value with = in it",
     "args": [
       "url"

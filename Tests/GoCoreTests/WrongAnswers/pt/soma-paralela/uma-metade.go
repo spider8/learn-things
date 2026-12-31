@@ -1,6 +1,6 @@
 package main
 
-var somar = func(v []int) int {
+var sum = func(v []int) int {
 	total := 0
 	for _, n := range v {
 		total += n
@@ -9,10 +9,10 @@ var somar = func(v []int) int {
 }
 
 // Recebe só uma das duas somas parciais.
-func SomaParalela(v []int) int {
-	meio := len(v) / 2
-	parciais := make(chan int, 2)
-	go func() { parciais <- somar(v[:meio]) }()
-	go func() { parciais <- somar(v[meio:]) }()
-	return <-parciais
+func ParallelSum(v []int) int {
+	mid := len(v) / 2
+	partials := make(chan int, 2)
+	go func() { partials <- sum(v[:mid]) }()
+	go func() { partials <- sum(v[mid:]) }()
+	return <-partials
 }

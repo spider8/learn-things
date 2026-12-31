@@ -66,7 +66,7 @@ func exerciseDiagramsFitTheInspector(_ language: AppLanguage) throws {
 func calcGrammarIsLeftRecursiveInExprAndTerm(_ language: AppLanguage) throws {
     let analysis = try GrammarAnalysis(source: CalcGrammar.source(for: language), language: language)
     #expect(analysis.rules.count == 6)
-    #expect(analysis.leftRecursive == ["expr", language.t("term", "termo")])
+    #expect(analysis.leftRecursive == ["expr", "term"])
     #expect(analysis.descentLoop == ["expr", "expr"])
     #expect(analysis.undefined.isEmpty)
     #expect(analysis.unreachable.isEmpty)
@@ -167,10 +167,9 @@ func courseGrammarsRaiseNoFalseWarning(_ language: AppLanguage) throws {
 @Test(arguments: AppLanguage.allCases)
 func leftRecursionIsRewrittenFromTheRulesOnScreen(_ language: AppLanguage) throws {
     let analysis = try GrammarAnalysis(source: CalcGrammar.source(for: language), language: language)
-    let term = language.t("term", "termo"), unary = language.t("unary", "unario")
-    #expect(analysis.withRepetition.map(\.name) == ["expr", term])
+    #expect(analysis.withRepetition.map(\.name) == ["expr", "term"])
     #expect(analysis.withRepetition.map(\.expr.ebnf) == [
-        "\(term) { ( \"+\" | \"-\" ) \(term) }", "\(unary) { ( \"*\" | \"/\" ) \(unary) }",
+        "term { ( \"+\" | \"-\" ) term }", "unary { ( \"*\" | \"/\" ) unary }",
     ])
     let fixed = analysis.rules.map { rule in analysis.withRepetition.first { $0.name == rule.name } ?? rule }
     #expect(GrammarAnalysis(rules: fixed).problemCount == 0)

@@ -1,5 +1,6 @@
 {
   "title": "O contador que não conta",
+  "file": "predict-counter.sh",
   "concept": "$( ) roda a função numa cópia do shell",
   "kind": "predict",
   "summary": "Sem rodar, diga o que este script imprime.",
@@ -30,6 +31,6 @@
     "expect": {
       "stdout": "1 1 1\n"
     },
-    "explanation": "Cada `$( )` roda a função numa cópia do shell. A cópia começa com `contador` valendo 0, soma 1, imprime `1` e acaba, levando a soma junto; no script, `contador` continua 0. Por isso `a` e `b` valem `1`. A terceira chamada roda no próprio script: o `> /dev/null` só joga fora o que ela imprime, e o `contador` do script passa a valer 1."
+    "explanation": "Cada `$( )` roda a função numa cópia do shell. A cópia começa com `counter` valendo 0, soma 1, imprime `1` e acaba, levando a soma junto; no script, `counter` continua 0. Por isso `a` e `b` valem `1`. A terceira chamada roda no próprio script: o `> /dev/null` só joga fora o que ela imprime, e o `counter` do script passa a valer 1."
   }
 }

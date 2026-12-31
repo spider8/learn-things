@@ -2,28 +2,28 @@ use super::*;
 
 /// Soma só os pares
 #[test]
-fn pares() {
-    assert_eq!(soma_dos_pares(&[3, 8, 5, 2]), 10);
-    assert_eq!(soma_dos_pares(&[1, 3]), 0);
+fn evens() {
+    assert_eq!(sum_of_evens(&[3, 8, 5, 2]), 10);
+    assert_eq!(sum_of_evens(&[1, 3]), 0);
 }
 
 /// Dobra cada item no lugar
 #[test]
-fn dobra() {
+fn doubles() {
     let mut v = vec![1, -2, 3];
-    dobrar_todos(&mut v);
+    double_all(&mut v);
     assert_eq!(v, vec![2, -4, 6]);
 }
 
 /// O maior de uma lista
 #[test]
-fn maior_de_varios() {
-    assert_eq!(maior(&[3, 8, 5, 2]), Some(8));
-    assert_eq!(maior(&[-5, -1, -9]), Some(-1));
+fn largest_of_many() {
+    assert_eq!(largest(&[3, 8, 5, 2]), Some(8));
+    assert_eq!(largest(&[-5, -1, -9]), Some(-1));
 }
 
 /// Lista vazia não tem maior
 #[test]
-fn maior_vazia() {
-    assert_eq!(maior(&[]), None);
+fn largest_empty() {
+    assert_eq!(largest(&[]), None);
 }

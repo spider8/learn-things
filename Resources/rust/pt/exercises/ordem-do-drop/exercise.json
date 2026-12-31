@@ -1,8 +1,9 @@
 {
   "title": "Quem sai antes do fim?",
+  "file": "early_drops",
   "concept": "ordem do descarte",
   "kind": "predict",
-  "summary": "Cada `Aviso` escreve o seu nome quando é descartado. Em que ordem as linhas saem?",
+  "summary": "Cada `Notice` escreve o seu nome quando é descartado. Em que ordem as linhas saem?",
   "hints": [
     "Quando `_b` recebe o segundo aviso, o que acontece com o primeiro?",
     "`let _ = …` não é uma variável: ele não guarda o valor.",

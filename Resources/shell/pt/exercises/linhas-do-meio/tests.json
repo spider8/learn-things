@@ -4,7 +4,7 @@
     "args": [
       "2",
       "3",
-      "notas.txt"
+      "grades.txt"
     ],
     "stdout": "bruno 6.0 5.5 7.5\ncarla 9.5 9.0 10.0\n"
   },
@@ -22,7 +22,7 @@
     "args": [
       "1",
       "2",
-      "poema.txt"
+      "poem.txt"
     ],
     "stdout": "Minha terra tem palmeiras,\nOnde canta o Sabiá;\n"
   },
@@ -31,7 +31,7 @@
     "args": [
       "4",
       "4",
-      "notas.txt"
+      "grades.txt"
     ],
     "stdout": "davi 4.0 6.5 5.0\n"
   },
@@ -40,7 +40,7 @@
     "args": [
       "27",
       "28",
-      "poema.txt"
+      "poem.txt"
     ],
     "stdout": "Sem qu'inda aviste as palmeiras,\nOnde canta o Sabiá.\n"
   },
@@ -49,10 +49,10 @@
     "args": [
       "2",
       "3",
-      "minha lista.txt"
+      "my list.txt"
     ],
     "files": {
-      "minha lista.txt": "um\ndois\ntres\nquatro\n"
+      "my list.txt": "um\ndois\ntres\nquatro\n"
     },
     "stdout": "dois\ntres\n"
   },
@@ -61,10 +61,10 @@
     "args": [
       "3",
       "10",
-      "curto.txt"
+      "short.txt"
     ],
     "files": {
-      "curto.txt": "um\ndois\ntres\nquatro\ncinco\n"
+      "short.txt": "um\ndois\ntres\nquatro\ncinco\n"
     },
     "stdout": "tres\nquatro\ncinco\n"
   }

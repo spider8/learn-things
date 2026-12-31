@@ -6,22 +6,22 @@ import (
 	"sync"
 )
 
-// Todas roda as tarefas ao mesmo tempo. O primeiro erro cancela as outras e é devolvido.
-func Todas(ctx context.Context, tarefas []func(context.Context) error) error {
-	ctx, cancelar := context.WithCancel(ctx)
-	defer cancelar()
-	erros := make([]error, len(tarefas))
+// All roda as tarefas ao mesmo tempo. O primeiro erro cancela as outras e é devolvido.
+func All(ctx context.Context, tasks []func(context.Context) error) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	errs := make([]error, len(tasks))
 	var wg sync.WaitGroup
-	for i, tarefa := range tarefas {
+	for i, task := range tasks {
 		wg.Go(func() {
-			erros[i] = tarefa(ctx)
-			if erros[i] != nil {
-				cancelar()
+			errs[i] = task(ctx)
+			if errs[i] != nil {
+				cancel()
 			}
 		})
 	}
 	wg.Wait()
-	for _, err := range erros {
+	for _, err := range errs {
 		if err != nil && !errors.Is(err, context.Canceled) {
 			return err
 		}

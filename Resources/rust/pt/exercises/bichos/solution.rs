@@ -1,48 +1,48 @@
 trait Animal {
-    fn nome(&self) -> String;
-    fn som(&self) -> String;
+    fn name(&self) -> String;
+    fn sound(&self) -> String;
 
-    fn apresentar(&self) -> String {
-        format!("{} faz {}", self.nome(), self.som())
+    fn introduce(&self) -> String {
+        format!("{} faz {}", self.name(), self.sound())
     }
 }
 
-struct Cachorro {
-    nome: String,
+struct Dog {
+    name: String,
 }
 
-struct Gato {
-    nome: String,
-    vidas: u8,
+struct Cat {
+    name: String,
+    lives: u8,
 }
 
-impl Animal for Cachorro {
-    fn nome(&self) -> String {
-        self.nome.clone()
+impl Animal for Dog {
+    fn name(&self) -> String {
+        self.name.clone()
     }
 
-    fn som(&self) -> String {
+    fn sound(&self) -> String {
         String::from("au au")
     }
 }
 
-impl Animal for Gato {
-    fn nome(&self) -> String {
-        self.nome.clone()
+impl Animal for Cat {
+    fn name(&self) -> String {
+        self.name.clone()
     }
 
-    fn som(&self) -> String {
+    fn sound(&self) -> String {
         String::from("miau")
     }
 
-    fn apresentar(&self) -> String {
-        format!("{} faz {} e tem {} vidas", self.nome, self.som(), self.vidas)
+    fn introduce(&self) -> String {
+        format!("{} faz {} e tem {} vidas", self.name, self.sound(), self.lives)
     }
 }
 
 fn main() {
-    let rex = Cachorro { nome: String::from("Rex") };
-    let mia = Gato { nome: String::from("Mia"), vidas: 7 };
-    println!("{}", rex.apresentar());
-    println!("{}", mia.apresentar());
+    let rex = Dog { name: String::from("Rex") };
+    let mia = Cat { name: String::from("Mia"), lives: 7 };
+    println!("{}", rex.introduce());
+    println!("{}", mia.introduce());
 }

@@ -2,21 +2,21 @@
   {
     "name": "Vários caminhos",
     "args": [
-      "relatorios/vendas.csv",
-      "dados/2026/notas.final.txt",
-      "leia-me",
-      "fotos/minhas férias.jpg",
-      "versao.2/notas"
+      "reports/sales.csv",
+      "data/2026/grades.final.txt",
+      "read-me",
+      "photos/summer trip.jpg",
+      "version.2/notes"
     ],
-    "stdout": "vendas\nnotas.final\nleia-me\nminhas férias\nnotas\n",
+    "stdout": "sales\ngrades.final\nread-me\nsummer trip\nnotes\n",
     "status": "any"
   },
   {
     "name": "Sem pasta",
     "args": [
-      "notas.txt"
+      "notes.txt"
     ],
-    "stdout": "notas\n",
+    "stdout": "notes\n",
     "status": "any"
   },
   {
@@ -27,10 +27,10 @@
   {
     "name": "Dois espaços seguidos, e um %",
     "args": [
-      "fotos/minhas  férias.jpg",
-      "50% de desconto.txt"
+      "photos/summer  trip.jpg",
+      "50% off.txt"
     ],
-    "stdout": "minhas  férias\n50% de desconto\n",
+    "stdout": "summer  trip\n50% off\n",
     "status": "any"
   }
 ]

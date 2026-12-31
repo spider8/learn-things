@@ -2,21 +2,21 @@ package main
 
 import "math"
 
-type Retangulo struct {
-	Largura, Altura float64
+type Rectangle struct {
+	Width, Height float64
 }
 
-type Circulo struct {
-	Raio float64
+type Circle struct {
+	Radius float64
 }
 
 // Area devolve a área de uma forma.
-func Area(f any) float64 {
-	switch f := f.(type) {
-	case Retangulo:
-		return f.Largura * f.Altura
-	case Circulo:
-		return math.Pi * f.Raio * f.Raio
+func Area(s any) float64 {
+	switch s := s.(type) {
+	case Rectangle:
+		return s.Width * s.Height
+	case Circle:
+		return math.Pi * s.Radius * s.Radius
 	}
 	return 0
 }

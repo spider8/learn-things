@@ -1,17 +1,17 @@
 use std::io::{self, BufWriter, Write};
 
-fn relatorio(linhas: &[&str]) -> io::Result<Vec<u8>> {
-    let destino: Vec<u8> = Vec::new();
-    let mut saida = BufWriter::new(destino.clone());
-    for linha in linhas {
-        writeln!(saida, "{linha}")?;
+fn report(lines: &[&str]) -> io::Result<Vec<u8>> {
+    let target: Vec<u8> = Vec::new();
+    let mut output = BufWriter::new(target.clone());
+    for line in lines {
+        writeln!(output, "{line}")?;
     }
-    saida.flush()?;
-    Ok(destino)
+    output.flush()?;
+    Ok(target)
 }
 
 fn main() -> io::Result<()> {
-    let bytes = relatorio(&["tema=escuro", "fonte=14"])?;
+    let bytes = report(&["theme=escuro", "font=14"])?;
     print!("{}", String::from_utf8_lossy(&bytes));
     Ok(())
 }

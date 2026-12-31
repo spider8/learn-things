@@ -1,8 +1,8 @@
-fn verificar_desconto(f: fn(u32) -> u32) {
+fn check_discount(f: fn(u32) -> u32) {
     assert_eq!(f(100), 90);
 }
 
 fn main() {
-    verificar_desconto(|preco| if preco >= 100 { preco - preco / 10 } else { preco });
+    check_discount(|price| if price >= 100 { price - price / 10 } else { price });
     println!("ok");
 }

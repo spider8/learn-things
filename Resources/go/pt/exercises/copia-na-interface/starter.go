@@ -2,21 +2,21 @@ package main
 
 import "fmt"
 
-type Forma interface {
+type Shape interface {
 	Area() float64
 }
 
-type Retangulo struct {
-	Largura, Altura float64
+type Rectangle struct {
+	Width, Height float64
 }
 
-func (r Retangulo) Area() float64 {
-	return r.Largura * r.Altura
+func (r Rectangle) Area() float64 {
+	return r.Width * r.Height
 }
 
 func main() {
-	r := Retangulo{Largura: 3, Altura: 2}
-	var f Forma = r
-	r.Largura = 10
-	fmt.Println(f.Area(), r.Area())
+	r := Rectangle{Width: 3, Height: 2}
+	var s Shape = r
+	r.Width = 10
+	fmt.Println(s.Area(), r.Area())
 }

@@ -1,7 +1,7 @@
 // Alinhou para o lado errado.
-fn ficha(nome: &str, idade: u32, altura: f64) -> String {
-    format!("{nome}, {idade} anos, {altura:.2} m")
+fn profile(name: &str, age: u32, height: f64) -> String {
+    format!("{name}, {age} anos, {height:.2} m")
 }
-fn coluna(texto: &str) -> String {
-    format!("[{texto:<8}]")
+fn column(text: &str) -> String {
+    format!("[{text:<8}]")
 }

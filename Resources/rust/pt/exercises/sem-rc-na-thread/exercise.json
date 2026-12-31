@@ -1,5 +1,6 @@
 {
   "title": "O dono que não viaja",
+  "file": "rc_across_threads",
   "concept": "E0277: Rc não é Send",
   "kind": "fix",
   "summary": "Cada thread conta as letras de uma frase, e todas dividem a mesma lista. O compilador não deixa o `Rc` atravessar para outra thread.\n\nFaça compilar mantendo uma lista só, sem copiar as frases para cada thread.",

@@ -1,20 +1,20 @@
 #[derive(Debug, PartialEq)]
-enum ErroDePorta {
-    Vazia,
-    NaoNumero,
-    Reservada(u16),
+enum PortError {
+    Empty,
+    NotANumber,
+    Reserved(u16),
 }
 
-// Esquece os espaços: " 443 " vira NaoNumero e "   " não é Vazia.
-fn ler_porta(texto: &str) -> Result<u16, ErroDePorta> {
-    if texto.is_empty() {
-        return Err(ErroDePorta::Vazia);
+// Esquece os espaços: " 443 " vira NotANumber e "   " não é Empty.
+fn parse_port(text: &str) -> Result<u16, PortError> {
+    if text.is_empty() {
+        return Err(PortError::Empty);
     }
-    let porta: u16 = texto.parse().map_err(|_| ErroDePorta::NaoNumero)?;
-    if porta < 1024 {
-        return Err(ErroDePorta::Reservada(porta));
+    let port: u16 = text.parse().map_err(|_| PortError::NotANumber)?;
+    if port < 1024 {
+        return Err(PortError::Reserved(port));
     }
-    Ok(porta)
+    Ok(port)
 }
 
 fn main() {}

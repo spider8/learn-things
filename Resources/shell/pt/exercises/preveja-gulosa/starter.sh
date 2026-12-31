@@ -1,3 +1,3 @@
 #!/bin/bash
-linha='nome="Ana" cidade="Recife"'
-echo "$linha" | grep -o '".*"'
+line='name="Ana" city="Recife"'
+echo "$line" | grep -o '".*"'

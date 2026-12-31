@@ -3,16 +3,16 @@ package main
 import "testing"
 
 // Cinco acertos e dois erros
-func TestCincoEDois(t *testing.T) {
-	confira(t, "Pontos(5, 2)", Pontos(5, 2), 13)
+func TestFiveAndTwo(t *testing.T) {
+	check(t, "Score(5, 2)", Score(5, 2), 13)
 }
 
 // Sem erros, só os acertos contam
-func TestSemErros(t *testing.T) {
-	confira(t, "Pontos(4, 0)", Pontos(4, 0), 12)
+func TestNoMisses(t *testing.T) {
+	check(t, "Score(4, 0)", Score(4, 0), 12)
 }
 
 // Os pontos podem ficar negativos
-func TestNegativo(t *testing.T) {
-	confira(t, "Pontos(0, 3)", Pontos(0, 3), -3)
+func TestNegative(t *testing.T) {
+	check(t, "Score(0, 3)", Score(0, 3), -3)
 }

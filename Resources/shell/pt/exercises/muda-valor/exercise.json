@@ -1,16 +1,17 @@
 {
   "title": "Trocar um valor da configuração",
+  "file": "set-value.sh",
   "concept": "sed -i '' com s, ^, outro delimitador e escapes",
   "kind": "write",
-  "summary": "Escreva um script que recebe um arquivo de configuração, uma chave e um valor novo, e troca o valor dessa chave **no próprio arquivo**. As linhas têm a forma `chave = valor`. O script não imprime nada:\n\n```text\n$ bash muda-valor.sh servidor.conf porta 9090\n$ grep porta servidor.conf\nporta = 9090\n```\n\nSó muda a linha que começa com a chave: trocar `banco` não pode mexer em `usuario_banco`, nem trocar `porta` em `porta_tls`. A chave e o valor valem ao pé da letra: a chave `log.nivel` não casa com `logXnivel`, e o valor pode ter `/`, como um caminho, `&`, `\\` e `|`, que vão para o arquivo como foram digitados. Se a chave não existir, escreva `muda-valor.sh: chave não encontrada: <chave>` na saída de erro e termine com 1, sem mexer no arquivo.",
+  "summary": "Escreva um script que recebe um arquivo de configuração, uma chave e um valor novo, e troca o valor dessa chave **no próprio arquivo**. As linhas têm a forma `key = value`. O script não imprime nada:\n\n```text\n$ bash set-value.sh server.conf port 9090\n$ grep port server.conf\nport = 9090\n```\n\nSó muda a linha que começa com a chave: trocar `user` não pode mexer em `db_user`, nem trocar `port` em `port_tls`. A chave e o valor valem ao pé da letra: a chave `log.level` não casa com `logXlevel`, e o valor pode ter `/`, como um caminho, `&`, `\\` e `|`, que vão para o arquivo como foram digitados. Se a chave não existir, escreva `set-value.sh: chave não encontrada: <key>` na saída de erro e termine com 1, sem mexer no arquivo.",
   "hints": [
     "`sed -i ''` edita o arquivo no lugar, no macOS. O script do `sed` vai entre aspas duplas para as variáveis entrarem.",
     "`^` prende a chave no começo da linha. Para o valor poder ter `/`, use outro delimitador: `s|...|...|`.",
-    "Na troca, `&` é o trecho que casou, `\\` começa um escape e `|` fecharia o `s`. Ponha uma barra invertida antes de cada um: `valor_sed=$(printf '%s\\n' \"$valor\" | sed 's/[\\&|]/\\\\&/g')`.",
-    "Na chave, `.`, `*`, `[`, `^` e `$` seriam regex. Escape-os do mesmo jeito, com `sed 's/[][\\.*^$]/\\\\&/g'`, e devolva a chave com um grupo, sem escrevê-la de novo na troca: `s|^\\($chave_re = \\).*|\\1$valor_sed|`.",
-    "Antes de editar, `grep -q \"^$chave_re = \" \"$arquivo\"` diz se a chave existe."
+    "Na troca, `&` é o trecho que casou, `\\` começa um escape e `|` fecharia o `s`. Ponha uma barra invertida antes de cada um: `value_sed=$(printf '%s\\n' \"$value\" | sed 's/[\\&|]/\\\\&/g')`.",
+    "Na chave, `.`, `*`, `[`, `^` e `$` seriam regex. Escape-os do mesmo jeito, com `sed 's/[][\\.*^$]/\\\\&/g'`, e devolva a chave com um grupo, sem escrevê-la de novo na troca: `s|^\\($key_re = \\).*|\\1$value_sed|`.",
+    "Antes de editar, `grep -q \"^$key_re = \" \"$file\"` diz se a chave existe."
   ],
   "data": [
-    "servidor.conf"
+    "server.conf"
   ]
 }

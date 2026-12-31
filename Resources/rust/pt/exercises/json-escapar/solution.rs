@@ -1,10 +1,10 @@
-struct Registro {
-    nome: String,
-    ativo: bool,
-    pontos: i32,
+struct Record {
+    name: String,
+    active: bool,
+    score: i32,
 }
 
-fn escapar_string(s: &str) -> String {
+fn escape_string(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 2);
     out.push('"');
     for c in s.chars() {
@@ -22,16 +22,16 @@ fn escapar_string(s: &str) -> String {
     out
 }
 
-fn para_json(r: &Registro) -> String {
+fn to_json(r: &Record) -> String {
     format!(
-        "{{\"nome\":{},\"ativo\":{},\"pontos\":{}}}",
-        escapar_string(&r.nome),
-        r.ativo,
-        r.pontos
+        "{{\"name\":{},\"active\":{},\"score\":{}}}",
+        escape_string(&r.name),
+        r.active,
+        r.score
     )
 }
 
 fn main() {
-    let r = Registro { nome: "Ana".into(), ativo: true, pontos: 10 };
-    println!("{}", para_json(&r));
+    let r = Record { name: "Ana".into(), active: true, score: 10 };
+    println!("{}", to_json(&r));
 }

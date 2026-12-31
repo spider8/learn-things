@@ -8,7 +8,7 @@ package enum ConstraintSketch: String, CaseIterable, Sendable {
     case underlying = "~int | ~float64"
 
     package enum Sample: String, CaseIterable, Sendable {
-        case int = "int", float = "float64", reais = "Reais", string = "string", bool = "bool"
+        case int = "int", float = "float64", dollars = "Dollars", string = "string", bool = "bool"
         case slice = "[]int", function = "func()", structure = "struct{ X int }", any = "any"
     }
 
@@ -18,9 +18,9 @@ package enum ConstraintSketch: String, CaseIterable, Sendable {
         switch self {
         case .any: true
         case .comparable: sample != .slice && sample != .function
-        case .ordered: [.int, .float, .reais, .string].contains(sample)
+        case .ordered: [.int, .float, .dollars, .string].contains(sample)
         case .exact: [.int, .float].contains(sample)
-        case .underlying: [.int, .float, .reais].contains(sample)
+        case .underlying: [.int, .float, .dollars].contains(sample)
         }
     }
 
@@ -34,9 +34,9 @@ package enum ConstraintSketch: String, CaseIterable, Sendable {
     private static func supports(_ sample: Sample, _ operation: Operation, comparableIsEnough: Bool) -> Bool {
         switch operation {
         case .equal: comparableIsEnough || (sample != .slice && sample != .function)
-        case .less: [.int, .float, .reais, .string].contains(sample)
-        case .plus: [.int, .float, .reais, .string].contains(sample)
-        case .times: [.int, .float, .reais].contains(sample)
+        case .less: [.int, .float, .dollars, .string].contains(sample)
+        case .plus: [.int, .float, .dollars, .string].contains(sample)
+        case .times: [.int, .float, .dollars].contains(sample)
         }
     }
 }
@@ -106,7 +106,7 @@ extension IotaSketch.Rule {
     }
 }
 
-/// Três opções, cada uma num bit: `Ler` vale 1, `Escrever` 2 e `Executar` 4.
+/// Três opções, cada uma num bit: `Read` vale 1, `Write` 2 e `Execute` 4.
 package struct FlagSketch: Equatable, Sendable {
     package enum Operation: String, CaseIterable, Sendable { case or = "|", and = "&", clear = "&^", toggle = "^" }
 

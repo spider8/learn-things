@@ -1,8 +1,9 @@
 {
   "title": "Cumprimente todos",
+  "file": "greet-all.sh",
   "concept": "\"$@\", printf e a mensagem de uso",
   "kind": "write",
-  "summary": "Escreva um script que cumprimente cada argumento numa linha. `bash saudar-todos.sh Ana \"Bruno Lima\"` imprime:\n\n```text\nOlá, Ana!\nOlá, Bruno Lima!\n```\n\nSem nenhum argumento, o script escreve na saída de erro uma mensagem que começa com `uso:` e termina com o código 2.",
+  "summary": "Escreva um script que cumprimente cada argumento numa linha. `bash greet-all.sh Ana \"Bruno Lima\"` imprime:\n\n```text\nOlá, Ana!\nOlá, Bruno Lima!\n```\n\nSem nenhum argumento, o script escreve na saída de erro uma mensagem que começa com `uso:` e termina com o código 2.",
   "hints": [
     "Você não precisa de um laço: o `printf` reusa o modelo enquanto houver argumentos. Escreva o modelo de um cumprimento só e entregue a ele todos os nomes.",
     "Com aspas, `\"$@\"` entrega `Bruno Lima` como um argumento só; `$*` o partiria em dois.",

@@ -1,9 +1,9 @@
-fn limpar(v: &mut Vec<String>) {
+fn clean(v: &mut Vec<String>) {
     v.retain(|s| !s.trim().is_empty());
 }
 
 fn main() {
     let mut v = vec!["".into(), "Ana".into()];
-    limpar(&mut v);
+    clean(&mut v);
     println!("{v:?}");
 }

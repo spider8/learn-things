@@ -2,10 +2,10 @@ package main
 
 import "sync"
 
-func RodarTodas(tarefas []func()) {
+func RunAll(tasks []func()) {
 	var wg sync.WaitGroup
-	for _, tarefa := range tarefas {
-		wg.Go(tarefa)
+	for _, task := range tasks {
+		wg.Go(task)
 	}
 	wg.Wait()
 }

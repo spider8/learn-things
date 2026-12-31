@@ -17,10 +17,10 @@ impl fmt::Display for Vec<String> {
     }
 }
 
-fn mostrar(itens: Vec<String>) -> String {
-    itens.to_string()
+fn show(items: Vec<String>) -> String {
+    items.to_string()
 }
 
 fn main() {
-    println!("{}", mostrar(vec![String::from("pão"), String::from("leite")]));
+    println!("{}", show(vec![String::from("pão"), String::from("leite")]));
 }

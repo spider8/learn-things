@@ -10,10 +10,10 @@
   {
     "name": "Outro log",
     "args": [
-      "hoje.log"
+      "today.log"
     ],
     "files": {
-      "hoje.log": "2026-12-13 09:00:00 INFO server started on port 8080\n2026-12-13 09:01:10 INFO user=zeca action=login took=99ms\n2026-12-13 09:02:20 WARN disk usage at 90%\n2026-12-13 09:03:30 INFO user=bia action=login took=80ms\n2026-12-13 09:04:40 ERROR user=zeca action=upload took=41ms timeout\n2026-12-13 09:05:50 INFO user=zeca action=logout took=9ms\n"
+      "today.log": "2026-12-13 09:00:00 INFO server started on port 8080\n2026-12-13 09:01:10 INFO user=zeca action=login took=99ms\n2026-12-13 09:02:20 WARN disk usage at 90%\n2026-12-13 09:03:30 INFO user=bia action=login took=80ms\n2026-12-13 09:04:40 ERROR user=zeca action=upload took=41ms timeout\n2026-12-13 09:05:50 INFO user=zeca action=logout took=9ms\n"
     },
     "stdout": "bia 1\nzeca 3\n",
     "status": "any"
@@ -21,10 +21,10 @@
   {
     "name": "Sem usuários",
     "args": [
-      "vazio.log"
+      "empty.log"
     ],
     "files": {
-      "vazio.log": "2026-12-13 09:00:00 INFO server started on port 8080\n2026-12-13 09:30:00 INFO server stopping\n"
+      "empty.log": "2026-12-13 09:00:00 INFO server started on port 8080\n2026-12-13 09:30:00 INFO server stopping\n"
     },
     "stdout": "",
     "status": "any"
@@ -32,10 +32,10 @@
   {
     "name": "Um arquivo com espaço no nome",
     "args": [
-      "meu app.log"
+      "my app.log"
     ],
     "files": {
-      "meu app.log": "2026-12-13 09:01:10 INFO user=zeca action=login took=99ms\n2026-12-13 09:02:20 INFO user=bia action=login took=80ms\n"
+      "my app.log": "2026-12-13 09:01:10 INFO user=zeca action=login took=99ms\n2026-12-13 09:02:20 INFO user=bia action=login took=80ms\n"
     },
     "stdout": "bia 1\nzeca 1\n",
     "status": "any"
@@ -43,10 +43,10 @@
   {
     "name": "Algarismo, ponto e hífen no nome",
     "args": [
-      "hoje.log"
+      "today.log"
     ],
     "files": {
-      "hoje.log": "2026-12-13 09:01:10 INFO user=ana2 action=login took=91ms\n2026-12-13 09:02:10 INFO user=ana action=login took=92ms\n2026-12-13 09:03:10 INFO user=rui.lima action=login took=93ms\n2026-12-13 09:04:10 INFO user=bia-r action=login took=94ms\n2026-12-13 09:05:10 INFO user=ana2 action=login took=95ms\n"
+      "today.log": "2026-12-13 09:01:10 INFO user=ana2 action=login took=91ms\n2026-12-13 09:02:10 INFO user=ana action=login took=92ms\n2026-12-13 09:03:10 INFO user=rui.lima action=login took=93ms\n2026-12-13 09:04:10 INFO user=bia-r action=login took=94ms\n2026-12-13 09:05:10 INFO user=ana2 action=login took=95ms\n"
     },
     "stdout": "ana 1\nana2 2\nbia-r 1\nrui.lima 1\n",
     "status": "any"

@@ -1,11 +1,12 @@
 {
   "title": "Juntar por uma chave",
+  "file": "group",
   "concept": "dois parâmetros de tipo",
   "kind": "write",
-  "summary": "Implemente `Agrupar`, que separa os itens de uma lista em grupos. A função `chave` diz a que grupo cada item pertence, e o resultado é um mapa da chave para os itens dela, na ordem em que estavam na lista. Chame `chave` uma vez só por item: ela pode ser cara.\n\n```go\nAgrupar([]string{\"ana\", \"alex\", \"bia\"}, func(s string) int { return len(s) })\n// map[3:[ana bia] 4:[alex]]\n```\n\nA assinatura já está pronta: `T` é o tipo dos itens, e `K`, o das chaves.",
+  "summary": "Implemente `Group`, que separa os itens de uma lista em grupos. A função `key` diz a que grupo cada item pertence, e o resultado é um mapa da chave para os itens dela, na ordem em que estavam na lista. Chame `key` uma vez só por item: ela pode ser cara.\n\n```go\nGroup([]string{\"ana\", \"alex\", \"bia\"}, func(s string) int { return len(s) })\n// map[3:[ana bia] 4:[alex]]\n```\n\nA assinatura já está pronta: `T` é o tipo dos itens, e `K`, o das chaves.",
   "hints": [
     "O resultado começa com `map[K][]T{}`. Os parâmetros de tipo valem dentro da função como qualquer outro tipo.",
-    "Para cada item, calcule `k := chave(v)` uma vez só.",
-    "`grupos[k] = append(grupos[k], v)` funciona também na primeira vez: a slice de uma chave nova é `nil`, e o `append` a cria."
+    "Para cada item, calcule `k := key(v)` uma vez só.",
+    "`groups[k] = append(groups[k], v)` funciona também na primeira vez: a slice de uma chave nova é `nil`, e o `append` a cria."
   ]
 }

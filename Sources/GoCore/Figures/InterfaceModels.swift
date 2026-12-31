@@ -4,23 +4,23 @@ import LearnCore
 package enum InterfacePair: CaseIterable, Sendable {
     case empty, rectangle, circle, nilPointer, cleared
 
-    package func statement(_ lang: AppLanguage) -> String {
+    package var statement: String {
         switch self {
-        case .empty: lang.t("var f Shape", "var f Forma")
-        case .rectangle: lang.t("f = Rectangle{2, 5}", "f = Retangulo{2, 5}")
-        case .circle: lang.t("f = Circle{1}", "f = Circulo{1}")
-        case .nilPointer: lang.t("var s *Square; f = s", "var q *Quadrado; f = q")
+        case .empty: "var f Shape"
+        case .rectangle: "f = Rectangle{2, 5}"
+        case .circle: "f = Circle{1}"
+        case .nilPointer: "var s *Square; f = s"
         case .cleared: "f = nil"
         }
     }
 
     /// O nome do tipo guardado, como o `%T` escreve; nulo quando não há nenhum.
-    package func type(_ lang: AppLanguage) -> String? {
+    package var type: String? {
         switch self {
         case .empty, .cleared: nil
-        case .rectangle: lang.t("main.Rectangle", "main.Retangulo")
-        case .circle: lang.t("main.Circle", "main.Circulo")
-        case .nilPointer: lang.t("*main.Square", "*main.Quadrado")
+        case .rectangle: "main.Rectangle"
+        case .circle: "main.Circle"
+        case .nilPointer: "*main.Square"
         }
     }
 
@@ -45,18 +45,17 @@ package enum InterfacePair: CaseIterable, Sendable {
 
     package static let panic = "invalid memory address or nil pointer dereference"
 
-    package func program(_ lang: AppLanguage) -> CheckedProgram {
-        let start = self == .empty ? "" : Self.empty.statement(lang) + "\n"
+    package var program: CheckedProgram {
+        let start = self == .empty ? "" : Self.empty.statement + "\n"
         return CheckedProgram("""
-            \(start)\(statement(lang))
+            \(start)\(statement)
             fmt.Println(f == nil)
             fmt.Printf("%T\\n", f)
             fmt.Println(f.Area())
-            """, setup: Self.types(lang), output: "\(isNil)\n\(type(lang) ?? "<nil>")" + (area.map { "\n" + $0 } ?? ""), failure: area == nil ? Self.panic : nil)
+            """, setup: Self.types, output: "\(isNil)\n\(type ?? "<nil>")" + (area.map { "\n" + $0 } ?? ""), failure: area == nil ? Self.panic : nil)
     }
 
-    static func types(_ lang: AppLanguage) -> String {
-        lang.t("""
+    static let types = """
         type Shape interface{ Area() float64 }
 
         type Rectangle struct{ Width, Height float64 }
@@ -71,42 +70,22 @@ package enum InterfacePair: CaseIterable, Sendable {
 
         func (s *Square) Area() float64 { return s.Side * s.Side }
 
-        """, """
-        type Forma interface{ Area() float64 }
-
-        type Retangulo struct{ Largura, Altura float64 }
-
-        func (r Retangulo) Area() float64 { return r.Largura * r.Altura }
-
-        type Circulo struct{ Raio float64 }
-
-        func (c Circulo) Area() float64 { return 3.14 * c.Raio * c.Raio }
-
-        type Quadrado struct{ Lado float64 }
-
-        func (q *Quadrado) Area() float64 { return q.Lado * q.Lado }
-
-        """)
-    }
+        """
 }
 
 /// O laço em que a mesma linha chama duas funções.
 package enum Dispatch {
-    package static func program(_ lang: AppLanguage) -> CheckedProgram {
-        let shapes = lang.t("shapes", "formas")
-        let list = lang.t("[]Shape{Rectangle{2, 5}, Circle{1}}", "[]Forma{Retangulo{2, 5}, Circulo{1}}")
-        return CheckedProgram("""
-            \(shapes) := \(list)
-            total := 0.0
-            for _, f := range \(shapes) {
-            	total += f.Area()
-            }
-            fmt.Println(total)
-            """, setup: InterfacePair.types(lang), output: "13.14")
-    }
+    package static let program = CheckedProgram("""
+        shapes := []Shape{Rectangle{2, 5}, Circle{1}}
+        total := 0.0
+        for _, f := range shapes {
+        	total += f.Area()
+        }
+        fmt.Println(total)
+        """, setup: InterfacePair.types, output: "13.14")
 }
 
-/// O valor entregue a `Descreve`, o caso que o pega e o tipo que `x` tem ali dentro.
+/// O valor entregue a `Describe`, o caso que o pega e o tipo que `x` tem ali dentro.
 package enum TypeSwitch: CaseIterable, Sendable {
     case int, string, float, bool, `nil`, function
 
@@ -117,11 +96,9 @@ package enum TypeSwitch: CaseIterable, Sendable {
         case .float: "2.5"
         case .bool: "true"
         case .nil: "nil"
-        case .function: Self.name(lang)
+        case .function: "Describe"
         }
     }
-
-    static func name(_ lang: AppLanguage) -> String { lang.t("Describe", "Descreve") }
 
     /// A linha do caso, em `code`.
     package var line: Int {
@@ -153,7 +130,7 @@ package enum TypeSwitch: CaseIterable, Sendable {
 
     package static func code(_ lang: AppLanguage) -> String {
         """
-        func \(name(lang))(v any) string {
+        func Describe(v any) string {
         	switch x := v.(type) {
         	case int:
         		return fmt.Sprint("\(lang.t("the double is ", "o dobro é "))", x*2)
@@ -169,6 +146,6 @@ package enum TypeSwitch: CaseIterable, Sendable {
     }
 
     package func program(_ lang: AppLanguage) -> CheckedProgram {
-        CheckedProgram("fmt.Println(\(Self.name(lang))(\(argument(lang))))", setup: Self.code(lang) + "\n", output: result(lang))
+        CheckedProgram("fmt.Println(Describe(\(argument(lang))))", setup: Self.code(lang) + "\n", output: result(lang))
     }
 }

@@ -1,13 +1,13 @@
 #[derive(Debug, PartialEq, Eq)]
-enum ErroCalc {
-    DivisaoPorZero,
-    SintaxeInvalida,
+enum CalcError {
+    DivisionByZero,
+    InvalidSyntax,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Tok { Num(f64), Plus, Minus, Star, Slash, LParen, RParen }
 
-fn tokenize(s: &str) -> Result<Vec<Tok>, ErroCalc> {
+fn tokenize(s: &str) -> Result<Vec<Tok>, CalcError> {
     let mut out = Vec::new();
     let b = s.as_bytes();
     let mut i = 0;
@@ -25,10 +25,10 @@ fn tokenize(s: &str) -> Result<Vec<Tok>, ErroCalc> {
                 while i < b.len() && (b[i].is_ascii_digit() || b[i] == b'.') {
                     i += 1;
                 }
-                let n: f64 = s[start..i].parse().map_err(|_| ErroCalc::SintaxeInvalida)?;
+                let n: f64 = s[start..i].parse().map_err(|_| CalcError::InvalidSyntax)?;
                 out.push(Tok::Num(n));
             }
-            _ => return Err(ErroCalc::SintaxeInvalida),
+            _ => return Err(CalcError::InvalidSyntax),
         }
     }
     Ok(out)
@@ -43,7 +43,7 @@ impl Parser {
         self.pos += 1;
         Some(t)
     }
-    fn parse_expr(&mut self) -> Result<f64, ErroCalc> {
+    fn parse_expr(&mut self) -> Result<f64, CalcError> {
         let mut left = self.parse_term()?;
         while let Some(op @ (Tok::Plus | Tok::Minus)) = self.peek() {
             self.next();
@@ -52,47 +52,47 @@ impl Parser {
         }
         Ok(left)
     }
-    fn parse_term(&mut self) -> Result<f64, ErroCalc> {
+    fn parse_term(&mut self) -> Result<f64, CalcError> {
         let mut left = self.parse_factor()?;
         while let Some(op @ (Tok::Star | Tok::Slash)) = self.peek() {
             self.next();
             let right = self.parse_factor()?;
             if op == Tok::Slash {
                 left /= right;
-                if left.is_infinite() { return Err(ErroCalc::DivisaoPorZero); }
+                if left.is_infinite() { return Err(CalcError::DivisionByZero); }
             } else {
                 left *= right;
             }
         }
         Ok(left)
     }
-    fn parse_factor(&mut self) -> Result<f64, ErroCalc> {
+    fn parse_factor(&mut self) -> Result<f64, CalcError> {
         match self.next() {
             Some(Tok::Num(n)) => Ok(n),
             Some(Tok::Minus) => Ok(-self.parse_factor()?),
             Some(Tok::LParen) => {
                 let v = self.parse_expr()?;
                 if self.next() != Some(Tok::RParen) {
-                    return Err(ErroCalc::SintaxeInvalida);
+                    return Err(CalcError::InvalidSyntax);
                 }
                 Ok(v)
             }
-            _ => Err(ErroCalc::SintaxeInvalida),
+            _ => Err(CalcError::InvalidSyntax),
         }
     }
 }
 
-fn avaliar(expr: &str) -> Result<f64, ErroCalc> {
+fn evaluate(expr: &str) -> Result<f64, CalcError> {
     let toks = tokenize(expr)?;
-    if toks.is_empty() { return Err(ErroCalc::SintaxeInvalida); }
+    if toks.is_empty() { return Err(CalcError::InvalidSyntax); }
     let mut p = Parser { toks, pos: 0 };
     let val = p.parse_expr()?;
     if p.pos != p.toks.len() {
-        return Err(ErroCalc::SintaxeInvalida);
+        return Err(CalcError::InvalidSyntax);
     }
     Ok(val)
 }
 
 fn main() {
-    println!("{:?}", avaliar("(2 + 3) * 4"));
+    println!("{:?}", evaluate("(2 + 3) * 4"));
 }

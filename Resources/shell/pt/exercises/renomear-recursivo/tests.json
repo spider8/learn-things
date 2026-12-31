@@ -2,142 +2,142 @@
   {
     "name": "Uma foto",
     "args": [
-      "fotos"
+      "photos"
     ],
     "files": {
-      "fotos/praia.jpeg": "A\n",
-      "fotos/leia-me.txt": "K\n"
+      "photos/beach.jpeg": "A\n",
+      "photos/readme.txt": "K\n"
     },
     "filesAfter": {
-      "fotos/praia.jpg": "A\n",
-      "fotos/leia-me.txt": "K\n"
+      "photos/beach.jpg": "A\n",
+      "photos/readme.txt": "K\n"
     },
     "absent": [
-      "fotos/praia.jpeg"
+      "photos/beach.jpeg"
     ]
   },
   {
     "name": "Subpastas e espaços",
     "args": [
-      "fotos"
+      "photos"
     ],
     "files": {
-      "fotos/praia.jpeg": "A\n",
-      "fotos/2026/festa de ano.jpeg": "B\n",
-      "fotos/arvore.png": "P\n"
+      "photos/beach.jpeg": "A\n",
+      "photos/2026/new year party.jpeg": "B\n",
+      "photos/tree.png": "P\n"
     },
     "filesAfter": {
-      "fotos/praia.jpg": "A\n",
-      "fotos/2026/festa de ano.jpg": "B\n",
-      "fotos/arvore.png": "P\n"
+      "photos/beach.jpg": "A\n",
+      "photos/2026/new year party.jpg": "B\n",
+      "photos/tree.png": "P\n"
     },
     "absent": [
-      "fotos/praia.jpeg",
-      "fotos/2026/festa de ano.jpeg"
+      "photos/beach.jpeg",
+      "photos/2026/new year party.jpeg"
     ]
   },
   {
     "name": "Uma pasta com jpeg no nome",
     "args": [
-      "fotos"
+      "photos"
     ],
     "files": {
-      "fotos/jpegs antigos/ceia.jpeg": "C\n"
+      "photos/old jpegs/dinner.jpeg": "C\n"
     },
     "filesAfter": {
-      "fotos/jpegs antigos/ceia.jpg": "C\n"
+      "photos/old jpegs/dinner.jpg": "C\n"
     },
     "absent": [
-      "fotos/jpegs antigos/ceia.jpeg"
+      "photos/old jpegs/dinner.jpeg"
     ]
   },
   {
     "name": "Nada para renomear",
     "args": [
-      "fotos"
+      "photos"
     ],
     "files": {
-      "fotos/leia-me.txt": "K\n"
+      "photos/readme.txt": "K\n"
     },
     "filesAfter": {
-      "fotos/leia-me.txt": "K\n"
+      "photos/readme.txt": "K\n"
     }
   },
   {
     "name": "Um .jpg que já existe fica como está",
     "args": [
-      "fotos"
+      "photos"
     ],
     "files": {
-      "fotos/praia.jpeg": "nova\n",
-      "fotos/praia.jpg": "antiga\n",
-      "fotos/2026/festa.jpeg": "B\n"
+      "photos/beach.jpeg": "nova\n",
+      "photos/beach.jpg": "antiga\n",
+      "photos/2026/party.jpeg": "B\n"
     },
-    "stderr": "fotos/praia.jpg já existe",
+    "stderr": "photos/beach.jpg já existe",
     "status": 1,
     "filesAfter": {
-      "fotos/praia.jpeg": "nova\n",
-      "fotos/praia.jpg": "antiga\n",
-      "fotos/2026/festa.jpg": "B\n"
+      "photos/beach.jpeg": "nova\n",
+      "photos/beach.jpg": "antiga\n",
+      "photos/2026/party.jpg": "B\n"
     },
     "absent": [
-      "fotos/2026/festa.jpeg"
+      "photos/2026/party.jpeg"
     ]
   },
   {
     "name": "Uma pasta no lugar do .jpg",
     "args": [
-      "fotos"
+      "photos"
     ],
     "files": {
-      "fotos/capa.jpeg": "C\n",
-      "fotos/capa.jpg/leia-me.txt": "K\n"
+      "photos/cover.jpeg": "C\n",
+      "photos/cover.jpg/readme.txt": "K\n"
     },
-    "stderr": "fotos/capa.jpg já existe",
+    "stderr": "photos/cover.jpg já existe",
     "status": 1,
     "filesAfter": {
-      "fotos/capa.jpeg": "C\n",
-      "fotos/capa.jpg/leia-me.txt": "K\n"
+      "photos/cover.jpeg": "C\n",
+      "photos/cover.jpg/readme.txt": "K\n"
     },
     "absent": [
-      "fotos/capa.jpg/capa.jpeg"
+      "photos/cover.jpg/cover.jpeg"
     ]
   },
   {
     "name": "Uma pasta terminada em .jpeg não muda",
     "args": [
-      "fotos"
+      "photos"
     ],
     "files": {
-      "fotos/album.jpeg/ceia.jpeg": "D\n"
+      "photos/album.jpeg/dinner.jpeg": "D\n"
     },
     "filesAfter": {
-      "fotos/album.jpeg/ceia.jpg": "D\n"
+      "photos/album.jpeg/dinner.jpg": "D\n"
     },
     "absent": [
-      "fotos/album.jpg",
-      "fotos/album.jpeg/ceia.jpeg"
+      "photos/album.jpg",
+      "photos/album.jpeg/dinner.jpeg"
     ]
   },
   {
     "name": "Um .jpg que já existe e está vazio, numa pasta com espaço no nome",
     "args": [
-      "minhas fotos"
+      "my photos"
     ],
     "files": {
-      "minhas fotos/praia.jpeg": "novo\n",
-      "minhas fotos/praia.jpg": "",
-      "minhas fotos/festa.jpeg": "B\n"
+      "my photos/beach.jpeg": "novo\n",
+      "my photos/beach.jpg": "",
+      "my photos/party.jpeg": "B\n"
     },
-    "stderr": "minhas fotos/praia.jpg já existe",
+    "stderr": "my photos/beach.jpg já existe",
     "status": 1,
     "filesAfter": {
-      "minhas fotos/praia.jpeg": "novo\n",
-      "minhas fotos/praia.jpg": "",
-      "minhas fotos/festa.jpg": "B\n"
+      "my photos/beach.jpeg": "novo\n",
+      "my photos/beach.jpg": "",
+      "my photos/party.jpg": "B\n"
     },
     "absent": [
-      "minhas fotos/festa.jpeg"
+      "my photos/party.jpeg"
     ]
   }
 ]

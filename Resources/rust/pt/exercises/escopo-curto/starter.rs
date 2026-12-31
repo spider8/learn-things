@@ -1,13 +1,13 @@
-fn mais_longa<'a>(a: &'a str, b: &'a str) -> &'a str {
+fn longest<'a>(a: &'a str, b: &'a str) -> &'a str {
     if a.len() >= b.len() { a } else { b }
 }
 
 fn main() {
-    let fora = String::from("bem comprida");
-    let resultado;
+    let outer = String::from("bem comprida");
+    let result;
     {
-        let dentro = String::from("curta");
-        resultado = mais_longa(&fora, &dentro);
+        let inner = String::from("curta");
+        result = longest(&outer, &inner);
     }
-    println!("{resultado}");
+    println!("{result}");
 }

@@ -1,6 +1,6 @@
 ## A linha de pedido
 
-`método SP alvo SP versão CRLF`. Três partes, dois espaços, um CRLF.
+`method SP target SP version CRLF`. Três partes, dois espaços, um CRLF.
 
 O **método** diz a intenção. A RFC 9110 define oito, e a RFC 5789 acrescentou o `PATCH`:
 
@@ -11,11 +11,11 @@ O **método** diz a intenção. A RFC 9110 define oito, e a RFC 5789 acrescentou
 
 Dois adjetivos importam. Um método **seguro** não pede nenhuma mudança no servidor: `GET`, `HEAD`, `OPTIONS` e `TRACE`. Um método **idempotente** pode ser repetido sem efeito extra: os seguros, mais `PUT` e `DELETE`. A próxima seção mostra por que isso importa.
 
-O **alvo** costuma ser um caminho com consulta, `/notes?tag=tcp`, a *origin-form*. Um pedido a um proxy usa a URL inteira (`http://web/notes`), o `CONNECT` usa `host:porta`, e o `OPTIONS` pode usar `*`, que quer dizer o servidor todo. O nosso parser aceita qualquer alvo não vazio e deixa a interpretação para a aplicação.
+O **alvo** costuma ser um caminho com consulta, `/notes?tag=tcp`, a *origin-form*. Um pedido a um proxy usa a URL inteira (`http://web/notes`), o `CONNECT` usa `host:port`, e o `OPTIONS` pode usar `*`, que quer dizer o servidor todo. O nosso parser aceita qualquer alvo não vazio e deixa a interpretação para a aplicação.
 
 ## Quando a resposta não chega
 
-ana manda `POST /pedidos` e a conexão cai antes da resposta. Há duas histórias possíveis: o `POST` se perdeu no caminho, ou web registrou a compra e foi a resposta que se perdeu. Do lado de ana, as duas são iguais. O TCP não ajuda: um ack diz que os bytes chegaram à máquina, e não que a aplicação fez alguma coisa com eles.
+ana manda `POST /orders` e a conexão cai antes da resposta. Há duas histórias possíveis: o `POST` se perdeu no caminho, ou web registrou a compra e foi a resposta que se perdeu. Do lado de ana, as duas são iguais. O TCP não ajuda: um ack diz que os bytes chegaram à máquina, e não que a aplicação fez alguma coisa com eles.
 
 ```figure lost-response
 A mesma resposta perdida, com três pedidos. Só um deles compra duas vezes quando ana tenta de novo.

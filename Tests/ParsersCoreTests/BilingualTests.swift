@@ -45,7 +45,7 @@ private func skeleton(_ chapter: [String: Any]) -> [String] {
         #expect(a.links.map(\.url) == b.links.map(\.url), "\(a.id)")
         #expect(a.examples.map(\.input) == b.examples.map(\.input), "\(a.id)")
         #expect(a.examples.map { $0.note == nil } == b.examples.map { $0.note == nil }, "\(a.id)")
-        // As entradas podem ter nomes traduzidos (soma(1,2) e sum(1,2)); o resto é igual.
+        // As entradas podem ter textos traduzidos (print "médio" e print "medium"); o resto é igual.
         #expect(a.tests.count == b.tests.count, "\(a.id)")
         #expect(a.tests.map(\.reject) == b.tests.map(\.reject), "\(a.id)")
         #expect(a.tests.map(\.pos) == b.tests.map(\.pos), "\(a.id)")

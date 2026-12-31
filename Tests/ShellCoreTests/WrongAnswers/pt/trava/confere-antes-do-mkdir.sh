@@ -1,8 +1,8 @@
 #!/bin/bash
-if [ -d trava ]; then
+if [ -d lock ]; then
   echo "já está rodando" >&2
   exit 1
 fi
-mkdir trava
-trap 'rmdir trava' EXIT
+mkdir lock
+trap 'rmdir lock' EXIT
 "$@"

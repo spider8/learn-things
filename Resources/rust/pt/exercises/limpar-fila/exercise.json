@@ -1,5 +1,6 @@
 {
   "title": "Limpar a fila",
+  "file": "clean_queue",
   "concept": "Vec::retain",
   "kind": "refactor",
   "summary": "Remova textos vazios ou feitos só de espaços, mantendo os demais exatamente como chegaram. Use `retain` no próprio vetor.",

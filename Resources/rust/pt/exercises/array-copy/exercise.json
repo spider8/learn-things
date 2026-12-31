@@ -1,5 +1,6 @@
 {
   "title": "Um array grande",
+  "file": "copy_array",
   "concept": "Copy em arrays",
   "kind": "predict",
   "summary": "É possível alterar a cópia e consultar o array original?",

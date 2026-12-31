@@ -1,38 +1,38 @@
 [
   {
-    "name": "usuarios.txt",
+    "name": "users.txt",
     "args": [
-      "usuarios.txt"
+      "users.txt"
     ],
     "stdout": "/bin/bash: bruno,davi,fabio\n/bin/sh: root\n/bin/zsh: ana,carla,eva\n/usr/bin/false: backup,daemon,www\n"
   },
   {
     "name": "Outra máquina",
     "args": [
-      "outra.txt"
+      "other.txt"
     ],
     "files": {
-      "outra.txt": "ze:510:20:Zé Silva:/Users/ze:/bin/zsh\nadmin:0:0:Administrador:/var/root:/bin/bash\nbia:511:20:Bia Reis:/Users/bia:/bin/zsh\nnobody:99:99:Ninguém:/var/empty:/usr/bin/false\nana:512:20:Ana Paz:/Users/ana:/bin/zsh\n"
+      "other.txt": "ze:510:20:Zé Silva:/Users/ze:/bin/zsh\nadmin:0:0:Administrador:/var/root:/bin/bash\nbia:511:20:Bia Reis:/Users/bia:/bin/zsh\nnobody:99:99:Ninguém:/var/empty:/usr/bin/false\nana:512:20:Ana Paz:/Users/ana:/bin/zsh\n"
     },
     "stdout": "/bin/bash: admin\n/bin/zsh: ana,bia,ze\n/usr/bin/false: nobody\n"
   },
   {
     "name": "Um usuário só",
     "args": [
-      "um.txt"
+      "one.txt"
     ],
     "files": {
-      "um.txt": "ana:501:20:Ana Souza:/Users/ana:/bin/zsh\n"
+      "one.txt": "ana:501:20:Ana Souza:/Users/ana:/bin/zsh\n"
     },
     "stdout": "/bin/zsh: ana\n"
   },
   {
     "name": "Logins que começam igual, e shells que terminam igual",
     "args": [
-      "outra.txt"
+      "other.txt"
     ],
     "files": {
-      "outra.txt": "rui:510:20:Rui Lima:/Users/rui:/usr/local/bin/zsh\nana-p:511:20:Ana Paz:/Users/ana-p:/bin/zsh\nana:512:20:Ana Souza:/Users/ana:/bin/zsh\n"
+      "other.txt": "rui:510:20:Rui Lima:/Users/rui:/usr/local/bin/zsh\nana-p:511:20:Ana Paz:/Users/ana-p:/bin/zsh\nana:512:20:Ana Souza:/Users/ana:/bin/zsh\n"
     },
     "stdout": "/bin/zsh: ana,ana-p\n/usr/local/bin/zsh: rui\n"
   }

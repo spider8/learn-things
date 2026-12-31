@@ -5,8 +5,8 @@ import (
 	"time"
 )
 
-func ComLimite(ctx context.Context, prazo time.Duration, tarefa func(context.Context) error) error {
-	limitado, cancelar := context.WithTimeout(ctx, prazo)
-	cancelar()
-	return tarefa(limitado)
+func WithLimit(ctx context.Context, timeout time.Duration, task func(context.Context) error) error {
+	limited, cancel := context.WithTimeout(ctx, timeout)
+	cancel()
+	return task(limited)
 }

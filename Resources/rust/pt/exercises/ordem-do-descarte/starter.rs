@@ -1,19 +1,19 @@
-struct Aviso(&'static str);
+struct Notice(&'static str);
 
-impl Drop for Aviso {
+impl Drop for Notice {
     fn drop(&mut self) {
         println!("{}", self.0);
     }
 }
 
-fn guardar(_aviso: Aviso) {
+fn store(_notice: Notice) {
     println!("guardou");
 }
 
 fn main() {
-    let _a = Aviso("a");
-    let b = Aviso("b");
-    let _c = Aviso("c");
-    guardar(b);
+    let _a = Notice("a");
+    let b = Notice("b");
+    let _c = Notice("c");
+    store(b);
     println!("fim");
 }

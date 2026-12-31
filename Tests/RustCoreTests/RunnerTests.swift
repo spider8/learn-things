@@ -92,7 +92,7 @@ import LearnCore
     @Test(.enabled(if: toolchain != nil), .timeLimit(.minutes(2))) func stopsEndlessTests() async throws {
         let exercise = try #require(course.exercise(id: "variaveis1"))
         let outcome = await runner!.test(exercise, code: """
-        fn contar_ate(n: u32) -> u32 {
+        fn count_to(n: u32) -> u32 {
             let mut c = 0;
             while c != n + 1 { c += 0; }
             c
@@ -113,7 +113,7 @@ import LearnCore
         let exercise = try #require(course.exercise(id: "variaveis1"))
         let outcome = await runner!.test(exercise, code: """
         #[allow(unused_imports)] use std::io::Write;
-        fn contar_ate(_n: u32) -> u32 {
+        fn count_to(_n: u32) -> u32 {
             loop { \(print); }
         }
         """)
@@ -160,7 +160,7 @@ import LearnCore
     @Test(.enabled(if: toolchain != nil)) func readsAssertions() async throws {
         let exercise = try #require(course.exercise(id: "variaveis1"))
         let outcome = await runner!.test(exercise, code: """
-        fn contar_ate(n: u32) -> u32 {
+        fn count_to(n: u32) -> u32 {
             println!("contando até {n}");
             n + 1
         }
@@ -174,7 +174,7 @@ import LearnCore
         #expect(first.obtained == "4")
         #expect(first.expected == "3")
         #expect(first.output == "contando até 3")
-        #expect(first.location?.file == "testes.rs")
+        #expect(first.location?.file == "tests.rs")
         #expect(first.message?.hasPrefix("assertion") == true)
     }
 

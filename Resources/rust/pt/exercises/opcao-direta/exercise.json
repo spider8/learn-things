@@ -1,5 +1,6 @@
 {
   "title": "Pontos opcionais",
+  "file": "optional_score",
   "concept": "padrões de Option",
   "kind": "refactor",
   "summary": "Reescreva com `match`. Uma nota existente ganha dois pontos, sem passar de 10: 9 vira 10. O argumento é um `u8` qualquer, até 255, e a soma não pode estourar: de 8 em diante, o resultado é 10. Preserve `None`.",

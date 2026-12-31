@@ -2,11 +2,11 @@ package main
 
 import "fmt"
 
-// Situacao devolve "nota N" para quem está no mapa, e "sem nota" para quem não está.
-func Situacao(notas map[string]int, nome string) string {
-	nota, ok := notas[nome]
+// Status devolve "nota N" para quem está no mapa, e "sem nota" para quem não está.
+func Status(grades map[string]int, name string) string {
+	grade, ok := grades[name]
 	if !ok {
 		return "sem nota"
 	}
-	return fmt.Sprintf("nota %d", nota)
+	return fmt.Sprintf("nota %d", grade)
 }

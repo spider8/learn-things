@@ -2,16 +2,16 @@ package main
 
 import "context"
 
-func Todas(ctx context.Context, tarefas []func(context.Context) error) error {
-	ctx, cancelar := context.WithCancel(ctx)
-	defer cancelar()
+func All(ctx context.Context, tasks []func(context.Context) error) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
 
-	erros := make(chan error, len(tarefas))
-	for _, tarefa := range tarefas {
-		go func() { erros <- tarefa(ctx) }()
+	errs := make(chan error, len(tasks))
+	for _, task := range tasks {
+		go func() { errs <- task(ctx) }()
 	}
-	for range tarefas {
-		if err := <-erros; err != nil {
+	for range tasks {
+		if err := <-errs; err != nil {
 			return err
 		}
 	}

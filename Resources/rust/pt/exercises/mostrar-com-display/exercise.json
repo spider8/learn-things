@@ -1,8 +1,9 @@
 {
   "title": "De onde vem o to_string?",
+  "file": "two_formats",
   "concept": "Display, Debug e a implementação para todos",
   "kind": "predict",
-  "summary": "`Graus` tem um `Display` escrito à mão e um `Debug` do `derive`. O que cada um mostra?",
+  "summary": "`Degrees` tem um `Display` escrito à mão e um `Debug` do `derive`. O que cada um mostra?",
   "hints": [
     "`impl<T: Display> ToString for T`: qual formato o `to_string()` usa?",
     "O `Debug` do `derive` mostra o nome do tipo e o valor do campo."
@@ -11,7 +12,7 @@
     "options": [
       {
         "id": "0",
-        "label": "`Graus(21.5) | Graus(21.5)`"
+        "label": "`Degrees(21.5) | Degrees(21.5)`"
       },
       {
         "id": "1",
@@ -19,7 +20,7 @@
       },
       {
         "id": "2",
-        "label": "`21.5 °C | Graus(21.5)`"
+        "label": "`21.5 °C | Degrees(21.5)`"
       },
       {
         "id": "3",
@@ -28,8 +29,8 @@
     ],
     "answer": "2",
     "expect": {
-      "output": "21.5 °C | Graus(21.5)\n"
+      "output": "21.5 °C | Degrees(21.5)\n"
     },
-    "explanation": "Ninguém escreveu um `to_string()` para `Graus`, e ele existe: a biblioteca padrão implementa `ToString` para todo tipo que tem `Display`, e o método devolve o texto que o `Display` produz. Já o `{:?}` pede o `Debug`, que veio do `derive` e mostra o nome do tipo com o campo dentro. São duas traits, e implementar uma não muda a outra."
+    "explanation": "Ninguém escreveu um `to_string()` para `Degrees`, e ele existe: a biblioteca padrão implementa `ToString` para todo tipo que tem `Display`, e o método devolve o texto que o `Display` produz. Já o `{:?}` pede o `Debug`, que veio do `derive` e mostra o nome do tipo com o campo dentro. São duas traits, e implementar uma não muda a outra."
   }
 }

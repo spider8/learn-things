@@ -2,22 +2,22 @@ package main
 
 import "sync"
 
-var quadrado = func(n int) int { return n * n }
+var square = func(n int) int { return n * n }
 
-// SomaDosQuadrados calcula cada quadrado numa goroutine e devolve a soma.
-func SomaDosQuadrados(v []int) int {
-	quadrados := make([]int, len(v))
+// SumOfSquares calcula cada quadrado numa goroutine e devolve a soma.
+func SumOfSquares(v []int) int {
+	squares := make([]int, len(v))
 	var wg sync.WaitGroup
 	for i, n := range v {
 		wg.Go(func() {
-			quadrados[i] = quadrado(n)
+			squares[i] = square(n)
 		})
 	}
 	wg.Wait()
 
 	total := 0
-	for _, q := range quadrados {
-		total += q
+	for _, s := range squares {
+		total += s
 	}
 	return total
 }

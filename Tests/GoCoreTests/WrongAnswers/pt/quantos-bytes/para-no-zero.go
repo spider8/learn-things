@@ -5,7 +5,7 @@ import (
 )
 
 // Uma leitura sem bytes pode trazer um erro, que some aqui.
-func Tamanho(r io.Reader) (int, error) {
+func Size(r io.Reader) (int, error) {
 	b := make([]byte, 8)
 	total := 0
 	for {

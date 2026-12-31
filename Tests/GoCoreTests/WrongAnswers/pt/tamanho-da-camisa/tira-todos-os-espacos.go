@@ -5,24 +5,24 @@ import (
 	"strings"
 )
 
-// Tamanho é o tamanho de uma camisa. O valor zero é Indefinido.
-type Tamanho int
+// Size é o tamanho de uma camisa. O valor zero é Undefined.
+type Size int
 
 const (
-	Indefinido Tamanho = iota
-	P
+	Undefined Size = iota
+	S
 	M
-	G
-	GG
+	L
+	XL
 )
 
-var tamanhos = map[string]Tamanho{"P": P, "M": M, "G": G, "GG": GG}
+var sizes = map[string]Size{"P": S, "M": M, "G": L, "GG": XL}
 
-// LerTamanho converte o texto de um formulário num Tamanho.
-func LerTamanho(texto string) (Tamanho, error) {
-	t, ok := tamanhos[strings.ToUpper(strings.ReplaceAll(texto, " ", ""))]
+// ParseSize converte o texto de um formulário num Size.
+func ParseSize(text string) (Size, error) {
+	s, ok := sizes[strings.ToUpper(strings.ReplaceAll(text, " ", ""))]
 	if !ok {
-		return Indefinido, fmt.Errorf("tamanho desconhecido: %q", texto)
+		return Undefined, fmt.Errorf("tamanho desconhecido: %q", text)
 	}
-	return t, nil
+	return s, nil
 }

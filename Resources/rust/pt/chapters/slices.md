@@ -3,20 +3,20 @@
 Imagine uma função que acha a primeira palavra de um texto. Com o que vimos até aqui, ela poderia devolver a posição onde a palavra termina:
 
 ```rust
-fn fim_da_primeira(texto: &String) -> usize {
-    for (i, byte) in texto.bytes().enumerate() {
+fn first_word_end(text: &String) -> usize {
+    for (i, byte) in text.bytes().enumerate() {
         if byte == b' ' {
             return i;
         }
     }
-    texto.len()
+    text.len()
 }
 
 fn main() {
-    let mut frase = String::from("olá mundo");
-    let fim = fim_da_primeira(&frase);
-    frase.clear();          // esvazia o texto
-    println!("{fim}");      // 4, que não quer dizer mais nada
+    let mut sentence = String::from("olá mundo");
+    let end = first_word_end(&sentence);
+    sentence.clear();          // esvazia o texto
+    println!("{end}");      // 4, que não quer dizer mais nada
 }
 ```
 
@@ -29,71 +29,71 @@ Uma **slice** resolve isso. Ela é uma referência para um trecho contínuo de o
 Um trecho de um `String` se escreve com um intervalo entre colchetes, depois de um `&`:
 
 ```rust,playground
-let frase = String::from("olá mundo");
-let mundo = &frase[5..10];
-let inicio = &frase[..4];     // do começo até antes do byte 4
-let resto = &frase[5..];      // do byte 5 até o fim
-let tudo = &frase[..];
-println!("{mundo} | {inicio} | {resto} | {tudo}");
+let sentence = String::from("olá mundo");
+let menu = &sentence[5..10];
+let start = &sentence[..4];     // do começo até antes do byte 4
+let rest = &sentence[5..];      // do byte 5 até o fim
+let whole = &sentence[..];
+println!("{menu} | {start} | {rest} | {whole}");
 ```
 
-Repare nos números: `olá` ocupa 4 bytes, porque o `á` ocupa dois, e por isso `mundo` começa no byte 5. Os intervalos de uma slice contam **bytes**, não letras.
+Repare nos números: `olá` ocupa 4 bytes, porque o `á` ocupa dois, e por isso `menu` começa no byte 5. Os intervalos de uma slice contam **bytes**, não letras.
 
 ```memoria
 main
-  frase: -> a  len 10, cap 10
-  mundo: -> a[5]  do byte 5, len 5
+  sentence: -> a  len 10, cap 10
+  menu: -> a[5]  do byte 5, len 5
 heap
   a: [o l C3 A1 · m u n d o]
 ```
 
 Cada quadrado do heap é um byte. O `á` ocupa dois, que em hexadecimal são `C3` e `A1`, e o `·` é o espaço.
 
-A slice guarda só duas coisas: onde o trecho começa e quantos bytes ele tem. Ela não é dona de nada. Os bytes continuam no `String`, e quem libera a memória é `frase`.
+A slice guarda só duas coisas: onde o trecho começa e quantos bytes ele tem. Ela não é dona de nada. Os bytes continuam no `String`, e quem libera a memória é `sentence`.
 
 O tipo de uma slice de texto é `&str`. Com ele, a primeira palavra vira uma função que devolve o próprio trecho:
 
 ```rust,compile_fail,E0502
-fn primeira_palavra(texto: &String) -> &str {
-    for (i, byte) in texto.bytes().enumerate() {
+fn first_word(text: &String) -> &str {
+    for (i, byte) in text.bytes().enumerate() {
         if byte == b' ' {
-            return &texto[..i];
+            return &text[..i];
         }
     }
-    &texto[..]
+    &text[..]
 }
 
 fn main() {
-    let mut frase = String::from("olá mundo");
-    let palavra = primeira_palavra(&frase);
-    frase.clear();
-    println!("{palavra}");
+    let mut sentence = String::from("olá mundo");
+    let word = first_word(&sentence);
+    sentence.clear();
+    println!("{word}");
 }
 ```
 
-Agora o mesmo engano não compila. `palavra` empresta a `frase`, e `clear` precisa de um empréstimo mutável enquanto `palavra` ainda vai ser usada: o E0502 do capítulo anterior. O erro que antes aparecia só rodando, com um número sem sentido, virou um erro de compilação.
+Agora o mesmo engano não compila. `word` empresta a `sentence`, e `clear` precisa de um empréstimo mutável enquanto `word` ainda vai ser usada: o E0502 do capítulo anterior. O erro que antes aparecia só rodando, com um número sem sentido, virou um erro de compilação.
 
 ## Um texto entre aspas é uma &str
 
 Um texto escrito direto no código, como `"olá"`, também é uma `&str`. Os bytes dele ficam dentro do próprio executável, e a variável guarda uma slice que aponta para lá. Por isso ele é imutável: não há `String` dono para alterar.
 
 ```rust
-let saudacao: &str = "bom dia";
-println!("{saudacao} tem {} bytes", saudacao.len());
+let greeting: &str = "bom dia";
+println!("{greeting} tem {} bytes", greeting.len());
 ```
 
 Daí sai uma regra prática para parâmetros: uma função que só lê texto deve pedir `&str`, e não `&String`. Ela passa a aceitar os dois. Um `&String` vira `&str` sozinho quando é passado para quem pede `&str`, porque o compilador sabe converter um no outro. O contrário não acontece.
 
 ```rust
-fn gritar(texto: &str) -> String {
-    texto.to_uppercase()
+fn shout(text: &str) -> String {
+    text.to_uppercase()
 }
 
 fn main() {
-    let nome = String::from("ferris");
-    println!("{}", gritar(&nome));       // &String vira &str
-    println!("{}", gritar("caranguejo")); // já é &str
-    println!("{}", gritar(&nome[..3]));  // uma slice qualquer
+    let name = String::from("ferris");
+    println!("{}", shout(&name));       // &String vira &str
+    println!("{}", shout("caranguejo")); // já é &str
+    println!("{}", shout(&name[..3]));  // uma slice qualquer
 }
 ```
 
@@ -101,7 +101,7 @@ fn main() {
 Onde ficam os bytes de cada texto, e o que chega a uma função que pede `&str`.
 ```
 
-A `primeira_palavra` lá de cima melhora com a mesma regra. Trocando o parâmetro por `texto: &str`, o corpo não muda em nada, e ela passa a aceitar também um texto entre aspas e o resultado de outro corte.
+A `first_word` lá de cima melhora com a mesma regra. Trocando o parâmetro por `text: &str`, o corpo não muda em nada, e ela passa a aceitar também um texto entre aspas e o resultado de outro corte.
 
 Às vezes uma função devolve o texto como veio na maioria dos casos e uma cópia alterada nos outros. Para isso a biblioteca padrão tem o `Cow<str>`, um tipo que é uma `&str` ou um `String`, conforme o que aconteceu; um dos programas do playground mostra um.
 
@@ -116,30 +116,30 @@ Arraste o começo e o fim. A slice é um endereço e um tamanho em bytes.
 Rust não deixa uma `&str` com UTF-8 inválido existir, então o programa entra em pânico:
 
 ```rust,should_panic
-let ceu = String::from("céu");
-let pedaco = &ceu[0..2];   // o é ocupa os bytes 1 e 2
-println!("{pedaco}");
+let word = String::from("céu");
+let piece = &word[0..2];   // o é ocupa os bytes 1 e 2
+println!("{piece}");
 ```
 
 A mensagem diz exatamente isso: *end byte index 2 is not a char boundary*. Em texto que vem de fora, como o que o usuário digita, não corte por posições fixas. Procure os limites com métodos que entendem letras, como `split_whitespace`, `find` ou `chars`, que aparecem no capítulo *Vec, String e HashMap*.
 
-Pela mesma razão, não existe `texto[0]` para pegar a primeira letra. Uma posição em bytes não diz onde uma letra começa, e o compilador recusa o índice:
+Pela mesma razão, não existe `text[0]` para pegar a primeira letra. Uma posição em bytes não diz onde uma letra começa, e o compilador recusa o índice:
 
 ```rust,compile_fail,E0277
-let nome = String::from("Ágata");
-let primeira = nome[0];
-println!("{primeira}");
+let name = String::from("Ágata");
+let first = name[0];
+println!("{first}");
 ```
 
-O E0277 diz que *the type `str` cannot be indexed by `{integer}`*. Para a primeira letra, `nome.chars().next()`, que vai fazer sentido no capítulo *Enums e match*.
+O E0277 diz que *the type `str` cannot be indexed by `{integer}`*. Para a primeira letra, `name.chars().next()`, que vai fazer sentido no capítulo *Enums e match*.
 
 "Letra", aqui, é um jeito de falar. Há três níveis: o byte, que é o que os intervalos contam; o `char`, que é o que o `chars` percorre; e o desenho que a pessoa vê na tela, chamado *grafema*, que pode juntar vários `char`:
 
 ```rust
-let familia = "👨‍👩‍👧";
-let acento = "e\u{301}";     // um e seguido de um acento solto
-println!("{} bytes, {} chars: {familia}", familia.len(), familia.chars().count());
-println!("{} bytes, {} chars: {acento}", acento.len(), acento.chars().count());
+let family = "👨‍👩‍👧";
+let accent = "e\u{301}";     // um e seguido de um acento solto
+println!("{} bytes, {} chars: {family}", family.len(), family.chars().count());
+println!("{} bytes, {} chars: {accent}", accent.len(), accent.chars().count());
 ```
 
 A família é um desenho só, feito de 5 `char` e 18 bytes. A biblioteca padrão para no `char`; quem precisa contar ou cortar o que o leitor vê, como um editor de texto, usa o crate `unicode-segmentation`.
@@ -149,26 +149,26 @@ A família é um desenho só, feito de 5 `char` e 18 bytes. A biblioteca padrão
 Arrays e `Vec` também têm slices, do tipo `&[T]`: `&[i32]` é um trecho de inteiros, venha ele de onde vier.
 
 ```rust
-fn soma(valores: &[i32]) -> i32 {
+fn sum(values: &[i32]) -> i32 {
     let mut total = 0;
-    for v in valores {
+    for v in values {
         total += v;
     }
     total
 }
 
 fn main() {
-    let notas = [7, 9, 4, 10, 6];
-    println!("todas: {}", soma(&notas));
-    println!("do meio: {}", soma(&notas[1..4]));
-    let lista = vec![1, 2, 3];
-    println!("de um Vec: {}", soma(&lista));
+    let scores = [7, 9, 4, 10, 6];
+    println!("todas: {}", sum(&scores));
+    println!("do meio: {}", sum(&scores[1..4]));
+    let list = vec![1, 2, 3];
+    println!("de um Vec: {}", sum(&list));
 }
 ```
 
-É o mesmo raciocínio do `&str`: uma função que recebe `&[i32]` aceita um array inteiro, um trecho dele ou um `Vec`, sem copiar nada. O `for v in valores` percorre a slice dando uma referência para cada item, e o `+=` sabe somar um `&i32` a um `i32`.
+É o mesmo raciocínio do `&str`: uma função que recebe `&[i32]` aceita um array inteiro, um trecho dele ou um `Vec`, sem copiar nada. O `for v in values` percorre a slice dando uma referência para cada item, e o `+=` sabe somar um `&i32` a um `i32`.
 
-Um índice fora da slice, aqui também, é pânico, e não leitura de memória alheia. `&notas[3..9]` num array de 5 itens termina com *range end index 9 out of range*.
+Um índice fora da slice, aqui também, é pânico, e não leitura de memória alheia. `&scores[3..9]` num array de 5 itens termina com *range end index 9 out of range*.
 
 ## Resumo
 

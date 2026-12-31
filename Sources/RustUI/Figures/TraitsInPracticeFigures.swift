@@ -27,8 +27,8 @@ nonisolated struct TraitOwner: Hashable, CaseIterable {
 
     var allowed: Bool { ownTrait || ownType }
 
-    func line(_ lang: AppLanguage) -> String {
-        "impl \(ownTrait ? lang.t("Summary", "Resumo") : "Display") for \(ownType ? lang.t("Order", "Pedido") : "Vec<i32>")"
+    var line: String {
+        "impl \(ownTrait ? "Summary" : "Display") for \(ownType ? "Order" : "Vec<i32>")"
     }
 
     static let error = "error[E0117]: only traits defined in the current crate can be implemented for types defined outside of the crate"
@@ -44,11 +44,11 @@ private struct OrphanFigure: View {
             Grid(horizontalSpacing: 10, verticalSpacing: 10) {
                 GridRow {
                     Color.clear.frame(width: 1, height: 1)
-                    head(lang.t("your type", "tipo seu"), lang.t("Order", "Pedido"))
+                    head(lang.t("your type", "tipo seu"), "Order")
                     head(lang.t("someone else's type", "tipo de fora"), "Vec<i32>")
                 }
                 GridRow {
-                    head(lang.t("your trait", "trait sua"), lang.t("Summary", "Resumo"))
+                    head(lang.t("your trait", "trait sua"), "Summary")
                     cell(TraitOwner(ownTrait: true, ownType: true))
                     cell(TraitOwner(ownTrait: true, ownType: false))
                 }
@@ -58,7 +58,7 @@ private struct OrphanFigure: View {
                     cell(TraitOwner(ownTrait: false, ownType: false))
                 }
             }
-            CodeLabel(picked.line(lang), size: 13.5, strong: true).contentTransition(.opacity)
+            CodeLabel(picked.line, size: 13.5, strong: true).contentTransition(.opacity)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) { writers }
                 VStack(spacing: 6) { writers }
@@ -88,7 +88,7 @@ private struct OrphanFigure: View {
                 .overlay { if owner == picked { RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous).strokeBorder(tint, lineWidth: 2) } }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(owner.line(lang))
+        .accessibilityLabel(owner.line)
         .accessibilityValue(owner.allowed ? lang.t("compiles", "compila") : "E0117")
         .accessibilityAddTraits(owner == picked ? .isSelected : [])
     }
@@ -144,25 +144,24 @@ nonisolated struct OperatorCall: Identifiable {
     let called: [Piece]
     let error: String
 
-    static func all(_ lang: AppLanguage) -> [OperatorCall] {
-        let point = lang.t("Point", "Ponto")
+    static var all: [OperatorCall] {
         func piece(_ id: String, _ text: String, _ role: Role = .plain) -> Piece { Piece(id: id, text: text, role: role) }
         let a = piece("a", "a", .left), b = piece("b", "b", .right), open = piece("open", "("), comma = piece("comma", ", "), close = piece("close", ")")
         return [
             OperatorCall(id: "a + b", written: [a, piece("op", " + ", .symbol), b], called: [piece("op", "Add::add", .symbol), open, a, comma, b, close],
-                         error: "error[E0369]: cannot add `\(point)` to `\(point)`"),
+                         error: "error[E0369]: cannot add `Point` to `Point`"),
             OperatorCall(id: "a == b", written: [a, piece("op", " == ", .symbol), b],
                          called: [piece("op", "PartialEq::eq", .symbol), open, piece("ra", "&", .borrow), a, comma, piece("rb", "&", .borrow), b, close],
-                         error: "error[E0369]: binary operation `==` cannot be applied to type `\(point)`"),
+                         error: "error[E0369]: binary operation `==` cannot be applied to type `Point`"),
             OperatorCall(id: "a += b", written: [a, piece("op", " += ", .symbol), b],
                          called: [piece("op", "AddAssign::add_assign", .symbol), open, piece("ra", "&mut ", .borrow), a, comma, b, close],
-                         error: "error[E0368]: binary assignment operation `+=` cannot be applied to type `\(point)`"),
+                         error: "error[E0368]: binary assignment operation `+=` cannot be applied to type `Point`"),
             OperatorCall(id: "a[i]", written: [a, piece("op", "[", .symbol), piece("b", "i", .right), piece("end", "]", .symbol)],
                          called: [piece("star", "*"), piece("op", "Index::index", .symbol), open, piece("ra", "&", .borrow), a, comma, piece("b", "i", .right), close],
-                         error: "error[E0608]: cannot index into a value of type `\(point)`"),
+                         error: "error[E0608]: cannot index into a value of type `Point`"),
             OperatorCall(id: "*a", written: [piece("op", "*", .symbol), a],
                          called: [piece("star", "*"), piece("op", "Deref::deref", .symbol), open, piece("ra", "&", .borrow), a, close],
-                         error: "error[E0614]: type `\(point)` cannot be dereferenced"),
+                         error: "error[E0614]: type `Point` cannot be dereferenced"),
         ]
     }
 
@@ -176,7 +175,7 @@ private struct OperatorFigure: View {
     @State private var hasImpl = true
 
     var body: some View {
-        let all = OperatorCall.all(lang), current = all[picked]
+        let all = OperatorCall.all, current = all[picked]
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Operator", "Operador"), selection: $picked, options: all.indices.map { ($0, all[$0].id) })
             FigureSwitch(lang.t("the type implements the trait", "o tipo implementa a trait"), isOn: $hasImpl)

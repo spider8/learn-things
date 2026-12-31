@@ -53,9 +53,9 @@ struct PocketLabTests {
             await lab.playLostUpdate()
             let story = lab.history.suffix(15)
             let refused = story.filter { if case .result(let r) = $0.outcome { !r.ok } else { true } }
-            #expect(refused.map(\.sql) == ["UPDATE conta_exemplo SET saldo = 120 WHERE id = 1"], "rodada \(round)")
+            #expect(refused.map(\.sql) == ["UPDATE sample_account SET balance = 120 WHERE id = 1"], "rodada \(round)")
             #expect(refused.first?.connection == "B")
-            await lab.run("SELECT saldo FROM conta_exemplo")
+            await lab.run("SELECT balance FROM sample_account")
             #expect(lab.lastResult?.rows == [[.number(130)]])
             #expect(!lab.overview.transactionOpen)
         }

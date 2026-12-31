@@ -6,25 +6,25 @@
       "md"
     ],
     "files": {
-      "leia-me.txt": "a\n",
-      "notas de aula.txt": "b\n",
-      "relatorio.2026.txt": "c\n",
-      "txt-velho.txt": "d\n",
-      "foto.jpg": "e\n"
+      "read-me.txt": "a\n",
+      "class notes.txt": "b\n",
+      "report.2026.txt": "c\n",
+      "txt-old.txt": "d\n",
+      "photo.jpg": "e\n"
     },
-    "stdout": "leia-me.txt -> leia-me.md\nnotas de aula.txt -> notas de aula.md\nrelatorio.2026.txt -> relatorio.2026.md\ntxt-velho.txt -> txt-velho.md\n",
+    "stdout": "class notes.txt -> class notes.md\nread-me.txt -> read-me.md\nreport.2026.txt -> report.2026.md\ntxt-old.txt -> txt-old.md\n",
     "filesAfter": {
-      "leia-me.md": "a\n",
-      "notas de aula.md": "b\n",
-      "relatorio.2026.md": "c\n",
-      "txt-velho.md": "d\n",
-      "foto.jpg": "e\n"
+      "read-me.md": "a\n",
+      "class notes.md": "b\n",
+      "report.2026.md": "c\n",
+      "txt-old.md": "d\n",
+      "photo.jpg": "e\n"
     },
     "absent": [
-      "leia-me.txt",
-      "notas de aula.txt",
-      "relatorio.2026.txt",
-      "txt-velho.txt"
+      "read-me.txt",
+      "class notes.txt",
+      "report.2026.txt",
+      "txt-old.txt"
     ]
   },
   {
@@ -34,16 +34,16 @@
       "png"
     ],
     "files": {
-      "foto.jpg": "e\n",
-      "leia-me.txt": "a\n"
+      "photo.jpg": "e\n",
+      "read-me.txt": "a\n"
     },
-    "stdout": "foto.jpg -> foto.png\n",
+    "stdout": "photo.jpg -> photo.png\n",
     "filesAfter": {
-      "foto.png": "e\n",
-      "leia-me.txt": "a\n"
+      "photo.png": "e\n",
+      "read-me.txt": "a\n"
     },
     "absent": [
-      "foto.jpg"
+      "photo.jpg"
     ]
   },
   {
@@ -53,13 +53,13 @@
       "txt"
     ],
     "files": {
-      "foto.jpg": "e\n"
+      "photo.jpg": "e\n"
     },
     "stdout": "",
     "stderr": "nenhum arquivo .csv",
     "status": 1,
     "filesAfter": {
-      "foto.jpg": "e\n"
+      "photo.jpg": "e\n"
     }
   },
   {
@@ -84,20 +84,20 @@
       "md"
     ],
     "files": {
-      "leia-me.txt": "novo\n",
-      "leia-me.md": "antigo\n",
-      "notas.txt": "b\n"
+      "read-me.txt": "novo\n",
+      "read-me.md": "antigo\n",
+      "notes.txt": "b\n"
     },
-    "stdout": "notas.txt -> notas.md\n",
-    "stderr": "leia-me.md já existe",
+    "stdout": "notes.txt -> notes.md\n",
+    "stderr": "read-me.md já existe",
     "status": 1,
     "filesAfter": {
-      "leia-me.txt": "novo\n",
-      "leia-me.md": "antigo\n",
-      "notas.md": "b\n"
+      "read-me.txt": "novo\n",
+      "read-me.md": "antigo\n",
+      "notes.md": "b\n"
     },
     "absent": [
-      "notas.txt"
+      "notes.txt"
     ]
   },
   {
@@ -107,17 +107,17 @@
       "md"
     ],
     "files": {
-      "pasta.txt/dentro.txt": "p\n",
-      "leia-me.txt": "a\n"
+      "folder.txt/inside.txt": "p\n",
+      "read-me.txt": "a\n"
     },
-    "stdout": "leia-me.txt -> leia-me.md\n",
+    "stdout": "read-me.txt -> read-me.md\n",
     "filesAfter": {
-      "pasta.txt/dentro.txt": "p\n",
-      "leia-me.md": "a\n"
+      "folder.txt/inside.txt": "p\n",
+      "read-me.md": "a\n"
     },
     "absent": [
-      "pasta.md",
-      "leia-me.txt"
+      "folder.md",
+      "read-me.txt"
     ]
   },
   {
@@ -127,17 +127,17 @@
       "markdown"
     ],
     "files": {
-      "nome-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-fim.txt": "x\n",
-      "curto.txt": "c\n"
+      "name-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-end.txt": "x\n",
+      "short.txt": "c\n"
     },
-    "stdout": "curto.txt -> curto.markdown\n",
+    "stdout": "short.txt -> short.markdown\n",
     "status": 1,
     "filesAfter": {
-      "nome-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-fim.txt": "x\n",
-      "curto.markdown": "c\n"
+      "name-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-end.txt": "x\n",
+      "short.markdown": "c\n"
     },
     "absent": [
-      "curto.txt"
+      "short.txt"
     ]
   },
   {
@@ -147,20 +147,20 @@
       "md"
     ],
     "files": {
-      "50% de desconto.txt": "a\n",
-      "leia-me.txt": "novo\n",
-      "leia-me.md": ""
+      "50% off.txt": "a\n",
+      "read-me.txt": "novo\n",
+      "read-me.md": ""
     },
-    "stdout": "50% de desconto.txt -> 50% de desconto.md\n",
-    "stderr": "leia-me.md já existe",
+    "stdout": "50% off.txt -> 50% off.md\n",
+    "stderr": "read-me.md já existe",
     "status": 1,
     "filesAfter": {
-      "50% de desconto.md": "a\n",
-      "leia-me.txt": "novo\n",
-      "leia-me.md": ""
+      "50% off.md": "a\n",
+      "read-me.txt": "novo\n",
+      "read-me.md": ""
     },
     "absent": [
-      "50% de desconto.txt"
+      "50% off.txt"
     ]
   },
   {
@@ -170,16 +170,16 @@
       "md"
     ],
     "files": {
-      "fotos.txt/praia.jpg": "x\n"
+      "photos.txt/beach.jpg": "x\n"
     },
     "stdout": "",
     "stderr": "nenhum arquivo .txt",
     "status": 1,
     "filesAfter": {
-      "fotos.txt/praia.jpg": "x\n"
+      "photos.txt/beach.jpg": "x\n"
     },
     "absent": [
-      "fotos.md"
+      "photos.md"
     ]
   },
   {
@@ -189,14 +189,14 @@
       "md"
     ],
     "files": {
-      "notas.txt.txt": "a\n"
+      "notes.txt.txt": "a\n"
     },
-    "stdout": "notas.txt.txt -> notas.txt.md\n",
+    "stdout": "notes.txt.txt -> notes.txt.md\n",
     "filesAfter": {
-      "notas.txt.md": "a\n"
+      "notes.txt.md": "a\n"
     },
     "absent": [
-      "notas.txt.txt"
+      "notes.txt.txt"
     ]
   },
   {
@@ -206,14 +206,14 @@
       "md"
     ],
     "files": {
-      "-rascunho.txt": "a\n"
+      "-draft.txt": "a\n"
     },
-    "stdout": "-rascunho.txt -> -rascunho.md\n",
+    "stdout": "-draft.txt -> -draft.md\n",
     "filesAfter": {
-      "-rascunho.md": "a\n"
+      "-draft.md": "a\n"
     },
     "absent": [
-      "-rascunho.txt"
+      "-draft.txt"
     ]
   },
   {
@@ -223,17 +223,17 @@
       "md"
     ],
     "files": {
-      "lista-txt": "a\n",
-      "notas.txt": "b\n"
+      "list-txt": "a\n",
+      "notes.txt": "b\n"
     },
-    "stdout": "notas.txt -> notas.md\n",
+    "stdout": "notes.txt -> notes.md\n",
     "filesAfter": {
-      "lista-txt": "a\n",
-      "notas.md": "b\n"
+      "list-txt": "a\n",
+      "notes.md": "b\n"
     },
     "absent": [
-      "notas.txt",
-      "lista-txt.md"
+      "notes.txt",
+      "list-txt.md"
     ]
   }
 ]

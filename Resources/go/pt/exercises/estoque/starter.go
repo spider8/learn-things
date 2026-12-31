@@ -3,8 +3,8 @@ package main
 import "fmt"
 
 func main() {
-	estoque := 3
-	if estoque {
+	stock := 3
+	if stock {
 		fmt.Println("tem no estoque")
 	} else {
 		fmt.Println("esgotado")

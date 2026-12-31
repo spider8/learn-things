@@ -376,27 +376,24 @@ private struct MatchSteps: View {
 struct SpecificityFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
-    /// O par pela posição, que é a mesma nos dois idiomas, ou o que o aluno digitou.
+    /// O par pela posição, ou o que o aluno digitou.
     @State private var chosen = 0
     @State private var typed: (left: String, right: String)?
 
-    nonisolated static func pairs(_ lang: AppLanguage) -> [(String, String)] {
-        let note = lang.t("note", "nota")
-        return [("#main", ".a.b.c.d.e.f.g.h.i.j.k"), ("div p", "div > p"), ("* p", "p"), (".\(note)", "div div p"), ("#main p", ".a .b .c")]
-    }
+    nonisolated static let pairs = [("#main", ".a.b.c.d.e.f.g.h.i.j.k"), ("div p", "div > p"), ("* p", "p"), (".note", "div div p"), ("#main p", ".a .b .c")]
 
-    private var left: String { typed?.left ?? Self.pairs(lang)[chosen].0 }
-    private var right: String { typed?.right ?? Self.pairs(lang)[chosen].1 }
+    private var left: String { typed?.left ?? Self.pairs[chosen].0 }
+    private var right: String { typed?.right ?? Self.pairs[chosen].1 }
 
     private func type(_ left: String, _ right: String) {
-        let known = Self.pairs(lang).firstIndex { $0 == (left, right) }
+        let known = Self.pairs.firstIndex { $0 == (left, right) }
         chosen = known ?? chosen
         typed = known == nil ? (left, right) : nil
     }
 
     var body: some View {
         let s = scale.figureScale
-        let pairs = Self.pairs(lang)
+        let pairs = Self.pairs
         let sides = [SelectorSketch(left), SelectorSketch(right)]
         VStack(spacing: 16) {
             FigurePicker(label: lang.t("Pair", "Par"), selection: Binding { typed == nil ? chosen : -1 } set: { new in

@@ -1,19 +1,19 @@
 // Faça compilar: os dois registros devem aparecer no placar, na ordem.
 
-fn registrar(placar: &mut String, evento: &str) {
-    placar.push_str(" | ");
-    placar.push_str(evento);
+fn record(score: &mut String, event: &str) {
+    score.push_str(" | ");
+    score.push_str(event);
 }
 
-fn jogo() -> String {
-    let mut placar = String::from("0 x 0");
-    let primeiro_tempo = &mut placar;
-    let segundo_tempo = &mut placar;
-    registrar(primeiro_tempo, "1 x 0");
-    registrar(segundo_tempo, "1 x 1");
-    placar
+fn game() -> String {
+    let mut score = String::from("0 x 0");
+    let first_half = &mut score;
+    let second_half = &mut score;
+    record(first_half, "1 x 0");
+    record(second_half, "1 x 1");
+    score
 }
 
 fn main() {
-    println!("{}", jogo());
+    println!("{}", game());
 }

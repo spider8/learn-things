@@ -1,7 +1,7 @@
 package main
 
-// Proteger roda f e transforma um pânico dela em erro.
-func Proteger(f func()) error {
+// Protect roda f e transforma um pânico dela em erro.
+func Protect(f func()) error {
 	f()
 	return nil
 }

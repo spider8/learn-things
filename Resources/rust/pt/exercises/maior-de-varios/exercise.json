@@ -1,11 +1,12 @@
 {
   "title": "A macro que não sabe parar",
+  "file": "largest_of_many",
   "concept": "macro recursiva e caso que acaba",
   "kind": "fix",
-  "summary": "`maior!(3, 9, 4)` compara o primeiro valor com o maior dos restantes, chamando a si mesma. O compilador para com *unexpected end of macro invocation*: em algum momento sobra um valor só, e nenhuma regra o aceita.\n\nAcrescente a regra que falta. `maior!` funciona com um ou mais valores, e cada argumento é calculado uma vez só.",
+  "summary": "`largest!(3, 9, 4)` compara o primeiro valor com o maior dos restantes, chamando a si mesma. O compilador para com *unexpected end of macro invocation*: em algum momento sobra um valor só, e nenhuma regra o aceita.\n\nAcrescente a regra que falta. `largest!` funciona com um ou mais valores, e cada argumento é calculado uma vez só.",
   "hints": [
-    "Siga as chamadas: `maior!(3, 9, 4)` pede `maior!(9, 4)`, que pede `maior!(4)`. Que regra casa com `maior!(4)`?",
+    "Siga as chamadas: `largest!(3, 9, 4)` pede `largest!(9, 4)`, que pede `largest!(4)`. Que regra casa com `largest!(4)`?",
     "O maior de um valor só é ele mesmo. As regras são separadas por `;`.",
-    "`($unico:expr) => { $unico };` antes da regra que já existe."
+    "`($only:expr) => { $only };` antes da regra que já existe."
   ]
 }

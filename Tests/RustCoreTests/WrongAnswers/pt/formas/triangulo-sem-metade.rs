@@ -1,25 +1,25 @@
 use std::f64::consts::PI;
 
-enum Forma {
-    Circulo { raio: f64 },
-    Retangulo { largura: f64, altura: f64 },
-    Triangulo { base: f64, altura: f64 },
+enum Shape {
+    Circle { radius: f64 },
+    Rectangle { width: f64, height: f64 },
+    Triangle { base: f64, height: f64 },
 }
 
-impl Forma {
+impl Shape {
     fn area(&self) -> f64 {
         match self {
-            Forma::Circulo { raio } => 2.0 * PI * raio,
-            Forma::Retangulo { largura, altura } => largura * altura,
-            Forma::Triangulo { base, altura } => base * altura,
+            Shape::Circle { radius } => 2.0 * PI * radius,
+            Shape::Rectangle { width, height } => width * height,
+            Shape::Triangle { base, height } => base * height,
         }
     }
 
-    fn nome(&self) -> &str {
+    fn name(&self) -> &str {
         match self {
-            Forma::Circulo { .. } => "círculo",
-            Forma::Retangulo { .. } => "retângulo",
-            Forma::Triangulo { .. } => "triângulo",
+            Shape::Circle { .. } => "círculo",
+            Shape::Rectangle { .. } => "retângulo",
+            Shape::Triangle { .. } => "triângulo",
         }
     }
 }

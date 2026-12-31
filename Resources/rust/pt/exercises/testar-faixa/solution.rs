@@ -1,4 +1,4 @@
-fn verificar_faixa(f: fn(i32, i32, i32) -> i32) {
+fn check_clamp(f: fn(i32, i32, i32) -> i32) {
     assert_eq!(f(5, 0, 10), 5);
     assert_eq!(f(-2, 0, 10), 0);
     assert_eq!(f(15, 0, 10), 10);
@@ -7,6 +7,6 @@ fn verificar_faixa(f: fn(i32, i32, i32) -> i32) {
 }
 
 fn main() {
-    verificar_faixa(|x, lo, hi| x.clamp(lo, hi));
+    check_clamp(|x, lo, hi| x.clamp(lo, hi));
     println!("ok");
 }

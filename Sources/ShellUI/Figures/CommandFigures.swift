@@ -208,7 +208,7 @@ private struct LineBoard: View {
 /// roda cada um.
 nonisolated struct CommandLookup: Sendable {
     enum Stop: Hashable, Sendable { case slash, function, builtin, folder(String), here }
-    enum Name: String, CaseIterable, Sendable { case cd, ls, awk, typo = "ehco", script = "saudacao.sh", path = "./saudacao.sh" }
+    enum Name: String, CaseIterable, Sendable { case cd, ls, awk, typo = "ehco", script = "greeting.sh", path = "./greeting.sh" }
 
     static let path = ["/usr/bin", "/bin", "/usr/sbin", "/sbin"]
     static var stops: [Stop] { [.slash, .function, .builtin] + path.map { .folder($0) } }
@@ -224,7 +224,7 @@ nonisolated struct CommandLookup: Sendable {
     let status: Int
 
     /// - shadowed: o script definiu uma função `ls`.
-    /// - executable: `saudacao.sh` tem o bit `x`.
+    /// - executable: `greeting.sh` tem o bit `x`.
     init(_ name: Name, shadowed: Bool = false, executable: Bool = false) {
         self.name = name
         self.shadowed = shadowed
@@ -241,11 +241,6 @@ nonisolated struct CommandLookup: Sendable {
         case .path: (visited, found, kind, status) = ([.slash, .here], true, executable ? "file" : "", executable ? 0 : 126)
         }
     }
-
-    func display(_ lang: AppLanguage) -> String { Self.display(name, lang) }
-    static func display(_ name: Name, _ lang: AppLanguage) -> String {
-        lang == .pt ? name.rawValue : name.rawValue.replacingOccurrences(of: "saudacao", with: "greeting")
-    }
 }
 
 private struct CommandLookupFigure: View {
@@ -258,7 +253,7 @@ private struct CommandLookupFigure: View {
     var body: some View {
         let lookup = CommandLookup(name, shadowed: shadowed, executable: executable)
         VStack(spacing: 14) {
-            FigurePicker(label: lang.t("Command", "Comando"), selection: $name, options: CommandLookup.Name.allCases.map { ($0, CommandLookup.display($0, lang)) })
+            FigurePicker(label: lang.t("Command", "Comando"), selection: $name, options: CommandLookup.Name.allCases.map { ($0, $0.rawValue) })
             FlowLayout(spacing: 16) {
                 SmallSwitch(label: lang.t("the script defines a function `ls`", "o script define uma função `ls`"), isOn: $shadowed)
                 SmallSwitch(label: lang.t("`chmod +x` on the file", "`chmod +x` no arquivo"), isOn: $executable)
@@ -301,7 +296,7 @@ private struct CommandLookupFigure: View {
         case .awk: lang.t("`type awk` answers `awk is /usr/bin/awk`.", "O `type awk` responde `awk is /usr/bin/awk`.")
         case .typo: lang.t("Nobody has a command called `ehco`: `command not found`, status 127.", "Ninguém tem um comando `ehco`: `command not found`, código 127.")
         case .script: lang.t("The file is right there in the current folder, but the current folder is not in `PATH`, and nobody looked: 127. That is why you write `./`.", "O arquivo está bem ali na pasta atual, mas a pasta atual não está no `PATH`, e ninguém olhou: 127. É por isso que se escreve `./`.")
-        case .path: lookup.executable ? lang.t("The system reads the `#!` line and runs `/bin/bash ./greeting.sh`.", "O sistema lê a linha do `#!` e roda `/bin/bash ./saudacao.sh`.")
+        case .path: lookup.executable ? lang.t("The system reads the `#!` line and runs `/bin/bash ./greeting.sh`.", "O sistema lê a linha do `#!` e roda `/bin/bash ./greeting.sh`.")
             : lang.t("`Permission denied`, status 126: found, but could not be executed. 127 means not found.", "`Permission denied`, código 126: achou, mas não conseguiu executar. O 127 é não achou.")
         }
     }
@@ -336,7 +331,7 @@ private struct LookupBoard: View {
                 }
             }
             .padding(.top, 4)
-            row(.here, lang.t("current folder: ", "pasta atual: ") + CommandLookup.display(.script, lang), mono: false)
+            row(.here, lang.t("current folder: ", "pasta atual: ") + CommandLookup.Name.script.rawValue, mono: false)
                 .padding(.top, 4)
             result.padding(.top, 8)
         }
@@ -358,7 +353,7 @@ private struct LookupBoard: View {
             }
             Spacer(minLength: 6)
             if here {
-                Mono(lookup.display(lang), color: tint, size: 12, weight: .bold)
+                Mono(lookup.name.rawValue, color: tint, size: 12, weight: .bold)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 2)
                     .background(tint.opacity(0.18), in: Capsule())

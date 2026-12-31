@@ -85,8 +85,8 @@ struct RedGreenDemo: View {
 
     private func name(_ green: GreenNode) -> String {
         switch green.kind {
-        case .file: app.t("file", "arquivo")
-        case .sum: app.t("sum", "soma")
+        case .file: "file"
+        case .sum: "sum"
         case .space: String(repeating: "␣", count: green.width)
         case .name, .op: green.text
         }

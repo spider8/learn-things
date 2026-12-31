@@ -1,12 +1,12 @@
-fn ficha(nome: &str, idade: u32, altura: f64) -> String {
-    format!("{nome}, {idade} anos, {altura:.2} m")
+fn profile(name: &str, age: u32, height: f64) -> String {
+    format!("{name}, {age} anos, {height:.2} m")
 }
 
-fn coluna(texto: &str) -> String {
-    format!("[{}{texto}]", " ".repeat(8 - texto.len()))
+fn column(text: &str) -> String {
+    format!("[{}{text}]", " ".repeat(8 - text.len()))
 }
 
 fn main() {
-    println!("{}", ficha("Ana", 31, 1.68));
-    println!("{}", coluna("Rust"));
+    println!("{}", profile("Ana", 31, 1.68));
+    println!("{}", column("Rust"));
 }

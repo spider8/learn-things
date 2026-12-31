@@ -1,7 +1,7 @@
 package main
 
-// Espacos conta quantos espaços o texto tem.
-func Espacos(s string) int {
+// Spaces conta quantos espaços o texto tem.
+func Spaces(s string) int {
 	n := 0
 	for r := range s {
 		if r == ' ' {

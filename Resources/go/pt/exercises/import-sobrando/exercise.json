@@ -1,5 +1,6 @@
 {
   "title": "Um import a mais",
+  "file": "extra_import",
   "concept": "imports não usados",
   "kind": "predict",
   "summary": "O programa importa dois pacotes, mas só um aparece no código. **Antes** de rodar, escolha o que acontece.",
@@ -15,6 +16,6 @@
     ],
     "answer": "erro",
     "expect": { "error": "\"strings\" imported and not used" },
-    "explanation": "Para o Go, um `import` que o arquivo não usa é erro de compilação, e não aviso. O programa nem chega a rodar. O `strings` não deixa o texto em maiúsculas sozinho: seria preciso chamar `strings.ToUpper(nome)`, e aí o import passaria a ser usado."
+    "explanation": "Para o Go, um `import` que o arquivo não usa é erro de compilação, e não aviso. O programa nem chega a rodar. O `strings` não deixa o texto em maiúsculas sozinho: seria preciso chamar `strings.ToUpper(name)`, e aí o import passaria a ser usado."
   }
 }

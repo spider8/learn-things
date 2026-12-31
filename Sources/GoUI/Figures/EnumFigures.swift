@@ -44,10 +44,10 @@ private struct IotaLinesFigure: View {
 
     private func names(_ rule: IotaSketch.Rule) -> (lines: [String], new: String) {
         switch rule {
-        case .plain: (lang == .pt ? ["Pendente", "Pago", "Enviado", "Entregue"] : ["Pending", "Paid", "Shipped", "Delivered"], lang.t("InReview", "EmAnalise"))
-        case .fromOne: (lang == .pt ? ["Baixa", "Alta", "Urgente"] : ["Low", "High", "Urgent"], lang.t("Medium", "Media"))
+        case .plain: (["Pending", "Paid", "Shipped", "Delivered"], "InReview")
+        case .fromOne: (["Low", "High", "Urgent"], "Medium")
         case .bytes: (["_", "KB", "MB", "GB"], "TB")
-        case .bits: (lang == .pt ? ["Ler", "Escrever", "Executar"] : ["Read", "Write", "Execute"], lang.t("List", "Listar"))
+        case .bits: (["Read", "Write", "Execute"], "List")
         }
     }
 
@@ -131,15 +131,13 @@ private struct BitFlagsFigure: View {
     @State private var flags = FlagSketch(mine: 0b011, asked: 0b110)
     @State private var operation = FlagSketch.Operation.and
 
-    private var mine: String { lang.t("mine", "minha") }
-    private var asked: String { lang.t("other", "outra") }
     /// O bit de maior valor fica à esquerda, como num número.
-    private var options: [(bit: Int, name: String)] { [(4, lang.t("Execute", "Executar")), (2, lang.t("Write", "Escrever")), (1, lang.t("Read", "Ler"))] }
+    private var options: [(bit: Int, name: String)] { [(4, "Execute"), (2, "Write"), (1, "Read")] }
 
     var body: some View {
         let s = scale.figureScale
         VStack(spacing: 14) {
-            FigurePicker(label: lang.t("Operation", "Conta"), selection: $operation, options: FlagSketch.Operation.allCases.map { ($0, "\(mine) \($0.rawValue) \(asked)") })
+            FigurePicker(label: lang.t("Operation", "Conta"), selection: $operation, options: FlagSketch.Operation.allCases.map { ($0, "mine \($0.rawValue) other") })
             VStack(spacing: 6) {
                 HStack(spacing: 8) {
                     Color.clear.frame(width: 62 * s, height: 1)
@@ -153,15 +151,15 @@ private struct BitFlagsFigure: View {
                     Color.clear.frame(width: 34 * s, height: 1)
                 }
                 .accessibilityHidden(true)
-                line(mine, flags.mine, tint: TokenPalette.identifier) { flags.mine ^= $0 }
-                line(asked, flags.asked, tint: TokenPalette.type) { flags.asked ^= $0 }
+                line("mine", flags.mine, tint: TokenPalette.identifier) { flags.mine ^= $0 }
+                line("other", flags.asked, tint: TokenPalette.type) { flags.asked ^= $0 }
                 Rectangle().fill(Theme.hairline).frame(width: 330 * s, height: 1).padding(.vertical, 2)
                 line(operation.rawValue, flags.result(operation), tint: Theme.pass, flip: nil)
             }
             FigureNote(note(operation), reserving: FlagSketch.Operation.allCases.map(note), lines: .center).frame(maxWidth: 520)
             FlowLayout(spacing: 10) {
-                question("\(mine)&\(asked) != 0", lang.t("has any of them", "tem alguma"), flags.hasAny)
-                question("\(mine)&\(asked) == \(asked)", lang.t("has all of them", "tem todas"), flags.hasAll)
+                question("mine&other != 0", lang.t("has any of them", "tem alguma"), flags.hasAny)
+                question("mine&other == other", lang.t("has all of them", "tem todas"), flags.hasAll)
             }
         }
         .animation(still ? nil : .smooth(duration: 0.3), value: flags)
@@ -224,8 +222,8 @@ private struct BitFlagsFigure: View {
         switch operation {
         case .or: lang.t("`|` joins: a bit is on in the result if it is on in either of them.", "O `|` junta: o bit fica ligado se estiver ligado em qualquer uma das duas.")
         case .and: lang.t("`&` keeps what the two have in common: a bit is on only if it is on in both.", "O `&` deixa o que as duas têm em comum: o bit só fica ligado se estiver ligado nas duas.")
-        case .clear: lang.t("`&^` clears: whatever is on in `\(asked)` goes off in `\(mine)`, and the rest stays as it was.", "O `&^` desliga: o que está ligado em `\(asked)` sai de `\(mine)`, e o resto fica como estava.")
-        case .toggle: lang.t("`^` flips: whatever is on in `\(asked)` changes sides in `\(mine)`, from on to off or from off to on.", "O `^` inverte: o que está ligado em `\(asked)` troca de lado em `\(mine)`, de ligado para desligado ou o contrário.")
+        case .clear: lang.t("`&^` clears: whatever is on in `other` goes off in `mine`, and the rest stays as it was.", "O `&^` desliga: o que está ligado em `other` sai de `mine`, e o resto fica como estava.")
+        case .toggle: lang.t("`^` flips: whatever is on in `other` changes sides in `mine`, from on to off or from off to on.", "O `^` inverte: o que está ligado em `other` troca de lado em `mine`, de ligado para desligado ou o contrário.")
         }
     }
 }

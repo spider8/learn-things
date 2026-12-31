@@ -1,28 +1,28 @@
-const MEDIA: f64 = 6.0;
+const PASS_MARK: f64 = 6.0;
 
-fn total_aprovados(notas: &[f64]) -> usize {
-    notas.iter().filter(|n| **n >= MEDIA).count()
+fn passed_count(grades: &[f64]) -> usize {
+    grades.iter().filter(|g| **g >= PASS_MARK).count()
 }
 
-fn media_dos_aprovados(notas: &[f64]) -> Option<f64> {
-    let aprovados: Vec<f64> = notas.iter().copied().filter(|n| *n >= MEDIA).collect();
-    if aprovados.is_empty() {
+fn passing_average(grades: &[f64]) -> Option<f64> {
+    let passed: Vec<f64> = grades.iter().copied().filter(|g| *g >= PASS_MARK).collect();
+    if passed.is_empty() {
         return None;
     }
-    Some(aprovados.iter().sum::<f64>() / aprovados.len() as f64)
+    Some(passed.iter().sum::<f64>() / passed.len() as f64)
 }
 
-fn nomes_com_inicial(nomes: &[&str], letra: char) -> Vec<String> {
-    let inicial = letra.to_lowercase().to_string();
-    nomes
+fn names_starting_with(names: &[&str], letter: char) -> Vec<String> {
+    let initial = letter.to_lowercase().to_string();
+    names
         .iter()
-        .filter(|nome| nome.to_lowercase().starts_with(&inicial))
-        .map(|nome| nome.to_uppercase())
+        .filter(|name| name.to_lowercase().starts_with(&initial))
+        .map(|name| name.to_uppercase())
         .collect()
 }
 
 fn main() {
-    let notas = [8.0, 5.5, 7.0, 9.5, 4.0];
-    println!("{} {:?}", total_aprovados(&notas), media_dos_aprovados(&notas));
-    println!("{:?}", nomes_com_inicial(&["ana", "Beto", "alice", "caio"], 'a'));
+    let grades = [8.0, 5.5, 7.0, 9.5, 4.0];
+    println!("{} {:?}", passed_count(&grades), passing_average(&grades));
+    println!("{:?}", names_starting_with(&["ana", "Beto", "alice", "caio"], 'a'));
 }

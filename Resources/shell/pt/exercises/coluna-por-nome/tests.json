@@ -2,41 +2,41 @@
   {
     "name": "produto",
     "args": [
-      "produto"
+      "product"
     ],
     "stdout": "caderno\ncaneta\nmochila\ncaderno\nlapis\nestojo\ncaneta\nmochila\ncaderno\ncaneta\nlapis\ncaderno\nestojo\ncaneta\nestojo\nmochila\ncaneta\ncaderno\nlapis\ncaderno\n"
   },
   {
     "name": "data",
     "args": [
-      "data"
+      "date"
     ],
     "stdout": "2026-11-02\n2026-11-02\n2026-11-03\n2026-11-03\n2026-11-04\n2026-11-05\n2026-11-05\n2026-11-06\n2026-11-07\n2026-11-08\n2026-11-09\n2026-11-10\n2026-11-11\n2026-11-12\n2026-11-13\n2026-11-14\n2026-11-15\n2026-11-16\n2026-11-17\n2026-11-18\n"
   },
   {
     "name": "A última coluna",
     "args": [
-      "preco"
+      "price"
     ],
     "stdout": "18.90\n2.50\n129.00\n18.90\n1.20\n24.00\n2.50\n129.00\n18.90\n2.50\n1.20\n18.90\n24.00\n2.50\n24.00\n129.00\n2.50\n18.90\n1.20\n18.90\n"
   },
   {
-    "name": "preco não é preco_antigo",
+    "name": "price não é old_price",
     "args": [
-      "preco"
+      "price"
     ],
     "files": {
-      "vendas.csv": "produto,preco_antigo,preco\ncaneta,2.00,2.50\nlapis,1.00,1.20\n"
+      "sales.csv": "product,old_price,price\ncaneta,2.00,2.50\nlapis,1.00,1.20\n"
     },
     "stdout": "2.50\n1.20\n"
   },
   {
     "name": "Coluna que não existe",
     "args": [
-      "cor"
+      "color"
     ],
     "stdout": "",
-    "stderr": "coluna não encontrada: cor",
+    "stderr": "coluna não encontrada: color",
     "status": 1
   },
   {
@@ -48,10 +48,10 @@
   {
     "name": "O começo do nome aparece numa coluna antes",
     "args": [
-      "preco"
+      "price"
     ],
     "files": {
-      "vendas.csv": "produto,preco_antigo,preco\ncaneta,2.00,2.50\nlapis,1.00,1.20\n"
+      "sales.csv": "product,price_old,price\ncaneta,2.00,2.50\nlapis,1.00,1.20\n"
     },
     "stdout": "2.50\n1.20\n"
   },
@@ -67,19 +67,19 @@
   {
     "name": "Um asterisco é só um asterisco",
     "args": [
-      "preco*"
+      "price*"
     ],
     "stdout": "",
-    "stderr": "coluna não encontrada: preco*",
+    "stderr": "coluna não encontrada: price*",
     "status": 1
   },
   {
     "name": "Um espaço no nome de outra coluna",
     "args": [
-      "preco"
+      "price"
     ],
     "files": {
-      "vendas.csv": "produto,preco antigo,preco\ncaneta,2.00,2.50\nlapis,1.00,1.20\n"
+      "sales.csv": "product,price last year,price\ncaneta,2.00,2.50\nlapis,1.00,1.20\n"
     },
     "stdout": "2.50\n1.20\n"
   }

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Imprime a tabuada de 1 até o número do argumento.
-linha() {
+row() {
   for (( j = 1; j <= $1; j++ )); do
     printf '%4d' $(( i * $2 ))
   done
@@ -9,5 +9,5 @@ linha() {
 
 n=${1:-3}
 for (( i = 1; i <= n; i++ )); do
-  linha "$n" "$i"
+  row "$n" "$i"
 done

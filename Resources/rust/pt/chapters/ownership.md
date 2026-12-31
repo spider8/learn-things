@@ -15,20 +15,20 @@ O **heap** guarda o que pode crescer, ou cujo tamanho só se sabe rodando, como 
 O `String` é o exemplo que vamos usar o capítulo inteiro. Os caracteres ficam no heap, e na pilha fica uma estrutura pequena, de tamanho fixo: o ponteiro para os caracteres, o comprimento (`len`) e quanto espaço já está reservado (`cap`).
 
 ```rust
-let ano = 2024;
-let nome = String::from("Ferris");
-println!("{nome}, {ano}");
+let year = 2024;
+let name = String::from("Ferris");
+println!("{name}, {year}");
 ```
 
 ```memoria
 main
-  ano: 2024
-  nome: -> a  len 6, cap 6
+  year: 2024
+  name: -> a  len 6, cap 6
 heap
   a: [F e r r i s]
 ```
 
-O desenho mostra a memória logo depois das duas linhas. `ano` mora inteiro na pilha. `nome` tem uma parte em cada lugar: o ponto azul é o ponteiro, e a seta mostra para onde ele aponta.
+O desenho mostra a memória logo depois das duas linhas. `year` mora inteiro na pilha. `name` tem uma parte em cada lugar: o ponto azul é o ponteiro, e a seta mostra para onde ele aponta.
 
 ## As três regras
 
@@ -40,8 +40,8 @@ A terceira você já viu acontecer sem perceber. No fim de um bloco, as variáve
 
 ```rust
 {
-    let aviso = String::from("temporário");
-    println!("{aviso}");
+    let note = String::from("temporário");
+    println!("{note}");
 }   // aviso sai do escopo: os bytes no heap são devolvidos aqui
 // aviso não existe mais
 ```
@@ -49,9 +49,9 @@ A terceira você já viu acontecer sem perceber. No fim de um bloco, as variáve
 O dono é outro valor quando uma coisa guarda outra. Uma lista de textos, um `Vec<String>`, é dona dos `String` que estão nela, e a variável é dona da lista. A posse forma uma árvore com uma variável na raiz, e descartar a raiz descarta a árvore inteira. Por isso não dá para levar embora um item e deixar o resto como estava:
 
 ```rust,compile_fail,E0507
-let nomes = vec![String::from("Ana"), String::from("Bia")];
-let primeiro = nomes[0];
-println!("{primeiro}");
+let names = vec![String::from("Ana"), String::from("Bia")];
+let first = names[0];
+println!("{first}");
 ```
 
 O E0507, *cannot move out of index of `Vec<String>`*, diz que a lista ficaria com um buraco: ela ainda se acharia dona de um texto que já é de outro. As saídas são copiar o item com `.clone()`, que você vê logo abaixo, ou só olhar para ele, com o `&` do próximo capítulo.
@@ -98,14 +98,14 @@ Se você quer dois textos independentes, peça a cópia com `.clone()`:
 
 ```rust
 let original = String::from("ferrugem");
-let copia = original.clone();
-println!("{original} e {copia}");
+let copy = original.clone();
+println!("{original} e {copy}");
 ```
 
 ```memoria
 main
   original: -> a  len 8, cap 8
-  copia: -> b  len 8, cap 8
+  copy: -> b  len 8, cap 8
 heap
   a: [f e r r u g e m]
   b: [f e r r u g e m]
@@ -129,21 +129,21 @@ São `Copy` os inteiros, os `f32` e `f64`, o `bool`, o `char`, e tuplas e arrays
 
 ## Quando o valor é descartado
 
-A terceira regra fala do fim do escopo, e ele não é o único momento. Aqui, `Aviso` é um tipo que imprime uma linha ao ser descartado; como se escreve um desses fica para o capítulo *Box, Rc e Weak*:
+A terceira regra fala do fim do escopo, e ele não é o único momento. Aqui, `Notice` é um tipo que imprime uma linha ao ser descartado; como se escreve um desses fica para o capítulo *Box, Rc e Weak*:
 
 ```rust
-# struct Aviso(&'static str);
-# impl Drop for Aviso {
+# struct Notice(&'static str);
+# impl Drop for Notice {
 #     fn drop(&mut self) {
 #         println!("adeus, {}", self.0);
 #     }
 # }
 # fn main() {
-let _a = Aviso("a");
-let mut b = Aviso("b");
+let _a = Notice("a");
+let mut b = Notice("b");
 println!("criados: {} e {}", _a.0, b.0);
-b = Aviso("b novo");         // adeus, b
-let _ = Aviso("sem nome");   // adeus, sem nome
+b = Notice("b novo");         // adeus, b
+let _ = Notice("sem nome");   // adeus, sem nome
 println!("fim: {}", b.0);
 # }
 ```
@@ -157,37 +157,37 @@ E se o valor só é movido num dos ramos de um `if`? Ao compilar não dá para s
 Passar um valor para uma função é como atribuí-lo a uma variável: um `String` é movido para o parâmetro, e um `i32` é copiado.
 
 ```rust,compile_fail,E0382
-fn imprimir(texto: String) {
-    println!("{texto}");
+fn print(text: String) {
+    println!("{text}");
 }   // texto sai do escopo: o String é descartado aqui
 
 fn main() {
-    let saudacao = String::from("bom dia");
-    imprimir(saudacao);
-    imprimir(saudacao);
+    let greeting = String::from("bom dia");
+    print(greeting);
+    print(greeting);
 }
 ```
 
-A primeira chamada leva a posse de `saudacao` para dentro de `imprimir`, e o texto é descartado quando ela termina. Na segunda chamada não há mais nada para passar: E0382. A figura junta o que o capítulo mostrou até aqui num programa só:
+A primeira chamada leva a posse de `greeting` para dentro de `print`, e o texto é descartado quando ela termina. Na segunda chamada não há mais nada para passar: E0382. A figura junta o que o capítulo mostrou até aqui num programa só:
 
 ```figure ownership-line-by-line
 Ande linha a linha: quem é o dono de cada bloco do heap, e em que linha ele é devolvido.
 ```
 
-O mesmo erro aparece num disfarce comum, o laço. Com `for _ in 0..2 { imprimir(saudacao); }` há uma chamada só no código, e a segunda volta encontra a variável vazia. A mensagem do E0382 diz *value moved here, in previous iteration of loop*, e o conserto é não entregar o texto, e sim emprestá-lo.
+O mesmo erro aparece num disfarce comum, o laço. Com `for _ in 0..2 { print(greeting); }` há uma chamada só no código, e a segunda volta encontra a variável vazia. A mensagem do E0382 diz *value moved here, in previous iteration of loop*, e o conserto é não entregar o texto, e sim emprestá-lo.
 
 O caminho de volta também existe: uma função pode devolver um valor, e a posse vai junto para quem chamou. Uma função que precisa de um `String` e quer devolvê-lo depois pode receber e devolver:
 
 ```rust
-fn exclamar(mut texto: String) -> String {
-    texto.push('!');
-    texto
+fn exclaim(mut text: String) -> String {
+    text.push('!');
+    text
 }
 
 fn main() {
-    let grito = String::from("olha");
-    let grito = exclamar(grito);
-    println!("{grito}");
+    let shout = String::from("olha");
+    let shout = exclaim(shout);
+    println!("{shout}");
 }
 ```
 

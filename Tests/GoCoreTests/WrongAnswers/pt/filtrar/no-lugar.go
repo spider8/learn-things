@@ -1,11 +1,11 @@
 package main
 
-func Filtrar[T any](lista []T, manter func(T) bool) []T {
-	saida := lista[:0]
-	for _, v := range lista {
-		if manter(v) {
-			saida = append(saida, v)
+func Filter[T any](list []T, keep func(T) bool) []T {
+	out := list[:0]
+	for _, v := range list {
+		if keep(v) {
+			out = append(out, v)
 		}
 	}
-	return saida
+	return out
 }

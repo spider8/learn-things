@@ -1,5 +1,6 @@
 {
   "title": "Dentro e fora",
+  "file": "inside-and-outside.sh",
   "concept": "Parênteses fazem uma cópia do shell, chaves não",
   "kind": "predict",
   "summary": "Sem rodar, diga as três linhas que este script imprime.",

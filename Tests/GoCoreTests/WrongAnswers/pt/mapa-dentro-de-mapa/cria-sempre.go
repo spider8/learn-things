@@ -1,7 +1,7 @@
 package main
 
-func Registrar(vendas map[string]map[string]int, loja, produto string, quantidade int) {
-	total := vendas[loja][produto] + quantidade
-	vendas[loja] = map[string]int{}
-	vendas[loja][produto] = total
+func Record(sales map[string]map[string]int, store, product string, quantity int) {
+	total := sales[store][product] + quantity
+	sales[store] = map[string]int{}
+	sales[store][product] = total
 }

@@ -1,4 +1,4 @@
 // Dá a volta também no volume: 250 + 10 vira 4.
-fn aumentar(volume: u8, passo: u8) -> u8 { volume.wrapping_add(passo) }
-fn diminuir(volume: u8, passo: u8) -> u8 { volume.wrapping_sub(passo) }
-fn proxima_cor(cor: u8) -> u8 { cor.wrapping_add(1) }
+fn turn_up(volume: u8, step: u8) -> u8 { volume.wrapping_add(step) }
+fn turn_down(volume: u8, step: u8) -> u8 { volume.wrapping_sub(step) }
+fn next_color(color: u8) -> u8 { color.wrapping_add(1) }

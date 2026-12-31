@@ -1,5 +1,6 @@
 {
   "title": "Liberar a guarda",
+  "file": "release_guard",
   "concept": "escopo de RefMut",
   "kind": "refactor",
   "summary": "Substitua o `drop` explícito por um bloco curto. Acrescente o número ao vetor e consulte o novo tamanho com `borrow()`.",

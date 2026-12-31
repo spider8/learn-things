@@ -1,23 +1,23 @@
-trait Descritivel {
-    fn rotulo(&self) -> String;
+trait Describable {
+    fn label(&self) -> String;
 }
 
 #[derive(Clone)]
-struct Etiqueta(String);
+struct Tag(String);
 
-impl Descritivel for Etiqueta {
-    fn rotulo(&self) -> String { self.0.clone() }
+impl Describable for Tag {
+    fn label(&self) -> String { self.0.clone() }
 }
 
-impl Etiqueta {
-    fn clonar(&self) -> Self { self.clone() }
+impl Tag {
+    fn clone_it(&self) -> Self { self.clone() }
 }
 
-fn juntar(itens: &[&dyn Descritivel]) -> String {
-    itens.iter().map(|i| i.rotulo()).collect::<Vec<_>>().join(", ")
+fn join_labels(items: &[&dyn Describable]) -> String {
+    items.iter().map(|i| i.label()).collect::<Vec<_>>().join(", ")
 }
 
 fn main() {
-    let a = Etiqueta("Rust".into());
-    println!("{}", juntar(&[&a]));
+    let a = Tag("Rust".into());
+    println!("{}", join_labels(&[&a]));
 }

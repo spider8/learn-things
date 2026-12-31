@@ -2,17 +2,17 @@ package main
 
 import "io"
 
-func Tamanho(r io.Reader) (int, error) {
+func Size(r io.Reader) (int, error) {
 	b := make([]byte, 8)
-	var tudo []byte
+	var all []byte
 	for {
 		n, err := r.Read(b)
-		tudo = append(tudo, b[:n]...)
+		all = append(all, b[:n]...)
 		if err == io.EOF {
-			return len(tudo), nil
+			return len(all), nil
 		}
 		if err != nil {
-			return len(tudo), err
+			return len(all), err
 		}
 	}
 }

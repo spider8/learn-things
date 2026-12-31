@@ -1,5 +1,6 @@
 {
   "title": "Um futuro que ninguém esperou",
+  "file": "lazy_future",
   "concept": "chamar uma async fn",
   "kind": "predict",
   "summary": "A função `async` é chamada dentro de `main`, mas o valor devolvido fica parado em `_fut`, sem `.await` nem `poll`. O que aparece na saída?",

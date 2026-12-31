@@ -1,7 +1,7 @@
 // Tipos certos, valor errado.
-const PONTOS_POR_ACERTO: u32 = 10;
-const BONUS_GABARITO: u32 = 50;
-fn pontos(acertos: u32) -> u32 { acertos * PONTOS_POR_ACERTO }
-fn pontos_com_bonus(acertos: u32, perguntas: u32) -> u32 {
-    if acertos == perguntas { pontos(acertos) + BONUS_GABARITO } else { pontos(acertos) }
+const POINTS_PER_ANSWER: u32 = 10;
+const PERFECT_BONUS: u32 = 50;
+fn points(correct: u32) -> u32 { correct * POINTS_PER_ANSWER }
+fn points_with_bonus(correct: u32, questions: u32) -> u32 {
+    if correct == questions { points(correct) + PERFECT_BONUS } else { points(correct) }
 }

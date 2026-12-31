@@ -1,3 +1,3 @@
 #!/bin/bash
-linhas=$(sort "$1") || exit 1
-printf '%s\n' "$linhas" > "$1"
+lines=$(sort "$1") || exit 1
+printf '%s\n' "$lines" > "$1"

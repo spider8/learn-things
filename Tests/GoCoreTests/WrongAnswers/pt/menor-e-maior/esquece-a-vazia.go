@@ -1,14 +1,14 @@
 package main
 
-type Reais float64
+type Dollars float64
 
-type Numero interface{ ~int | ~float64 }
+type Number interface{ ~int | ~float64 }
 
-func MenorEMaior[T Numero](valores []T) (menor, maior T) {
-	menor, maior = valores[0], valores[0]
-	for _, v := range valores {
-		menor = min(menor, v)
-		maior = max(maior, v)
+func Bounds[T Number](values []T) (low, high T) {
+	low, high = values[0], values[0]
+	for _, v := range values {
+		low = min(low, v)
+		high = max(high, v)
 	}
 	return
 }

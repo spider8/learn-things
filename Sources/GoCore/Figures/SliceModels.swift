@@ -81,7 +81,7 @@ package enum SharedAppend: CaseIterable, Sendable {
     package var shares: Bool { self == .room }
 }
 
-/// `letras[i:j]` ou `letras[i:j:k]` sobre um array de oito letras, e a fatia `s[:n]` tirada dela.
+/// `letters[i:j]` ou `letters[i:j:k]` sobre um array de oito letras, e a fatia `s[:n]` tirada dela.
 package struct SliceWindow: Equatable, Sendable {
     package static let letters = Array("abcdefgh")
 

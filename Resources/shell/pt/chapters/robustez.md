@@ -5,7 +5,7 @@ Por padrão, o bash segue para a próxima linha mesmo quando um comando falha, c
 ```bash,falha
 set -e
 echo "copiando..."
-cp nao-existe.txt copia.txt
+cp missing.txt copy.txt
 echo "esta linha não roda"
 ```
 
@@ -13,12 +13,12 @@ O `set -e` tem limites, e eles surpreendem. Ele só age quando **ninguém está 
 
 ```bash
 set -e
-verificar() {
+check() {
   false
   echo "a função seguiu depois do false"
 }
-if verificar; then echo "e o if achou que deu certo"; fi
-grep -q zelia notas.txt && echo "achou"
+if check; then echo "e o if achou que deu certo"; fi
+grep -q zelia grades.txt && echo "achou"
 echo "o script chegou ao fim"
 ```
 
@@ -26,13 +26,13 @@ Dentro do `if`, o `false` da função não encerrou nada, e a função terminou 
 
 Essa mesma linha derruba o script quando é a **última** de uma função. Ela passa, a função termina com o código 1 do `grep`, e quem a chamou sozinha numa linha não estava olhando. É o acidente mais comum com `set -e`, e o conserto é terminar a função com um `if`, que devolve 0 quando a condição é falsa.
 
-Há ainda os lugares onde a falha se perde no caminho. O `$( )` não herda o `set -e` do script: um comando que falha no meio dele não o encerra, e só o código do último conta. `local saida=$(comando)` esconde a falha, porque o código que vale é o do `local`. E o código de um `<(comando)` ninguém recolhe:
+Há ainda os lugares onde a falha se perde no caminho. O `$( )` não herda o `set -e` do script: um comando que falha no meio dele não o encerra, e só o código do último conta. `local out=$(command)` esconde a falha, porque o código que vale é o do `local`. E o código de um `<(command)` ninguém recolhe:
 
 ```bash,erro:No such file
 set -e
 x=$(false; echo "depois")
 echo "x vale $x"
-while read -r linha; do echo "$linha"; done < <(ls nao-existe.txt)
+while read -r line; do echo "$line"; done < <(ls missing.txt)
 echo "o ls falhou, e o script continua"
 ```
 
@@ -40,7 +40,7 @@ echo "o ls falhou, e o script continua"
 Com set -e, esta linha derruba o script? Aposte antes de ver. Nas que passam, ou alguém já olhou o código, ou ele se perdeu no caminho.
 ```
 
-Trate o `set -e` como uma rede de proteção, e não como o jeito de cuidar dos erros. O que pode falhar de forma esperada continua merecendo o seu `if` ou o seu `|| erro "..."`.
+Trate o `set -e` como uma rede de proteção, e não como o jeito de cuidar dos erros. O que pode falhar de forma esperada continua merecendo o seu `if` ou o seu `|| die "..."`.
 
 ## set -u e set -o pipefail
 
@@ -48,8 +48,8 @@ Trate o `set -e` como uma rede de proteção, e não como o jeito de cuidar dos 
 
 ```bash,falha,erro:unbound variable
 set -u
-arquivo_saida=relatorio.txt
-echo "gravando em $arquivo_saisa"
+output_file=report.txt
+echo "gravando em $outptu_file"
 echo "esta linha não roda"
 ```
 
@@ -59,19 +59,19 @@ O `set -u` só pega a variável que **não existe**. Uma que existe e está vazi
 
 ```bash
 set -u
-pasta=""
-echo rm -rf "$pasta/tmp"
+folder=""
+echo rm -rf "$folder/tmp"
 ```
 
-A pasta que deveria vir antes de `/tmp` sumiu, e o comando apagaria a `/tmp` do sistema. Com `"$pasta/"*`, seria tudo o que existe na raiz do disco. Antes de um `rm -rf`, escreva `"${pasta:?}"`, do capítulo de expansões: com a variável vazia, o script para ali, com uma mensagem.
+A pasta que deveria vir antes de `/tmp` sumiu, e o comando apagaria a `/tmp` do sistema. Com `"$folder/"*`, seria tudo o que existe na raiz do disco. Antes de um `rm -rf`, escreva `"${folder:?}"`, do capítulo de expansões: com a variável vazia, o script para ali, com uma mensagem.
 
 `set -o pipefail` resolve o pipeline que esconde a falha: o código dele passa a ser o do último comando que falhou, e não o do último comando.
 
 ```bash
-grep Leste vendas.csv | sort
+grep Leste sales.csv | sort
 echo "sem pipefail: $?"
 set -o pipefail
-grep Leste vendas.csv | sort
+grep Leste sales.csv | sort
 echo "com pipefail: $?"
 ```
 
@@ -81,37 +81,37 @@ Muitos scripts começam com as três opções juntas, `set -euo pipefail`. É um
 
 ```bash,falha
 set -euo pipefail
-sul=$(grep -c ,Sul, vendas.csv)
-echo "Sul: $sul"
-leste=$(grep -c ,Leste, vendas.csv)
-echo "Leste: $leste"
+south=$(grep -c ,Sul, sales.csv)
+echo "Sul: $south"
+east=$(grep -c ,Leste, sales.csv)
+echo "Leste: $east"
 ```
 
 Quando "não achou" é uma resposta válida, diga isso ao bash. `|| true` aceita a falha naquele ponto, e um `if` já é um teste, que o `set -e` deixa em paz. O `|| true` tem um preço: ele também engole os erros de verdade, como o código 2 do `grep` quando o arquivo não existe. Para aceitar só o "não achou", que é o código 1, escreva `|| [ $? -eq 1 ]` no fim da atribuição, fora do `$( )`:
 
 ```bash
 set -euo pipefail
-leste=$(grep -c ,Leste, vendas.csv || true)
-echo "Leste: $leste"
-if grep -q ,Norte, vendas.csv; then
+east=$(grep -c ,Leste, sales.csv || true)
+echo "Leste: $east"
+if grep -q ,Norte, sales.csv; then
   echo "houve vendas no Norte"
 fi
 ```
 
-Outros dois casos para conhecer. `(( n++ ))` com `n` valendo 0 dá o código 1, porque a expressão vale zero, e do bash 4.1 em diante isso encerra o script, assim como um `[[ a = b ]]` sozinho na linha. O 3.2 do macOS segue adiante nos dois, então o defeito só aparece em outra máquina; `n=$((n + 1))` funciona em todas. E com `pipefail`, `comando | head -n 1` falha com 141 quando a saída não cabe no cano, porque o SIGPIPE mata quem escreve depois que o `head` foi embora. Com pouca saída dá 0, e é por isso que esse defeito passa nos testes.
+Outros dois casos para conhecer. `(( n++ ))` com `n` valendo 0 dá o código 1, porque a expressão vale zero, e do bash 4.1 em diante isso encerra o script, assim como um `[[ a = b ]]` sozinho na linha. O 3.2 do macOS segue adiante nos dois, então o defeito só aparece em outra máquina; `n=$((n + 1))` funciona em todas. E com `pipefail`, `command | head -n 1` falha com 141 quando a saída não cabe no cano, porque o SIGPIPE mata quem escreve depois que o `head` foi embora. Com pouca saída dá 0, e é por isso que esse defeito passa nos testes.
 
 ## Limpar ao sair: trap e mktemp
 
-Um script que cria arquivos temporários precisa apagá-los ao terminar, inclusive quando termina por um erro no meio. `trap 'comandos' EXIT` registra comandos que o bash roda na saída do script: no fim normal, num erro ou num Ctrl-C. Só um `kill -9` não dá essa chance. E o `mktemp` cria o arquivo temporário com um nome que nenhum outro processo está usando:
+Um script que cria arquivos temporários precisa apagá-los ao terminar, inclusive quando termina por um erro no meio. `trap 'commands' EXIT` registra comandos que o bash roda na saída do script: no fim normal, num erro ou num Ctrl-C. Só um `kill -9` não dá essa chance. E o `mktemp` cria o arquivo temporário com um nome que nenhum outro processo está usando:
 
 ```bash
-temporario=$(mktemp "${TMPDIR:-/tmp}/relatorio.XXXXXX")
-trap 'rm -f "$temporario"; echo "temporário apagado"' EXIT
-grep ,Sul, vendas.csv > "$temporario"
-echo "$(grep -c . "$temporario") vendas no Sul"
+tmp=$(mktemp "${TMPDIR:-/tmp}/report.XXXXXX")
+trap 'rm -f "$tmp"; echo "temporário apagado"' EXIT
+grep ,Sul, sales.csv > "$tmp"
+echo "$(grep -c . "$tmp") vendas no Sul"
 ```
 
-O `mktemp` troca os `X` do fim por letras ao acaso, cria o arquivo vazio e imprime o caminho. A forma com o modelo completo funciona no macOS e no Linux; no macOS, `mktemp -t relatorio` faz o mesmo na pasta de temporários, mas o `-t` do GNU tem outro significado. Para uma pasta temporária, `mktemp -d`. As aspas simples no `trap` adiam a leitura de `$temporario` para a hora da saída.
+O `mktemp` troca os `X` do fim por letras ao acaso, cria o arquivo vazio e imprime o caminho. A forma com o modelo completo funciona no macOS e no Linux; no macOS, `mktemp -t report` faz o mesmo na pasta de temporários, mas o `-t` do GNU tem outro significado. Para uma pasta temporária, `mktemp -d`. As aspas simples no `trap` adiam a leitura de `$tmp` para a hora da saída.
 
 O `trap` também roda quando o `set -e` encerra o script. Numa saída normal, num erro ou num Ctrl-C, o `$?` dentro dele é o código com que o script está saindo:
 
@@ -133,15 +133,15 @@ O EXIT rodar quando chega um INT, um TERM ou um HUP é coisa do bash. O `zsh` e 
 
 ## Gravar sem deixar pela metade
 
-`comando > servidor.conf` esvazia o arquivo antes de o comando começar. Enquanto ele escreve, quem lê encontra um pedaço, e se ele falha no meio, a versão antiga já não existe. O remédio é escrever em outro arquivo e, quando estiver pronto, dar a ele o nome do primeiro:
+`command > server.conf` esvazia o arquivo antes de o comando começar. Enquanto ele escreve, quem lê encontra um pedaço, e se ele falha no meio, a versão antiga já não existe. O remédio é escrever em outro arquivo e, quando estiver pronto, dar a ele o nome do primeiro:
 
 ```bash
-alvo=servidor.conf
-temporario=$(mktemp "$alvo.XXXXXX")
-trap 'rm -f "$temporario"' EXIT
-sed 's/^porta = .*/porta = 9090/' "$alvo" > "$temporario"
-mv "$temporario" "$alvo"
-grep porta "$alvo"
+target=server.conf
+tmp=$(mktemp "$target.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+sed 's/^port = .*/port = 9090/' "$target" > "$tmp"
+mv "$tmp" "$target"
+grep port "$target"
 ```
 
 O `mv` dentro do mesmo disco não copia nada, só troca o nome, e faz isso de uma vez. Quem abrir o arquivo encontra a versão velha inteira ou a nova inteira. Quem já o tinha aberto continua lendo a velha até fechar.
@@ -150,20 +150,20 @@ O `mv` dentro do mesmo disco não copia nada, só troca o nome, e faz isso de um
 O que outro programa vê enquanto o seu escreve. Com o mv, ou a versão velha inteira, ou a nova inteira.
 ```
 
-O temporário precisa nascer na **mesma pasta** do alvo, e por isso o modelo do `mktemp` começa com `$alvo`. Entre um disco e outro, o `mv` vira uma cópia, e a troca deixa de ser de uma vez. E há um detalhe de permissão: o `mktemp` cria o arquivo só para você, `rw-------`, e o `mv` leva essa permissão junto. Se outro usuário lê o arquivo, faça `chmod 644 "$temporario"` antes do `mv`.
+O temporário precisa nascer na **mesma pasta** do alvo, e por isso o modelo do `mktemp` começa com `$target`. Entre um disco e outro, o `mv` vira uma cópia, e a troca deixa de ser de uma vez. E há um detalhe de permissão: o `mktemp` cria o arquivo só para você, `rw-------`, e o `mv` leva essa permissão junto. Se outro usuário lê o arquivo, faça `chmod 644 "$tmp"` antes do `mv`.
 
 Depois do `mv`, o `rm -f` do `trap` não acha mais nada para apagar, e não reclama.
 
 ## Mensagens que ajudam
 
-Quando um script falha, quem lê a mensagem precisa saber quem reclamou e de quê. A convenção dos comandos do sistema é começar com o nome do programa: `ls: nao-existe.txt: No such file or directory`. `${0##*/}`, o corte do capítulo de expansões, dá o nome do script sem a pasta.
+Quando um script falha, quem lê a mensagem precisa saber quem reclamou e de quê. A convenção dos comandos do sistema é começar com o nome do programa: `ls: missing.txt: No such file or directory`. `${0##*/}`, o corte do capítulo de expansões, dá o nome do script sem a pasta.
 
 O `set -e` não segue essa convenção: ele encerra o script calado. O `trap … ERR` roda nesse momento, e pode dizer a linha e o comando:
 
 ```bash,falha
 set -e
 trap 'echo "linha $LINENO: $BASH_COMMAND falhou" >&2' ERR
-total=$(grep -c ,Leste, vendas.csv)
+total=$(grep -c ,Leste, sales.csv)
 echo "esta linha não roda"
 ```
 
@@ -172,27 +172,27 @@ O script tinha parado sem explicação, e agora há uma linha para olhar. Para q
 Antes de começar o trabalho, confira o que o script precisa. `command -v` diz se um comando existe, sem rodá-lo; ele é parte do bash, e mais confiável que o `which`, que muda de sistema para sistema:
 
 ```bash,falha
-erro() {
+die() {
   echo "${0##*/}: $*" >&2
   exit 1
 }
-command -v awk > /dev/null || erro "precisa do awk"
-command -v pandoc > /dev/null || erro "precisa do pandoc, que não está instalado"
+command -v awk > /dev/null || die "precisa do awk"
+command -v pandoc > /dev/null || die "precisa do pandoc, que não está instalado"
 echo "esta linha não roda"
 ```
 
-Dê aos códigos de saída um significado fixo e use sempre os mesmos. A convenção mais seguida: 0 para sucesso, 1 para uma falha comum (um arquivo que não existe, um dado inválido) e 2 para o script chamado do jeito errado, com a mensagem de `uso:`. O bash reserva os maiores: 126 para um arquivo que não pode ser executado, 127 para um comando que não existe, e 128 mais o número do sinal para um processo morto por ele, como 130 para o Ctrl-C.
+Dê aos códigos de saída um significado fixo e use sempre os mesmos. A convenção mais seguida: 0 para sucesso, 1 para uma falha comum (um arquivo que não existe, um dado inválido) e 2 para o script chamado do jeito errado, com a mensagem de `usage:`. O bash reserva os maiores: 126 para um arquivo que não pode ser executado, 127 para um comando que não existe, e 128 mais o número do sinal para um processo morto por ele, como 130 para o Ctrl-C.
 
 ## Depurar com bash -x
 
 Quando um script faz algo diferente do que você esperava, `bash -x` mostra cada comando antes de rodá-lo, já com as variáveis trocadas pelos valores, e com um `+ ` na frente. O rastro vai para a saída de erro, separado da saída do script:
 
-```bash,rastro:+ nome=Ana
-cat > saudacao.sh <<'FIM'
-nome=${1:-mundo}
-echo "Olá, $nome"
-FIM
-bash -x saudacao.sh Ana
+```bash,rastro:+ name=Ana
+cat > greet.sh <<'END'
+name=${1:-mundo}
+echo "Olá, $name"
+END
+bash -x greet.sh Ana
 ```
 
 Para olhar só um trecho, ligue o rastro com `set -x` antes dele e desligue com `set +x` depois. No rastro de um laço, cada volta aparece com os valores daquela volta:
@@ -208,58 +208,58 @@ echo "total: $total"
 O `shellcheck` encontra muitos desses problemas sem rodar nada: variáveis sem aspas, `$*` onde devia ser `"$@"`, um `cd` sem `|| exit`. Ele não vem com o macOS (instale com `brew install shellcheck`), e quando ele está instalado, o app mostra os avisos dele no Rascunho. Cada aviso tem um código, como `SC2086`, com uma página que explica o porquê:
 
 ```console
-$ shellcheck relatorio.sh
+$ shellcheck report.sh
 
-In relatorio.sh line 3:
-cat $arquivo
-    ^------^ SC2086 (info): Double quote to prevent globbing and word splitting.
+In report.sh line 3:
+cat $file
+    ^---^ SC2086 (info): Double quote to prevent globbing and word splitting.
 ```
 
 ## Um script completo
 
-Este script junta o curso. Ele recebe um CSV de vendas e quantas regiões mostrar, valida os argumentos, confere o que precisa, usa um temporário que se apaga sozinho, guarda as regiões num array, soma cada uma com uma função e termina com um pipeline. Aqui ele roda como se fosse chamado com `vendas.csv 3`:
+Este script junta o curso. Ele recebe um CSV de vendas e quantas regiões mostrar, valida os argumentos, confere o que precisa, usa um temporário que se apaga sozinho, guarda as regiões num array, soma cada uma com uma função e termina com um pipeline. Aqui ele roda como se fosse chamado com `sales.csv 3`:
 
 ```bash
 #!/bin/bash
-# resumo.sh: as regiões que mais venderam num CSV de vendas
+# summary.sh: as regiões que mais venderam num CSV de vendas
 set -euo pipefail
 
-uso() {
-  echo "uso: ${0##*/} arquivo.csv [quantas]" >&2
+usage() {
+  echo "uso: ${0##*/} file.csv [quantas]" >&2
   exit 2
 }
-erro() {
+die() {
   echo "${0##*/}: $*" >&2
   exit 1
 }
 
-#| set -- vendas.csv 3
-[ $# -ge 1 ] || uso
+#| set -- sales.csv 3
+[ $# -ge 1 ] || usage
 csv=$1
-quantas=${2:-3}
-numero='^[1-9][0-9]*$'
-[[ $quantas =~ $numero ]] || uso
-[ -r "$csv" ] || erro "não consigo ler $csv"
-command -v awk > /dev/null || erro "precisa do awk"
+count=${2:-3}
+number='^[1-9][0-9]*$'
+[[ $count =~ $number ]] || usage
+[ -r "$csv" ] || die "não consigo ler $csv"
+command -v awk > /dev/null || die "precisa do awk"
 
-temporario=$(mktemp "${TMPDIR:-/tmp}/resumo.XXXXXX")
-trap 'rm -f "$temporario"' EXIT
+tmp=$(mktemp "${TMPDIR:-/tmp}/summary.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
 
-regioes=()
-while IFS= read -r regiao; do
-  regioes+=("$regiao")
+regions=()
+while IFS= read -r region; do
+  regions+=("$region")
 done < <(tail -n +2 "$csv" | cut -d, -f2 | sort -u)
-[ ${#regioes[@]} -gt 0 ] || erro "nenhuma venda em $csv"
+[ ${#regions[@]} -gt 0 ] || die "nenhuma venda em $csv"
 
-total_de() {
-  awk -F, -v r="$1" '$2 == r { soma += $4 } END { print soma + 0 }' "$csv"
+total_for() {
+  awk -F, -v r="$1" '$2 == r { sum += $4 } END { print sum + 0 }' "$csv"
 }
 
-for regiao in "${regioes[@]}"; do
-  printf '%s %s\n' "$(total_de "$regiao")" "$regiao"
-done > "$temporario"
+for region in "${regions[@]}"; do
+  printf '%s %s\n' "$(total_for "$region")" "$region"
+done > "$tmp"
 
-sort -rn "$temporario" | head -n "$quantas"
+sort -rn "$tmp" | head -n "$count"
 ```
 
 Repare no laço que lê as regiões. Ele recebe a lista de um `<( )`, e se o `cut` falhasse, nem o `set -e` nem o `pipefail` notariam. O script se protege por fora: o `[ -r "$csv" ]` confere o arquivo antes, e o teste do array vazio confere o resultado depois.

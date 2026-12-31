@@ -269,8 +269,8 @@ final class Playground: CoursePlayground {
         let content = language == .pt ? """
         // Importe no main.rs com `mod \(modName);`
 
-        pub fn saudacao(nome: &str) -> String {
-            format!("Olá de \(modName), {nome}!")
+        pub fn greeting(name: &str) -> String {
+            format!("Olá de \(modName), {name}!")
         }
 
         """ : """
@@ -588,7 +588,7 @@ struct PlaygroundView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(app.t("Add a Rust module file", "Adicionar um módulo Rust"))
-        .help(app.t("Add a Rust module file (e.g. stats.rs)", "Adicionar um módulo Rust (ex.: estatisticas.rs)"))
+        .help(app.t("Add a Rust module file (e.g. stats.rs)", "Adicionar um módulo Rust (ex.: stats.rs)"))
         .popover(isPresented: $addingFile, arrowEdge: .bottom) {
             addFilePopover
         }
@@ -719,7 +719,7 @@ struct PlaygroundView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(app.t("New module file", "Novo arquivo de módulo"))
                 .font(.headline)
-            TextField(app.t("e.g. stats.rs", "ex.: estatisticas.rs"), text: $newFileName)
+            TextField(app.t("e.g. stats.rs", "ex.: stats.rs"), text: $newFileName)
                 .accessibilityLabel(app.t("File name", "Nome do arquivo"))
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 210)

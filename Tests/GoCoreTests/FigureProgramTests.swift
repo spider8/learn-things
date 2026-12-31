@@ -204,10 +204,10 @@ import Testing
 
     // MARK: Laços
 
-    @Test(.enabled(if: toolchain != nil), arguments: AppLanguage.allCases)
-    func theOldLoopVariableIsShared(_ language: AppLanguage) async throws {
-        let text = try await Self.output(LoopVariable.oldSource(language))
-        #expect(text == LoopVariable.old(language).output)
+    @Test(.enabled(if: toolchain != nil))
+    func theOldLoopVariableIsShared() async throws {
+        let text = try await Self.output(LoopVariable.oldSource)
+        #expect(text == LoopVariable.old.output)
     }
 
     @Test func theLoopWalkPrintsWhatTheProgramDoes() {
@@ -225,8 +225,8 @@ import Testing
         let sketches = orders(PaddingSketch.Field.allCases).map(PaddingSketch.init)
         #expect(sketches.count == 24)
         let text = try await Self.output("var base int\n_ = base\n" + sketches.map { sketch in
-            let fields = sketch.order.map { "\($0.name(.en)) \($0.type)" }.joined(separator: "; ")
-            let offsets = sketch.order.map { "unsafe.Offsetof(v.\($0.name(.en)))" }.joined(separator: ", ")
+            let fields = sketch.order.map { "\($0.name) \($0.type)" }.joined(separator: "; ")
+            let offsets = sketch.order.map { "unsafe.Offsetof(v.\($0.name))" }.joined(separator: ", ")
             return "{ var v struct{ \(fields) }; fmt.Print(unsafe.Sizeof(v), \" \", \(offsets.replacingOccurrences(of: ", ", with: ", \" \", ")), \" \") }"
         }.joined(separator: "\n"))
         #expect(text.split(separator: " ").compactMap { Int($0) } == sketches.flatMap { [$0.size] + $0.slots.map(\.offset) })

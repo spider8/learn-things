@@ -1,6 +1,6 @@
 // O nome sombreado é o do próprio parâmetro.
-fn ler_numero(texto: &str) -> i32 {
-    let texto = texto.trim();
-    let texto = texto.parse::<i32>().unwrap();
-    texto
+fn read_number(text: &str) -> i32 {
+    let text = text.trim();
+    let text = text.parse::<i32>().unwrap();
+    text
 }

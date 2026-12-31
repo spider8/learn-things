@@ -81,25 +81,24 @@ import Testing
     }
 
     /// As três linhas da figura das aspas, com os valores dela e com outros.
-    @Test(arguments: AppLanguage.allCases)
-    func quotingMatchesBash(_ language: AppLanguage) async throws {
-        let name = QuotingSketch.variable(language)
-        for value in QuotingSketch.values(language) + [" x  y ", "?.txt", "[z]", "[A-Z]*", "[[:upper:]]*", "$HOME", "\"a b\"", "it's"] {
-            let sketch = QuotingSketch(value: value, language)
-            let calls = QuotingSketch.Way.allCases.map { QuotingSketch.line($0, language).replacingOccurrences(of: "cat", with: "argv") }
-            let output = try await Self.bash("mkdir d; cd d; touch \(QuotingSketch.files(language).map(Self.quoted).joined(separator: " "))\n" + Self.argv + "\(name)=\(Self.quoted(value))\n" + calls.joined(separator: "\n"))
+    @Test func quotingMatchesBash() async throws {
+        let name = QuotingSketch.variable
+        for value in QuotingSketch.values + [" x  y ", "?.txt", "[z]", "[A-Z]*", "[[:upper:]]*", "$HOME", "\"a b\"", "it's"] {
+            let sketch = QuotingSketch(value: value)
+            let calls = QuotingSketch.Way.allCases.map { QuotingSketch.line($0).replacingOccurrences(of: "cat", with: "argv") }
+            let output = try await Self.bash("mkdir d; cd d; touch \(QuotingSketch.files.map(Self.quoted).joined(separator: " "))\n" + Self.argv + "\(name)=\(Self.quoted(value))\n" + calls.joined(separator: "\n"))
             #expect(output == QuotingSketch.Way.allCases.map { Self.brackets(sketch.arguments($0)) + "\n" }.joined(), "\(value)")
         }
     }
 
-    @Test(arguments: AppLanguage.allCases, [false, true])
-    func childGetsACopyOfWhatWasExported(_ language: AppLanguage, _ exported: Bool) async throws {
-        let sketch = EnvironmentSketch(exportsName: exported, lang: language)
+    @Test(arguments: [false, true])
+    func childGetsACopyOfWhatWasExported(_ exported: Bool) async throws {
+        let sketch = EnvironmentSketch(exportsName: exported)
         #expect(try await Self.bash(sketch.program) == sketch.parent(4).map(\.value).joined(separator: " ") + "\n")
         // O mesmo programa, com o filho contando o que tem antes e depois de mudar.
-        let show = "echo \"[$\(sketch.names.0)] [$\(sketch.names.1)]\""
-        let output = try await Self.bash(sketch.program.replacingOccurrences(of: "\(sketch.names.1)=Olinda", with: "\(show); \(sketch.names.1)=Olinda; \(show)"))
-        let expected = [2, 3].map { step in [sketch.names.0, sketch.names.1].map { name in "[\(sketch.child(step).first { $0.name == name }?.value ?? "")]" }.joined(separator: " ") }
+        let show = "echo \"[$name] [$city]\""
+        let output = try await Self.bash(sketch.program.replacingOccurrences(of: "city=Olinda", with: "\(show); city=Olinda; \(show)"))
+        let expected = [2, 3].map { step in ["name", "city"].map { name in "[\(sketch.child(step).first { $0.name == name }?.value ?? "")]" }.joined(separator: " ") }
         #expect(output.components(separatedBy: "\n").prefix(2) == expected[...])
     }
 
@@ -114,16 +113,15 @@ import Testing
 
     /// O que a figura diz que o `echo` recebe é o que o bash e o zsh entregam, com qualquer coisa digitada no campo. Onde
     /// os dois discordam, a figura tem de saber.
-    @Test(arguments: AppLanguage.allCases)
-    func globsMatchBashAndZsh(_ language: AppLanguage) async throws {
+    @Test func globsMatchBashAndZsh() async throws {
         var random = SeededGenerator(seed: 21)
         let atoms = ["a", "b", "1", "2", "j", "x", ".", ".jpg", "*", "*", "?", "[ab]", "[!a]", "[^b]", "[a-c]", "[A-Z]", "[a-Z]", "[!B-c]", "[[:lower:]]", "[[:upper:]a]", "[", "]", "{a,b}", "{1,2}", "{*,.*}", "{", "}", ",", "'*'", "\"?\"", "\\*", "-", " ", "!"]
         var texts = GlobExample.patterns + ["*", "?", "b*", "*1*", "[a-b]?*", "[!b-c]*", "z*", ".*g", ".*", ".?", ".??*", ".[!.]*", "{a,b}1.jpg", "{x,a}1*", "{*,.*}.jpg", "[!]", "[]a]*", "''", "a1.jpg", "*.jpg z*", "*/", "[A-Z]*", "[A-B]1.jpg", "[z-a]*", "[[:upper:]]*", "[![:lower:]]*"]
         texts += (0..<400).map { _ in (0..<Int.random(in: 1...5, using: &random)).map { _ in atoms.randomElement(using: &random)! }.joined() }
-        let cases = texts.map { (text: $0, sketch: GlobSketch($0, language)) }.filter { $0.sketch.unknown == nil }
+        let cases = texts.map { (text: $0, sketch: GlobSketch($0)) }.filter { $0.sketch.unknown == nil }
         #expect(cases.count > 300)
 
-        let files = GlobExample.files(language).joined(separator: " ")
+        let files = GlobExample.files.joined(separator: " ")
         let lines = cases.map { "argv \($0.text)" }.joined(separator: "\n")
         let bash = try await Self.bash("mkdir d; cd d; touch \(files)\n" + Self.argv + lines).components(separatedBy: "\n")
         for (answer, item) in zip(bash, cases) { #expect(answer == Self.brackets(item.sketch.argv), "bash: \(item.text)") }
@@ -160,25 +158,24 @@ import Testing
 
     @Test func globFigureOwnsUpToWhatItCannotRead() {
         for (text, char) in [("$x", "$"), ("*\\", "\\"), ("a;b", ";"), ("'*", "'"), ("`ls`", "`"), ("~", "~")] as [(String, Character)] {
-            let sketch = GlobSketch(text, .pt)
+            let sketch = GlobSketch(text)
             #expect(sketch.unknown == char, "\(text)")
             #expect(sketch.argv.isEmpty)
         }
-        #expect(GlobSketch("{a,b}1.jpg", .pt).argv == ["a1.jpg", "b1.jpg"])
-        #expect(GlobSketch("{a,b}1.jpg", .pt).hasBraces)
-        #expect(GlobSketch(".*", .pt).hasDots)
-        #expect(GlobSketch("[A-Z]*", .pt).argv == ["b1.jpg", "b10.jpg", "c1.png"])
-        #expect(GlobSketch("[A-Z]*", .pt).byDictionary == ["b1.jpg", "b10.jpg", "c1.png"])
-        #expect(GlobSketch("[ab]*", .pt).byDictionary.isEmpty)
+        #expect(GlobSketch("{a,b}1.jpg").argv == ["a1.jpg", "b1.jpg"])
+        #expect(GlobSketch("{a,b}1.jpg").hasBraces)
+        #expect(GlobSketch(".*").hasDots)
+        #expect(GlobSketch("[A-Z]*").argv == ["b1.jpg", "b10.jpg", "c1.png"])
+        #expect(GlobSketch("[A-Z]*").byDictionary == ["b1.jpg", "b10.jpg", "c1.png"])
+        #expect(GlobSketch("[ab]*").byDictionary.isEmpty)
     }
 
-    @Test(arguments: AppLanguage.allCases)
-    func orderMatchesBash(_ language: AppLanguage) async throws {
-        for line in OrderExample.lines(language) {
+    @Test func orderMatchesBash() async throws {
+        for line in OrderExample.lines {
             let words = line.split(separator: " ", maxSplits: 1)
-            let setup = OrderExample.variables(language).map { "\($0.name)=\(Self.quoted($0.value))" }.joined(separator: "\n")
-            let output = try await Self.bash("mkdir d; cd d; touch \(OrderExample.files(language).joined(separator: " ")); mkdir \(Self.quoted(OrderExample.folder(language)))\n\(setup)\n" + Self.argv + "argv \(words[1])")
-            #expect(output == Self.brackets(Array(OrderExample.sketch(line, language).argv.dropFirst())) + "\n", "\(line)")
+            let setup = OrderExample.variables.map { "\($0.name)=\(Self.quoted($0.value))" }.joined(separator: "\n")
+            let output = try await Self.bash("mkdir d; cd d; touch \(OrderExample.files.joined(separator: " ")); mkdir \(Self.quoted(OrderExample.folder))\n\(setup)\n" + Self.argv + "argv \(words[1])")
+            #expect(output == Self.brackets(Array(OrderExample.sketch(line).argv.dropFirst())) + "\n", "\(line)")
         }
     }
 
@@ -197,13 +194,13 @@ import Testing
 
     // MARK: redirecionamento
 
-    @Test(arguments: AppLanguage.allCases, DescriptorSketch.Order.allCases)
-    func descriptorsMatchBash(_ language: AppLanguage, _ order: DescriptorSketch.Order) async throws {
-        let sketch = DescriptorSketch(order, language), names = DescriptorSketch.names(language), end = sketch.states[4]
+    @Test(arguments: DescriptorSketch.Order.allCases)
+    func descriptorsMatchBash(_ order: DescriptorSketch.Order) async throws {
+        let sketch = DescriptorSketch(order), names = DescriptorSketch.names, end = sketch.states[4]
         // A tela é a saída de quem chama, as duas juntas, como no Terminal.
-        let output = try await Self.bash("touch \(names.here); { \(DescriptorSketch.command(order, language)); } 2>&1; echo '--'; cat \(names.output)")
+        let output = try await Self.bash("touch \(names.here); { \(DescriptorSketch.command(order)); } 2>&1; echo '--'; cat \(names.output)")
         #expect(output == end.screen + "--\n" + String(decoding: end.file ?? [], as: UTF8.self))
-        if order == .twice { #expect(end.lost == DescriptorSketch.list(language).utf8.count) }
+        if order == .twice { #expect(end.lost == DescriptorSketch.list.utf8.count) }
     }
 
     @Test(arguments: PipeSketch.Scenario.allCases)
@@ -230,11 +227,10 @@ import Testing
         }
     }
 
-    @Test(arguments: AppLanguage.allCases)
-    func optionLoopMatchesBash(_ language: AppLanguage) async throws {
-        for args in OptionsSketch.samples(language) {
+    @Test func optionLoopMatchesBash() async throws {
+        for args in OptionsSketch.samples {
             let sketch = OptionsSketch(args), end = try #require(sketch.states.last)
-            let script = OptionsSketch.program(language) + "\necho \"$\(language.t("lines", "linhas")) $\(language.t("verbose", "detalhe")) $#\"\n"
+            let script = OptionsSketch.program + "\necho \"$lines $verbose $#\"\n"
             let output = try await Self.bash("bash s.sh \(args.map(Self.quoted).joined(separator: " ")); echo \"$?\"", files: ["s.sh": script])
             #expect(output == (sketch.failed ? "2\n" : "\(end.lines) \(end.detail) \(args.count - end.consumed)\n0\n"), "\(args)")
         }
@@ -264,22 +260,22 @@ import Testing
 
     @Test(arguments: AppLanguage.allCases, CursorSketch.Scenario.allCases)
     func readLoopsPassLikeTheFigure(_ language: AppLanguage, _ scenario: CursorSketch.Scenario) async throws {
-        let sketch = CursorSketch(scenario, language), end = try #require(sketch.states.last), name = language.t("line", "linha")
-        let code = sketch.code(language).replacingOccurrences(of: "do\n", with: "do\n  passes=$((passes + 1))\n")
-        let output = try await Self.bash("passes=0\n{ \(code)\n} > /dev/null\necho \"$passes [$\(name)]\"", files: [language.t("list.txt", "lista.txt"): sketch.text])
+        let sketch = CursorSketch(scenario, language), end = try #require(sketch.states.last)
+        let code = sketch.code.replacingOccurrences(of: "do\n", with: "do\n  passes=$((passes + 1))\n")
+        let output = try await Self.bash("passes=0\n{ \(code)\n} > /dev/null\necho \"$passes [$line]\"", files: ["list.txt": sketch.text])
         #expect(output == "\(end.passes) [\(end.line ?? "")]\n")
     }
 
     @Test(arguments: AppLanguage.allCases)
     func southAddsUpLikeTheFigure(_ language: AppLanguage) async throws {
-        let file = language.t("sales.csv", "vendas.csv"), data = try #require(courses[language]?.dataFiles[file])
+        let file = "sales.csv", data = try #require(courses[language]?.dataFiles[file])
         let rows = try await Self.bash("grep ,\(language.t("South", "Sul")), \(file) | cut -d, -f4", files: [file: data])
         #expect(rows.split(separator: "\n").compactMap { Int($0) } == PipeSumSketch.amounts)
     }
 
-    @Test(arguments: AppLanguage.allCases, [false, true])
-    func framesFindTheVariableBashFinds(_ language: AppLanguage, _ local: Bool) async throws {
-        let sketch = FramesSketch(local: local, lang: language), end = try #require(sketch.states.last)
+    @Test(arguments: [false, true])
+    func framesFindTheVariableBashFinds(_ local: Bool) async throws {
+        let sketch = FramesSketch(local: local), end = try #require(sketch.states.last)
         #expect(try await Self.bash(sketch.program) == end.output + "\n")
     }
 
@@ -291,8 +287,8 @@ import Testing
     }
 
     @Test func arrayCellsMatchBash() async throws {
-        let sketch = ArraySketch("fila")
-        let show = #"echo "${#fila[@]}|${!fila[*]}|${fila[${#fila[@]}-1]}|${fila[@]: -1}""#
+        let sketch = ArraySketch("queue")
+        let show = #"echo "${#queue[@]}|${!queue[*]}|${queue[${#queue[@]}-1]}|${queue[@]: -1}""#
         let output = try await Self.bash(sketch.states.map { $0.command + "\n" + show }.joined(separator: "\n"))
         #expect(output == sketch.states.map { "\($0.count)|\($0.indexes)|\($0.byLength)|\($0.last)\n" }.joined())
     }
@@ -308,19 +304,19 @@ import Testing
         }
     }
 
-    /// Um leitor de fora olha o arquivo a cada passo, enquanto o `gera` escreve devagar.
+    /// Um leitor de fora olha o arquivo a cada passo, enquanto o `generate` escreve devagar.
     @Test(arguments: [false, true], [false, true])
     func readersSeeWhatTheFigureShows(_ safe: Bool, _ fails: Bool) async throws {
-        let (old, new) = RenameSketch.versions(.pt), sketch = RenameSketch(safe: safe, fails: fails, .pt)
+        let (old, new) = RenameSketch.versions, sketch = RenameSketch(safe: safe, fails: fails)
         let script = """
         set -e
-        ver() { { cat servidor.conf; echo --; } >> visto.txt; }
-        gera() { ver; echo '\(new[0])'; ver; \(fails ? "return 1" : "echo '\(new[1])'")\(safe && !fails ? "; ver" : ""); }
+        ver() { { cat server.conf; echo --; } >> visto.txt; }
+        generate() { ver; echo '\(new[0])'; ver; \(fails ? "return 1" : "echo '\(new[1])'")\(safe && !fails ? "; ver" : ""); }
         ver
-        \(RenameSketch.code(safe: safe, .pt))
+        \(RenameSketch.code(safe: safe))
         """
-        let output = try await Self.bash("bash s.sh; cat servidor.conf >> visto.txt; echo -- >> visto.txt; ls servidor.conf*; cat visto.txt", files: ["s.sh": script, "servidor.conf": old.map { $0 + "\n" }.joined()])
-        #expect(output == "servidor.conf\n" + sketch.states.map { $0.target.map { $0 + "\n" }.joined() + "--\n" }.joined())
+        let output = try await Self.bash("bash s.sh; cat server.conf >> visto.txt; echo -- >> visto.txt; ls server.conf*; cat visto.txt", files: ["s.sh": script, "server.conf": old.map { $0 + "\n" }.joined()])
+        #expect(output == "server.conf\n" + sketch.states.map { $0.target.map { $0 + "\n" }.joined() + "--\n" }.joined())
     }
 
     // MARK: processos
@@ -339,12 +335,12 @@ import Testing
 
     @Test(arguments: SubshellForm.allCases)
     func subshellsKeepWhatTheFigureKeeps(_ form: SubshellForm) async throws {
-        let inside = "echo \"$x|$cidade\"; x=2; cd /"
+        let inside = "echo \"$x|$city\"; x=2; cd /"
         let output = try await Self.bash("""
-        base=$PWD; x=1; export cidade=Recife
+        base=$PWD; x=1; export city=Recife
         \(form.code(inside))
         [ "$PWD" = "$base" ] && pasta=/tmp || pasta=$PWD
-        echo "$x|$pasta|$cidade"
+        echo "$x|$pasta|$city"
         """, files: ["s.sh": inside])
         #expect(output == "\(form.born.x)|\(form.born.city)\n\(form.after.x)|\(form.after.folder)|\(form.after.city)\n")
     }
@@ -353,10 +349,10 @@ import Testing
     func waitsCountLikeTheFigure(_ mode: (parallel: Bool, each: Bool)) async throws {
         let sketch = BackgroundSketch(parallel: mode.parallel, each: mode.each)
         let output = try await Self.bash("""
-        tarefa() { echo "$1" >> ordem.txt; sleep 0.2; [ "$1" -ne 2 ]; }
-        falhou=0
-        \(sketch.code(.pt))
-        echo "$falhou"
+        task() { echo "$1" >> ordem.txt; sleep 0.2; [ "$1" -ne 2 ]; }
+        failed=0
+        \(sketch.code)
+        echo "$failed"
         """)
         #expect(output == "\(sketch.failures)\n")
     }
@@ -412,8 +408,8 @@ import Testing
                 let lookup = CommandLookup(name, shadowed: shadowed, executable: executable)
                 let output = try await Self.bash("""
                     \(shadowed ? "ls() { :; }" : "")
-                    printf '#!/bin/bash\\n' > saudacao.sh
-                    \(executable ? "chmod +x saudacao.sh" : "")
+                    printf '#!/bin/bash\\n' > greeting.sh
+                    \(executable ? "chmod +x greeting.sh" : "")
                     \(name.rawValue) > /dev/null 2>&1 < /dev/null
                     s=$?
                     [ \(name == .awk ? 1 : 0) -eq 1 ] && s=0

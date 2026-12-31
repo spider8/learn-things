@@ -1,5 +1,6 @@
 {
   "title": "Área sem reatribuir",
+  "file": "direct_area",
   "concept": "expressão de retorno",
   "kind": "refactor",
   "summary": "Calcule a área do retângulo sem `mut` e sem `return`. Mantenha o resultado em `u64` mesmo quando a multiplicação ultrapassar `u32`.",

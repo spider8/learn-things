@@ -1,9 +1,9 @@
 package main
 
-// Registrar soma quantidade às vendas de produto na loja.
-func Registrar(vendas map[string]map[string]int, loja, produto string, quantidade int) {
-	if vendas[loja] == nil {
-		vendas[loja] = map[string]int{}
+// Record soma quantidade às vendas de produto na loja.
+func Record(sales map[string]map[string]int, store, product string, quantity int) {
+	if sales[store] == nil {
+		sales[store] = map[string]int{}
 	}
-	vendas[loja][produto] += quantidade
+	sales[store][product] += quantity
 }

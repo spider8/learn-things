@@ -1,13 +1,13 @@
 package main
 
-type Caso struct {
-	Nome  string
-	Valor int
-	Quero int
+type Case struct {
+	Name  string
+	Value int
+	Want  int
 }
 
-func Casos() []Caso {
-	return []Caso{
+func Cases() []Case {
+	return []Case{
 		{"pedido vazio", 0, 0},
 		{"o menor pedido", 1, 15},
 		{"o primeiro grátis", 100, 0},

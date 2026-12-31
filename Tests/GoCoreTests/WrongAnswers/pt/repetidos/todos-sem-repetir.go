@@ -5,10 +5,10 @@ import (
 	"slices"
 )
 
-func Repetidos(itens []string) []string {
-	visto := map[string]bool{}
-	for _, item := range itens {
-		visto[item] = true
+func Repeated(items []string) []string {
+	seen := map[string]bool{}
+	for _, item := range items {
+		seen[item] = true
 	}
-	return slices.Sorted(maps.Keys(visto))
+	return slices.Sorted(maps.Keys(seen))
 }

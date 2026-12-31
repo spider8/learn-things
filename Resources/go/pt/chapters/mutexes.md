@@ -53,8 +53,8 @@ $ go test -race
 ==================
 WARNING: DATA RACE
 Read at 0x00c000012345 by goroutine 8:
-  exercicio.Somar.func1()
-      contador.go:12 +0x3c
+  exercise.Increment.func1()
+      counter.go:12 +0x3c
 Previous write at 0x00c000012345 by goroutine 7:
   ...
 ```
@@ -97,61 +97,61 @@ Além de deixar passar uma por vez, a trava garante o que a próxima vê. Vale a
 O jeito de Go de organizar isso é pôr o mutex na mesma struct que o dado que ele protege, com os campos em minúsculas, e só deixar mexer nesse dado pelos métodos:
 
 ```go
-type Contador struct {
+type Counter struct {
 	mu      sync.Mutex
-	valores map[string]int
+	values map[string]int
 }
 
-func NovoContador() *Contador {
-	return &Contador{valores: map[string]int{}}
+func NewCounter() *Counter {
+	return &Counter{values: map[string]int{}}
 }
 
-func (c *Contador) Somar(chave string) {
+func (c *Counter) Add(key string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.valores[chave]++
+	c.values[key]++
 }
 
-func (c *Contador) Valor(chave string) int {
+func (c *Counter) Value(key string) int {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.valores[chave]
+	return c.values[key]
 }
 
-visitas := NovoContador()
+visits := NewCounter()
 var wg sync.WaitGroup
 for range 50 {
-	wg.Go(func() { visitas.Somar("home") })
+	wg.Go(func() { visits.Add("home") })
 }
 wg.Wait()
-fmt.Println(visitas.Valor("home"))
+fmt.Println(visits.Value("home"))
 ```
 
 O `defer c.mu.Unlock()` logo depois do `Lock` garante que a trava é solta em qualquer saída da função, inclusive num `return` no meio ou num pânico. Esquecer um `Unlock` trava o programa para sempre na próxima tentativa. O mesmo acontece se um método que já travou chama outro que trava o mesmo mutex: a trava não reconhece quem está com ela, e a goroutine espera por si mesma.
 
-Repare também que a leitura em `Valor` trava. Ler sem travar enquanto outra goroutine escreve também é uma corrida, pela razão da seção anterior: quem não passou pela trava não tem garantia sobre o que vê.
+Repare também que a leitura em `Value` trava. Ler sem travar enquanto outra goroutine escreve também é uma corrida, pela razão da seção anterior: quem não passou pela trava não tem garantia sobre o que vê.
 
 ## Nunca copie um mutex
 
 Um mutex copiado é outra trava, e a proteção some sem ninguém perceber. Por isso os métodos de uma struct com mutex usam receptor por ponteiro, e o `go vet` avisa quando alguém esquece:
 
 ```go,aviso
-type Placar struct {
+type Scoreboard struct {
 	mu     sync.Mutex
-	pontos int
+	points int
 }
 
-func (p Placar) Valor() int {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	return p.pontos
+func (s Scoreboard) Value() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.points
 }
 
-var p Placar
-fmt.Println(p.Valor())
+var s Scoreboard
+fmt.Println(s.Value())
 ```
 
-O programa compila e roda, mas cada chamada de `Valor` trava a sua própria cópia, e a leitura fica desprotegida. Com `func (p *Placar) Valor()`, o aviso some.
+O programa compila e roda, mas cada chamada de `Value` trava a sua própria cópia, e a leitura fica desprotegida. Com `func (s *Scoreboard) Value()`, o aviso some.
 
 ## Leitores e escritores
 
@@ -160,25 +160,25 @@ Quando o dado é muito lido e pouco escrito, o `sync.RWMutex` deixa vários leit
 ```go
 type Cache struct {
 	mu    sync.RWMutex
-	dados map[string]string
+	data map[string]string
 }
 
-func (c *Cache) Ler(chave string) (string, bool) {
+func (c *Cache) Get(key string) (string, bool) {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-	v, ok := c.dados[chave]
+	v, ok := c.data[key]
 	return v, ok
 }
 
-func (c *Cache) Gravar(chave, valor string) {
+func (c *Cache) Set(key, value string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.dados[chave] = valor
+	c.data[key] = value
 }
 
-c := &Cache{dados: map[string]string{}}
-c.Gravar("idioma", "pt-BR")
-fmt.Println(c.Ler("idioma"))
+c := &Cache{data: map[string]string{}}
+c.Set("idioma", "pt-BR")
+fmt.Println(c.Get("idioma"))
 ```
 
 ```figure mutex-queue
@@ -216,38 +216,38 @@ Os atômicos servem para contadores e sinais isolados. Quando duas variáveis pr
 Uma conta tem 100, e chegam dois saques de 80. O código abaixo trava em todo acesso ao saldo, e por isso não tem corrida de dados nenhuma. Mesmo assim, ele pode deixar a conta em -60:
 
 ```go
-type Conta struct {
+type Account struct {
 	mu    sync.Mutex
-	saldo int
+	balance int
 }
 
-func (c *Conta) Saldo() int {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.saldo
+func (a *Account) Balance() int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.balance
 }
 
-func (c *Conta) Tirar(valor int) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.saldo -= valor
+func (a *Account) Take(amount int) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.balance -= amount
 }
 
-conta := &Conta{saldo: 100}
+account := &Account{balance: 100}
 var wg sync.WaitGroup
 for range 2 {
 	wg.Go(func() {
-		if conta.Saldo() >= 80 {
+		if account.Balance() >= 80 {
 			time.Sleep(time.Millisecond) // consulta o limite do dia
-			conta.Tirar(80)
+			account.Take(80)
 		}
 	})
 }
 wg.Wait()
-fmt.Println("saldo", conta.Saldo())
+fmt.Println("saldo", account.Balance())
 ```
 
-O problema está entre as duas travas. O `Saldo` devolve 100 e solta; quando o `Tirar` roda, o 100 já pode ter mudado. O `Sleep` só faz o intervalo durar o bastante para você ver o -60 em quase toda execução: sem ele, o defeito continua lá e aparece uma vez em muitas.
+O problema está entre as duas travas. O `Balance` devolve 100 e solta; quando o `Take` roda, o 100 já pode ter mudado. O `Sleep` só faz o intervalo durar o bastante para você ver o -60 em quase toda execução: sem ele, o defeito continua lá e aparece uma vez em muitas.
 
 ```figure check-then-act
 Cada passo está protegido, e o saldo fica negativo mesmo assim. A conferência e o saque precisam da mesma trava.
@@ -255,24 +255,24 @@ Cada passo está protegido, e o saldo fica negativo mesmo assim. A conferência 
 
 Isso se chama **condição de corrida**, e não é a mesma coisa que corrida de dados. A corrida de dados é um acesso sem proteção, e o `-race` a encontra. A condição de corrida é um resultado que depende de quem chega primeiro, e o `-race` fica quieto, porque cada acesso está certo. O defeito está na decisão, tomada com um valor que venceu.
 
-A regra: a **decisão e a mudança** que depende dela ficam na mesma seção crítica. Em vez de oferecer `Saldo` e `Tirar` e deixar a conta para quem chama, o tipo oferece um `Sacar` que confere e tira de uma vez, e devolve se deu certo.
+A regra: a **decisão e a mudança** que depende dela ficam na mesma seção crítica. Em vez de oferecer `Balance` e `Take` e deixar a conta para quem chama, o tipo oferece um `Withdraw` que confere e tira de uma vez, e devolve se deu certo.
 
 ## Duas travas, sempre na mesma ordem
 
 Uma transferência mexe em duas contas, e precisa das duas travas ao mesmo tempo. Se cada transferência trava primeiro a conta de origem, duas transferências opostas podem se prender uma à outra:
 
 ```go,should_panic
-var conta1, conta2 sync.Mutex
+var account1, account2 sync.Mutex
 var wg sync.WaitGroup
 wg.Go(func() {
-	conta1.Lock()
+	account1.Lock()
 	time.Sleep(10 * time.Millisecond)
-	conta2.Lock()
+	account2.Lock()
 })
 wg.Go(func() {
-	conta2.Lock()
+	account2.Lock()
 	time.Sleep(10 * time.Millisecond)
-	conta1.Lock()
+	account1.Lock()
 })
 wg.Wait()
 ```
@@ -289,17 +289,17 @@ O remédio é uma ordem única: quem precisa de várias travas pega sempre na me
 
 ## Uma vez só, com sync.Once
 
-Às vezes a pergunta não é quem entra primeiro, e sim como fazer algo uma vez só: ler a configuração, montar uma tabela, abrir uma conexão, na primeira vez em que alguém precisar. Um `if tabela == nil` tem o mesmo defeito do saque, a decisão separada da mudança. O pacote `sync` traz a solução pronta:
+Às vezes a pergunta não é quem entra primeiro, e sim como fazer algo uma vez só: ler a configuração, montar uma tabela, abrir uma conexão, na primeira vez em que alguém precisar. Um `if table == nil` tem o mesmo defeito do saque, a decisão separada da mudança. O pacote `sync` traz a solução pronta:
 
 ```go
-var tabela = sync.OnceValue(func() map[string]int {
+var table = sync.OnceValue(func() map[string]int {
 	fmt.Println("montando a tabela")
 	return map[string]int{"PP": 1, "P": 2, "M": 3}
 })
 
 var wg sync.WaitGroup
 for range 3 {
-	wg.Go(func() { fmt.Println(tabela()["M"]) })
+	wg.Go(func() { fmt.Println(table()["M"]) })
 }
 wg.Wait()
 ```

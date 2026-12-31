@@ -1,5 +1,6 @@
 {
   "title": "Ampliar sem cast",
+  "file": "widen",
   "concept": "From e conversão sem perda",
   "kind": "refactor",
   "summary": "Troque o cast por `From` para somar duas distâncias `u16` em um `u32`.",

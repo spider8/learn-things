@@ -1,12 +1,13 @@
 {
   "title": "A soma que sai antes da hora",
+  "file": "sum_of_squares",
   "concept": "o Add do WaitGroup vem antes do go",
   "kind": "write",
   "race": true,
-  "summary": "`SomaDosQuadrados` calcula o quadrado de cada número numa goroutine própria e soma tudo no fim. Ela compila, e quase sempre devolve menos do que devia, muitas vezes zero. Conserte-a.\n\nOs cálculos têm de continuar ao mesmo tempo: um dos testes troca a função `quadrado` por uma que só termina quando todas as goroutines começaram.",
+  "summary": "`SumOfSquares` calcula o quadrado de cada número numa goroutine própria e soma tudo no fim. Ela compila, e quase sempre devolve menos do que devia, muitas vezes zero. Conserte-a.\n\nOs cálculos têm de continuar ao mesmo tempo: um dos testes troca a função `square` por uma que só termina quando todas as goroutines começaram.",
   "hints": [
     "Em que momento o contador do `WaitGroup` sobe? E o que o `Wait` faz se chegar antes disso?",
     "O `wg.Add(1)` roda dentro da goroutine, que ainda está na fila quando a `main` chega ao `Wait`. O contador está em zero, e o `Wait` não espera ninguém.",
-    "Passe o `wg.Add(1)` para a linha antes do `go`. Ou troque tudo por `wg.Go(func() { quadrados[i] = quadrado(n) })`, que soma e dispara na ordem certa."
+    "Passe o `wg.Add(1)` para a linha antes do `go`. Ou troque tudo por `wg.Go(func() { squares[i] = square(n) })`, que soma e dispara na ordem certa."
   ]
 }

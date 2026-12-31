@@ -2,25 +2,25 @@ use super::*;
 
 /// O trecho antes do separador
 #[test]
-fn corta() {
-    assert_eq!(antes_de("nome=Ana", "="), "nome");
-    assert_eq!(antes_de("a, b, c", ", "), "a");
+fn cuts() {
+    assert_eq!(before("name=Ana", "="), "name");
+    assert_eq!(before("a, b, c", ", "), "a");
 }
 
 /// Sem separador, o texto inteiro
 #[test]
-fn sem_separador() {
-    assert_eq!(antes_de("sozinho", ";"), "sozinho");
+fn no_separator() {
+    assert_eq!(before("sozinho", ";"), "sozinho");
 }
 
 /// O separador pode morrer antes do resultado
 #[test]
-fn separador_temporario() {
-    let linha = String::from("porta:8080");
-    let chave: &str;
+fn temporary_separator() {
+    let line = String::from("porta:8080");
+    let key: &str;
     {
         let sep = String::from(":");
-        chave = antes_de(&linha, &sep);
+        key = before(&line, &sep);
     }
-    assert_eq!(chave, "porta");
+    assert_eq!(key, "porta");
 }

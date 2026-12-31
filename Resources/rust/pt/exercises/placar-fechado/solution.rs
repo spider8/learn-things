@@ -1,32 +1,32 @@
-mod jogo {
-    pub struct Placar {
-        casa: u32,
-        visitante: u32,
+mod game {
+    pub struct Scoreboard {
+        home: u32,
+        away: u32,
     }
 
-    impl Placar {
-        pub fn novo() -> Placar {
-            Placar { casa: 0, visitante: 0 }
+    impl Scoreboard {
+        pub fn new() -> Scoreboard {
+            Scoreboard { home: 0, away: 0 }
         }
 
-        pub fn gol_da_casa(&mut self) {
-            self.casa += 1;
+        pub fn home_goal(&mut self) {
+            self.home += 1;
         }
 
-        pub fn gol_do_visitante(&mut self) {
-            self.visitante += 1;
+        pub fn away_goal(&mut self) {
+            self.away += 1;
         }
 
-        pub fn texto(&self) -> String {
-            format!("{} x {}", self.casa, self.visitante)
+        pub fn text(&self) -> String {
+            format!("{} x {}", self.home, self.away)
         }
     }
 }
 
 fn main() {
-    let mut placar = jogo::Placar::novo();
-    placar.gol_da_casa();
-    placar.gol_do_visitante();
-    placar.gol_da_casa();
-    println!("{}", placar.texto());
+    let mut score = game::Scoreboard::new();
+    score.home_goal();
+    score.away_goal();
+    score.home_goal();
+    println!("{}", score.text());
 }

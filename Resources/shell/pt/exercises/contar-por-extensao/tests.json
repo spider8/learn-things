@@ -2,16 +2,16 @@
   {
     "name": "Fotos em subpastas",
     "args": [
-      "fotos"
+      "photos"
     ],
     "files": {
-      "fotos/2025/praia.jpg": "",
-      "fotos/2025/IMG_0042.JPG": "",
-      "fotos/2026/festa de ano.jpg": "",
-      "fotos/2026/natal/arvore.png": "",
-      "fotos/2026/video.mov": "",
-      "fotos/leia-me.txt": "",
-      "fotos/2026/natal/ceia.png": ""
+      "photos/2025/beach.jpg": "",
+      "photos/2025/IMG_0042.JPG": "",
+      "photos/2026/new year party.jpg": "",
+      "photos/2026/christmas/tree.png": "",
+      "photos/2026/video.mov": "",
+      "photos/readme.txt": "",
+      "photos/2026/christmas/dinner.png": ""
     },
     "stdout": "   3 jpg\n   2 png\n   1 mov\n   1 txt\n",
     "status": "any"
@@ -23,11 +23,11 @@
     ],
     "files": {
       "docs/manual.md": "",
-      "docs/v1.2/notas.md": "",
-      "docs/v1.2/LEIAME": "",
-      "docs/capa.PNG": "",
-      "docs/indice.txt": "",
-      "docs/extra/fim.txt": ""
+      "docs/v1.2/notes.md": "",
+      "docs/v1.2/README": "",
+      "docs/cover.PNG": "",
+      "docs/index.txt": "",
+      "docs/extra/end.txt": ""
     },
     "stdout": "   2 md\n   2 txt\n   1 png\n",
     "status": "any"
@@ -35,11 +35,11 @@
   {
     "name": "Nenhum arquivo com extensão",
     "args": [
-      "vazia"
+      "empty"
     ],
     "files": {
-      "vazia/LEIAME": "",
-      "vazia/Makefile": ""
+      "empty/README": "",
+      "empty/Makefile": ""
     },
     "stdout": "",
     "status": "any"
@@ -50,9 +50,9 @@
       "docs"
     ],
     "files": {
-      "docs/notas.final.txt": "",
-      "docs/v2.capa.png": "",
-      "docs/leia.txt": ""
+      "docs/notes.final.txt": "",
+      "docs/v2.cover.png": "",
+      "docs/read.txt": ""
     },
     "stdout": "   2 txt\n   1 png\n",
     "status": "any"
@@ -60,12 +60,12 @@
   {
     "name": "Uma pasta com espaço no nome",
     "args": [
-      "minhas fotos"
+      "my photos"
     ],
     "files": {
-      "minhas fotos/praia.jpg": "",
-      "minhas fotos/2026/arvore.png": "",
-      "minhas fotos/2026/festa.jpg": ""
+      "my photos/beach.jpg": "",
+      "my photos/2026/tree.png": "",
+      "my photos/2026/party.jpg": ""
     },
     "stdout": "   2 jpg\n   1 png\n",
     "status": "any"

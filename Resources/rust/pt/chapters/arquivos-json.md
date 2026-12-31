@@ -2,7 +2,7 @@
 
 Os programas anteriores perdiam os dados ao terminar. O módulo `std::fs` lê e grava arquivos no disco, enquanto `std::path::Path` e `PathBuf` manipulam caminhos sem depender de barras fixas (`/` ou `\`).
 
-`Path` está para o nome de um arquivo como `str` está para um texto, e não são a mesma coisa. Um nome no disco pode ter bytes que não formam UTF-8 válido. Por isso `caminho.to_str()` devolve um `Option`, e para mostrar um caminho na tela existe `caminho.display()`, que troca o que não conseguir ler por `�`.
+`Path` está para o nome de um arquivo como `str` está para um texto, e não são a mesma coisa. Um nome no disco pode ter bytes que não formam UTF-8 válido. Por isso `path.to_str()` devolve um `Option`, e para mostrar um caminho na tela existe `path.display()`, que troca o que não conseguir ler por `�`.
 
 Para arquivos pequenos, `fs::write` e `fs::read_to_string` resolvem o problema em uma linha:
 
@@ -10,13 +10,13 @@ Para arquivos pequenos, `fs::write` e `fs::read_to_string` resolvem o problema e
 use std::fs;
 
 fn main() -> std::io::Result<()> {
-    let caminho = std::env::temp_dir().join(format!("learnrust-demo-{}.txt", std::process::id()));
-    fs::write(&caminho, "tema=escuro\nidioma=pt\n")?;
-    let conteudo = fs::read_to_string(&caminho)?;
-    for linha in conteudo.lines() {
-        println!("{linha}");
+    let path = std::env::temp_dir().join(format!("learnrust-demo-{}.txt", std::process::id()));
+    fs::write(&path, "theme=escuro\nlang=pt\n")?;
+    let contents = fs::read_to_string(&path)?;
+    for line in contents.lines() {
+        println!("{line}");
     }
-    fs::remove_file(&caminho)?;
+    fs::remove_file(&path)?;
     Ok(())
 }
 ```
@@ -30,17 +30,17 @@ use std::fs::{self, File};
 use std::io::{BufRead, BufReader};
 
 fn main() -> std::io::Result<()> {
-    let caminho = std::env::temp_dir().join(format!("learnrust-bufreader-{}.txt", std::process::id()));
-    fs::write(&caminho, "tema=escuro\nidioma=pt\n")?;
+    let path = std::env::temp_dir().join(format!("learnrust-bufreader-{}.txt", std::process::id()));
+    fs::write(&path, "theme=escuro\nlang=pt\n")?;
 
-    let mut reader = BufReader::new(File::open(&caminho)?);
-    let mut linha = String::new();
-    while reader.read_line(&mut linha)? > 0 {
-        print!("{linha}");
-        linha.clear();
+    let mut reader = BufReader::new(File::open(&path)?);
+    let mut line = String::new();
+    while reader.read_line(&mut line)? > 0 {
+        print!("{line}");
+        line.clear();
     }
 
-    fs::remove_file(&caminho)?;
+    fs::remove_file(&path)?;
     Ok(())
 }
 ```
@@ -60,15 +60,15 @@ use std::fs::{self, File};
 use std::io::{BufWriter, Write};
 
 fn main() -> std::io::Result<()> {
-    let caminho = std::env::temp_dir().join(format!("learnrust-bufwriter-{}.txt", std::process::id()));
-    let mut saida = BufWriter::new(File::create(&caminho)?);
+    let path = std::env::temp_dir().join(format!("learnrust-bufwriter-{}.txt", std::process::id()));
+    let mut output = BufWriter::new(File::create(&path)?);
     for i in 1..=3 {
-        writeln!(saida, "linha {i}")?;
+        writeln!(output, "linha {i}")?;
     }
-    println!("antes do flush: {} bytes", fs::metadata(&caminho)?.len());
-    saida.flush()?;
-    println!("depois: {} bytes", fs::metadata(&caminho)?.len());
-    fs::remove_file(&caminho)
+    println!("antes do flush: {} bytes", fs::metadata(&path)?.len());
+    output.flush()?;
+    println!("depois: {} bytes", fs::metadata(&path)?.len());
+    fs::remove_file(&path)
 }
 ```
 
@@ -78,7 +78,7 @@ fn main() -> std::io::Result<()> {
 
 Gravar por cima de um arquivo tem um intervalo perigoso: abri-lo para escrita já o esvazia, e se o programa parar antes do fim, não sobra nem a versão antiga nem a nova. A saída é escrever em um arquivo temporário na mesma pasta e, com ele pronto, trocar o nome com `fs::rename`. A troca é indivisível: quem abrir o arquivo encontra uma versão ou a outra.
 
-Contra uma queda de energia falta um passo. O sistema também tem o seu buffer, e um `write` que deu certo pode ainda não ter chegado ao disco. `arquivo.sync_all()?` espera até chegar, e precisa vir **antes** do `rename`.
+Contra uma queda de energia falta um passo. O sistema também tem o seu buffer, e um `write` que deu certo pode ainda não ter chegado ao disco. `file.sync_all()?` espera até chegar, e precisa vir **antes** do `rename`.
 
 ```figure safe-save
 Avance um passo de cada vez e leia o que sobraria se tudo parasse ali.
@@ -89,20 +89,20 @@ use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::Path;
 
-fn salvar(caminho: &Path, texto: &str) -> io::Result<()> {
-    let temporario = caminho.with_extension("json.tmp");
-    let mut arquivo = File::create(&temporario)?;
-    arquivo.write_all(texto.as_bytes())?;
-    arquivo.sync_all()?;
-    fs::rename(&temporario, caminho)
+fn save(path: &Path, text: &str) -> io::Result<()> {
+    let temporary = path.with_extension("json.tmp");
+    let mut file = File::create(&temporary)?;
+    file.write_all(text.as_bytes())?;
+    file.sync_all()?;
+    fs::rename(&temporary, path)
 }
 
 fn main() -> io::Result<()> {
-    let caminho = std::env::temp_dir().join(format!("learnrust-config-{}.json", std::process::id()));
-    salvar(&caminho, "{\"tema\":\"claro\"}")?;
-    salvar(&caminho, "{\"tema\":\"escuro\"}")?;
-    println!("{}", fs::read_to_string(&caminho)?);
-    fs::remove_file(&caminho)
+    let path = std::env::temp_dir().join(format!("learnrust-config-{}.json", std::process::id()));
+    save(&path, "{\"theme\":\"claro\"}")?;
+    save(&path, "{\"theme\":\"escuro\"}")?;
+    println!("{}", fs::read_to_string(&path)?);
+    fs::remove_file(&path)
 }
 ```
 
@@ -124,16 +124,16 @@ serde_json = "1"
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize, Deserialize)]
-struct Usuario {
-    nome: String,
-    pontos: u32,
+struct User {
+    name: String,
+    points: u32,
 }
 
 fn main() -> Result<(), serde_json::Error> {
-    let u = Usuario { nome: "Ana".into(), pontos: 42 };
+    let u = User { name: "Ana".into(), points: 42 };
     let json = serde_json::to_string(&u)?;
-    let de_volta: Usuario = serde_json::from_str(&json)?;
-    println!("{json} -> {de_volta:?}");
+    let back: User = serde_json::from_str(&json)?;
+    println!("{json} -> {back:?}");
     Ok(())
 }
 ```
@@ -143,7 +143,7 @@ A primeira execução precisa de internet, para baixar as crates. Sem as linhas 
 Mesmo sem crates externas, entender como JSON escapa caracteres especiais (`"`, `\`, `\n`) ajuda a depurar integrações e construir formatos leves na biblioteca padrão:
 
 ```rust
-fn escapar_json(s: &str) -> String {
+fn escape_json(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 2);
     out.push('"');
     for c in s.chars() {
@@ -159,7 +159,7 @@ fn escapar_json(s: &str) -> String {
 }
 
 fn main() {
-    println!("{}", escapar_json("Olá, \"Rust\"\nLinha 2"));
+    println!("{}", escape_json("Olá, \"Rust\"\nLinha 2"));
 }
 ```
 

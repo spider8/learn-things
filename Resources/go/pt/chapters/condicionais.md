@@ -3,10 +3,10 @@
 O `if` de Go dispensa os parênteses em volta da condição e exige as chaves, mesmo quando o corpo tem uma linha só:
 
 ```go
-temperatura := 31
-if temperatura > 30 {
+temperature := 31
+if temperature > 30 {
 	fmt.Println("calor")
-} else if temperatura < 15 {
+} else if temperature < 15 {
 	fmt.Println("frio")
 } else {
 	fmt.Println("agradável")
@@ -18,12 +18,12 @@ O `else` fica na mesma linha da chave que fecha o bloco anterior. Não é prefer
 As comparações são as de sempre (`==`, `!=`, `<`, `<=`, `>`, `>=`), e os operadores lógicos são `&&` (e), `||` (ou) e `!` (não). O `&&` e o `||` param assim que o resultado está decidido: em `a && b`, se `a` é falso, `b` nem é calculado.
 
 ```go
-idade := 17
-autorizado := true
-if idade >= 18 || autorizado {
+age := 17
+allowed := true
+if age >= 18 || allowed {
 	fmt.Println("pode entrar")
 }
-if !(idade >= 18) {
+if !(age >= 18) {
 	fmt.Println("menor de idade")
 }
 ```
@@ -44,38 +44,38 @@ if n != 0 && total/n > 10 {
 A condição de um `if` tem de ser um `bool`. Em C, um número diferente de zero conta como verdadeiro; em JavaScript e Python, um texto não vazio também. Em Go, nenhum dos dois:
 
 ```go,compile_fail,erro:non-boolean condition in if statement
-estoque := 3
-if estoque {
+stock := 3
+if stock {
 	fmt.Println("tem")
 }
 ```
 
-Escreva a comparação que você quer dizer: `if estoque > 0`. Fica um pouco mais longo e muito mais claro. Quem lê não precisa lembrar se zero, texto vazio ou lista vazia contam como falso.
+Escreva a comparação que você quer dizer: `if stock > 0`. Fica um pouco mais longo e muito mais claro. Quem lê não precisa lembrar se zero, texto vazio ou lista vazia contam como falso.
 
 ## A instrução inicial
 
 O `if` aceita uma instrução curta antes da condição, separada por ponto e vírgula. É o lugar natural para calcular um valor que só interessa à decisão:
 
 ```go
-preco := 80
-if comDesconto := preco * 9 / 10; comDesconto < 75 {
-	fmt.Println("barato:", comDesconto)
+price := 80
+if discounted := price * 9 / 10; discounted < 75 {
+	fmt.Println("barato:", discounted)
 } else {
-	fmt.Println("ainda caro:", comDesconto)
+	fmt.Println("ainda caro:", discounted)
 }
 ```
 
 A variável criada ali existe dentro do `if` e dos seus `else`, e some quando o `if` termina. Usá-la depois é erro:
 
-```go,compile_fail,erro:undefined: comDesconto
-preco := 80
-if comDesconto := preco * 9 / 10; comDesconto < 75 {
+```go,compile_fail,erro:undefined: discounted
+price := 80
+if discounted := price * 9 / 10; discounted < 75 {
 	fmt.Println("barato")
 }
-fmt.Println(comDesconto)
+fmt.Println(discounted)
 ```
 
-Isso é uma vantagem: um nome que só serve para uma decisão não fica sobrando no resto da função, onde poderia ser usado por engano. Você vai ver esse formato o tempo todo com erros, no padrão `if err := faz(); err != nil { ... }`.
+Isso é uma vantagem: um nome que só serve para uma decisão não fica sobrando no resto da função, onde poderia ser usado por engano. Você vai ver esse formato o tempo todo com erros, no padrão `if err := do(); err != nil { ... }`.
 
 ## Blocos e escopo
 
@@ -104,8 +104,8 @@ O compilador não avisa, porque as duas formas são válidas, e o `go vet` tamb�
 O `switch` compara um valor com uma série de casos e executa o primeiro que bate. Em Go, ao contrário de C e Java, **só** o caso escolhido roda: não é preciso `break` no fim de cada um, e um caso pode listar vários valores separados por vírgula:
 
 ```go
-dia := "sábado"
-switch dia {
+day := "sábado"
+switch day {
 case "sábado", "domingo":
 	fmt.Println("fim de semana")
 case "sexta":
@@ -120,20 +120,20 @@ O `default` roda quando nenhum caso bate, e pode ficar de fora. Repetir o mesmo 
 Sem nenhum valor depois da palavra `switch`, cada `case` é uma condição completa, e o primeiro verdadeiro vence. É o jeito limpo de escrever uma cadeia de `if`/`else if`:
 
 ```go
-nota := 82
+score := 82
 switch {
-case nota >= 90:
+case score >= 90:
 	fmt.Println("A")
-case nota >= 75:
+case score >= 75:
 	fmt.Println("B")
-case nota >= 60:
+case score >= 60:
 	fmt.Println("C")
 default:
 	fmt.Println("D")
 }
 ```
 
-A ordem dos casos importa: com 82, o primeiro caso verdadeiro é `nota >= 75`. Se ele viesse antes do `nota >= 90`, um 95 também cairia no B. Depois que um caso vence, os de baixo nem são calculados, o que importa quando um `case` chama uma função.
+A ordem dos casos importa: com 82, o primeiro caso verdadeiro é `score >= 75`. Se ele viesse antes do `score >= 90`, um 95 também cairia no B. Depois que um caso vence, os de baixo nem são calculados, o que importa quando um `case` chama uma função.
 
 ```figure switch-walk
 Mova o valor e troque a ordem dos casos: o primeiro verdadeiro vence.
@@ -160,9 +160,9 @@ Um estilo que você vai ver em quase todo código Go é tratar os casos especiai
 
 ```go,ignore
 // Com ifs aninhados, o caminho principal fica enterrado.
-func Frete(peso int, cidade string) int {
-	if peso > 0 {
-		if cidade == "Recife" {
+func Shipping(weight int, city string) int {
+	if weight > 0 {
+		if city == "Recife" {
 			return 10
 		} else {
 			return 25
@@ -173,11 +173,11 @@ func Frete(peso int, cidade string) int {
 }
 
 // Saindo cedo, cada caso especial é uma linha e o fim é o caso comum.
-func Frete(peso int, cidade string) int {
-	if peso <= 0 {
+func Shipping(weight int, city string) int {
+	if weight <= 0 {
 		return 0
 	}
-	if cidade == "Recife" {
+	if city == "Recife" {
 		return 10
 	}
 	return 25

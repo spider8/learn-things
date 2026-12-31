@@ -104,9 +104,8 @@ package struct JSONField: Sendable, Equatable {
     }
 
     package static func book(_ lang: AppLanguage, _ forms: [Form]) -> [JSONField] {
-        let fields = lang == .en
-            ? [("Title", "string", "\"Dune\"", "title"), ("Pages", "int", "412", "pages"), ("Read", "bool", "true", "was_read")]
-            : [("Titulo", "string", "\"Duna\"", "titulo"), ("Paginas", "int", "412", "paginas"), ("Lido", "bool", "true", "ja_lido")]
+        let title = lang.t("\"Dune\"", "\"Duna\"")
+        let fields = [("Title", "string", title, "title"), ("Pages", "int", "412", "pages"), ("Read", "bool", "true", "was_read")]
         return zip(fields, forms).map { JSONField(name: $0.0, type: $0.1, value: $0.2, key: $0.3, form: $1) }
     }
 
@@ -114,15 +113,14 @@ package struct JSONField: Sendable, Equatable {
         "{" + fields.compactMap { field in field.written.map { "\"\($0)\":\(field.value)" } }.joined(separator: ",") + "}"
     }
 
-    package static func program(_ fields: [JSONField], _ lang: AppLanguage) -> CheckedProgram {
-        let type = lang.t("Book", "Livro")
-        return CheckedProgram("""
-            b, err := json.Marshal(\(type){\(fields.map(\.value).joined(separator: ", "))})
+    package static func program(_ fields: [JSONField]) -> CheckedProgram {
+        CheckedProgram("""
+            b, err := json.Marshal(Book{\(fields.map(\.value).joined(separator: ", "))})
             fmt.Println(string(b), err)
-            """, setup: "type \(type) struct {\n" + fields.map { "\t\($0.declared)\n" }.joined() + "}\n", output: json(fields) + " <nil>")
+            """, setup: "type Book struct {\n" + fields.map { "\t\($0.declared)\n" }.joined() + "}\n", output: json(fields) + " <nil>")
     }
 
     package static func samples(_ lang: AppLanguage) -> [CheckedProgram] {
-        [[.plain, .plain, .plain], [.tagged, .plain, .hidden], [.tagged, .tagged, .tagged], [.hidden, .hidden, .hidden]].map { (forms: [Form]) in program(book(lang, forms), lang) }
+        [[.plain, .plain, .plain], [.tagged, .plain, .hidden], [.tagged, .tagged, .tagged], [.hidden, .hidden, .hidden]].map { (forms: [Form]) in program(book(lang, forms)) }
     }
 }

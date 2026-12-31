@@ -1,4 +1,4 @@
 #!/bin/bash
-while IFS= read -r maquina; do
-  bash consulta.sh "$maquina" < /dev/null
-done < maquinas.txt
+while IFS= read -r machine; do
+  bash check.sh "$machine" < /dev/null
+done < machines.txt

@@ -1,10 +1,10 @@
 package main
 
-// Quadrados devolve o quadrado de cada número, com uma alocação só.
-func Quadrados(numeros []int) []int {
-	quadrados := make([]int, 0, len(numeros))
-	for _, n := range numeros {
-		quadrados = append(quadrados, n*n)
+// Squares devolve o quadrado de cada número, com uma alocação só.
+func Squares(numbers []int) []int {
+	squares := make([]int, 0, len(numbers))
+	for _, n := range numbers {
+		squares = append(squares, n*n)
 	}
-	return quadrados
+	return squares
 }

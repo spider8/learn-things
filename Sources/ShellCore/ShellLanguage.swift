@@ -19,7 +19,7 @@ public struct ShellLanguage: CodeLanguage {
     public var codeTags: Set<String> { ["bash", "sh"] }
 
     /// O nome do script de um exemplo na pasta da rodada, e nas mensagens do bash.
-    public func exampleFile(in language: AppLanguage) -> String { language.t("example.sh", "exemplo.sh") }
+    public var exampleFile: String { "example.sh" }
 
     public func highlight(_ code: String) -> [HighlightSpan] { Highlighter.shell(code) }
 
@@ -117,9 +117,8 @@ public struct ShellLanguage: CodeLanguage {
     static func localize(_ outcome: RunOutcome, of example: CodeExample) -> RunOutcome {
         let shownLine = example.shownLine
         guard !shownLine.isEmpty else { return outcome }
-        let files = Set(AppLanguage.allCases.map { ShellLanguage().exampleFile(in: $0) })
         let diagnostics = outcome.diagnostics.map { d -> Diagnostic in
-            guard let line = d.line, let file = d.file, files.contains(file), line >= 1, line <= shownLine.count,
+            guard let line = d.line, let file = d.file, file == ShellLanguage().exampleFile, line >= 1, line <= shownLine.count,
                   let shown = shownLine[line - 1] else { return d }
             return d.moved(line: shown + 1, column: d.column,
                            rendered: Diagnostic.snippet(example.display, line: shown + 1, column: d.column, counting: .terminal))

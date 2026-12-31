@@ -1,3 +1,3 @@
 #!/bin/bash
-# Junta medias.txt e nomes.txt pelo login: login, média e nome.
-join <(sort medias.txt) <(sort nomes.txt)
+# Junta averages.txt e names.txt pelo login: login, média e nome.
+join <(sort averages.txt) <(sort names.txt)

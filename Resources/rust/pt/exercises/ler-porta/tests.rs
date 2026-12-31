@@ -2,36 +2,36 @@ use super::*;
 
 /// Uma porta comum
 #[test]
-fn porta_valida() {
-    assert_eq!(ler_porta("8080"), Ok(8080));
-    assert_eq!(ler_porta("1024"), Ok(1024));
+fn valid_port() {
+    assert_eq!(parse_port("8080"), Ok(8080));
+    assert_eq!(parse_port("1024"), Ok(1024));
 }
 
 /// Espaços em volta não atrapalham
 #[test]
-fn com_espacos() {
-    assert_eq!(ler_porta("  3000\n"), Ok(3000));
+fn with_spaces() {
+    assert_eq!(parse_port("  3000\n"), Ok(3000));
 }
 
-/// Texto vazio, ou só espaços, é Vazia
+/// Texto vazio, ou só espaços, é Empty
 #[test]
-fn vazia() {
-    assert_eq!(ler_porta(""), Err(ErroDePorta::Vazia));
-    assert_eq!(ler_porta("   "), Err(ErroDePorta::Vazia));
+fn empty() {
+    assert_eq!(parse_port(""), Err(PortError::Empty));
+    assert_eq!(parse_port("   "), Err(PortError::Empty));
 }
 
 /// Texto que não é número, ou número grande demais para u16
 #[test]
-fn nao_numero() {
-    assert_eq!(ler_porta("http"), Err(ErroDePorta::NaoNumero));
-    assert_eq!(ler_porta("70000"), Err(ErroDePorta::NaoNumero));
-    assert_eq!(ler_porta("-1"), Err(ErroDePorta::NaoNumero));
+fn not_a_number() {
+    assert_eq!(parse_port("http"), Err(PortError::NotANumber));
+    assert_eq!(parse_port("70000"), Err(PortError::NotANumber));
+    assert_eq!(parse_port("-1"), Err(PortError::NotANumber));
 }
 
 /// Abaixo de 1024 é reservada, e o erro diz qual
 #[test]
-fn reservada() {
-    assert_eq!(ler_porta("22"), Err(ErroDePorta::Reservada(22)));
-    assert_eq!(ler_porta("1023"), Err(ErroDePorta::Reservada(1023)));
-    assert_eq!(ler_porta("0"), Err(ErroDePorta::Reservada(0)));
+fn reserved() {
+    assert_eq!(parse_port("22"), Err(PortError::Reserved(22)));
+    assert_eq!(parse_port("1023"), Err(PortError::Reserved(1023)));
+    assert_eq!(parse_port("0"), Err(PortError::Reserved(0)));
 }

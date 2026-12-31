@@ -2,15 +2,15 @@ package main
 
 import "sync"
 
-// RodarTodas executa as tarefas ao mesmo tempo, no máximo três juntas, e espera todas.
-func RodarTodas(tarefas []func()) {
-	vagas := make(chan struct{}, 3)
+// RunAll executa as tarefas ao mesmo tempo, no máximo três juntas, e espera todas.
+func RunAll(tasks []func()) {
+	slots := make(chan struct{}, 3)
 	var wg sync.WaitGroup
-	for _, tarefa := range tarefas {
+	for _, task := range tasks {
 		wg.Go(func() {
-			vagas <- struct{}{}
-			defer func() { <-vagas }()
-			tarefa()
+			slots <- struct{}{}
+			defer func() { <-slots }()
+			task()
 		})
 	}
 	wg.Wait()

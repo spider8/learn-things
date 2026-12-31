@@ -1,20 +1,20 @@
-fn iniciais(nome: &str) -> String {
-    let mut resultado = String::new();
-    for palavra in nome.split_whitespace() {
-        for letra in palavra.chars().take(1) {
-            resultado.push(letra);
+fn initials(name: &str) -> String {
+    let mut result = String::new();
+    for word in name.split_whitespace() {
+        for letter in word.chars().take(1) {
+            result.push(letter);
         }
     }
-    resultado
+    result
 }
 
-fn quantas_palavras(texto: &str) -> usize {
-    texto.split_whitespace().count()
+fn word_count(text: &str) -> usize {
+    text.split_whitespace().count()
 }
 
 fn main() {
-    let autora = String::from("Ada King Lovelace");
-    println!("{}", iniciais(&autora));
-    println!("{}", iniciais("Grace Brewster Hopper"));
-    println!("{}", quantas_palavras("um dois três"));
+    let author = String::from("Ada King Lovelace");
+    println!("{}", initials(&author));
+    println!("{}", initials("Grace Brewster Hopper"));
+    println!("{}", word_count("um dois três"));
 }

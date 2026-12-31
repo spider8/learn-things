@@ -1,22 +1,23 @@
 {
   "title": "Sem contar posições",
+  "file": "no_indexes",
   "concept": "for sobre &v e &mut v",
   "kind": "refactor",
-  "summary": "As três funções funcionam, mas percorrem as listas por índice, de `0` até `len()`, e cada `valores[i]` é um acesso que poderia sair do lugar. Refatore para percorrer os **itens** com `for`, sem índices e sem `len`.",
+  "summary": "As três funções funcionam, mas percorrem as listas por índice, de `0` até `len()`, e cada `values[i]` é um acesso que poderia sair do lugar. Refatore para percorrer os **itens** com `for`, sem índices e sem `len`.",
   "forbidden": [
     {
       "word": "len",
-      "reason": "Percorra os itens com `for v in valores` em vez de contar posições."
+      "reason": "Percorra os itens com `for v in values` em vez de contar posições."
     },
     {
       "word": "[i]",
       "pattern": "[\\w\\])]\\[(?![^\\]]*\\.\\.)|\\.get(?:_mut|_unchecked|_unchecked_mut)?\\(",
-      "reason": "O `for` já entrega cada item: nem `valores[i]` nem `valores.get(i)` são necessários."
+      "reason": "O `for` já entrega cada item: nem `values[i]` nem `values.get(i)` são necessários."
     }
   ],
   "hints": [
-    "`for v in valores` dá uma referência para cada item: compare e some com `v` como se fosse o número.",
-    "Para alterar no lugar, percorra com referências mutáveis e escreva pelo `*`: `for v in valores { *v *= 2; }`, já que `valores` é `&mut Vec<i32>`.",
-    "Em `maior`, `valores.first()` devolve `Option<&i32>`. Um `let Some(&primeiro) = valores.first() else { return None; };` pega o primeiro ou sai, e o `&` no padrão já copia o número."
+    "`for v in values` dá uma referência para cada item: compare e some com `v` como se fosse o número.",
+    "Para alterar no lugar, percorra com referências mutáveis e escreva pelo `*`: `for v in values { *v *= 2; }`, já que `values` é `&mut Vec<i32>`.",
+    "Em `largest`, `values.first()` devolve `Option<&i32>`. Um `let Some(&first) = values.first() else { return None; };` pega o primeiro ou sai, e o `&` no padrão já copia o número."
   ]
 }

@@ -1,9 +1,9 @@
 package main
 
-func Quadrados(n int) []int {
-	var lista []int
+func Squares(n int) []int {
+	var list []int
 	for i := 1; i <= n; i++ {
-		lista = append(lista, i*i)
+		list = append(list, i*i)
 	}
-	return lista
+	return list
 }

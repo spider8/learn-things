@@ -1,5 +1,6 @@
 {
   "title": "Três espaços",
+  "file": "predict-spaces.sh",
   "concept": "cut e separadores repetidos",
   "kind": "predict",
   "summary": "Sem rodar, diga o que este script imprime. Repare nos três espaços depois de `ana`.",

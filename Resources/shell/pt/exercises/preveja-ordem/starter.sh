@@ -1,4 +1,4 @@
 #!/bin/bash
-ls notas.txt nada.txt > saida.txt 2>&1
-ls notas.txt nada.txt 2>&1 > saida.txt
-grep -c . saida.txt
+ls grades.txt missing.txt > out.txt 2>&1
+ls grades.txt missing.txt 2>&1 > out.txt
+grep -c . out.txt

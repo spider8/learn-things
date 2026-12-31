@@ -35,18 +35,18 @@ Repare no pedaço do balde que não foi usado. O `Read` não limpa nada, e o que
 O contrato do `Read` tem um detalhe que derruba muito código: ele pode devolver dados e erro **na mesma chamada**. Uma fonte tem o direito de entregar os últimos bytes já com `io.EOF`, ou os que conseguiu ler antes de a rede cair. Quem olha o erro primeiro joga esses bytes fora:
 
 ```go
-type apressada struct{ texto string }
+type hasty struct{ text string }
 
-func (a *apressada) Read(p []byte) (int, error) {
-	n := copy(p, a.texto)
-	a.texto = a.texto[n:]
-	if a.texto == "" {
+func (h *hasty) Read(p []byte) (int, error) {
+	n := copy(p, h.text)
+	h.text = h.text[n:]
+	if h.text == "" {
 		return n, io.EOF
 	}
 	return n, nil
 }
 
-r := &apressada{"um dois"}
+r := &hasty{"um dois"}
 b := make([]byte, 4)
 total := 0
 for {
@@ -64,7 +64,7 @@ A segunda leitura trouxe 3 bytes junto com o `io.EOF`, e o `break` saiu antes da
 Falta separar o fim da falha. Se o erro for `io.EOF`, deu tudo certo; qualquer outro precisa subir para quem chamou. É por isso que o laço completo tem dois `if`:
 
 ```go
-func Contar(r io.Reader) (int, error) {
+func Count(r io.Reader) (int, error) {
 	b := make([]byte, 4)
 	total := 0
 	for {
@@ -79,18 +79,18 @@ func Contar(r io.Reader) (int, error) {
 	}
 }
 
-fmt.Println(Contar(strings.NewReader("um dois")))
+fmt.Println(Count(strings.NewReader("um dois")))
 ```
 
-Na prática, você raramente escreve esse laço. O `io.ReadAll(r)` lê tudo para a memória, e o `io.Copy(destino, r)` leva de um lado ao outro com um balde de 32 KB, e os dois já tratam o `io.EOF`. Mas é esse contrato que está por baixo deles, e ele aparece no dia em que você implementa um `Read` seu.
+Na prática, você raramente escreve esse laço. O `io.ReadAll(r)` lê tudo para a memória, e o `io.Copy(destination, r)` leva de um lado ao outro com um balde de 32 KB, e os dois já tratam o `io.EOF`. Mas é esse contrato que está por baixo deles, e ele aparece no dia em que você implementa um `Read` seu.
 
 ## Linha por linha
 
 Muito texto vem em linhas, e o balde não respeita linhas: ele corta onde encheu. Juntar os pedaços à mão é trabalhoso, e o `bufio.Scanner` faz isso. Cada `Scan` anda até a próxima linha e devolve `false` quando não há mais nenhuma; o `Text` dá a linha atual, sem a quebra:
 
 ```go
-texto := "pão\ncafé\n\nleite"
-s := bufio.NewScanner(strings.NewReader(texto))
+text := "pão\ncafé\n\nleite"
+s := bufio.NewScanner(strings.NewReader(text))
 for s.Scan() {
 	fmt.Printf("%q\n", s.Text())
 }
@@ -115,9 +115,9 @@ Se as suas linhas podem ser maiores, `s.Buffer(nil, 1_000_000)` antes do primeir
 O `os.Open` abre um arquivo para leitura e devolve um `*os.File`, que é um `io.Reader`. Tudo o que você viu até aqui vale para ele:
 
 ```go
-os.WriteFile("lista.txt", []byte("pão\ncafé\n"), 0o644)
+os.WriteFile("list.txt", []byte("pão\ncafé\n"), 0o644)
 
-f, err := os.Open("lista.txt")
+f, err := os.Open("list.txt")
 if err != nil {
 	fmt.Println(err)
 	return
@@ -136,7 +136,7 @@ O `0o644` são as permissões do arquivo novo: o dono lê e escreve, os outros s
 Quando o arquivo não existe, o erro embrulha `os.ErrNotExist`, e o `errors.Is` o reconhece:
 
 ```go
-_, err := os.Open("nao-existe.txt")
+_, err := os.Open("does-not-exist.txt")
 fmt.Println(err)
 fmt.Println(errors.Is(err, os.ErrNotExist))
 ```
@@ -150,7 +150,7 @@ O outro lado é o `io.Writer`, que você já viu em interfaces: `Write(p []byte)
 Cada `Write` num arquivo é um pedido ao sistema operacional, que custa bem mais do que copiar alguns bytes na memória. Quem escreve mil linhas curtas faz mil pedidos. O `bufio.NewWriter` põe um balde de 4 KB na frente: as escritas enchem o balde, e só o balde cheio vai para o arquivo. O que ele cobra por isso é uma linha a mais no fim:
 
 ```go
-f, err := os.Create("saida.txt")
+f, err := os.Create("output.txt")
 if err != nil {
 	fmt.Println(err)
 	return
@@ -160,14 +160,14 @@ defer f.Close()
 w := bufio.NewWriter(f)
 fmt.Fprintln(w, "primeira linha")
 
-antes, _ := os.ReadFile("saida.txt")
-fmt.Println("antes do Flush:", len(antes), "bytes")
+before, _ := os.ReadFile("output.txt")
+fmt.Println("antes do Flush:", len(before), "bytes")
 
 if err := w.Flush(); err != nil {
 	fmt.Println(err)
 }
-depois, _ := os.ReadFile("saida.txt")
-fmt.Println("depois do Flush:", len(depois), "bytes")
+after, _ := os.ReadFile("output.txt")
+fmt.Println("depois do Flush:", len(after), "bytes")
 ```
 
 Sem o `Flush`, o último balde nunca chega ao arquivo, e nada avisa: o `Close` do arquivo não sabe que existe um `bufio.Writer` na frente dele. O erro do `Flush` também conta. É nele que aparece o disco cheio, já que os `Fprintln` de antes só escreveram na memória.
@@ -177,12 +177,12 @@ Sem o `Flush`, o último balde nunca chega ao arquivo, e nada avisa: o `Close` d
 Para mandar uma struct a outro programa, ela precisa virar texto num formato que os dois conheçam. O mais comum é o **JSON**, com pares de chave e valor entre chaves. O pacote `encoding/json` faz a conversão, e o `json.Marshal` devolve os bytes:
 
 ```go
-type Livro struct {
-	Titulo  string
-	Paginas int
+type Book struct {
+	Title string
+	Pages int
 }
 
-b, err := json.Marshal(Livro{"Duna", 412})
+b, err := json.Marshal(Book{"Duna", 412})
 fmt.Println(string(b), err)
 ```
 
@@ -197,35 +197,35 @@ O pacote lê as tags com o programa rodando, por um mecanismo chamado *reflexão
 A tag aceita opções depois de uma vírgula. A mais usada é `omitempty`, que deixa o campo de fora quando ele está vazio, e o nome `-` o deixa de fora sempre:
 
 ```go
-type Conta struct {
-	Email string `json:"email"`
-	Nome  string `json:"nome,omitempty"`
-	Senha string `json:"-"`
+type Account struct {
+	Email    string `json:"email"`
+	Name     string `json:"name,omitempty"`
+	Password string `json:"-"`
 }
 
-b, _ := json.Marshal(Conta{Email: "ana@exemplo.com", Senha: "segredo"})
+b, _ := json.Marshal(Account{Email: "ana@exemplo.com", Password: "segredo"})
 fmt.Println(string(b))
 ```
 
 ## JSON que vem de fora
 
-Na volta, o `json.Unmarshal` recebe os bytes e um **ponteiro** para onde guardar. Sem o `&`, ele teria só uma cópia para preencher, e por isso devolve erro. Antes de executar, preveja o que fica em `Paginas`:
+Na volta, o `json.Unmarshal` recebe os bytes e um **ponteiro** para onde guardar. Sem o `&`, ele teria só uma cópia para preencher, e por isso devolve erro. Antes de executar, preveja o que fica em `Pages`:
 
 ```go
-type Livro struct {
-	Titulo  string `json:"titulo"`
-	Paginas int    `json:"paginas"`
+type Book struct {
+	Title string `json:"title"`
+	Pages int    `json:"pages"`
 }
 
-var l Livro
-err := json.Unmarshal([]byte(`{"titulo": "Duna", "editora": "Aleph"}`), &l)
-fmt.Printf("%+v %v\n", l, err)
+var b Book
+err := json.Unmarshal([]byte(`{"title": "Duna", "publisher": "Aleph"}`), &b)
+fmt.Printf("%+v %v\n", b, err)
 
-err = json.Unmarshal([]byte(`{"titulo": "Duna", "paginas": "muitas"}`), &l)
+err = json.Unmarshal([]byte(`{"title": "Duna", "pages": "muitas"}`), &b)
 fmt.Println(err)
 ```
 
-A chave `editora`, que a struct não tem, foi ignorada. A chave `paginas`, que faltou, deixou o campo com o valor zero. Nenhum dos dois é erro, e isso é de propósito: assim um programa antigo continua lendo o JSON de um novo, que ganhou campos. Erro mesmo é o texto malformado ou o valor de outro tipo, como na segunda leitura.
+A chave `publisher`, que a struct não tem, foi ignorada. A chave `pages`, que faltou, deixou o campo com o valor zero. Nenhum dos dois é erro, e isso é de propósito: assim um programa antigo continua lendo o JSON de um novo, que ganhou campos. Erro mesmo é o texto malformado ou o valor de outro tipo, como na segunda leitura.
 
 O preço é seu: o `encoding/json` confere a forma, e não o sentido. Um livro com zero página pode ser um livro que veio sem o campo. Depois do `Unmarshal`, confira o que o seu programa exige antes de confiar nos dados. Se você precisa distinguir "veio zero" de "não veio", use um ponteiro no campo, `*int`, que fica `nil` quando a chave falta.
 
@@ -234,7 +234,7 @@ O preço é seu: o `encoding/json` confere a forma, e não o sentido. Um livro c
 Uma função que recebe o nome de um arquivo só serve para arquivos, e testá-la exige criar um. Se ela recebe um `io.Reader`, serve para um arquivo, uma resposta da rede, um texto na memória ou a saída de outro programa, e o teste vira uma linha:
 
 ```go
-func Soma(r io.Reader) (int, error) {
+func Sum(r io.Reader) (int, error) {
 	s := bufio.NewScanner(r)
 	total := 0
 	for s.Scan() {
@@ -247,8 +247,8 @@ func Soma(r io.Reader) (int, error) {
 	return total, s.Err()
 }
 
-fmt.Println(Soma(strings.NewReader("10\n20\n12")))
-fmt.Println(Soma(strings.NewReader("10\nvinte")))
+fmt.Println(Sum(strings.NewReader("10\n20\n12")))
+fmt.Println(Sum(strings.NewReader("10\nvinte")))
 ```
 
 A regra que sai daqui: quem abre fecha, e quem processa só pede o método que usa. A `main` abre o arquivo, faz o `defer f.Close()` e passa o `f` adiante. A função que faz a conta nem sabe que existe um arquivo.

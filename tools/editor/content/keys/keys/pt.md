@@ -9,7 +9,7 @@ Escreva `keyName`. Uma tecla que digita um caractere é o próprio nome. `Escape
 Os testes escrevem as teclas do jeito inverso, como texto: `d2w`, `cwazul<Esc>`. Escreva `parseKeys`, que transforma essa notação na lista de nomes de teclas. Um nome entre `<` e `>` é uma tecla só, sem importar maiúsculas (`<esc>` é `<Esc>`). Os nomes são os que o `keyName` devolve, e mais `<lt>`, que é a própria tecla `<`. Um `<` que não começa um nome conhecido é só a tecla `<`, do jeito que `f<` procura uma.
 
 ## Hints
-- Uma tabela dos nomes do navegador para os do Vim cobre as teclas com nome: `{ Escape: '<Esc>', Enter: '<CR>', ... }`, e `e.key in tabela` confere.
+- Uma tabela dos nomes do navegador para os do Vim cobre as teclas com nome: `{ Escape: '<Esc>', Enter: '<CR>', ... }`, e `e.key in table` confere.
 - Teste na ordem: Command primeiro (ele sempre ganha), depois `Dead`, depois Control, depois a tabela, e por fim `e.key.length === 1`.
 - Em `parseKeys`, num `<` procure o próximo `>`, pegue o nome do meio com `toLowerCase()`, e confira numa tabela de nomes; `/^c-(.)$/` reconhece os de Control.
 - Quando o nome não é conhecido, ponha o `<` sozinho e ande um caractere: o resto do texto é lido como teclas comuns.

@@ -3,12 +3,12 @@
 Go não tem exceções. Uma função que pode falhar devolve, além do resultado, um valor do tipo `error`, quase sempre como último retorno. Quem chama confere esse valor logo em seguida:
 
 ```go
-idade, err := strconv.Atoi("42")
+age, err := strconv.Atoi("42")
 if err != nil {
 	fmt.Println("não é um número:", err)
 	return
 }
-fmt.Println("daqui a um ano:", idade+1)
+fmt.Println("daqui a um ano:", age+1)
 ```
 
 Quando dá certo, `err` é `nil` e o resultado vale. Quando dá errado, `err` diz o que aconteceu e o resultado não deve ser usado: quase sempre é o valor zero do tipo, mas nada garante isso. O próprio `Atoi` devolve zero para um texto que não é número, e o maior `int` para um número que não cabe:
@@ -39,18 +39,18 @@ Qualquer tipo com um método `Error() string` é um erro. O `fmt.Println` chama 
 A forma mais simples de criar um erro é com o pacote `errors`, ou com `fmt.Errorf`, que monta a mensagem como o `Sprintf`:
 
 ```go
-func Dividir(a, b int) (int, error) {
+func Divide(a, b int) (int, error) {
 	if b == 0 {
 		return 0, errors.New("divisão por zero")
 	}
 	return a / b, nil
 }
 
-fmt.Println(Dividir(10, 2))
-_, err := Dividir(1, 0)
+fmt.Println(Divide(10, 2))
+_, err := Divide(1, 0)
 fmt.Println(err)
-falha := fmt.Errorf("a vaga %d não existe", 7)
-fmt.Println(falha)
+failure := fmt.Errorf("a vaga %d não existe", 7)
+fmt.Println(failure)
 ```
 
 Por convenção, a mensagem de um erro começa com letra minúscula e não termina com ponto: ela costuma aparecer no meio de outra frase, como `abrindo o arquivo: permissão negada`.
@@ -60,8 +60,8 @@ Por convenção, a mensagem de um erro começa com letra minúscula e não termi
 Descartar um erro com `_` compila, mas esconde a falha. Aqui sobra o zero do tipo, e o programa segue como se nada tivesse acontecido:
 
 ```go
-quantidade, _ := strconv.Atoi("três")
-fmt.Println("comprando", quantidade, "itens")
+quantity, _ := strconv.Atoi("três")
+fmt.Println("comprando", quantity, "itens")
 ```
 
 O compilador não obriga você a tratar o erro. Ele só ajuda quando você usa o resultado: para guardar o número, é preciso receber os dois valores, e escrever `_` é uma decisão explícita, que fica no código para quem revisar. Use só quando a falha é mesmo impossível ou irrelevante, e de preferência com um comentário dizendo por quê.
@@ -69,10 +69,10 @@ O compilador não obriga você a tratar o erro. Ele só ajuda quando você usa o
 Já uma chamada sozinha numa linha joga fora tudo o que a função devolve, inclusive o erro, sem nenhum aviso:
 
 ```go
-os.Remove("arquivo-que-nao-existe.txt")
+os.Remove("file-that-does-not-exist.txt")
 fmt.Println("removido?")
 
-if err := os.Remove("arquivo-que-nao-existe.txt"); err != nil {
+if err := os.Remove("file-that-does-not-exist.txt"); err != nil {
 	fmt.Println(err)
 }
 ```
@@ -84,43 +84,43 @@ O `go vet` também não reclama. Muitos projetos usam o `errcheck`, uma ferramen
 Quando quem chama precisa saber mais que a mensagem, crie um tipo. Uma struct com um método `Error` guarda os detalhes da falha:
 
 ```go
-type ErroDeSaldo struct {
-	Saldo  int
-	Pedido int
+type BalanceError struct {
+	Balance  int
+	Requested int
 }
 
-func (e ErroDeSaldo) Error() string {
+func (e BalanceError) Error() string {
 	return fmt.Sprintf("saldo insuficiente: tem %d, pediu %d",
-		e.Saldo, e.Pedido)
+		e.Balance, e.Requested)
 }
 
-func Sacar(saldo, valor int) (int, error) {
-	if valor > saldo {
-		return saldo, ErroDeSaldo{Saldo: saldo, Pedido: valor}
+func Withdraw(balance, amount int) (int, error) {
+	if amount > balance {
+		return balance, BalanceError{Balance: balance, Requested: amount}
 	}
-	return saldo - valor, nil
+	return balance - amount, nil
 }
 
-_, err := Sacar(50, 80)
+_, err := Withdraw(50, 80)
 fmt.Println(err)
 ```
 
-A função devolve `error`, e não `ErroDeSaldo`: quem chama trata todos os erros do mesmo jeito, e quem precisa dos detalhes pode pedir por eles, como mostra a seção de `errors.As` adiante.
+A função devolve `error`, e não `BalanceError`: quem chama trata todos os erros do mesmo jeito, e quem precisa dos detalhes pode pedir por eles, como mostra a seção de `errors.As` adiante.
 
 ## Embrulhar com %w
 
 Um erro que sobe por várias funções ganha contexto em cada uma. O verbo `%w` do `fmt.Errorf` embrulha o erro original dentro do novo, sem perder o de dentro:
 
 ```go
-func LerIdade(texto string) (int, error) {
-	n, err := strconv.Atoi(texto)
+func ReadAge(text string) (int, error) {
+	n, err := strconv.Atoi(text)
 	if err != nil {
 		return 0, fmt.Errorf("lendo a idade: %w", err)
 	}
 	return n, nil
 }
 
-_, err := LerIdade("4x2")
+_, err := ReadAge("4x2")
 fmt.Println(err)
 ```
 
@@ -138,10 +138,10 @@ Alguns erros são valores fixos, exportados por um pacote para serem comparados:
 
 ```go
 _, err := strconv.Atoi("4x2")
-embrulhado := fmt.Errorf("lendo a idade: %w", err)
-comoTexto := fmt.Errorf("lendo a idade: %v", err)
-fmt.Println(errors.Is(embrulhado, strconv.ErrSyntax))
-fmt.Println(errors.Is(comoTexto, strconv.ErrSyntax))
+wrapped := fmt.Errorf("lendo a idade: %w", err)
+asText := fmt.Errorf("lendo a idade: %v", err)
+fmt.Println(errors.Is(wrapped, strconv.ErrSyntax))
+fmt.Println(errors.Is(asText, strconv.ErrSyntax))
 ```
 
 O `%v` perdeu a ligação com o erro original: a mensagem é a mesma, mas o `errors.Is` não acha mais nada lá dentro. Por baixo, embrulhar é guardar um erro num campo do outro, e procurar é seguir esses campos até achar ou até acabar:
@@ -150,21 +150,21 @@ O `%v` perdeu a ligação com o erro original: a mensagem é a mesma, mas o `err
 `errors.Is` desce camada por camada. Troque um `%w` por `%v` e a corrente se rompe.
 ```
 
-Para um tipo de erro, como o `ErroDeSaldo`, a pergunta é outra: "este erro é desse tipo? Se for, me dê os detalhes". Isso é o `errors.As`, que recebe o endereço de uma variável do tipo procurado (o `&` é assunto do capítulo de ponteiros) e a preenche:
+Para um tipo de erro, como o `BalanceError`, a pergunta é outra: "este erro é desse tipo? Se for, me dê os detalhes". Isso é o `errors.As`, que recebe o endereço de uma variável do tipo procurado (o `&` é assunto do capítulo de ponteiros) e a preenche:
 
 ```go
-type ErroDeSaldo struct{ Saldo, Pedido int }
+type BalanceError struct{ Balance, Requested int }
 
-func (e ErroDeSaldo) Error() string { return "saldo insuficiente" }
+func (e BalanceError) Error() string { return "saldo insuficiente" }
 
-err := fmt.Errorf("pagando a conta: %w", ErroDeSaldo{Saldo: 50, Pedido: 80})
-var saldo ErroDeSaldo
-if errors.As(err, &saldo) {
-	fmt.Println("faltam", saldo.Pedido-saldo.Saldo)
+err := fmt.Errorf("pagando a conta: %w", BalanceError{Balance: 50, Requested: 80})
+var be BalanceError
+if errors.As(err, &be) {
+	fmt.Println("faltam", be.Requested-be.Balance)
 }
 ```
 
-O tipo da variável precisa ser exatamente o que a função devolveu. Um erro devolvido como `&ErroDeSaldo{...}` tem o tipo `*ErroDeSaldo`, e procurar por `ErroDeSaldo` não o encontra.
+O tipo da variável precisa ser exatamente o que a função devolveu. Um erro devolvido como `&BalanceError{...}` tem o tipo `*BalanceError`, e procurar por `BalanceError` não o encontra.
 
 Comparar com `==` só funciona com o erro exato, sem embrulho. Prefira `errors.Is` e `errors.As` sempre que o erro puder ter passado por outras funções.
 
@@ -178,77 +178,77 @@ import (
 	"fmt"
 )
 
-var ErrNome = errors.New("falta o nome")
-var ErrIdade = errors.New("a idade é negativa")
+var ErrName = errors.New("falta o nome")
+var ErrAge = errors.New("a idade é negativa")
 
-func Conferir(nome string, idade int) error {
-	var erroNome, erroIdade error
-	if nome == "" {
-		erroNome = ErrNome
+func Check(name string, age int) error {
+	var nameErr, ageErr error
+	if name == "" {
+		nameErr = ErrName
 	}
-	if idade < 0 {
-		erroIdade = ErrIdade
+	if age < 0 {
+		ageErr = ErrAge
 	}
-	return errors.Join(erroNome, erroIdade)
+	return errors.Join(nameErr, ageErr)
 }
 
 func main() {
-	err := Conferir("", -1)
+	err := Check("", -1)
 	fmt.Println(err)
-	fmt.Println(errors.Is(err, ErrIdade), Conferir("Ana", 30) == nil)
+	fmt.Println(errors.Is(err, ErrAge), Check("Ana", 30) == nil)
 }
 ```
 
-O Go 1.26 trouxe uma forma mais curta, `errors.AsType`, que dispensa a variável declarada antes: `if saldo, ok := errors.AsType[ErroDeSaldo](err); ok { ... }`. O tipo entre colchetes é um parâmetro de tipo, assunto do capítulo de genéricos. Os módulos deste app declaram `go 1.25`: aqui ela até roda, se o Go instalado for o 1.26 ou mais novo, mas o `go vet` avisa que `errors.AsType` pede um módulo que declare `go 1.26`.
+O Go 1.26 trouxe uma forma mais curta, `errors.AsType`, que dispensa a variável declarada antes: `if be, ok := errors.AsType[BalanceError](err); ok { ... }`. O tipo entre colchetes é um parâmetro de tipo, assunto do capítulo de genéricos. Os módulos deste app declaram `go 1.25`: aqui ela até roda, se o Go instalado for o 1.26 ou mais novo, mas o `go vet` avisa que `errors.AsType` pede um módulo que declare `go 1.26`.
 
 ## Um erro nil que não é nil
 
 O capítulo de interfaces avisou de uma armadilha: uma interface que guarda um ponteiro `nil` não é `nil`. Como `error` é uma interface, é com erros que ela mais aparece. Basta a função guardar o erro numa variável do tipo concreto e devolvê-la no fim:
 
 ```go
-type ErroDeCampo struct{ Campo string }
+type FieldError struct{ Field string }
 
-func (e *ErroDeCampo) Error() string { return "campo vazio: " + e.Campo }
+func (e *FieldError) Error() string { return "campo vazio: " + e.Field }
 
-func Validar(nome string) error {
-	var falha *ErroDeCampo
-	if nome == "" {
-		falha = &ErroDeCampo{Campo: "nome"}
+func Validate(name string) error {
+	var failure *FieldError
+	if name == "" {
+		failure = &FieldError{Field: "nome"}
 	}
-	return falha
+	return failure
 }
 
-err := Validar("Ana")
+err := Validate("Ana")
 fmt.Println(err == nil)
 ```
 
-O nome não está vazio, e `falha` continua sendo um ponteiro `nil`. Mas o `return falha` o guarda numa interface `error`, que passa a carregar o tipo `*ErroDeCampo`, e quem chama vê um erro onde não houve nenhum. A saída é nunca passar pelo tipo concreto: declare a variável como `error` ou, mais simples, devolva `nil` escrito por extenso no caminho em que deu certo, e `&ErroDeCampo{...}` direto no `return` do caminho que falhou.
+O nome não está vazio, e `failure` continua sendo um ponteiro `nil`. Mas o `return failure` o guarda numa interface `error`, que passa a carregar o tipo `*FieldError`, e quem chama vê um erro onde não houve nenhum. A saída é nunca passar pelo tipo concreto: declare a variável como `error` ou, mais simples, devolva `nil` escrito por extenso no caminho em que deu certo, e `&FieldError{...}` direto no `return` do caminho que falhou.
 
 ## Pânico
 
 Algumas falhas não são erros esperados, e sim defeitos do programa: um índice fora do limite, uma divisão inteira por zero, um ponteiro `nil` usado. Nesses casos o Go entra em **pânico**: para a função atual, roda os `defer` pendentes dela, faz o mesmo com cada função que a chamou e, se ninguém interromper, encerra o programa com a mensagem e a linha onde aconteceu.
 
 ```go,should_panic
-func Media(soma, quantidade int) int {
-	return soma / quantidade
+func Average(sum, count int) int {
+	return sum / count
 }
 
-fmt.Println(Media(30, 3))
-fmt.Println(Media(0, 0))
+fmt.Println(Average(30, 3))
+fmt.Println(Average(0, 0))
 ```
 
 Você também pode chamar `panic` diretamente. A regra prática é: `panic` é para o que não deveria acontecer nunca, uma situação que indica um bug. Entrada inválida do usuário, arquivo que não existe e servidor fora do ar são situações normais, e viram `error`.
 
 ```go,should_panic
-func Mes(numero int) string {
-	if numero < 1 || numero > 12 {
-		panic(fmt.Sprintf("mês %d não existe", numero))
+func Month(number int) string {
+	if number < 1 || number > 12 {
+		panic(fmt.Sprintf("mês %d não existe", number))
 	}
 	return "ok"
 }
 
-fmt.Println(Mes(3))
-fmt.Println(Mes(13))
+fmt.Println(Month(3))
+fmt.Println(Month(13))
 ```
 
 ## recover
@@ -256,21 +256,21 @@ fmt.Println(Mes(13))
 Um `defer` pode interromper um pânico com `recover`, que devolve o valor passado ao `panic`. O `recover` só tem efeito chamado diretamente pela função adiada, e a execução não volta ao ponto do pânico: a função que tem o `defer` termina ali, e quem a chamou continua normalmente.
 
 ```go
-func Seguro(f func()) (problema string) {
+func Safe(f func()) (problem string) {
 	defer func() {
 		if r := recover(); r != nil {
-			problema = fmt.Sprint(r)
+			problem = fmt.Sprint(r)
 		}
 	}()
 	f()
 	return ""
 }
 
-fmt.Printf("%q\n", Seguro(func() { fmt.Println("tudo certo") }))
-fmt.Printf("%q\n", Seguro(func() { panic("deu ruim") }))
+fmt.Printf("%q\n", Safe(func() { fmt.Println("tudo certo") }))
+fmt.Printf("%q\n", Safe(func() { panic("deu ruim") }))
 ```
 
-O `Seguro` funciona porque o resultado tem nome. Como o capítulo de funções mostrou, os adiados rodam antes de a função voltar, e o `defer` ainda consegue escrever em `problema`; no caso do pânico, o `return ""` do fim nem chega a rodar.
+O `Safe` funciona porque o resultado tem nome. Como o capítulo de funções mostrou, os adiados rodam antes de a função voltar, e o `defer` ainda consegue escrever em `problem`; no caso do pânico, o `return ""` do fim nem chega a rodar.
 
 ```figure panic-unwind
 O pânico desce a pilha rodando os adiados, até alguém recuperar ou o programa acabar.

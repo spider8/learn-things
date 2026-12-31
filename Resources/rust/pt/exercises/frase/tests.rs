@@ -2,51 +2,51 @@ use super::*;
 
 /// A primeira e a última palavra
 #[test]
-fn pontas() {
-    let f = Frase::nova("quem tem pressa come cru");
-    assert_eq!(f.primeira_palavra(), "quem");
-    assert_eq!(f.ultima_palavra(), "cru");
+fn ends() {
+    let s = Sentence::new("quem tem pressa come cru");
+    assert_eq!(s.first_word(), "quem");
+    assert_eq!(s.last_word(), "cru");
 }
 
 /// Espaços a mais não contam como palavras
 #[test]
-fn espacos() {
-    let f = Frase::nova("  devagar   se vai ao longe  ");
-    assert_eq!(f.primeira_palavra(), "devagar");
-    assert_eq!(f.ultima_palavra(), "longe");
+fn spaces() {
+    let s = Sentence::new("  devagar   se vai ao longe  ");
+    assert_eq!(s.first_word(), "devagar");
+    assert_eq!(s.last_word(), "longe");
 }
 
 /// A mais longa em letras; no empate, a primeira
 #[test]
-fn mais_longa() {
-    assert_eq!(Frase::nova("quem tem pressa come cru").palavra_mais_longa(), "pressa");
-    assert_eq!(Frase::nova("pé ão mão").palavra_mais_longa(), "mão");
-    assert_eq!(Frase::nova("sol mar céu").palavra_mais_longa(), "sol");
+fn longest() {
+    assert_eq!(Sentence::new("quem tem pressa come cru").longest_word(), "pressa");
+    assert_eq!(Sentence::new("pé ão mão").longest_word(), "mão");
+    assert_eq!(Sentence::new("sol mar céu").longest_word(), "sol");
 }
 
 /// Uma frase vazia devolve texto vazio
 #[test]
-fn vazia() {
-    let f = Frase::nova("   ");
-    assert_eq!(f.primeira_palavra(), "");
-    assert_eq!(f.ultima_palavra(), "");
-    assert_eq!(f.palavra_mais_longa(), "");
+fn empty() {
+    let s = Sentence::new("   ");
+    assert_eq!(s.first_word(), "");
+    assert_eq!(s.last_word(), "");
+    assert_eq!(s.longest_word(), "");
 }
 
-/// As palavras continuam valendo depois que a Frase acaba
+/// As palavras continuam valendo depois que a Sentence acaba
 #[test]
-fn sobrevive_a_frase() {
-    let texto = String::from("água mole em pedra dura");
-    let palavra;
+fn outlives_the_sentence() {
+    let text = String::from("água mole em pedra dura");
+    let word;
     {
-        let f = Frase::nova(&texto);
-        palavra = f.palavra_mais_longa();
+        let s = Sentence::new(&text);
+        word = s.longest_word();
     }
-    assert_eq!(palavra, "pedra");
+    assert_eq!(word, "pedra");
 }
 
 /// Uma letra a mais já basta, mesmo contra uma palavra acentuada
 #[test]
-fn uma_letra_a_mais() {
-    assert_eq!(Frase::nova("ação verde").palavra_mais_longa(), "verde");
+fn one_letter_more() {
+    assert_eq!(Sentence::new("ação verde").longest_word(), "verde");
 }

@@ -4,15 +4,15 @@ import "testing"
 
 // Saúda a Ana
 func TestAna(t *testing.T) {
-	confira(t, `Saudacao("Ana")`, Saudacao("Ana"), "Olá, Ana!")
+	check(t, `Greeting("Ana")`, Greeting("Ana"), "Olá, Ana!")
 }
 
 // Funciona com qualquer nome
-func TestOutroNome(t *testing.T) {
-	confira(t, `Saudacao("Gopher")`, Saudacao("Gopher"), "Olá, Gopher!")
+func TestAnotherName(t *testing.T) {
+	check(t, `Greeting("Gopher")`, Greeting("Gopher"), "Olá, Gopher!")
 }
 
 // Nome vazio ainda tem vírgula e exclamação
-func TestVazio(t *testing.T) {
-	confira(t, `Saudacao("")`, Saudacao(""), "Olá, !")
+func TestEmpty(t *testing.T) {
+	check(t, `Greeting("")`, Greeting(""), "Olá, !")
 }

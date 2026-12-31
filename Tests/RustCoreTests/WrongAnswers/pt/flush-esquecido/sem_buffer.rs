@@ -1,16 +1,16 @@
 use std::io::{self, Write};
 
-fn relatorio(linhas: &[&str]) -> io::Result<Vec<u8>> {
-    let mut destino = Vec::new();
-    for linha in linhas {
-        writeln!(destino, "{linha}")?;
+fn report(lines: &[&str]) -> io::Result<Vec<u8>> {
+    let mut target = Vec::new();
+    for line in lines {
+        writeln!(target, "{line}")?;
     }
-    destino.flush()?;
-    Ok(destino)
+    target.flush()?;
+    Ok(target)
 }
 
 fn main() -> io::Result<()> {
-    let bytes = relatorio(&["tema=escuro", "fonte=14"])?;
+    let bytes = report(&["theme=escuro", "font=14"])?;
     print!("{}", String::from_utf8_lossy(&bytes));
     Ok(())
 }

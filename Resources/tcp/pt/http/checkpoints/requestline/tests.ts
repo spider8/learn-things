@@ -1,7 +1,7 @@
 // Testes do parseRequestLine. Cada teste chama a função com o que "chegou até agora" e confere
 // a linha e quantos bytes foram consumidos.
 
-const ERRO = 'lança um erro';
+const ERROR = 'lança um erro';
 
 function parse(t: TestContext, P: TestPieces, data: string, expected: unknown): void {
   t.expect(`parseRequestLine(${JSON.stringify(data)})`, () => attempt(() => P.parseRequestLine(data)), expected);
@@ -12,7 +12,7 @@ function attempt(fn: () => unknown): unknown {
     return fn();
   } catch (e) {
     if (__tests.isMistake(e)) throw e;
-    return ERRO;
+    return ERROR;
   }
 }
 
@@ -63,45 +63,45 @@ test('CR sem LF ainda não fecha a linha', (t, P) => {
 });
 
 test('Partes de menos', (t, P) => {
-  parse(t, P, '/notes HTTP/1.1\r\n', ERRO);
-  parse(t, P, 'GET HTTP/1.1\r\n', ERRO);
+  parse(t, P, '/notes HTTP/1.1\r\n', ERROR);
+  parse(t, P, 'GET HTTP/1.1\r\n', ERROR);
 });
 
 test('Partes de mais', (t, P) => {
-  parse(t, P, 'GET /a /b HTTP/1.1\r\n', ERRO);
-  parse(t, P, 'GET / HTTP/1.1 extra\r\n', ERRO);
+  parse(t, P, 'GET /a /b HTTP/1.1\r\n', ERROR);
+  parse(t, P, 'GET / HTTP/1.1 extra\r\n', ERROR);
 });
 
 test('Dois espaços seguidos', (t, P) => {
-  parse(t, P, 'GET  / HTTP/1.1\r\n', ERRO);
+  parse(t, P, 'GET  / HTTP/1.1\r\n', ERROR);
   /* São três partes, mas a do meio, o alvo, está vazia. */
-  parse(t, P, 'GET  HTTP/1.1\r\n', ERRO);
+  parse(t, P, 'GET  HTTP/1.1\r\n', ERROR);
 });
 
 test('Espaço nas pontas, ou uma tabulação entre as partes', (t, P) => {
-  parse(t, P, ' GET / HTTP/1.1\r\n', ERRO);
-  parse(t, P, 'GET / HTTP/1.1 \r\n', ERRO);
-  parse(t, P, 'GET\t/ HTTP/1.1\r\n', ERRO);
+  parse(t, P, ' GET / HTTP/1.1\r\n', ERROR);
+  parse(t, P, 'GET / HTTP/1.1 \r\n', ERROR);
+  parse(t, P, 'GET\t/ HTTP/1.1\r\n', ERROR);
 });
 
 test('Método em minúsculas', (t, P) => {
-  parse(t, P, 'get / HTTP/1.1\r\n', ERRO);
+  parse(t, P, 'get / HTTP/1.1\r\n', ERROR);
 });
 
 test('Método vazio', (t, P) => {
   /* A linha começa pelo espaço: são três partes, e a primeira não tem nada. */
-  parse(t, P, ' / HTTP/1.1\r\n', ERRO);
+  parse(t, P, ' / HTTP/1.1\r\n', ERROR);
 });
 
 test('Método com dígito ou símbolo', (t, P) => {
-  parse(t, P, 'G3T / HTTP/1.1\r\n', ERRO);
-  parse(t, P, 'GET-X / HTTP/1.1\r\n', ERRO);
+  parse(t, P, 'G3T / HTTP/1.1\r\n', ERROR);
+  parse(t, P, 'GET-X / HTTP/1.1\r\n', ERROR);
 });
 
 test('Outras versões', (t, P) => {
-  parse(t, P, 'GET / HTTP/1.0\r\n', ERRO);
-  parse(t, P, 'GET / HTTP/2\r\n', ERRO);
-  parse(t, P, 'GET / http/1.1\r\n', ERRO);
+  parse(t, P, 'GET / HTTP/1.0\r\n', ERROR);
+  parse(t, P, 'GET / HTTP/2\r\n', ERROR);
+  parse(t, P, 'GET / http/1.1\r\n', ERROR);
 });
 
 test('A versão é só o número', (t, P) => {

@@ -1,5 +1,6 @@
 {
   "title": "Ninguém do outro lado",
+  "file": "no_receiver",
   "concept": "envio num canal sem buffer espera um recebedor",
   "kind": "predict",
   "summary": "A `main` cria um canal sem buffer, envia um valor e só depois tenta recebê-lo. Diga o que acontece.",

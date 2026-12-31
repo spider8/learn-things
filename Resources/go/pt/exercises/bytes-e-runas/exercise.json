@@ -1,5 +1,6 @@
 {
   "title": "Quantos caracteres tem café?",
+  "file": "bytes_and_runes",
   "concept": "len de uma string e de []rune",
   "kind": "predict",
   "summary": "O programa mede a palavra `café` de dois jeitos. Diga o que ele imprime.",

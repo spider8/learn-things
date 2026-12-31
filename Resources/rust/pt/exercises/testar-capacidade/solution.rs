@@ -1,4 +1,4 @@
-fn verificar_capacidade(f: fn(usize, usize) -> bool) {
+fn check_capacity(f: fn(usize, usize) -> bool) {
     assert!(f(0, 1));
     assert!(f(9, 10));
     assert!(!f(10, 10));
@@ -7,6 +7,6 @@ fn verificar_capacidade(f: fn(usize, usize) -> bool) {
 }
 
 fn main() {
-    verificar_capacidade(|used, cap| used < cap);
+    check_capacity(|used, cap| used < cap);
     println!("ok");
 }

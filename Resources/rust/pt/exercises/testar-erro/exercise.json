@@ -1,5 +1,6 @@
 {
   "title": "Distinguir os erros",
+  "file": "test_error",
   "concept": "asserções sobre Result",
   "kind": "write",
   "summary": "Escreva asserções para verificar uma função que lê uma porta de rede em `u16`, ignorando espaços nas pontas. O contrato dela:\n\n- `Ok(n)` de 1 a 65535.\n- `Err(\"vazio\")` para texto vazio ou só de espaços.\n- `Err(\"faixa\")` para 0 ou valores acima de 65535.\n- `Err(\"formato\")` para texto que não é número.\n\nSua verificação deve passar na implementação correta e falhar em cada versão que quebra uma dessas regras.",

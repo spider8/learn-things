@@ -30,7 +30,7 @@ Numa lista, cada seletor tem a própria especificidade. `h1, #title { color: red
 
 A ideia por trás dos números é que uma regra sobre um elemento em particular vença uma regra sobre um tipo de elemento, sem que ninguém precise arrumar a folha na ordem certa.
 
-Em projetos grandes, essa ideia cobra um preço. Uma biblioteca escreve `#menu .item a`, que é `(1,1,1)`, e você escreve `.ativo`, que é `(0,1,0)`. A sua regra nunca vence, por mais tarde que venha, porque a coluna dos ids decide antes. A saída mais à mão é um `!important`, que obriga a próxima pessoa a usar outro para vencer o seu. É por isso que o BEM, os CSS Modules e o Tailwind, cada um a seu modo, ficam numa classe só por regra: com todas em `(0,1,0)`, quem decide é a ordem, que dá para ler na folha. O CSS ganhou depois uma saída própria, as **camadas** do `@layer`, que entram na ordenação antes da especificidade.
+Em projetos grandes, essa ideia cobra um preço. Uma biblioteca escreve `#menu .item a`, que é `(1,1,1)`, e você escreve `.active`, que é `(0,1,0)`. A sua regra nunca vence, por mais tarde que venha, porque a coluna dos ids decide antes. A saída mais à mão é um `!important`, que obriga a próxima pessoa a usar outro para vencer o seu. É por isso que o BEM, os CSS Modules e o Tailwind, cada um a seu modo, ficam numa classe só por regra: com todas em `(0,1,0)`, quem decide é a ordem, que dá para ler na folha. O CSS ganhou depois uma saída própria, as **camadas** do `@layer`, que entram na ordenação antes da especificidade.
 
 ## O important inverte a ordem
 

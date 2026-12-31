@@ -1,30 +1,30 @@
 [
   {
-    "name": "servidor.conf",
+    "name": "server.conf",
     "args": [
-      "servidor.conf"
+      "server.conf"
     ],
-    "stdout": "# Banco de dados\nbanco = pedidos\nusuario_banco = app\n# senha = nunca-guarde-aqui\n\n",
+    "stdout": "# Banco de dados\ndatabase = pedidos\ndb_user = app\n# password = nunca-guarde-aqui\n\n",
     "status": "any"
   },
   {
     "name": "O bloco no fim do arquivo",
     "args": [
-      "loja.conf"
+      "shop.conf"
     ],
     "files": {
-      "loja.conf": "# Rede\nporta = 80\n\n# Banco de dados\nbanco = loja\nusuario_banco = loja\nsenha_banco = segredo\nhost_banco = 10.0.0.5\nporta_banco = 5432\n"
+      "shop.conf": "# Rede\nport = 80\n\n# Banco de dados\ndatabase = loja\ndb_user = loja\nsenha_banco = segredo\nhost_banco = 10.0.0.5\nporta_banco = 5432\n"
     },
-    "stdout": "# Banco de dados\nbanco = loja\nusuario_banco = loja\nsenha_banco = segredo\nhost_banco = 10.0.0.5\nporta_banco = 5432\n",
+    "stdout": "# Banco de dados\ndatabase = loja\ndb_user = loja\nsenha_banco = segredo\nhost_banco = 10.0.0.5\nporta_banco = 5432\n",
     "status": "any"
   },
   {
     "name": "Sem o bloco",
     "args": [
-      "rede.conf"
+      "network.conf"
     ],
     "files": {
-      "rede.conf": "# Rede\nporta = 80\nhost = 0.0.0.0\n"
+      "network.conf": "# Rede\nport = 80\nhost = 0.0.0.0\n"
     },
     "stdout": "",
     "status": "any"
@@ -32,23 +32,23 @@
   {
     "name": "Só o título exato abre o bloco",
     "args": [
-      "dois.conf"
+      "two.conf"
     ],
     "files": {
-      "dois.conf": "# Banco de dados antigo\nbanco = velho\n\n# Banco de dados\nbanco = loja\n\nporta = 80\n"
+      "two.conf": "# Banco de dados antigo\ndatabase = velho\n\n# Banco de dados\ndatabase = loja\n\nport = 80\n"
     },
-    "stdout": "# Banco de dados\nbanco = loja\n\n",
+    "stdout": "# Banco de dados\ndatabase = loja\n\n",
     "status": "any"
   },
   {
     "name": "O título no fim de outra linha, e um espaço no nome do arquivo",
     "args": [
-      "minha loja.conf"
+      "my shop.conf"
     ],
     "files": {
-      "minha loja.conf": "nome = loja # Banco de dados\n\n# Banco de dados\nbanco = loja\n\nporta = 80\n"
+      "my shop.conf": "name = loja # Banco de dados\n\n# Banco de dados\ndatabase = loja\n\nport = 80\n"
     },
-    "stdout": "# Banco de dados\nbanco = loja\n\n",
+    "stdout": "# Banco de dados\ndatabase = loja\n\n",
     "status": "any"
   }
 ]

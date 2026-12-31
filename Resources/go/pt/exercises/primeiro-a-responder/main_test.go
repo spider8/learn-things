@@ -5,33 +5,33 @@ import (
 	"time"
 )
 
-func depoisDe(atraso time.Duration, texto string) <-chan string {
+func after(delay time.Duration, text string) <-chan string {
 	c := make(chan string, 1)
 	go func() {
-		time.Sleep(atraso)
-		c <- texto
+		time.Sleep(delay)
+		c <- text
 	}()
 	return c
 }
 
 // A resposta chega antes do prazo
-func TestATempo(t *testing.T) {
-	inicio := time.Now()
-	r, ok := ComPrazo(depoisDe(10*time.Millisecond, "pronto"), 500*time.Millisecond)
-	confira(t, "a resposta", r, "pronto")
-	confira(t, "chegou a tempo", ok, true)
-	confira(t, "voltou sem esperar o prazo inteiro", time.Since(inicio) < 250*time.Millisecond, true)
+func TestInTime(t *testing.T) {
+	start := time.Now()
+	r, ok := WithTimeout(after(10*time.Millisecond, "pronto"), 500*time.Millisecond)
+	check(t, "a resposta", r, "pronto")
+	check(t, "chegou a tempo", ok, true)
+	check(t, "voltou sem esperar o prazo inteiro", time.Since(start) < 250*time.Millisecond, true)
 }
 
 // O prazo acaba antes
-func TestAtrasada(t *testing.T) {
-	r, ok := ComPrazo(depoisDe(time.Second, "tarde demais"), 20*time.Millisecond)
-	confira(t, "a resposta", r, "")
-	confira(t, "chegou a tempo", ok, false)
+func TestLate(t *testing.T) {
+	r, ok := WithTimeout(after(time.Second, "tarde demais"), 20*time.Millisecond)
+	check(t, "a resposta", r, "")
+	check(t, "chegou a tempo", ok, false)
 }
 
 // Um canal que nunca responde
-func TestNunca(t *testing.T) {
-	_, ok := ComPrazo(make(chan string), 20*time.Millisecond)
-	confira(t, "chegou a tempo", ok, false)
+func TestNever(t *testing.T) {
+	_, ok := WithTimeout(make(chan string), 20*time.Millisecond)
+	check(t, "chegou a tempo", ok, false)
 }

@@ -46,6 +46,6 @@ O segundo é a memória. Um cliente que nunca manda o CRLF faz o buffer crescer 
 
 ## Para ver
 
-Na Rede de bolso, escolha o cenário **GET /livro com perda**. A resposta tem uns 6 mil bytes e sai de web em sete segmentos; o terceiro se perde no enlace e só chega depois da retransmissão. Para o parser de ana, nada disso aparece: ele recebe bytes em ordem, em pedaços que não têm nada a ver com as linhas do HTTP.
+Na Rede de bolso, escolha o cenário **GET /book com perda**. A resposta tem uns 6 mil bytes e sai de web em sete segmentos; o terceiro se perde no enlace e só chega depois da retransmissão. Para o parser de ana, nada disso aparece: ele recebe bytes em ordem, em pedaços que não têm nada a ver com as linhas do HTTP.
 
 Com o `nc` dá para ver a mesma coisa na sua máquina. Num terminal, `nc -l 8080` fica ouvindo e imprime o que chegar; noutro, `curl http://localhost:8080/` manda um pedido. O `nc` mostra o pedido cru, com uma linha vazia no fim, e o `curl` fica esperando uma resposta que ninguém vai mandar.

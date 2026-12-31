@@ -103,7 +103,7 @@ test('O corpo não é um pedido', (t, P) => {
 });
 
 test('Cortado em qualquer ponto, a mesma saída', (t, P) => {
-  const data = get('/a') + post('/echo', 'nome=ana\r\n\r\nfim') + get('/b', 'Connection: close\r\n') + get('/c');
+  const data = get('/a') + post('/echo', 'name=ana\r\n\r\nfim') + get('/b', 'Connection: close\r\n') + get('/c');
   const expected = OK('/a') + OK('/echo') + OK('/b');
   t.expect('os primeiros cortes que mudaram a saída', () => {
     const wrong: number[] = [];

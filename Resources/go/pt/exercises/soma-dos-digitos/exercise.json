@@ -1,8 +1,9 @@
 {
   "title": "Soma dos dígitos",
+  "file": "digit_sum",
   "concept": "recursão: um caso base e um problema menor",
   "kind": "write",
-  "summary": "Implemente `SomaDosDigitos`, que soma os dígitos de um número inteiro: 1984 dá 1 + 9 + 8 + 4 = 22, e 0 dá 0. Resolva com recursão, sem laço. O número nunca é negativo.",
+  "summary": "Implemente `DigitSum`, que soma os dígitos de um número inteiro: 1984 dá 1 + 9 + 8 + 4 = 22, e 0 dá 0. Resolva com recursão, sem laço. O número nunca é negativo.",
   "hints": [
     "Qual número tem uma resposta que não precisa de conta? Esse é o caso base.",
     "`n % 10` é o último dígito, e `n / 10` é o número sem ele.",
@@ -16,9 +17,9 @@
   ],
   "required": [
     {
-      "word": "SomaDosDigitos(…)",
+      "word": "DigitSum(…)",
       "reason": "A função se chama com um número menor.",
-      "pattern": "(?<!\\bfunc )\\bSomaDosDigitos\\s*\\("
+      "pattern": "(?<!\\bfunc )\\bDigitSum\\s*\\("
     }
   ]
 }

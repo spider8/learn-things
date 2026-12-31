@@ -1,4 +1,4 @@
 #!/bin/bash
-cat maquinas.txt | while IFS= read -r maquina; do
-  bash consulta.sh "$maquina"
+cat machines.txt | while IFS= read -r machine; do
+  bash check.sh "$machine"
 done

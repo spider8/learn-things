@@ -1,2 +1,2 @@
 #!/bin/bash
-tail -n +2 vendas.csv | cut -d, -f2 | sort -u
+tail -n +2 sales.csv | cut -d, -f2 | sort -u

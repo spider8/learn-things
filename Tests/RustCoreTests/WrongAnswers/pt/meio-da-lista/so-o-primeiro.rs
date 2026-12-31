@@ -1,13 +1,13 @@
-fn soma(valores: &[i32]) -> i32 {
+fn sum(values: &[i32]) -> i32 {
     let mut total = 0;
-    for v in valores {
+    for v in values {
         total += v;
     }
     total
 }
 
-fn sem_as_pontas(valores: &[i32]) -> &[i32] {
-    if valores.is_empty() { valores } else { &valores[1..] }
+fn without_ends(values: &[i32]) -> &[i32] {
+    if values.is_empty() { values } else { &values[1..] }
 }
 
 fn main() {}

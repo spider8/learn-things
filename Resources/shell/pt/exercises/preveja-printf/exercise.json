@@ -1,5 +1,6 @@
 {
   "title": "O que sai?",
+  "file": "predict-printf.sh",
   "concept": "echo -n e printf reusando o modelo",
   "kind": "predict",
   "summary": "Sem rodar, diga o que este script imprime.",

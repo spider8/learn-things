@@ -2,21 +2,21 @@ package main
 
 import "sync"
 
-// Contador soma chamadas vindas de várias goroutines.
-type Contador struct {
+// Counter soma chamadas vindas de várias goroutines.
+type Counter struct {
 	mu    sync.Mutex
 	total int
 }
 
-// Incrementar soma um.
-func (c *Contador) Incrementar() {
+// Increment soma um.
+func (c *Counter) Increment() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.total++
 }
 
-// Valor devolve o total.
-func (c *Contador) Valor() int {
+// Value devolve o total.
+func (c *Counter) Value() int {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.total

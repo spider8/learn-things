@@ -33,7 +33,7 @@ Com cada conexão dentro de um `BEGIN`, o desfecho muda. No modo WAL, o SQLite v
 Duas somas no mesmo saldo: sem transação uma some sem aviso; com `BEGIN` a segunda é recusada; com `BEGIN IMMEDIATE` ela é recusada antes de ler, e basta tentar de novo.
 ```
 
-O `BEGIN IMMEDIATE` pega a vez de escrever logo no começo, antes de ler. A segunda conexão ouve no próprio `BEGIN` que o banco está ocupado, espera a primeira terminar e já lê o valor novo. É a forma certa para uma transação que lê um valor, faz uma conta no programa e grava o resultado. Quando a conta cabe no comando, como em `UPDATE conta SET saldo = saldo + 10`, nem isso é preciso, porque ler e gravar já são uma transação só.
+O `BEGIN IMMEDIATE` pega a vez de escrever logo no começo, antes de ler. A segunda conexão ouve no próprio `BEGIN` que o banco está ocupado, espera a primeira terminar e já lê o valor novo. É a forma certa para uma transação que lê um valor, faz uma conta no programa e grava o resultado. Quando a conta cabe no comando, como em `UPDATE account SET balance = balance + 10`, nem isso é preciso, porque ler e gravar já são uma transação só.
 
 ## Quanto custa uma transação
 

@@ -3,15 +3,15 @@
 Tudo o que você escreve depois do nome do script, na linha de comando, chega a ele como argumento. O script lê os argumentos por número: `$1` é o primeiro, `$2` o segundo, e assim por diante. `$0` é o nome com que o script foi chamado, e `$#` diz quantos argumentos vieram.
 
 ```console
-$ bash relatorio.sh vendas.csv 10 "Ana Souza"
+$ bash report.sh sales.csv 10 "Ana Souza"
 ```
 
-Nessa chamada, `$1` é `vendas.csv`, `$2` é `10` e `$3` é `Ana Souza`, com o espaço: as aspas fizeram o nome inteiro chegar como um argumento só, como no capítulo anterior.
+Nessa chamada, `$1` é `sales.csv`, `$2` é `10` e `$3` é `Ana Souza`, com o espaço: as aspas fizeram o nome inteiro chegar como um argumento só, como no capítulo anterior.
 
 Os exemplos daqui rodam sem argumentos. Para simular uma chamada, use `set --`: ele troca os argumentos do script pelas palavras que vierem depois dele.
 
 ```bash
-set -- vendas.csv 10 "Ana Souza"
+set -- sales.csv 10 "Ana Souza"
 echo "script: $0"
 echo "primeiro: $1"
 echo "terceiro: $3"
@@ -36,13 +36,13 @@ echo "${10}"
 Para passar adiante todos os argumentos, existem duas formas, e elas só se comportam bem com aspas. `"$@"` vira um argumento para cada argumento original, intacto. `$*` e `$@` sem aspas passam pela divisão em palavras e pelo glob. `"$*"` junta tudo num argumento só.
 
 ```bash
-set -- "minhas férias.jpg" notas.txt
+set -- "summer trip.jpg" grades.txt
 echo '"$@":'; printf '  [%s]\n' "$@"
 echo '$*:'; printf '  [%s]\n' $*
 echo '"$*":'; printf '  [%s]\n' "$*"
 ```
 
-Só `"$@"` entregou os dois nomes como chegaram. Sem aspas, `minhas férias.jpg` virou duas palavras; com `"$*"`, os dois nomes viraram um.
+Só `"$@"` entregou os dois nomes como chegaram. Sem aspas, `summer trip.jpg` virou duas palavras; com `"$*"`, os dois nomes viraram um.
 
 ```figure at-versus-star
 As quatro formas de repassar os argumentos. Só uma devolve a lista igual à que chegou.
@@ -54,8 +54,8 @@ O `"$*"` tem seu uso quando você quer mesmo um texto só. Ele junta os argument
 
 ```bash
 set -- ana bruno carla
-lista=$(IFS=,; echo "$*")
-echo "convidados: $lista"
+list=$(IFS=,; echo "$*")
+echo "convidados: $list"
 echo "o resto do script junta com espaço: $*"
 ```
 
@@ -64,22 +64,22 @@ A troca ficou dentro do `$( )`. Feita fora dele, ela valeria para o resto do scr
 O uso mais comum de `"$@"` é repassar os argumentos para outro comando sem estragar nenhum. Este script se comporta como o `grep` e só acrescenta um passo depois:
 
 ```bash
-set -- ,Sul, vendas.csv
+set -- ,Sul, sales.csv
 grep "$@" | cut -d, -f3,4
 ```
 
 ## Um nome que começa com hífen
 
-As aspas garantem que um nome chega inteiro. Elas não dizem ao programa o que ele é. Quem decide se um argumento é um arquivo ou uma opção é o próprio programa, e quase todos olham o primeiro caractere. Um arquivo chamado `-lista.txt` é, para o `cat`, um pedido de opções:
+As aspas garantem que um nome chega inteiro. Elas não dizem ao programa o que ele é. Quem decide se um argumento é um arquivo ou uma opção é o próprio programa, e quase todos olham o primeiro caractere. Um arquivo chamado `-list.txt` é, para o `cat`, um pedido de opções:
 
 ```bash,erro:illegal option
-echo "comprar pão" > ./-lista.txt
-cat "-lista.txt"
-cat -- "-lista.txt"
-cat ./-lista.txt
+echo "comprar pão" > ./-list.txt
+cat "-list.txt"
+cat -- "-list.txt"
+cat ./-list.txt
 ```
 
-Com o `rm`, um arquivo chamado `-rf` seria bem pior. Há duas defesas. O `--` diz ao programa que as opções acabaram, e o que vier depois é nome. O `./` na frente dá o mesmo arquivo com um nome que não começa com hífen, e funciona até com programas que não conhecem o `--`. Num script que recebe nomes de fora, escreva `rm -- "$arquivo"`.
+Com o `rm`, um arquivo chamado `-rf` seria bem pior. Há duas defesas. O `--` diz ao programa que as opções acabaram, e o que vier depois é nome. O `./` na frente dá o mesmo arquivo com um nome que não começa com hífen, e funciona até com programas que não conhecem o `--`. Num script que recebe nomes de fora, escreva `rm -- "$file"`.
 
 ## shift: consumindo os argumentos
 
@@ -87,9 +87,9 @@ Com o `rm`, um arquivo chamado `-rf` seria bem pior. Há duas defesas. O `--` di
 
 ```bash
 set -- Compras arroz feijão café
-titulo=$1
+title=$1
 shift
-echo "título: $titulo"
+echo "título: $title"
 echo "sobraram $#: $*"
 ```
 
@@ -97,17 +97,17 @@ echo "sobraram $#: $*"
 
 ## Valor padrão
 
-Um argumento opcional precisa de um valor quando não vem. `${1:-padrão}` vale o `$1` se ele tiver algum texto, e `padrão` se estiver vazio ou não existir:
+Um argumento opcional precisa de um valor quando não vem. `${1:-default}` vale o `$1` se ele tiver algum texto, e `default` se estiver vazio ou não existir:
 
 ```bash
 set --
-nome=${1:-mundo}
-linhas=${2:-2}
-echo "Olá, $nome! Mostrando $linhas linhas:"
-head -n "$linhas" poema.txt
+name=${1:-mundo}
+lines=${2:-2}
+echo "Olá, $name! Mostrando $lines linhas:"
+head -n "$lines" poem.txt
 ```
 
-O `:-` funciona com qualquer variável, não só com argumentos: `${saida:-resultado.txt}`. Ele não muda a variável, só o que aparece naquele lugar. Sem os dois-pontos, `${1-padrão}`, o padrão só entra quando o argumento não veio; um argumento vazio, `""`, fica vazio.
+O `:-` funciona com qualquer variável, não só com argumentos: `${output:-result.txt}`. Ele não muda a variável, só o que aparece naquele lugar. Sem os dois-pontos, `${1-default}`, o padrão só entra quando o argumento não veio; um argumento vazio, `""`, fica vazio.
 
 ## A mensagem de uso
 
@@ -122,7 +122,7 @@ fi
 echo "lendo $1"
 ```
 
-O `if` e o `[ ]` são assunto do próximo capítulo; por ora, leia a linha do `if` como "se o número de argumentos é zero". Os colchetes em `[linhas]` são a convenção para "opcional", e o `$0` mostra o nome com que o script foi chamado, então a mensagem continua certa se alguém renomear o arquivo.
+O `if` e o `[ ]` são assunto do próximo capítulo; por ora, leia a linha do `if` como "se o número de argumentos é zero". Os colchetes em `[lines]` são a convenção para "opcional", e o `$0` mostra o nome com que o script foi chamado, então a mensagem continua certa se alguém renomear o arquivo.
 
 A mensagem vai para a saída de erro para não se misturar com o resultado de quem usa o script num pipeline, e o código 2 deixa quem chamou distinguir "faltou argumento" de "o arquivo não existe", que costuma ser 1.
 

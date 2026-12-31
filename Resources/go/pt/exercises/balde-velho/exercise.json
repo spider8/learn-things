@@ -1,5 +1,6 @@
 {
   "title": "O balde inteiro",
+  "file": "old_bucket",
   "concept": "só os n primeiros bytes do balde são da última leitura",
   "kind": "predict",
   "summary": "O texto `abcdef` é lido com um balde de 4 bytes, e o programa imprime o balde **inteiro** depois de cada leitura. Diga o que sai na tela.",

@@ -67,10 +67,10 @@ private struct StructPaddingFigure: View {
                 let shape = RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous)
                 HStack(spacing: 7) {
                     RoundedRectangle(cornerRadius: 2).fill(tint(field)).frame(width: 4, height: 18 * scale.figureScale)
-                    Text(verbatim: field.name(lang)).frame(width: 66 * scale.figureScale, alignment: .leading)
+                    Text(verbatim: field.name).frame(width: 66 * scale.figureScale, alignment: .leading)
                     Text(verbatim: field.type).foregroundStyle(GoInk.value).frame(width: 46 * scale.figureScale, alignment: .leading)
-                    arrow("chevron.up", lang.t("Move \(field.name(lang)) up", "Subir \(field.name(lang))"), enabled: index > 0) { moved.move(index, by: -1) }
-                    arrow("chevron.down", lang.t("Move \(field.name(lang)) down", "Descer \(field.name(lang))"), enabled: index < 3) { moved.move(index, by: 1) }
+                    arrow("chevron.up", lang.t("Move \(field.name) up", "Subir \(field.name)"), enabled: index > 0) { moved.move(index, by: -1) }
+                    arrow("chevron.down", lang.t("Move \(field.name) down", "Descer \(field.name)"), enabled: index < 3) { moved.move(index, by: 1) }
                 }
                 .padding(.horizontal, 8).padding(.vertical, 4)
                 .background(tint(field).opacity(0.1), in: shape)
@@ -120,7 +120,7 @@ private struct StructPaddingFigure: View {
             }
             ForEach(sketch.slots, id: \.field) { slot in
                 let shape = RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous)
-                Text(verbatim: slot.field.size == 1 ? String(slot.field.name(lang).prefix(1)) : slot.field.name(lang))
+                Text(verbatim: slot.field.size == 1 ? String(slot.field.name.prefix(1)) : slot.field.name)
                     .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
                     .frame(width: cell * CGFloat(slot.field.size) - 3, height: 38 * zoom)
                     .background(tint(slot.field).opacity(0.3), in: shape)
@@ -129,7 +129,7 @@ private struct StructPaddingFigure: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(sketch.slots.map { "\($0.field.name(lang)): \($0.offset)" }.joined(separator: ", "))
+        .accessibilityLabel(sketch.slots.map { "\($0.field.name): \($0.offset)" }.joined(separator: ", "))
     }
 
     private func counter(_ name: String, _ count: Int, tint: Color = Theme.text) -> some View {
@@ -159,13 +159,12 @@ private struct MethodPromotionFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var chosen = NameLookup.promoted
 
-    private var outer: String { chosen == .ambiguous ? lang.t("Contract", "Contrato") : lang.t("Employee", "Funcionario") }
-    private var person: String { lang.t("Person", "Pessoa") }
+    private var outer: String { chosen == .ambiguous ? "Contract" : "Employee" }
 
     var body: some View {
         let notes = notes
         VStack(spacing: 14) {
-            SnippetChoice(selection: $chosen, options: NameLookup.allCases.map { ($0, $0 == .repeated ? $0.code(lang) + lang.t(" // both have it", " // há nos dois") : $0.code(lang)) })
+            SnippetChoice(selection: $chosen, options: NameLookup.allCases.map { ($0, $0 == .repeated ? $0.code + lang.t(" // both have it", " // há nos dois") : $0.code) })
             FigureSteps(notes: notes) { step in
                 FittedSketch(sketch: sketch(step, last: step == notes.count - 1), size: CGSize(width: 350, height: 188), growth: 1.2, spoken: notes[step])
             }
@@ -174,29 +173,28 @@ private struct MethodPromotionFigure: View {
     }
 
     private var notes: [String] {
-        let start = lang.t("Level 0: is there a name like this in `\(outer)` itself?", "Nível 0: há um nome assim na própria `\(outer)`?")
+        let start = lang.t("Level 0: is there a name like this in `\(outer)` itself?", "Nível 0: há um nome assim no próprio `\(outer)`?")
         let inside = lang.t("No. Level 1: what do the embedded structs have?", "Não. Nível 1: o que há nas structs embutidas?")
         switch chosen {
         case .own:
             return [start, lang.t("There is, and the search ends there.", "Há, e a busca acaba ali.")]
         case .promoted:
-            return [start, inside, lang.t("`e.Name` is a shortcut for `e.Person.Name`, and gives `Ana`.", "`f.Nome` é um atalho para `f.Pessoa.Nome`, e dá `Ana`.")]
+            return [start, inside, lang.t("`e.Name` is a shortcut for `e.Person.Name`, and gives `Ana`.", "`e.Name` é um atalho para `e.Person.Name`, e dá `Ana`.")]
         case .repeated:
             return [start, lang.t("There is, and it wins: `Aninha`. The inner one is still reachable by the full path, `e.Person.Name`.",
-                                  "Há, e ele vence: `Aninha`. O de dentro continua acessível pelo caminho inteiro, `f.Pessoa.Nome`.")]
+                                  "Há, e ele vence: `Aninha`. O de dentro continua acessível pelo caminho inteiro, `e.Person.Name`.")]
         case .method:
             return [start, inside, lang.t("The method runs with the `Person` inside as the receiver. It doesn't know there is an `Employee` around it: that is why this isn't inheritance.",
-                                          "O método roda com a `Pessoa` de dentro como receptor. Ela não sabe que há um `Funcionario` em volta: por isso não é herança.")]
+                                          "O método roda com a `Person` de dentro como receptor. Ela não sabe que há um `Employee` em volta: por isso não é herança.")]
         case .ambiguous:
             return [start, inside, lang.t("Two at the same level, and neither wins: `ambiguous selector c.Name`. It takes `c.Person.Name`.",
-                                          "Dois no mesmo nível, e nenhum vence: `ambiguous selector c.Nome`. É preciso `c.Pessoa.Nome`.")]
+                                          "Dois no mesmo nível, e nenhum vence: `ambiguous selector c.Name`. É preciso `c.Person.Name`.")]
         }
     }
 
     private func sketch(_ step: Int, last: Bool) -> Sketch {
         var sketch = Sketch()
         let shallow = chosen == .own || chosen == .repeated
-        let name = lang.t("Name", "Nome")
         func item(_ id: String, _ text: String, _ rect: CGRect, look: Sketch.Look, tint: Color = GoInk.value) {
             sketch.cells.append(.init(id: id, text: text, rect: rect, tint: tint, look: look, size: 12.5, alignment: .leading))
         }
@@ -210,10 +208,10 @@ private struct MethodPromotionFigure: View {
         if chosen == .ambiguous {
             sketch.labels.append(.init(id: "none", text: lang.t("no field of its own", "nenhum campo próprio"), at: CGPoint(x: 12, y: 46), anchor: .leading, tint: Theme.tertiary, size: 12))
         } else {
-            item("department", lang.t("Department  Finance", "Setor  Financeiro"), CGRect(x: 12, y: 30, width: 160, height: 32), look: last && chosen == .own ? .right : .plain)
-            if chosen == .repeated { item("own-name", "\(name)  Aninha", CGRect(x: 180, y: 30, width: 158, height: 32), look: last ? .right : .plain) }
+            item("department", "Department  \(NameLookup.department(lang))", CGRect(x: 12, y: 30, width: 188, height: 32), look: last && chosen == .own ? .right : .plain)
+            if chosen == .repeated { item("own-name", "Name  Aninha", CGRect(x: 208, y: 30, width: 130, height: 32), look: last ? .right : .plain) }
         }
-        let embedded = chosen == .ambiguous ? [person, lang.t("Company", "Empresa")] : [person]
+        let embedded = chosen == .ambiguous ? ["Person", "Company"] : ["Person"]
         for (i, type) in embedded.enumerated() {
             let width: CGFloat = embedded.count == 1 ? 326 : 159, x = 12 + CGFloat(i) * 167
             sketch.boxes.append(.init(id: "inner-\(i)", rect: CGRect(x: x, y: 76, width: width, height: 100), look: shallow && last ? .dim : step == 1 && !shallow ? .lit : .plain, title: type, titleTint: GoInk.type))
@@ -223,15 +221,15 @@ private struct MethodPromotionFigure: View {
             case .repeated where last: .dim
             default: .plain
             }
-            item("name-\(i)", "\(name)  \(i == 0 ? "Ana" : "Acme")", CGRect(x: x + 10, y: 104, width: 138, height: 28), look: found)
+            item("name-\(i)", "Name  \(i == 0 ? "Ana" : "Acme")", CGRect(x: x + 10, y: 104, width: 138, height: 28), look: found)
             if i == 0, embedded.count == 1 {
-                item("method", lang.t("Signature()", "Assinatura()"), CGRect(x: x + 10, y: 139, width: 138, height: 28), look: last && chosen == .method ? .right : shallow && last ? .dim : .plain, tint: GoInk.function)
+                item("method", "Signature()", CGRect(x: x + 10, y: 139, width: 138, height: 28), look: last && chosen == .method ? .right : shallow && last ? .dim : .plain, tint: GoInk.function)
             }
         }
         level(1, y: 89, x: embedded.count == 1 ? 328 : 330)
         if last, chosen == .method {
             sketch.wires.append(.init(id: "receiver", from: CGPoint(x: 162, y: 153), to: CGPoint(x: 162, y: 118), look: .lit, bend: .around, tail: true))
-            sketch.labels.append(.init(id: "receiver", text: lang.t("receiver: Person", "receptor: Pessoa"), at: CGPoint(x: 194, y: 136), anchor: .leading, tint: GoInk.now, size: 12, strong: true))
+            sketch.labels.append(.init(id: "receiver", text: lang.t("receiver: Person", "receptor: Person"), at: CGPoint(x: 194, y: 136), anchor: .leading, tint: GoInk.now, size: 12, strong: true))
         }
         return sketch
     }
@@ -243,10 +241,9 @@ private struct ReceiverCopyFigure: View {
     @Environment(\.appLanguage) private var lang
 
     var body: some View {
-        let program = ReceiverCopy.program(lang), en = lang == .en
-        let coffee = en ? "  coffee: {Name: coffee, Price: 5}" : "  cafe: {Nome: café, Preco: 5}"
-        let method = en ? "Raise" : "Reajusta"
-        func copy(_ price: Int) -> String { en ? "\n\(method)\n  p: {Name: coffee, Price: \(price)}\n  amount: 10" : "\n\(method)\n  p: {Nome: café, Preco: \(price)}\n  aumento: 10" }
+        let program = ReceiverCopy.program(lang), product = ReceiverCopy.product(lang)
+        let coffee = "  coffee: {Name: \(product), Price: 5}"
+        func copy(_ price: Int) -> String { "\nRaise\n  p: {Name: \(product), Price: \(price)}\n  amount: 10" }
         let lines = program.output.components(separatedBy: "\n")
         return ProgramPlayer(program.code, steps: [
             ProgramStep(line: 7, memory: "main\n\(coffee)", output: "", note: lang.t("One struct, in the frame of `main`.", "Uma struct, no quadro da `main`.")),

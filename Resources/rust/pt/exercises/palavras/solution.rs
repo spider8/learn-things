@@ -1,23 +1,23 @@
-fn primeira_palavra(texto: &str) -> &str {
-    for (i, byte) in texto.bytes().enumerate() {
+fn first_word(text: &str) -> &str {
+    for (i, byte) in text.bytes().enumerate() {
         if byte == b' ' {
-            return &texto[..i];
+            return &text[..i];
         }
     }
-    texto
+    text
 }
 
-fn ultima_palavra(texto: &str) -> &str {
-    let mut inicio = 0;
-    for (i, byte) in texto.bytes().enumerate() {
+fn last_word(text: &str) -> &str {
+    let mut start = 0;
+    for (i, byte) in text.bytes().enumerate() {
         if byte == b' ' {
-            inicio = i + 1;
+            start = i + 1;
         }
     }
-    &texto[inicio..]
+    &text[start..]
 }
 
 fn main() {
-    let frase = String::from("emprestar é barato");
-    println!("[{}] [{}]", primeira_palavra(&frase), ultima_palavra(&frase));
+    let sentence = String::from("emprestar é barato");
+    println!("[{}] [{}]", first_word(&sentence), last_word(&sentence));
 }

@@ -1,15 +1,15 @@
-fn registrar(placar: &mut String, evento: &str) {
-    placar.push_str(" | ");
-    placar.push_str(evento);
+fn record(score: &mut String, event: &str) {
+    score.push_str(" | ");
+    score.push_str(event);
 }
 
-fn jogo() -> String {
-    let mut placar = String::from("0 x 0");
-    registrar(&mut placar, "1 x 0");
-    registrar(&mut placar, "1 x 1");
-    placar
+fn game() -> String {
+    let mut score = String::from("0 x 0");
+    record(&mut score, "1 x 0");
+    record(&mut score, "1 x 1");
+    score
 }
 
 fn main() {
-    println!("{}", jogo());
+    println!("{}", game());
 }

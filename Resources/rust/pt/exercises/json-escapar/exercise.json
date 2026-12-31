@@ -1,11 +1,12 @@
 {
   "title": "Serializar para JSON",
+  "file": "json_format",
   "concept": "escape de strings e formato JSON",
   "kind": "write",
-  "summary": "Implemente as duas funções que escrevem JSON:\n\n- `escapar_string(s: &str) -> String` envolve o texto em aspas duplas e escapa o que o JSON não aceita cru: `\"` vira `\\\"`, `\\` vira `\\\\`, a quebra de linha vira `\\n`, o retorno de carro `\\r` e a tabulação `\\t`. Os demais caracteres de controle, de U+0000 a U+001F, viram `\\u` com quatro dígitos hexadecimais minúsculos (U+0001 vira `\\u0001`). Todo o resto, acentos inclusive, passa como está.\n- `para_json(r: &Registro) -> String` produz `{\"nome\":...,\"ativo\":...,\"pontos\":...}` sem espaços extras.",
+  "summary": "Implemente as duas funções que escrevem JSON:\n\n- `escape_string(s: &str) -> String` envolve o texto em aspas duplas e escapa o que o JSON não aceita cru: `\"` vira `\\\"`, `\\` vira `\\\\`, a quebra de linha vira `\\n`, o retorno de carro `\\r` e a tabulação `\\t`. Os demais caracteres de controle, de U+0000 a U+001F, viram `\\u` com quatro dígitos hexadecimais minúsculos (U+0001 vira `\\u0001`). Todo o resto, acentos inclusive, passa como está.\n- `to_json(r: &Record) -> String` produz `{\"name\":...,\"active\":...,\"score\":...}` sem espaços extras.",
   "hints": [
     "Percorra `s.chars()` e faça `match` em `'\"'`, `'\\\\'`, `'\\n'`, `'\\r'` e `'\\t'`.",
     "Para os outros controles, um braço com guarda pega todos de uma vez: `c if c < ' ' => out.push_str(&format!(\"\\\\u{:04x}\", c as u32))`. O `{:04x}` escreve o número em hexadecimal com quatro dígitos.",
-    "Use `format!(\"{{\\\"nome\\\":{},\\\"ativo\\\":{},\\\"pontos\\\":{}}}\", ...)` reutilizando `escapar_string`."
+    "Use `format!(\"{{\\\"name\\\":{},\\\"active\\\":{},\\\"score\\\":{}}}\", ...)` reutilizando `escape_string`."
   ]
 }

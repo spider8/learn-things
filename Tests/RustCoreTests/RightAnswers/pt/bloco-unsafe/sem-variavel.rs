@@ -1,8 +1,8 @@
-fn ler_ponteiro(valor: &i32) -> i32 {
-    unsafe { *(valor as *const i32) }
+fn read_ref(value: &i32) -> i32 {
+    unsafe { *(value as *const i32) }
 }
 
 fn main() {
     let n = 42;
-    println!("{}", ler_ponteiro(&n));
+    println!("{}", read_ref(&n));
 }

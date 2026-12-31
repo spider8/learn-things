@@ -1,31 +1,31 @@
-trait Saudacao {
-    fn nome(&self) -> String;
+trait Greeting {
+    fn name(&self) -> String;
 
-    fn ola(&self) -> String {
-        format!("Olá, {}!", self.nome())
+    fn hello(&self) -> String {
+        format!("Olá, {}!", self.name())
     }
 }
 
 struct Ana;
 struct Bob;
 
-impl Saudacao for Ana {
-    fn nome(&self) -> String {
+impl Greeting for Ana {
+    fn name(&self) -> String {
         String::from("Ana")
     }
 }
 
-impl Saudacao for Bob {
-    fn nome(&self) -> String {
+impl Greeting for Bob {
+    fn name(&self) -> String {
         String::from("Bob")
     }
 
-    fn ola(&self) -> String {
-        format!("Hello, {}!", self.nome())
+    fn hello(&self) -> String {
+        format!("Hello, {}!", self.name())
     }
 }
 
 fn main() {
-    println!("{}", Ana.ola());
-    println!("{}", Bob.ola());
+    println!("{}", Ana.hello());
+    println!("{}", Bob.hello());
 }

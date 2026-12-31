@@ -1,18 +1,18 @@
-fn proximo(n: u64) -> u64 {
+fn next(n: u64) -> u64 {
     if n % 2 == 0 { n / 2 } else { 3 * n + 1 }
 }
 
-fn passos(n: u64) -> u32 {
-    let mut atual = n;
-    let mut contagem = 0;
-    while atual != 1 {
-        atual = proximo(atual);
-        contagem += 1;
+fn steps(n: u64) -> u32 {
+    let mut current = n;
+    let mut count = 0;
+    while current != 1 {
+        current = next(current);
+        count += 1;
     }
-    contagem
+    count
 }
 
 fn main() {
-    println!("6 → {}", proximo(6));
-    println!("27 chega a 1 em {} passos", passos(27));
+    println!("6 → {}", next(6));
+    println!("27 chega a 1 em {} passos", steps(27));
 }

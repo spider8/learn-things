@@ -290,7 +290,7 @@ final class PocketLab {
     /// Duas conexões somam ao mesmo saldo: a segunda leu antes do commit da primeira e é recusada.
     func playLostUpdate() async {
         if !opened { await loadIfNeeded() }
-        for (sql, name) in Self.lostUpdateScript(language, existing: overview.schema.map(\.name)) {
+        for (sql, name) in Self.lostUpdateScript(existing: overview.schema.map(\.name)) {
             connection = name
             await run(sql)
             if history.last?.outcome == .stopped { return }
@@ -376,7 +376,7 @@ final class PocketLab {
         guard let bytes = await engine.bytes() else { return }
         let walData = await engine.walBytes()
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = t("pocket.db", "bolso.db")
+        panel.nameFieldStringValue = "pocket.db"
         panel.allowedContentTypes = [UTType(filenameExtension: "db") ?? .data]
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return }
@@ -398,8 +398,7 @@ final class PocketLab {
     func suggestions() -> [String] {
         let tables = overview.schema.filter { !$0.isIndex }
         guard let table = tables.first else {
-            return [t("CREATE TABLE customer (id INTEGER PRIMARY KEY, name TEXT, balance REAL)",
-                      "CREATE TABLE cliente (id INTEGER PRIMARY KEY, nome TEXT, saldo REAL)")]
+            return ["CREATE TABLE customer (id INTEGER PRIMARY KEY, name TEXT, balance REAL)"]
         }
         let name = table.name
         let text = Self.textColumn(table.sql)
@@ -432,15 +431,13 @@ final class PocketLab {
         return nil
     }
 
-    static func lostUpdateScript(_ language: AppLanguage, existing: [String]) -> [(String, String)] {
-        let pt = language == .pt
-        let table = pt ? "conta_exemplo" : "sample_account"
-        let balance = pt ? "saldo" : "balance"
-        let read = "SELECT \(balance) FROM \(table) WHERE id = 1"
-        func write(_ value: Int) -> String { "UPDATE \(table) SET \(balance) = \(value) WHERE id = 1" }
+    static func lostUpdateScript(existing: [String]) -> [(String, String)] {
+        let table = "sample_account"
+        let read = "SELECT balance FROM \(table) WHERE id = 1"
+        func write(_ value: Int) -> String { "UPDATE \(table) SET balance = \(value) WHERE id = 1" }
         return [
             ("PRAGMA journal_mode = WAL", "A"),
-            (existing.contains(table) ? "DELETE FROM \(table)" : "CREATE TABLE \(table) (id INTEGER PRIMARY KEY, \(balance) INTEGER)", "A"),
+            (existing.contains(table) ? "DELETE FROM \(table)" : "CREATE TABLE \(table) (id INTEGER PRIMARY KEY, balance INTEGER)", "A"),
             ("INSERT INTO \(table) VALUES (1, 100)", "A"),
             ("BEGIN", "A"), (read, "A"),
             ("BEGIN", "B"), (read, "B"),
@@ -457,55 +454,40 @@ final class PocketLab {
     /// acrescenta uma coluna com DEFAULT, insere uma linha que tem o valor e renomeia uma coluna: as
     /// linhas antigas, mais curtas, aparecem nas células da página.
     static func demoScript(_ name: String, _ language: AppLanguage) -> [(String, String)]? {
-        let pt = language == .pt
-        let table = pt ? "cliente" : "customer"
-        let base = pt ? [
-            "CREATE TABLE cliente (id INTEGER PRIMARY KEY, nome TEXT, saldo REAL)",
-            ".fill cliente 400",
-            "CREATE INDEX cliente_nome ON cliente(nome)",
-            "SELECT * FROM cliente WHERE id = 42",
-            "INSERT INTO cliente VALUES (1000, 'nova cliente', 10.5)",
-        ] : [
+        let base = [
             "CREATE TABLE customer (id INTEGER PRIMARY KEY, name TEXT, balance REAL)",
             ".fill customer 400",
             "CREATE INDEX customer_name ON customer(name)",
             "SELECT * FROM customer WHERE id = 42",
-            "INSERT INTO customer VALUES (1000, 'new customer', 10.5)",
+            "INSERT INTO customer VALUES (1000, '\(language.t("new customer", "nova cliente"))', 10.5)",
         ]
         switch name {
         case "demo": return base.map { ($0, "A") }
         case "wal":
             return base.map { ($0, "A") } + [
                 ("PRAGMA journal_mode = WAL", "A"),
-                (".fill \(table) 30", "A"),
+                (".fill customer 30", "A"),
                 ("BEGIN", "A"),
-                ("DELETE FROM \(table) WHERE id < 100", "A"),
-                ("SELECT count(*) FROM \(table)", "B"),
+                ("DELETE FROM customer WHERE id < 100", "A"),
+                ("SELECT count(*) FROM customer", "B"),
             ]
         case "types":
-            let reading = pt ? "leitura" : "reading"
             return [
-                "CREATE TABLE \(reading) (id INTEGER PRIMARY KEY, at INTEGER, temp REAL, label VARCHAR(20), raw)",
-                "INSERT INTO \(reading) VALUES (1, '12', 21, 7, '7'), (2, 'noon', 'n/a', 7.5, 7), (' 3 ', '1e3', '-2.5', 0.1, NULL)",
+                "CREATE TABLE reading (id INTEGER PRIMARY KEY, at INTEGER, temp REAL, label VARCHAR(20), raw)",
+                "INSERT INTO reading VALUES (1, '12', 21, 7, '7'), (2, 'noon', 'n/a', 7.5, 7), (' 3 ', '1e3', '-2.5', 0.1, NULL)",
                 "CREATE TABLE tight (id INTEGER PRIMARY KEY, n INTEGER, r REAL) STRICT",
                 "INSERT INTO tight VALUES (1, '42', 3)",
                 "INSERT INTO tight VALUES (2, 'x', 1)",
-                "SELECT * FROM \(reading) WHERE at = '12' OR label = 7.5",
-                "SELECT * FROM \(reading)",
+                "SELECT * FROM reading WHERE at = '12' OR label = 7.5",
+                "SELECT * FROM reading",
             ].map { ($0, "A") }
         case "alter":
-            let extra = pt ? [
-                "ALTER TABLE cliente ADD COLUMN vip INTEGER DEFAULT 0",
-                "INSERT INTO cliente VALUES (1001, 'cliente vip', 99.5, 1)",
-                "ALTER TABLE cliente RENAME COLUMN saldo TO credito",
-                "SELECT * FROM cliente WHERE id >= 400",
-            ] : [
+            return (base + [
                 "ALTER TABLE customer ADD COLUMN vip INTEGER DEFAULT 0",
-                "INSERT INTO customer VALUES (1001, 'vip customer', 99.5, 1)",
+                "INSERT INTO customer VALUES (1001, '\(language.t("vip customer", "cliente vip"))', 99.5, 1)",
                 "ALTER TABLE customer RENAME COLUMN balance TO credit",
                 "SELECT * FROM customer WHERE id >= 400",
-            ]
-            return (base + extra).map { ($0, "A") }
+            ]).map { ($0, "A") }
         default: return nil
         }
     }

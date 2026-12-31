@@ -10,18 +10,18 @@ Execute o bloco abaixo. A primeira linha pede ao app que compile com `rustc --te
 
 ```rust,playground
 // rustc --test
-fn aceita(usadas: usize, capacidade: usize) -> bool {
-    usadas < capacidade
+fn accepts(used: usize, capacity: usize) -> bool {
+    used < capacity
 }
 
 #[test]
-fn ultima_vaga() {
-    assert!(aceita(9, 10));
+fn last_slot() {
+    assert!(accepts(9, 10));
 }
 
 #[test]
-fn cheia() {
-    assert!(!aceita(10, 10));
+fn full() {
+    assert!(!accepts(10, 10));
 }
 ```
 
@@ -29,7 +29,7 @@ O que o `rustc --test` faz é trocar o `main` do programa por outro, escrito por
 
 Cada teste roda na sua própria thread, vários ao mesmo tempo. Dois testes que gravam no mesmo arquivo se atrapalham, e nenhum pode contar com o que outro fez antes.
 
-Abra no Rascunho. Mude `<` para `<=` e execute de novo. Só `cheia` deve falhar. Leia o nome, a linha e a expressão que falhou. Restaure a comparação e acrescente um caso para uma caixa de capacidade zero.
+Abra no Rascunho. Mude `<` para `<=` e execute de novo. Só `full` deve falhar. Leia o nome, a linha e a expressão que falhou. Restaure a comparação e acrescente um caso para uma caixa de capacidade zero.
 
 ## O que a asserção observa
 
@@ -40,24 +40,24 @@ Uma operação pode devolver o resultado certo e deixar o objeto no estado errad
 ```rust
 // rustc --test
 #[test]
-fn tirar_ultimo() {
-    let mut fila = vec![4, 8];
-    let ultimo = fila.pop();
-    assert_eq!(ultimo, Some(8));
-    assert_eq!(fila, [4]);
+fn take_last() {
+    let mut queue = vec![4, 8];
+    let last = queue.pop();
+    assert_eq!(last, Some(8));
+    assert_eq!(queue, [4]);
 }
 ```
 
 ```memoria
 --- vec![4, 8]
-tirar_ultimo
-  fila: -> a  len 2
+take_last
+  queue: -> a  len 2
 heap
   a: [4 8]
 --- pop()
-tirar_ultimo
-  fila: -> a  len 1
-  ultimo: Some(8)
+take_last
+  queue: -> a  len 1
+  last: Some(8)
 heap
   a: [4 ·]
 ```
@@ -70,24 +70,24 @@ O ponto indica espaço fora do comprimento atual. `pop` diminui o comprimento e 
 
 ```rust
 // rustc --test
-fn porta(s: &str) -> Result<u16, &'static str> {
+fn port(s: &str) -> Result<u16, &'static str> {
     s.parse::<u16>().map_err(|_| "inválida")
 }
 
 #[cfg(test)]
-mod testes {
+mod tests {
     use super::*;
 
     #[test]
-    fn limites() {
-        for (entrada, esperado) in [("0", Ok(0)), ("65535", Ok(65535)), ("65536", Err("inválida"))] {
-            assert_eq!(porta(entrada), esperado, "entrada = {entrada}");
+    fn limits() {
+        for (input, expected) in [("0", Ok(0)), ("65535", Ok(65535)), ("65536", Err("inválida"))] {
+            assert_eq!(port(input), expected, "entrada = {input}");
         }
     }
 
     #[test]
-    fn vazia() {
-        assert_eq!(porta(""), Err("inválida"));
+    fn empty() {
+        assert_eq!(port(""), Err("inválida"));
     }
 }
 ```
@@ -100,9 +100,9 @@ Quando a função promete `Err`, compare a variante de erro diretamente. Reserve
 // rustc --test
 #[test]
 #[should_panic(expected = "fila vazia")]
-fn sem_item() {
-    let mut fila: Vec<u8> = Vec::new();
-    fila.pop().expect("fila vazia");
+fn missing_item() {
+    let mut queue: Vec<u8> = Vec::new();
+    queue.pop().expect("fila vazia");
 }
 ```
 
@@ -116,28 +116,28 @@ Escolha as entradas do teste e veja que versões erradas ele deixa passar.
 
 Os erros de comparação moram na **fronteira**, o ponto em que a resposta muda. Dez entradas no meio da faixa dão a mesma resposta em todas as versões. Uma de cada lado da fronteira vale mais que as dez.
 
-Há um engano que nenhuma entrada conserta: calcular o esperado com a própria função, como em `assert_eq!(aceita(9, 10), aceita(9, 10))`. As duas contas erram juntas, e o teste nunca falha. O esperado é um valor escrito por você, a partir da regra.
+Há um engano que nenhuma entrada conserta: calcular o esperado com a própria função, como em `assert_eq!(accepts(9, 10), accepts(9, 10))`. As duas contas erram juntas, e o teste nunca falha. O esperado é um valor escrito por você, a partir da regra.
 
 Nos exercícios, a função recebida como parâmetro pode conter um desses defeitos. O tipo `fn(usize, usize) -> bool` aceita uma função com duas entradas e uma saída booleana. Use asserções dentro da função de verificação. O corretor a chama com uma implementação correta e depois com versões erradas.
 
 ## Do Rascunho ao Cargo
 
-Fora do app, crie uma biblioteca com `cargo new --lib correio`. Coloque a função do primeiro exemplo em `src/lib.rs` com `pub fn aceita`. Mantenha os testes unitários junto dela. Um arquivo em `tests/` é compilado como uma crate separada e enxerga a API pública, como um cliente da biblioteca. Crie `tests/capacidade.rs` com este conteúdo.
+Fora do app, crie uma biblioteca com `cargo new --lib mailbox`. Coloque a função do primeiro exemplo em `src/lib.rs` com `pub fn accepts`. Mantenha os testes unitários junto dela. Um arquivo em `tests/` é compilado como uma crate separada e enxerga a API pública, como um cliente da biblioteca. Crie `tests/capacity.rs` com este conteúdo.
 
 ```rust,ignore
-use correio::aceita;
+use mailbox::accepts;
 
 #[test]
-fn sem_espaco() {
-    assert!(!aceita(0, 0));
+fn no_space() {
+    assert!(!accepts(0, 0));
 }
 ```
 
 ```console
-$ cd correio
+$ cd mailbox
 $ cargo test
-$ cargo test cheia
-$ cargo test --test capacidade
+$ cargo test full
+$ cargo test --test capacity
 ```
 
 O primeiro comando de teste roda a suíte. O segundo filtra pelo nome. O último seleciona o arquivo de integração. O que vem depois de `--` vai para o programa de testes. `cargo test -- --test-threads=1` roda um teste de cada vez, e `cargo test -- --nocapture` mostra o que os testes que passam imprimem, que normalmente fica escondido.
@@ -149,10 +149,10 @@ O `cargo test` roda ainda uma terceira coisa: os exemplos da documentação. Um 
 ///
 /// ```
 /// use correio::aceita;
-/// assert!(aceita(9, 10));
+/// assert!(accepts(9, 10));
 /// ```
-pub fn aceita(usadas: usize, capacidade: usize) -> bool {
-    usadas < capacidade
+pub fn accepts(used: usize, capacity: usize) -> bool {
+    used < capacity
 }
 ```
 

@@ -30,7 +30,7 @@ Essa divisão é o motivo de existir uma pilha. Quem escreve o servidor HTTP nã
 
 ## De 0.9 a 3
 
-O HTTP nasceu em 1991, no CERN, com Tim Berners-Lee, e cabia numa linha: `GET /pagina`, e a resposta era o HTML puro. Essa versão ficou conhecida depois como HTTP/0.9. Cada versão seguinte existe porque a anterior doía em algum lugar:
+O HTTP nasceu em 1991, no CERN, com Tim Berners-Lee, e cabia numa linha: `GET /page`, e a resposta era o HTML puro. Essa versão ficou conhecida depois como HTTP/0.9. Cada versão seguinte existe porque a anterior doía em algum lugar:
 
 | Versão | O que doía | O que mudou |
 |---|---|---|
@@ -67,7 +67,7 @@ A ABNF diz o que é válido, não o que fazer com o inválido. Isso fica no text
 A sequência se inspira no curso *Learn the HTTP Protocol in Go*, da boot.dev, que constrói um servidor HTTP/1.1 do zero em Go. Aqui o servidor é em TypeScript e roda na rede de bolso, em cima da pilha TCP dos checkpoints anteriores:
 
 - **Linha de pedido**: `GET / HTTP/1.1`, achada num fluxo que pode estar pela metade.
-- **Cabeçalhos**: os campos `nome: valor`, com as regras que evitam ataques.
+- **Cabeçalhos**: os campos `name: value`, com as regras que evitam ataques.
 - **Requisição inteira**: a máquina de estados que junta tudo, e o corpo.
 - **Resposta**: linha de status, cabeçalhos padrão e corpo, na ordem.
 - **Chunked**: corpo em pedaços, para quando o tamanho não é conhecido.

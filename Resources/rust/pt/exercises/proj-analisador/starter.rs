@@ -1,23 +1,23 @@
 use std::collections::HashMap;
 
 #[derive(Debug, PartialEq, Eq)]
-struct RelatorioTexto {
-    linhas: usize,
-    palavras: usize,
-    caracteres: usize,
-    principais: Vec<(String, usize)>,
+struct TextReport {
+    lines: usize,
+    words: usize,
+    chars: usize,
+    top_words: Vec<(String, usize)>,
 }
 
-fn analisar(texto: &str, top: usize) -> RelatorioTexto {
-    let _ = (texto, top, HashMap::<String, usize>::new());
-    RelatorioTexto {
-        linhas: 0,
-        palavras: 0,
-        caracteres: 0,
-        principais: Vec::new(),
+fn analyze(text: &str, top: usize) -> TextReport {
+    let _ = (text, top, HashMap::<String, usize>::new());
+    TextReport {
+        lines: 0,
+        words: 0,
+        chars: 0,
+        top_words: Vec::new(),
     }
 }
 
 fn main() {
-    println!("{:?}", analisar("Café, café! Rust.", 2));
+    println!("{:?}", analyze("Café, café! Rust.", 2));
 }

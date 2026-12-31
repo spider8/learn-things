@@ -3,7 +3,7 @@ package main
 import "fmt"
 
 func main() {
-	var preco any = 10
-	p := preco.(float64)
+	var price any = 10
+	p := price.(float64)
 	fmt.Println(p - 0.5)
 }

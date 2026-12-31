@@ -180,7 +180,7 @@ private struct Dice: RandomNumberGenerator {
 
     @Test(arguments: AppLanguage.allCases)
     func gradeSampleIsCutFromTheCourseFile(_ language: AppLanguage) throws {
-        let lines = try Self.data(language, language.t("grades.txt", "notas.txt")).split(separator: "\n").prefix(4)
+        let lines = try Self.data(language, "grades.txt").split(separator: "\n").prefix(4)
         #expect(lines.map { $0.split(separator: " ").prefix(2).joined(separator: " ") } == GradeSample.lines)
     }
 
@@ -249,12 +249,12 @@ private struct Dice: RandomNumberGenerator {
         for (sketch, answer) in zip(sketches, answers) {
             #expect(answer == Self.answer([sketch.record, "\(sketch.fields.count)|\(sketch.value)"], 0), "\(sketch.command) em '\(sketch.line)'")
         }
-        #expect(RecordSketch.sample(comma: true, language) == (try Self.data(language, language.t("sales.csv", "vendas.csv"))).split(separator: "\n")[1])
+        #expect(RecordSketch.sample(comma: true, language) == (try Self.data(language, "sales.csv")).split(separator: "\n")[1])
     }
 
     @Test(arguments: AppLanguage.allCases)
     func tallyMatchesAwk(_ language: AppLanguage) async throws {
-        let name = language.t("sales.csv", "vendas.csv"), file = [name: try Self.data(language, name)], all = TallySketch.sales(language)
+        let name = "sales.csv", file = [name: try Self.data(language, name)], all = TallySketch.sales(language)
         for counts in [true, false] {
             for limit in [6, 20] {
                 let sketch = TallySketch(sales: Array(all.prefix(limit)), counts: counts)
@@ -268,7 +268,7 @@ private struct Dice: RandomNumberGenerator {
 
     @Test(arguments: AppLanguage.allCases)
     func keysSortLikeSort(_ language: AppLanguage) async throws {
-        let sales = try Self.data(language, language.t("sales.csv", "vendas.csv")).split(separator: "\n").dropFirst().map(String.init), lines = KeySort.sample(language)
+        let sales = try Self.data(language, "sales.csv").split(separator: "\n").dropFirst().map(String.init), lines = KeySort.sample(language)
         #expect(lines == sales.filter { sale in lines.contains(sale) })
         // No arquivo inteiro em inglês há `pencil,` e `pencil-case`: a ordem do hífen e da vírgula é a do idioma do sistema.
         for all in language == .pt ? [lines, sales] : [lines] {
@@ -307,12 +307,11 @@ private struct Dice: RandomNumberGenerator {
         entries.map { $0.isFolder ? "mkdir -p \(quoted($0.path))" : "head -c \($0.size) /dev/zero > \(quoted($0.path))" }.joined(separator: "\n") + "\n"
     }
 
-    @Test(arguments: AppLanguage.allCases)
-    func walkPrintsWhatFindPrints(_ language: AppLanguage) async throws {
-        let setup = Self.folder(FindSketch.folder(language)), root = language.t("photos", "fotos"), trash = FindSketch.trash(language)
+    @Test func walkPrintsWhatFindPrints() async throws {
+        let setup = Self.folder(FindSketch.folder), root = "photos", trash = FindSketch.trash
         for command in FindSketch.Command.allCases {
-            let sketch = FindSketch(command, language)
-            let lines = try await Self.shell(setup + FindSketch.text(command, language)).split(separator: "\n").map(String.init)
+            let sketch = FindSketch(command)
+            let lines = try await Self.shell(setup + FindSketch.text(command)).split(separator: "\n").map(String.init)
             #expect(Set(lines) == Set(zip(sketch.entries, sketch.visits).filter { $1 == .printed }.map(\.0.path)), "\(command)")
             // Um `-print` antes de tudo mostra por onde ele passa.
             let visit = switch command {
@@ -328,10 +327,10 @@ private struct Dice: RandomNumberGenerator {
     /// A pasta desenhada é a que o guia cria nas linhas escondidas.
     @Test(arguments: AppLanguage.allCases)
     func walkUsesTheFolderOfTheGuide(_ language: AppLanguage) async throws {
-        let chapter = try #require(courses[language]?.chapter(id: "find-xargs")), root = language.t("photos", "fotos")
+        let chapter = try #require(courses[language]?.chapter(id: "find-xargs")), root = "photos"
         let example = try #require(ShellLanguage().examples(in: chapter.text).first { $0.source.contains("find \(root) | sort") })
         let out = try await Self.shell(example.source).split(separator: "\n").map(String.init)
-        #expect(Set(out) == Set(FindSketch.folder(language).map(\.path)))
+        #expect(Set(out) == Set(FindSketch.folder.map(\.path)))
     }
 
     @Test func callsAreCountedLikeFindAndXargs() async throws {
@@ -344,11 +343,10 @@ private struct Dice: RandomNumberGenerator {
         }
     }
 
-    @Test(arguments: AppLanguage.allCases)
-    func batchesMatchXargs(_ language: AppLanguage) async throws {
+    @Test func batchesMatchXargs() async throws {
         var random = Dice(seed: 17)
         let bits = ["a", "b", " ", " ", "'", "\"", "\\", "c.jpg", "é"]
-        let lists = XargsSketch.names(language).map { ["x.jpg", $0, "y.jpg"] } + (0..<250).map { _ in ["x.jpg", (0..<Int.random(in: 1...6, using: &random)).map { _ in bits.randomElement(using: &random)! }.joined(), "y.jpg"] }
+        let lists = XargsSketch.names.map { ["x.jpg", $0, "y.jpg"] } + (0..<250).map { _ in ["x.jpg", (0..<Int.random(in: 1...6, using: &random)).map { _ in bits.randomElement(using: &random)! }.joined(), "y.jpg"] }
         for mode in XargsSketch.Mode.allCases {
             let flags = ["", "-0 ", "-n 2 ", "-I {} "][mode.rawValue], tail = mode == .each ? " {}" : ""
             let answers = try await Self.answers(lists.map { "printf '%s\\\(mode == .null ? "0" : "n")' \($0.map(Self.quoted).joined(separator: " ")) | xargs \(flags)bash -c 'printf \"[%s]\" \"$@\"; echo' _\(tail)" })
@@ -377,7 +375,7 @@ private struct Dice: RandomNumberGenerator {
     @Test(arguments: AppLanguage.allCases)
     func pointersMatchJoin(_ language: AppLanguage) async throws {
         let cities = JoinSketch.cities(language), keys = JoinSketch.keys
-        #expect(try Self.data(language, language.t("grades.txt", "notas.txt")).split(separator: "\n").map { String($0.split(separator: " ")[0]) } == keys)
+        #expect(try Self.data(language, "grades.txt").split(separator: "\n").map { String($0.split(separator: " ")[0]) } == keys)
         var random = Dice(seed: 29)
         let lists = [cities.map(\.key), cities.map(\.key).sorted()] + (0..<80).map { _ in Array(keys.shuffled(using: &random).prefix(Int.random(in: 1...6, using: &random))) }
         let answers = try await Self.answers(lists.map { "join <(printf '%s\\n' \(keys.joined(separator: " "))) <(printf '%s\\n' \($0.joined(separator: " ")))" })

@@ -1,72 +1,72 @@
 use std::collections::HashMap;
 
 #[derive(Debug, PartialEq, Eq)]
-enum ErroBanco {
-    ValorInvalido,
-    ContaInexistente,
-    SaldoInsuficiente,
-    MesmaConta,
-    Estouro,
+enum BankError {
+    InvalidAmount,
+    AccountNotFound,
+    InsufficientFunds,
+    SameAccount,
+    Overflow,
 }
 
-struct Banco {
-    contas: HashMap<String, i64>,
-    registros: Vec<String>,
+struct Bank {
+    accounts: HashMap<String, i64>,
+    log: Vec<String>,
 }
 
-impl Banco {
+impl Bank {
     fn new() -> Self {
-        Self { contas: HashMap::new(), registros: Vec::new() }
+        Self { accounts: HashMap::new(), log: Vec::new() }
     }
 
-    fn abrir(&mut self, conta: &str) -> bool {
-        let nome = conta.trim();
-        if nome.is_empty() || self.contas.contains_key(nome) {
+    fn open(&mut self, account: &str) -> bool {
+        let nome = account.trim();
+        if nome.is_empty() || self.accounts.contains_key(nome) {
             return false;
         }
-        self.contas.insert(nome.to_string(), 0);
+        self.accounts.insert(nome.to_string(), 0);
         true
     }
 
-    fn saldo(&self, conta: &str) -> Option<i64> {
-        self.contas.get(conta).copied()
+    fn balance(&self, account: &str) -> Option<i64> {
+        self.accounts.get(account).copied()
     }
 
-    fn depositar(&mut self, conta: &str, centavos: i64) -> Result<i64, ErroBanco> {
-        if centavos <= 0 { return Err(ErroBanco::ValorInvalido); }
-        let s = self.contas.get_mut(conta).ok_or(ErroBanco::ContaInexistente)?;
-        *s += centavos;
+    fn deposit(&mut self, account: &str, cents: i64) -> Result<i64, BankError> {
+        if cents <= 0 { return Err(BankError::InvalidAmount); }
+        let s = self.accounts.get_mut(account).ok_or(BankError::AccountNotFound)?;
+        *s += cents;
         let novo = *s;
-        self.registros.push(format!("+{centavos} {conta}"));
+        self.log.push(format!("+{cents} {account}"));
         Ok(novo)
     }
 
-    fn sacar(&mut self, conta: &str, centavos: i64) -> Result<i64, ErroBanco> {
-        if centavos <= 0 { return Err(ErroBanco::ValorInvalido); }
-        let s = self.contas.get_mut(conta).ok_or(ErroBanco::ContaInexistente)?;
-        if *s < centavos { return Err(ErroBanco::SaldoInsuficiente); }
-        *s -= centavos;
+    fn withdraw(&mut self, account: &str, cents: i64) -> Result<i64, BankError> {
+        if cents <= 0 { return Err(BankError::InvalidAmount); }
+        let s = self.accounts.get_mut(account).ok_or(BankError::AccountNotFound)?;
+        if *s < cents { return Err(BankError::InsufficientFunds); }
+        *s -= cents;
         let novo = *s;
-        self.registros.push(format!("-{centavos} {conta}"));
+        self.log.push(format!("-{cents} {account}"));
         Ok(novo)
     }
 
-    fn transferir(&mut self, de: &str, para: &str, centavos: i64) -> Result<(), ErroBanco> {
-        if centavos <= 0 { return Err(ErroBanco::ValorInvalido); }
-        if de == para { return Err(ErroBanco::MesmaConta); }
-        let saldo_origem = self.contas.get(de).copied().ok_or(ErroBanco::ContaInexistente)?;
-        if !self.contas.contains_key(para) {
-            return Err(ErroBanco::ContaInexistente);
+    fn transfer(&mut self, from: &str, to: &str, cents: i64) -> Result<(), BankError> {
+        if cents <= 0 { return Err(BankError::InvalidAmount); }
+        if from == to { return Err(BankError::SameAccount); }
+        let saldo_origem = self.accounts.get(from).copied().ok_or(BankError::AccountNotFound)?;
+        if !self.accounts.contains_key(to) {
+            return Err(BankError::AccountNotFound);
         }
-        if saldo_origem < centavos {
-            return Err(ErroBanco::SaldoInsuficiente);
+        if saldo_origem < cents {
+            return Err(BankError::InsufficientFunds);
         }
-        *self.contas.get_mut(de).unwrap() -= centavos;
-        *self.contas.get_mut(para).unwrap() += centavos;
-        self.registros.push(format!("{de}->{para} {centavos}"));
+        *self.accounts.get_mut(from).unwrap() -= cents;
+        *self.accounts.get_mut(to).unwrap() += cents;
+        self.log.push(format!("{from}->{to} {cents}"));
         Ok(())
     }
 
-    fn historico(&self) -> &[String] { &self.registros }
+    fn history(&self) -> &[String] { &self.log }
 }
 

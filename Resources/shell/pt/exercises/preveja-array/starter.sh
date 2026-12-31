@@ -1,5 +1,5 @@
 #!/bin/bash
-nomes=("Ana Souza" Bruno)
-nomes+=(Carla)
-contar() { echo "$#"; }
-echo "$(contar "${nomes[@]}") $(contar ${nomes[@]}) $(contar "${nomes[*]}") ${#nomes}"
+names=("Ana Souza" Bruno)
+names+=(Carla)
+count() { echo "$#"; }
+echo "$(count "${names[@]}") $(count ${names[@]}) $(count "${names[*]}") ${#names}"

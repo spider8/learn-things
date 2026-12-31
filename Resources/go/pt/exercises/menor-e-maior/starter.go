@@ -1,12 +1,12 @@
 package main
 
-// Reais é um valor em dinheiro.
-type Reais float64
+// Dollars é um valor em dinheiro.
+type Dollars float64
 
-// Numero diz quais tipos entram.
-type Numero interface{ any }
+// Number diz quais tipos entram.
+type Number interface{ any }
 
-// MenorEMaior devolve o menor e o maior dos valores, ou zeros se não houver nenhum.
-func MenorEMaior[T Numero](valores []T) (menor, maior T) {
+// Bounds devolve o menor e o maior dos valores, ou zeros se não houver nenhum.
+func Bounds[T Number](values []T) (low, high T) {
 	return
 }

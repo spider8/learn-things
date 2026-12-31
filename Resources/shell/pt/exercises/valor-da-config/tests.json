@@ -1,15 +1,15 @@
 [
   {
-    "name": "porta",
+    "name": "port",
     "args": [
-      "porta"
+      "port"
     ],
     "stdout": "8080\n"
   },
   {
-    "name": "banco, e não usuario_banco",
+    "name": "database",
     "args": [
-      "banco"
+      "database"
     ],
     "stdout": "pedidos\n"
   },
@@ -21,12 +21,21 @@
     "stdout": "0.0.0.0\n"
   },
   {
-    "name": "Chave comentada não conta",
+    "name": "user, e não db_user",
     "args": [
-      "senha"
+      "user"
     ],
     "stdout": "",
-    "stderr": "chave não encontrada: senha",
+    "stderr": "chave não encontrada: user",
+    "status": 1
+  },
+  {
+    "name": "Chave comentada não conta",
+    "args": [
+      "password"
+    ],
+    "stdout": "",
+    "stderr": "chave não encontrada: password",
     "status": 1
   },
   {
@@ -35,17 +44,17 @@
       "url"
     ],
     "files": {
-      "servidor.conf": "# teste\nnome = Servidor de testes\nurl = http://localhost/?a=1\n"
+      "server.conf": "# teste\nname = Servidor de testes\nurl = http://localhost/?a=1\n"
     },
     "stdout": "http://localhost/?a=1\n"
   },
   {
     "name": "Valor com espaços",
     "args": [
-      "nome"
+      "name"
     ],
     "files": {
-      "servidor.conf": "# teste\nnome = Servidor de testes\nurl = http://localhost/?a=1\n"
+      "server.conf": "# teste\nname = Servidor de testes\nurl = http://localhost/?a=1\n"
     },
     "stdout": "Servidor de testes\n"
   },
@@ -58,38 +67,38 @@
   {
     "name": "Um pedaço da chave não conta",
     "args": [
-      "banc"
+      "data"
     ],
     "stdout": "",
-    "stderr": "chave não encontrada: banc",
+    "stderr": "chave não encontrada: data",
     "status": 1
   },
   {
     "name": "Uma chave que contém outra",
     "args": [
-      "porta_tls"
+      "port_tls"
     ],
     "stdout": "",
-    "stderr": "chave não encontrada: porta_tls",
+    "stderr": "chave não encontrada: port_tls",
     "status": 1
   },
   {
     "name": "O valor sai como está no arquivo",
     "args": [
-      "pasta"
+      "dir"
     ],
     "files": {
-      "servidor.conf": "# teste\npasta = C:\\nova  loja\n"
+      "server.conf": "# teste\ndir = C:\\nova  loja\n"
     },
     "stdout": "C:\\nova  loja\n"
   },
   {
     "name": "Um ponto na chave é só um ponto",
     "args": [
-      "log.nivel"
+      "log.level"
     ],
     "files": {
-      "servidor.conf": "logXnivel = alto\nlog.nivel = 3\n"
+      "server.conf": "logXlevel = alto\nlog.level = 3\n"
     },
     "stdout": "3\n"
   }

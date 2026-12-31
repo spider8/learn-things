@@ -1,24 +1,24 @@
 package main
 
 // Tira do fim: é uma pilha, não uma fila.
-type Fila[T any] struct {
-	itens []T
+type Queue[T any] struct {
+	items []T
 }
 
-func (f *Fila[T]) Entrar(v T) {
-	f.itens = append(f.itens, v)
+func (q *Queue[T]) Enqueue(v T) {
+	q.items = append(q.items, v)
 }
 
-func (f *Fila[T]) Sair() (T, bool) {
-	if len(f.itens) == 0 {
+func (q *Queue[T]) Dequeue() (T, bool) {
+	if len(q.items) == 0 {
 		var zero T
 		return zero, false
 	}
-	ultimo := f.itens[len(f.itens)-1]
-	f.itens = f.itens[:len(f.itens)-1]
-	return ultimo, true
+	last := q.items[len(q.items)-1]
+	q.items = q.items[:len(q.items)-1]
+	return last, true
 }
 
-func (f *Fila[T]) Tamanho() int {
-	return len(f.itens)
+func (q *Queue[T]) Len() int {
+	return len(q.items)
 }

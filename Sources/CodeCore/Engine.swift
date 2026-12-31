@@ -12,7 +12,7 @@ public protocol CodeLanguage: Sendable {
     /// `rust`; `bash` e `sh`.
     var codeTags: Set<String> { get }
     /// O arquivo em que um exemplo de capítulo roda, e cujo nome aparece nas mensagens.
-    func exampleFile(in language: AppLanguage) -> String
+    var exampleFile: String { get }
     func highlight(_ code: String) -> [HighlightSpan]
     /// Um bloco de código de capítulo: `info` é o que vem depois das crases.
     func example(info: String, body: String) -> CodeExample

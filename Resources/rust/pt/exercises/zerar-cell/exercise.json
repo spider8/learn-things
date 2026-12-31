@@ -1,5 +1,6 @@
 {
   "title": "Virada de turno",
+  "file": "reset_counter",
   "concept": "Cell::replace",
   "kind": "write",
   "summary": "Registre a troca de turno. Devolva o total acumulado e deixe o contador em zero, mesmo quando outro leitor guarda uma referência.",

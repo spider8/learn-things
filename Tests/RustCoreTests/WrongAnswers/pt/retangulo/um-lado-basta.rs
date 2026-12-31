@@ -1,35 +1,35 @@
 #[derive(Debug, PartialEq)]
-struct Retangulo {
-    largura: u32,
-    altura: u32,
+struct Rectangle {
+    width: u32,
+    height: u32,
 }
 
-impl Retangulo {
-    fn new(largura: u32, altura: u32) -> Self {
-        Self { largura, altura }
+impl Rectangle {
+    fn new(width: u32, height: u32) -> Self {
+        Self { width, height }
     }
 
-    fn quadrado(lado: u32) -> Self {
-        Self::new(lado, lado)
+    fn square(side: u32) -> Self {
+        Self::new(side, side)
     }
 
     fn area(&self) -> u32 {
-        self.largura * self.altura
+        self.width * self.height
     }
 
-    fn perimetro(&self) -> u32 {
-        2 * (self.largura + self.altura)
+    fn perimeter(&self) -> u32 {
+        2 * (self.width + self.height)
     }
 
-    fn cabe_dentro_de(&self, outro: &Retangulo) -> bool {
-        let direto = self.largura <= outro.largura || self.altura <= outro.altura;
-        let deitado = self.altura <= outro.largura && self.largura <= outro.altura;
-        direto || deitado
+    fn fits_inside(&self, other: &Rectangle) -> bool {
+        let upright = self.width <= other.width || self.height <= other.height;
+        let sideways = self.height <= other.width && self.width <= other.height;
+        upright || sideways
     }
 }
 
 fn main() {
-    let foto = Retangulo::new(10, 15);
-    let moldura = Retangulo::new(12, 18);
-    println!("{foto:?}: área {}, cabe: {}", foto.area(), foto.cabe_dentro_de(&moldura));
+    let photo = Rectangle::new(10, 15);
+    let frame = Rectangle::new(12, 18);
+    println!("{photo:?}: área {}, cabe: {}", photo.area(), photo.fits_inside(&frame));
 }

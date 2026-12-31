@@ -1,5 +1,5 @@
 #!/bin/bash
 # Conta as linhas de app.log do usuário do argumento.
-usuario=$1
-n=$(grep "user=$usuario " app.log | wc -l | tr -d ' ')
-echo "$usuario: $n"
+user=$1
+n=$(grep "user=$user " app.log | wc -l | tr -d ' ')
+echo "$user: $n"

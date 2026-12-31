@@ -1,10 +1,10 @@
-fn primeiro_nao_vazio<'a>(itens: &'a [String]) -> Option<&'a str> {
-    if itens.len() == 0 {
+fn first_non_empty<'a>(items: &'a [String]) -> Option<&'a str> {
+    if items.len() == 0 {
         return None;
     }
-    for s in itens {
-        let copia = s.clone();
-        if copia.trim().len() != 0 {
+    for s in items {
+        let copy = s.clone();
+        if copy.trim().len() != 0 {
             return Some(s.trim());
         }
     }
@@ -13,5 +13,5 @@ fn primeiro_nao_vazio<'a>(itens: &'a [String]) -> Option<&'a str> {
 
 fn main() {
     let v = vec!["  ".into(), " Rust ".into()];
-    println!("{:?}", primeiro_nao_vazio(&v));
+    println!("{:?}", first_non_empty(&v));
 }

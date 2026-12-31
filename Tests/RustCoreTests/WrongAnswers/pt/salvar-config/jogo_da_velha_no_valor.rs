@@ -3,19 +3,19 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
-fn salvar_config(caminho: &Path, dados: &BTreeMap<String, String>) -> io::Result<()> {
+fn save_config(path: &Path, data: &BTreeMap<String, String>) -> io::Result<()> {
     let mut out = String::new();
-    for (k, v) in dados {
+    for (k, v) in data {
         out.push_str(k);
         out.push('=');
         out.push_str(v);
         out.push('\n');
     }
-    fs::write(caminho, out)
+    fs::write(path, out)
 }
 
-fn ler_config(caminho: &Path) -> io::Result<BTreeMap<String, String>> {
-    let raw = fs::read_to_string(caminho)?;
+fn load_config(path: &Path) -> io::Result<BTreeMap<String, String>> {
+    let raw = fs::read_to_string(path)?;
     let mut map = BTreeMap::new();
     for line in raw.lines() {
         let trimmed = line.trim();
@@ -34,5 +34,5 @@ fn ler_config(caminho: &Path) -> io::Result<BTreeMap<String, String>> {
 
 fn main() {
     let p = std::env::temp_dir().join("cfg_demo.txt");
-    let _ = salvar_config(&p, &BTreeMap::new());
+    let _ = save_config(&p, &BTreeMap::new());
 }

@@ -1,5 +1,6 @@
 {
   "title": "Dois nomes iguais",
+  "file": "outer_binding",
   "concept": "sombreamento e escopo",
   "kind": "predict",
   "summary": "Acompanhe o valor de `x` dentro e fora das chaves.",

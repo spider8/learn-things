@@ -1,11 +1,11 @@
-fn contar_ate(n: u32) -> u32 {
-    let mut contador = 0;
+fn count_to(n: u32) -> u32 {
+    let mut counter = 0;
     for _ in 0..n {
-        contador += 1;
+        counter += 1;
     }
-    contador
+    counter
 }
 
 fn main() {
-    println!("{}", contar_ate(3));
+    println!("{}", count_to(3));
 }

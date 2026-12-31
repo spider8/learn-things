@@ -386,10 +386,7 @@ private func runCombinators(_ language: AppLanguage, _ script: String, editing: 
     var failure: String?
     context.exceptionHandler = { _, error in failure = error?.toString() }
     context.setObject(blocks, forKeyedSubscript: "blocks" as NSString)
-    let names = language == .pt ? ["numero", "fator", "texto", "maisLonge"] : ["number", "factor", "text", "farthest"]
-    let value = context.evaluateScript(script
-        .replacingOccurrences(of: "NUMBER", with: names[0]).replacingOccurrences(of: "FACTOR", with: names[1])
-        .replacingOccurrences(of: "TEXT", with: names[2]).replacingOccurrences(of: "FARTHEST", with: names[3]))
+    let value = context.evaluateScript(script)
     return (value?.toString(), failure)
 }
 
@@ -408,12 +405,12 @@ func combinatorTraceMakesTheCallsOfTheChapter(_ language: AppLanguage, _ source:
     const watched = (label, p) => (inp, pos) => {
       const at = log.push(null) - 1;
       const r = p(inp, pos);
-      log[at] = [label, pos, r ? r.pos : "null", r ? JSON.stringify(r.valor ?? r.value) : ""].join(" ");
+      log[at] = [label, pos, r ? r.pos : "null", r ? JSON.stringify(r.value) : ""].join(" ");
       return r;
     };
     evaluate(blocks[0]);
     evaluate(blocks[1]);
-    NUMBER = watched("NUMBER", NUMBER);
+    number = watched("number", number);
     for (const name of ["seq", "choice", "many", "map", "lazy"]) {
       const make = globalThis[name];
       globalThis[name] = (...args) => watched(name, make(...args));
@@ -436,15 +433,15 @@ func combinatorTraceMakesTheCallsOfTheChapter(_ language: AppLanguage, _ source:
 func theOtherCombinatorsReturnWhatTheChapterSays(_ language: AppLanguage) throws {
     let run = try runCombinators(language, """
     blocks.forEach((b) => (0, eval)(b));
-    const show = (r) => (r ? JSON.stringify(r.valor ?? r.value) + "@" + r.pos : "null");
-    const list = sepBy(NUMBER, token(","));
-    [expr("1+2*3", 0), expr("1+", 0), list("1,2,3", 0), list("", 0), chainl1(FACTOR, token("*"))("2*3*4", 0), TEXT("3:abc", 0), TEXT("3:ab", 0)].map(show).join(" ");
+    const show = (r) => (r ? JSON.stringify(r.value) + "@" + r.pos : "null");
+    const list = sepBy(number, token(","));
+    [expr("1+2*3", 0), expr("1+", 0), list("1,2,3", 0), list("", 0), chainl1(factor, token("*"))("2*3*4", 0), text("3:abc", 0), text("3:ab", 0)].map(show).join(" ");
     """, editing: global)
     #expect(run.failure == nil)
     #expect(run.value == #"["+",1,["*",2,3]]@5 1@1 [1,2,3]@5 []@0 ["*",["*",2,3],4]@5 "abc"@5 null"#)
 }
 
-/// Sem `lazy`, `fator` lê `expr` antes de ela existir.
+/// Sem `lazy`, `factor` lê `expr` antes de ela existir.
 @Test(arguments: AppLanguage.allCases)
 func theGrammarCannotBeBuiltWithoutLazy(_ language: AppLanguage) throws {
     let script = "new Function(blocks.slice(0, 3).join('\\n') + '\\nreturn String(expr(\"1\", 0) !== null);')()"

@@ -25,12 +25,11 @@ private struct CallStackFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var n = 4
 
-    private var name: String { lang.t("Factorial", "Fatorial") }
 
     var body: some View {
-        let walk = FactorialWalk(n: n), program = FactorialWalk.program(n, lang)
+        let walk = FactorialWalk(n: n), program = FactorialWalk.program(n)
         VStack(spacing: 14) {
-            FigurePicker(label: "n", selection: $n, options: [1, 4, 6].map { ($0, "\(name)(\($0))") })
+            FigurePicker(label: "n", selection: $n, options: [1, 4, 6].map { ($0, "Factorial(\($0))") })
             FigureSteps(notes: walk.steps.map { note($0, walk) }) { index in
                 let step = walk.steps[index]
                 CodeStage(program.code, line: line(step)) {
@@ -53,10 +52,10 @@ private struct CallStackFigure: View {
     }
 
     private func frames(_ step: FactorialWalk.Step) -> [CallFrame] {
-        let main = CallFrame("main", state: step.finished ? .running : .waiting("\(name)(\(n))"))
+        let main = CallFrame("main", state: step.finished ? .running : .waiting("Factorial(\(n))"))
         return [main] + step.depth.map { k in
-            let state: CallFrame.State = if k == step.depth.last, let result = step.result { .returning("\(result)") } else { .waiting("\(name)(\(k - 1))") }
-            return CallFrame("\(name)(\(k))", slots: [("n", "\(k)")], state: state)
+            let state: CallFrame.State = if k == step.depth.last, let result = step.result { .returning("\(result)") } else { .waiting("Factorial(\(k - 1))") }
+            return CallFrame("Factorial(\(k))", slots: [("n", "\(k)")], state: state)
         }
     }
 
@@ -64,11 +63,11 @@ private struct CallStackFigure: View {
         guard let top = step.depth.last else {
             return step.finished
                 ? lang.t("Only `main` is left on the stack, with the result.", "Só a `main` continua na pilha, com o resultado.")
-                : lang.t("`main` calls `\(name)(\(n))` and waits.", "A `main` chama `\(name)(\(n))` e espera.")
+                : lang.t("`main` calls `Factorial(\(n))` and waits.", "A `main` chama `Factorial(\(n))` e espera.")
         }
         guard let result = step.result else {
-            return lang.t("\(top) is greater than 1: before multiplying, it needs `\(name)(\(top - 1))`. The call stops halfway, with its `n` kept.",
-                          "\(top) é maior que 1: antes de multiplicar, ele precisa de `\(name)(\(top - 1))`. A chamada para no meio, com o seu `n` guardado.")
+            return lang.t("\(top) is greater than 1: before multiplying, it needs `Factorial(\(top - 1))`. The call stops halfway, with its `n` kept.",
+                          "\(top) é maior que 1: antes de multiplicar, ele precisa de `Factorial(\(top - 1))`. A chamada para no meio, com o seu `n` guardado.")
         }
         if top == 1 {
             return lang.t("The base case answers without calling anybody. The stack stops growing.", "O caso base responde sem chamar ninguém. A pilha para de crescer.")
@@ -114,13 +113,12 @@ private struct DeferOrder: View {
     }
 
     private var steps: [Step] {
-        let level = lang.t("level", "nivel")
         return [
             Step(line: 1, level: 1, pending: 0, note: lang.t("The function starts with nothing deferred.", "A função começa sem nada adiado.")),
             Step(line: 2, level: 1, pending: 1, note: lang.t("The call goes to the pile with the argument already computed: 1.", "A chamada vai para a pilha com o argumento já calculado: 1.")),
-            Step(line: 3, level: 2, pending: 1, note: lang.t("`\(level)` changes, and the 1 on the pile doesn't.", "O `\(level)` muda, e o 1 da pilha não.")),
+            Step(line: 3, level: 2, pending: 1, note: lang.t("`level` changes, and the 1 on the pile doesn't.", "O `level` muda, e o 1 da pilha não.")),
             Step(line: 4, level: 2, pending: 2, note: lang.t("B goes on top of A, with the 2 of now.", "B vai para cima de A, com o 2 de agora.")),
-            Step(line: 5, level: 3, pending: 2, note: lang.t("`\(level)` changes again.", "O `\(level)` muda de novo.")),
+            Step(line: 5, level: 3, pending: 2, note: lang.t("`level` changes again.", "O `level` muda de novo.")),
             Step(line: 6, level: 3, pending: 3, note: lang.t("This one takes no argument: it keeps a link to the variable, not a number.", "Esta não recebe argumento: ela guarda um fio até a variável, e não um número.")),
             Step(line: 9, level: 3, pending: 3, note: lang.t("The body ends. Only now does the pile start to come off.", "O corpo termina. Só agora a pilha começa a sair.")),
             Step(line: 7, level: 3, pending: 2, ran: 2, note: lang.t("The last one in is the first out, and it reads the variable now: 3.", "A última a entrar é a primeira a sair, e lê a variável agora: 3.")),
@@ -140,7 +138,7 @@ private struct DeferOrder: View {
 
     private func sketch(_ step: Step) -> Sketch {
         var sketch = Sketch()
-        sketch.labels.append(.init(id: "level", text: lang.t("level", "nivel"), at: CGPoint(x: 0, y: 14), anchor: .leading, tint: GoInk.function, size: 13, strong: true, mono: true))
+        sketch.labels.append(.init(id: "level", text: "level", at: CGPoint(x: 0, y: 14), anchor: .leading, tint: GoInk.function, size: 13, strong: true, mono: true))
         sketch.cells.append(.init(id: "value", text: "\(step.level)", rect: CGRect(x: 54, y: 0, width: 34, height: 28), look: step.pending == 2 && step.ran == 2 || [1, 3, 5].contains(step.line) && step.ran == nil ? .lit : .plain))
         sketch.labels.append(.init(id: "pile", text: lang.t("deferred", "adiados"), at: CGPoint(x: 0, y: 46), size: 11.5, strong: true))
         // A pilha cresce para cima, sobre a linha do chão.
@@ -188,7 +186,7 @@ private struct DeferResult: View {
     }
 
     var body: some View {
-        let steps = steps, program = DeferPrograms.result(lang)
+        let steps = steps, program = DeferPrograms.result
         FigureSteps(notes: steps.map(\.note)) { index in
             SketchStage(program: program.code, line: steps[index].line, sketch: sketch(steps[index]), size: CGSize(width: 316, height: 168), spoken: steps[index].note,
                         output: index == steps.count - 1 ? program.output : "", outputs: [program.output])
@@ -210,8 +208,8 @@ private struct DeferResult: View {
             }
         }
         let result = lang.t("result", "resultado")
-        column(0, lang.t("Named", "ComNome"), slots: [("named", result, step.named, 1)], live: step.local == nil || step.line == 13)
-        column(1, lang.t("Unnamed", "SemNome"), slots: [("local", "r", step.local, 0), ("result", result, step.result, 1)], live: step.local != nil)
+        column(0, "Named", slots: [("named", result, step.named, 1)], live: step.local == nil || step.line == 13)
+        column(1, "Unnamed", slots: [("local", "r", step.local, 0), ("result", result, step.result, 1)], live: step.local != nil)
         // O nome do resultado da primeira.
         sketch.labels.append(.init(id: "r", text: "r =", at: CGPoint(x: 10, y: 118), anchor: .leading, tint: Theme.text, size: 12, mono: true))
         return sketch
@@ -224,25 +222,24 @@ private struct ClosureVariableFigure: View {
     @Environment(\.appLanguage) private var lang
 
     var body: some View {
-        let make = lang.t("Counter", "Contador"), next = lang.t("next", "proximo"), other = lang.t("other", "outro")
-        let program = ClosureProgram.counter(lang)
+        let program = ClosureProgram.counter
         ProgramPlayer(program.code, steps: [
-            ProgramStep(line: 2, memory: "main\n\(make)\n  n: -> n1\nheap\n  n1: 0", output: "",
-                        note: lang.t("The compiler sees that `n` will be used after `\(make)` ends, and creates it on the heap from the start: `moved to heap: n`.",
-                                     "O compilador vê que `n` vai ser usado depois que `\(make)` terminar, e já o cria no heap: `moved to heap: n`.")),
-            ProgramStep(line: 10, memory: "main\n  \(next): -> n1\nheap\n  n1: 0", output: "",
-                        note: lang.t("`\(make)` ended and its frame is gone. `n` stays, because `\(next)` points to it.",
-                                     "`\(make)` terminou, e o quadro dela sumiu. O `n` fica, porque `\(next)` aponta para ele.")),
-            ProgramStep(line: 4, memory: "main\n  \(next): -> n1\n\(next)()\n  n: -> n1\nheap\n  n1: 1", output: "",
+            ProgramStep(line: 2, memory: "main\nCounter\n  n: -> n1\nheap\n  n1: 0", output: "",
+                        note: lang.t("The compiler sees that `n` will be used after `Counter` ends, and creates it on the heap from the start: `moved to heap: n`.",
+                                     "O compilador vê que `n` vai ser usado depois que `Counter` terminar, e já o cria no heap: `moved to heap: n`.")),
+            ProgramStep(line: 10, memory: "main\n  next: -> n1\nheap\n  n1: 0", output: "",
+                        note: lang.t("`Counter` ended and its frame is gone. `n` stays, because `next` points to it.",
+                                     "`Counter` terminou, e o quadro dela sumiu. O `n` fica, porque `next` aponta para ele.")),
+            ProgramStep(line: 4, memory: "main\n  next: -> n1\nnext()\n  n: -> n1\nheap\n  n1: 1", output: "",
                         note: lang.t("The first call finds the same `n` and leaves it at 1.", "A primeira chamada acha o mesmo `n` e o deixa em 1.")),
-            ProgramStep(line: 4, memory: "main\n  \(next): -> n1\n\(next)()\n  n: -> n1\nheap\n  n1: 2", output: "",
+            ProgramStep(line: 4, memory: "main\n  next: -> n1\nnext()\n  n: -> n1\nheap\n  n1: 2", output: "",
                         note: lang.t("The second continues from there.", "A segunda continua de onde ele estava.")),
-            ProgramStep(line: 11, memory: "main\n  \(next): -> n1\nheap\n  n1: 3", output: "1 2 3",
+            ProgramStep(line: 11, memory: "main\n  next: -> n1\nheap\n  n1: 3", output: "1 2 3",
                         note: lang.t("After the third, `n` is 3.", "Depois da terceira, o `n` vale 3.")),
-            ProgramStep(line: 12, memory: "main\n  \(next): -> n1\n  \(other): -> n2\nheap\n  n1: 3\n  n2: 0", output: "1 2 3",
-                        note: lang.t("Another call to `\(make)`, another `n`. The two closures share nothing.", "Outra chamada a `\(make)`, outro `n`. As duas closures não dividem nada.")),
-            ProgramStep(line: 13, memory: "main\n  \(next): -> n1\n  \(other): -> n2\nheap\n  n1: 4\n  n2: 1", output: "1 2 3\n1 4",
-                        note: lang.t("`\(other)()` gives 1 and `\(next)()` gives 4: each one counts on its own.", "`\(other)()` dá 1 e `\(next)()` dá 4: cada uma conta por si.")),
+            ProgramStep(line: 12, memory: "main\n  next: -> n1\n  other: -> n2\nheap\n  n1: 3\n  n2: 0", output: "1 2 3",
+                        note: lang.t("Another call to `Counter`, another `n`. The two closures share nothing.", "Outra chamada a `Counter`, outro `n`. As duas closures não dividem nada.")),
+            ProgramStep(line: 13, memory: "main\n  next: -> n1\n  other: -> n2\nheap\n  n1: 4\n  n2: 1", output: "1 2 3\n1 4",
+                        note: lang.t("`other()` gives 1 and `next()` gives 4: each one counts on its own.", "`other()` dá 1 e `next()` dá 4: cada uma conta por si.")),
         ])
     }
 }

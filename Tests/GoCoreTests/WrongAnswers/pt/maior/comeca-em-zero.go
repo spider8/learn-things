@@ -1,15 +1,15 @@
 package main
 
 // Começa o maior em zero: erra quando todos são negativos.
-func Maior(v []int) (int, bool) {
+func Largest(v []int) (int, bool) {
 	if len(v) == 0 {
 		return 0, false
 	}
-	maior := 0
+	largest := 0
 	for _, n := range v {
-		if n > maior {
-			maior = n
+		if n > largest {
+			largest = n
 		}
 	}
-	return maior, true
+	return largest, true
 }

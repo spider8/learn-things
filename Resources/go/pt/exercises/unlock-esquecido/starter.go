@@ -5,23 +5,23 @@ import (
 	"sync"
 )
 
-type Conta struct {
-	mu    sync.Mutex
-	saldo int
+type Account struct {
+	mu      sync.Mutex
+	balance int
 }
 
-func (c *Conta) Sacar(valor int) bool {
-	c.mu.Lock()
-	if valor > c.saldo {
+func (a *Account) Withdraw(amount int) bool {
+	a.mu.Lock()
+	if amount > a.balance {
 		return false
 	}
-	c.saldo -= valor
-	c.mu.Unlock()
+	a.balance -= amount
+	a.mu.Unlock()
 	return true
 }
 
 func main() {
-	c := &Conta{saldo: 100}
-	fmt.Println(c.Sacar(500))
-	fmt.Println(c.Sacar(50))
+	a := &Account{balance: 100}
+	fmt.Println(a.Withdraw(500))
+	fmt.Println(a.Withdraw(50))
 }

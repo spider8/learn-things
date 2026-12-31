@@ -1,30 +1,30 @@
 #[derive(Debug, PartialEq)]
-enum Lista {
-    Item(i32, Box<Lista>),
-    Fim,
+enum List {
+    Item(i32, Box<List>),
+    End,
 }
 
-use Lista::{Fim, Item};
+use List::{End, Item};
 
-fn de(valores: &[i32]) -> Lista {
-    match valores {
-        [] => Fim,
-        [primeiro, resto @ ..] => Item(*primeiro, Box::new(de(resto))),
+fn from_slice(values: &[i32]) -> List {
+    match values {
+        [] => End,
+        [first, rest @ ..] => Item(*first, Box::new(from_slice(rest))),
     }
 }
 
-// Conta o Fim como um item.
-fn tamanho(lista: &Lista) -> usize {
-    match lista {
-        Item(_, resto) => 1 + tamanho(resto),
-        Fim => 1,
+// Conta o End como um item.
+fn length(list: &List) -> usize {
+    match list {
+        Item(_, rest) => 1 + length(rest),
+        End => 1,
     }
 }
 
-fn soma(lista: &Lista) -> i32 {
-    match lista {
-        Item(valor, resto) => valor + soma(resto),
-        Fim => 0,
+fn sum(list: &List) -> i32 {
+    match list {
+        Item(value, rest) => value + sum(rest),
+        End => 0,
     }
 }
 

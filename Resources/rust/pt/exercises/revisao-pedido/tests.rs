@@ -2,22 +2,22 @@ use super::*;
 
 /// Preserva o nome
 #[test]
-fn caso_1() {
-    assert_eq!(pedido(" kiwi : 3 "), Ok(("kiwi", 3)));
+fn case_1() {
+    assert_eq!(order(" kiwi : 3 "), Ok(("kiwi", 3)));
 }
 
 /// Erro no formato
 #[test]
-fn caso_2() {
+fn case_2() {
     for s in ["kiwi", "  :x"] {
-        assert_eq!(pedido(s), Err("formato"));
+        assert_eq!(order(s), Err("formato"));
     }
 }
 
 /// Recusa zero, texto e excesso
 #[test]
-fn caso_3() {
+fn case_3() {
     for s in ["a:0", "a:b", "a:65536"] {
-        assert_eq!(pedido(s), Err("quantidade"));
+        assert_eq!(order(s), Err("quantidade"));
     }
 }

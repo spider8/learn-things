@@ -3,9 +3,9 @@ package main
 import "time"
 
 // Com default no lugar do prazo, desiste na hora se a resposta ainda não chegou.
-func ComPrazo(resposta <-chan string, prazo time.Duration) (string, bool) {
+func WithTimeout(reply <-chan string, timeout time.Duration) (string, bool) {
 	select {
-	case r := <-resposta:
+	case r := <-reply:
 		return r, true
 	default:
 		return "", false

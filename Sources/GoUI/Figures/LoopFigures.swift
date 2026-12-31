@@ -162,12 +162,10 @@ private struct LoopVariableFigure: View {
         let note: String
     }
 
-    private var first: String { lang.t("first", "primeira") }
-    private var last: String { lang.t("last", "ultima") }
 
     var body: some View {
         let steps = fresh ? new : old
-        let program = fresh ? LoopVariable.program(lang) : LoopVariable.old(lang)
+        let program = fresh ? LoopVariable.program : LoopVariable.old
         VStack(spacing: 14) {
             FigurePicker(label: "Go", selection: $fresh, options: [
                 (true, lang.t("Go 1.22 onwards", "Go 1.22 em diante")),
@@ -187,7 +185,7 @@ private struct LoopVariableFigure: View {
             Step(line: 7, values: [0], first: 0, last: 0, lit: ["first", "last"], note: lang.t("The closure keeps the `i` it sees. For now, both variables hold that closure.", "A closure guarda o `i` que enxerga. Por ora, as duas variáveis têm essa closure.")),
             Step(line: 2, values: [0, 0], first: 0, last: 0, lit: ["i"], note: lang.t("The next iteration gets a new `i`, born with the 0 the previous one left.", "A volta seguinte ganha um `i` novo, que nasce com o 0 que o anterior deixou.")),
             Step(line: 2, values: [0, 1], first: 0, last: 0, lit: ["i"], note: lang.t("Only then does `i++` run, and only on the new one. The first stays at 0.", "Só então roda o `i++`, e só no novo. O primeiro continua em 0.")),
-            Step(line: 7, values: [0, 1], first: 0, last: 1, lit: ["last"], note: lang.t("The closure of this iteration keeps the second `i`, and goes to `\(last)`.", "A closure desta volta guarda o segundo `i`, e vai para `\(last)`.")),
+            Step(line: 7, values: [0, 1], first: 0, last: 1, lit: ["last"], note: lang.t("The closure of this iteration keeps the second `i`, and goes to `last`.", "A closure desta volta guarda o segundo `i`, e vai para `last`.")),
             Step(line: 7, values: [0, 1, 2], first: 0, last: 2, lit: ["last"], note: lang.t("Third iteration: another `i`, another closure.", "Terceira volta: outro `i`, outra closure.")),
             Step(line: 2, values: [0, 1, 2, 3], first: 0, last: 2, lit: ["i"], note: lang.t("One more `i` reaches 3, the condition is false, and nobody keeps it.", "Mais um `i` chega a 3, a condição dá falso, e ninguém o guarda.")),
             Step(line: 9, values: [0, 1, 2], first: 0, last: 2, lit: ["first", "last"], done: true, note: lang.t("Each function finds the `i` of its own iteration.", "Cada função acha o `i` da sua volta.")),
@@ -199,7 +197,7 @@ private struct LoopVariableFigure: View {
             Step(line: 2, values: [0], lit: ["i"], note: lang.t("A single `i` is born for the whole loop.", "Nasce um `i` só, para o laço inteiro.")),
             Step(line: 7, values: [0], first: 0, last: 0, lit: ["first", "last"], note: lang.t("The closure keeps that `i`. Right now, it holds 0.", "A closure guarda esse `i`. Neste momento, ele vale 0.")),
             Step(line: 2, values: [1], first: 0, last: 0, lit: ["i"], note: lang.t("`i++` changes the only `i` there is: whoever kept it now sees 1.", "O `i++` muda o único `i` que há: quem o guardou passa a ver 1.")),
-            Step(line: 7, values: [1], first: 0, last: 0, lit: ["last"], note: lang.t("Another closure goes to `\(last)`, and it keeps the same `i`.", "Outra closure vai para `\(last)`, e guarda o mesmo `i`.")),
+            Step(line: 7, values: [1], first: 0, last: 0, lit: ["last"], note: lang.t("Another closure goes to `last`, and it keeps the same `i`.", "Outra closure vai para `last`, e guarda o mesmo `i`.")),
             Step(line: 7, values: [2], first: 0, last: 0, lit: ["last"], note: lang.t("Third iteration, and still the same place.", "Terceira volta, e ainda o mesmo lugar.")),
             Step(line: 2, values: [3], first: 0, last: 0, lit: ["i"], note: lang.t("The loop ends when `i` reaches 3.", "O laço acaba quando `i` chega a 3.")),
             Step(line: 9, values: [3], first: 0, last: 0, lit: ["first", "last"], done: true, note: lang.t("Both functions look at the same place, which holds 3.", "As duas funções olham o mesmo lugar, que vale 3.")),
@@ -210,12 +208,12 @@ private struct LoopVariableFigure: View {
         var sketch = Sketch()
         let pitch: CGFloat = 40
         func top(_ i: Int) -> CGFloat { fresh ? CGFloat(i) * pitch : pitch * 1.5 }
-        for (row, item) in [("first", first, step.first), ("last", last, step.last)].enumerated() {
-            let y = 24 + CGFloat(row) * 72, lit = step.lit.contains(item.0)
-            sketch.labels.append(.init(id: item.0, text: item.1, at: CGPoint(x: 0, y: y + 16), anchor: .leading, tint: GoInk.function, size: 12.5, strong: true, mono: true))
-            sketch.cells.append(.init(id: item.0, text: item.2 == nil ? "nil" : "func", rect: CGRect(x: 74, y: y, width: 60, height: 32), tint: GoInk.function, look: item.2 == nil ? .hollow : lit ? .lit : .plain, size: 12.5))
-            guard let kept = item.2 else { continue }
-            sketch.wires.append(.init(id: item.0, from: CGPoint(x: 136, y: y + 16), to: CGPoint(x: 193, y: top(kept) + 16), look: lit ? .lit : .plain, bend: .across, tail: true))
+        for (row, item) in [(name: "first", kept: step.first), (name: "last", kept: step.last)].enumerated() {
+            let y = 24 + CGFloat(row) * 72, lit = step.lit.contains(item.name)
+            sketch.labels.append(.init(id: item.name, text: item.name, at: CGPoint(x: 0, y: y + 16), anchor: .leading, tint: GoInk.function, size: 12.5, strong: true, mono: true))
+            sketch.cells.append(.init(id: item.name, text: item.kept == nil ? "nil" : "func", rect: CGRect(x: 74, y: y, width: 60, height: 32), tint: GoInk.function, look: item.kept == nil ? .hollow : lit ? .lit : .plain, size: 12.5))
+            guard let kept = item.kept else { continue }
+            sketch.wires.append(.init(id: item.name, from: CGPoint(x: 136, y: y + 16), to: CGPoint(x: 193, y: top(kept) + 16), look: lit ? .lit : .plain, bend: .across, tail: true))
         }
         for (i, value) in step.values.enumerated() {
             let newest = i == step.values.count - 1

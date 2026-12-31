@@ -1,30 +1,30 @@
 // Implemente a conta. Os valores são em centavos.
 
-struct Conta {
-    titular: String,
-    saldo: i64,
+struct Account {
+    holder: String,
+    balance: i64,
 }
 
-impl Conta {
-    fn new(titular: &str) -> Self {
-        Conta { titular: String::new(), saldo: -1 }
+impl Account {
+    fn new(holder: &str) -> Self {
+        Account { holder: String::new(), balance: -1 }
     }
 
-    fn depositar(&mut self, centavos: i64) {
+    fn deposit(&mut self, cents: i64) {
     }
 
-    fn sacar(&mut self, centavos: i64) -> bool {
+    fn withdraw(&mut self, cents: i64) -> bool {
         false
     }
 
-    fn extrato(&self) -> String {
+    fn statement(&self) -> String {
         String::new()
     }
 }
 
 fn main() {
-    let mut conta = Conta::new("Ana");
-    conta.depositar(10_000);
-    let deu = conta.sacar(2_550);
-    println!("{} (saque: {deu})", conta.extrato());
+    let mut account = Account::new("Ana");
+    account.deposit(10_000);
+    let ok = account.withdraw(2_550);
+    println!("{} (saque: {ok})", account.statement());
 }

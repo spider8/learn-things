@@ -11,9 +11,9 @@ grep 'checkout took=4..ms' app.log
 `^` prende o padrão ao começo da linha, e `$` ao fim. Sem eles, o padrão casa em qualquer lugar. Com os dois, ele precisa ocupar a linha inteira:
 
 ```bash
-grep '^#' servidor.conf
-grep '00$' servidor.conf
-grep -c '^$' servidor.conf
+grep '^#' server.conf
+grep '00$' server.conf
+grep -c '^$' server.conf
 ```
 
 Escreva a regex sempre entre aspas simples. Dentro delas o shell não toca em nada; sem elas, o `*` vira glob, o `$` vira variável e a barra invertida some antes de chegar ao `grep`.
@@ -113,15 +113,15 @@ Essa expressão confere a **forma**, e não o valor: `999.1.1.1` também casa. U
 Na básica, o texto que casou com cada grupo `\( \)` fica guardado, e `\1` repete esse mesmo texto mais adiante no padrão. É o jeito de achar uma palavra repetida:
 
 ```bash
-printf 'para para o carro\ncasa amarela\num texto normal\n' > frases.txt
-grep -n '\([[:alpha:]][[:alpha:]]*\) \1' frases.txt
+printf 'para para o carro\ncasa amarela\num texto normal\n' > sentences.txt
+grep -n '\([[:alpha:]][[:alpha:]]*\) \1' sentences.txt
 ```
 
 A segunda linha casou sem ter palavra repetida: o grupo pegou o `a` do fim de `casa`, e o `\1` achou o `a` do começo de `amarela`. Falta exigir que o grupo comece e termine numa borda de palavra. No `grep`, `\<` marca o começo de uma palavra e `\>` o fim:
 
 ```bash
-#| printf 'para para o carro\ncasa amarela\num texto normal\n' > frases.txt
-grep -n '\<\([[:alpha:]][[:alpha:]]*\) \1\>' frases.txt
+#| printf 'para para o carro\ncasa amarela\num texto normal\n' > sentences.txt
+grep -n '\<\([[:alpha:]][[:alpha:]]*\) \1\>' sentences.txt
 ```
 
 O retrovisor tem um preço. Sem ele, o `grep` percorre a linha uma vez, acompanhando todas as possibilidades ao mesmo tempo. Com ele, precisa supor um tamanho para o grupo, comparar, voltar e supor outro. Numa linha com 2.000 letras `a`, `grep '\(a*\)\1b'` levou 0,05 segundo no Mac em que este curso foi escrito; com 20.000, levou 11. O mesmo padrão sem o `\1` levou menos de um centésimo nas duas.
@@ -179,8 +179,8 @@ grep -oE '/[a-z-]+\.(html|css|png|jpg|ico)' access.log | sort | uniq -c | sort -
 Quando a regex precisa de uma variável do shell, use aspas duplas, e aí o `$` e a barra da regex precisam de cuidado, porque o shell olha para eles antes. Um `$` seguido de letra vira variável; no fim do padrão, ou antes de algo que não é nome, ele passa:
 
 ```bash
-nivel=WARN
-grep -c "^2026-12-12 08:[0-9:]* $nivel" app.log
+level=WARN
+grep -c "^2026-12-12 08:[0-9:]* $level" app.log
 grep -c "took=[0-9]*ms\$" app.log
 ```
 

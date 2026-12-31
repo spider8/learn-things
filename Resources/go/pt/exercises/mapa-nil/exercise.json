@@ -1,5 +1,6 @@
 {
   "title": "O mapa que não foi criado",
+  "file": "nil_map",
   "concept": "ler um mapa nil funciona; escrever, não",
   "kind": "predict",
   "summary": "O programa declara um mapa com `var`, lê uma chave e depois tenta gravar outra. Diga o que acontece.",

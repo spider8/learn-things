@@ -1,8 +1,9 @@
 {
   "title": "A chave que caiu de linha",
+  "file": "brace_below",
   "concept": "o ponto e vírgula automático no fim da linha",
   "kind": "fix",
-  "summary": "`Triplo` devolve três vezes o valor recebido. A conta está certa, mas quem a escreveu pôs a chave na linha de baixo, como se faz em outras linguagens, e o arquivo não compila.\n\nFaça compilar sem mudar a conta.",
+  "summary": "`Triple` devolve três vezes o valor recebido. A conta está certa, mas quem a escreveu pôs a chave na linha de baixo, como se faz em outras linguagens, e o arquivo não compila.\n\nFaça compilar sem mudar a conta.",
   "hints": [
     "O compilador diz `syntax error: unexpected semicolon or newline before {`. De onde veio esse ponto e vírgula, se ninguém o escreveu?",
     "A linha da função termina em `int`, que é um nome, e o Go põe um `;` depois dele. Suba a chave para o fim dessa linha."

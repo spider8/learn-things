@@ -1,19 +1,19 @@
 // Implemente com iteradores: iter, filter, map, sum, count, max_by...
 
-fn total_aprovados(notas: &[f64]) -> usize {
+fn passed_count(grades: &[f64]) -> usize {
     0
 }
 
-fn media_dos_aprovados(notas: &[f64]) -> Option<f64> {
+fn passing_average(grades: &[f64]) -> Option<f64> {
     None
 }
 
-fn nomes_com_inicial(nomes: &[&str], letra: char) -> Vec<String> {
+fn names_starting_with(names: &[&str], letter: char) -> Vec<String> {
     Vec::new()
 }
 
 fn main() {
-    let notas = [8.0, 5.5, 7.0, 9.5, 4.0];
-    println!("{} {:?}", total_aprovados(&notas), media_dos_aprovados(&notas));
-    println!("{:?}", nomes_com_inicial(&["ana", "Beto", "alice", "caio"], 'a'));
+    let grades = [8.0, 5.5, 7.0, 9.5, 4.0];
+    println!("{} {:?}", passed_count(&grades), passing_average(&grades));
+    println!("{:?}", names_starting_with(&["ana", "Beto", "alice", "caio"], 'a'));
 }

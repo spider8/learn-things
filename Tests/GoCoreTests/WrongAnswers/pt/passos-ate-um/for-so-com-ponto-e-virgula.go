@@ -1,16 +1,16 @@
 package main
 
-func Passos(n int) int {
-	passos := 0
+func Steps(n int) int {
+	steps := 0
 	for ; ; {
 		if n <= 1 {
-			return passos
+			return steps
 		}
 		if n%2 == 0 {
 			n /= 2
 		} else {
 			n = 3*n + 1
 		}
-		passos++
+		steps++
 	}
 }

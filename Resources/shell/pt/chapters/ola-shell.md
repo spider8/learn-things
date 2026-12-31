@@ -62,19 +62,19 @@ Para virar script, as linhas vão para um arquivo, por convenção terminado em 
 
 ```bash,ignore
 #!/bin/bash
-# saudacao.sh: diz olá
+# greeting.sh: diz olá
 echo "Olá de um script!"
 ```
 
-Há duas maneiras de rodar. `bash saudacao.sh` pede ao bash para ler o arquivo, e o shebang nem é consultado. `./saudacao.sh` roda o arquivo como programa, e aí ele precisa da permissão de execução, dada uma vez com `chmod +x saudacao.sh`. O `./` é necessário porque o shell só procura comandos nas pastas do `PATH`, e a pasta atual não está nele.
+Há duas maneiras de rodar. `bash greeting.sh` pede ao bash para ler o arquivo, e o shebang nem é consultado. `./greeting.sh` roda o arquivo como programa, e aí ele precisa da permissão de execução, dada uma vez com `chmod +x greeting.sh`. O `./` é necessário porque o shell só procura comandos nas pastas do `PATH`, e a pasta atual não está nele.
 
 ```console
-$ chmod +x saudacao.sh
-$ ./saudacao.sh
+$ chmod +x greeting.sh
+$ ./greeting.sh
 Olá de um script!
 ```
 
-Quem lê o shebang é o **sistema**, e não o shell. Ao rodar `./saudacao.sh`, o sistema abre o arquivo, vê que ele começa com `#!` e roda no lugar dele o programa que está escrito ali, com o caminho do arquivo como argumento: `/bin/bash ./saudacao.sh`. Um script em Python que começa com `#!/usr/bin/python3` funciona pelo mesmo caminho.
+Quem lê o shebang é o **sistema**, e não o shell. Ao rodar `./greeting.sh`, o sistema abre o arquivo, vê que ele começa com `#!` e roda no lugar dele o programa que está escrito ali, com o caminho do arquivo como argumento: `/bin/bash ./greeting.sh`. Um script em Python que começa com `#!/usr/bin/python3` funciona pelo mesmo caminho.
 
 Cada arquivo guarda nove permissões, três para cada tipo de pessoa: o **dono**, o **grupo** e os **outros**. As três são ler (`r`), escrever (`w`) e executar (`x`), e o `ls -l` mostra as nove em fila, com um `-` no lugar de cada uma que falta. Em número, `r` vale 4, `w` vale 2 e `x` vale 1; a soma de cada trio é um dígito, e `rwxr-xr-x` é 755. Um arquivo novo nasce com 644, `rw-r--r--`: ninguém ganha o `x`, nem quem criou. O `chmod +x` acrescenta o `x` nos três trios; o `chmod 755` escreve as nove permissões de uma vez.
 
@@ -84,7 +84,7 @@ Ligue e desligue as permissões e veja o que o dono ainda consegue fazer com o s
 
 Repare no 111, em que só há `x`. O sistema aceita rodar o arquivo e chama o bash, mas quem precisa ler as linhas é o bash, e sem o `r` ele não consegue. Um script precisa do `r` e do `x`; um programa compilado precisa só do `x`. Numa pasta o `x` quer dizer outra coisa: poder entrar nela e chegar aos arquivos que estão dentro.
 
-Nos exercícios o app roda o seu script como `bash nome.sh`, numa pasta temporária só daquele teste.
+Nos exercícios o app roda o seu script como `bash name.sh`, numa pasta temporária só daquele teste.
 
 ## Todo comando termina com um código
 
@@ -93,7 +93,7 @@ Quando um programa termina, ele devolve ao shell um número de 0 a 255, o **cód
 ```bash,erro:No such file or directory
 ls /bin/bash
 echo "código: $?"
-ls /nao-existe
+ls /does-not-exist
 echo "código: $?"
 ```
 
@@ -127,7 +127,7 @@ O 127 tem um vizinho, o 126: o arquivo existe, mas não pôde ser executado, qua
 
 ## Quem é o comando
 
-A primeira palavra da linha é um nome, e o shell precisa descobrir de quem. Se o nome tem uma `/`, como `/bin/ls` ou `./saudacao.sh`, ele já é um caminho, e o shell vai direto ao arquivo. Se não tem, o shell procura nesta ordem: uma **função** definida no script, um **comando embutido** (*builtin*), que é código do próprio bash, e por último as pastas do `PATH`, da esquerda para a direita, parando na primeira que tiver um arquivo com esse nome.
+A primeira palavra da linha é um nome, e o shell precisa descobrir de quem. Se o nome tem uma `/`, como `/bin/ls` ou `./greeting.sh`, ele já é um caminho, e o shell vai direto ao arquivo. Se não tem, o shell procura nesta ordem: uma **função** definida no script, um **comando embutido** (*builtin*), que é código do próprio bash, e por último as pastas do `PATH`, da esquerda para a direita, parando na primeira que tiver um arquivo com esse nome.
 
 ```figure command-lookup
 Onde o shell procura o comando, na ordem. Com uma barra no nome ele não procura: vai direto ao arquivo.

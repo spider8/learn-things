@@ -2,18 +2,18 @@ use super::*;
 
 /// Contar até 3 dá 3
 #[test]
-fn conta_ate_tres() {
-    assert_eq!(contar_ate(3), 3);
+fn counts_to_three() {
+    assert_eq!(count_to(3), 3);
 }
 
 /// Contar até 0 dá 0
 #[test]
-fn conta_ate_zero() {
-    assert_eq!(contar_ate(0), 0);
+fn counts_to_zero() {
+    assert_eq!(count_to(0), 0);
 }
 
 /// Contar até 1000 dá 1000
 #[test]
-fn conta_ate_mil() {
-    assert_eq!(contar_ate(1000), 1000);
+fn counts_to_a_thousand() {
+    assert_eq!(count_to(1000), 1000);
 }

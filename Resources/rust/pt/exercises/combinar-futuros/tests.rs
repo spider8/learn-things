@@ -2,7 +2,7 @@ use super::*;
 
 /// Avança os dois futuros de forma intercalada e não consulta de novo quem já terminou
 #[test]
-fn caso_1() {
+fn case_1() {
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -25,18 +25,18 @@ fn caso_1() {
     let log = Rc::new(RefCell::new(Vec::new()));
     let a = Step { id: "A", left: 1, done: false, log: Rc::clone(&log) };
     let b = Step { id: "B", left: 2, done: false, log: Rc::clone(&log) };
-    assert_eq!(juntar(a, b), ("A", "B"));
+    assert_eq!(join_pair(a, b), ("A", "B"));
     assert_eq!(*log.borrow(), vec!["A", "B", "A", "B", "B"]);
 
     let log = Rc::new(RefCell::new(Vec::new()));
     let a = Step { id: "A", left: 2, done: false, log: Rc::clone(&log) };
     let b = Step { id: "B", left: 1, done: false, log: Rc::clone(&log) };
-    assert_eq!(juntar(a, b), ("A", "B"));
+    assert_eq!(join_pair(a, b), ("A", "B"));
     assert_eq!(*log.borrow(), vec!["A", "B", "A", "B", "A"]);
 }
 
 /// Funciona com futuros prontos de tipos diferentes
 #[test]
-fn caso_2() {
-    assert_eq!(juntar(std::future::ready(10), std::future::ready("ok")), (10, "ok"));
+fn case_2() {
+    assert_eq!(join_pair(std::future::ready(10), std::future::ready("ok")), (10, "ok"));
 }

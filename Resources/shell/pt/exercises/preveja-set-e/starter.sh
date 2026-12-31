@@ -1,9 +1,9 @@
 #!/bin/bash
 set -e
-conferir() {
+check() {
   false
   echo "a"
 }
-conferir && echo "b"
-conferir
+check && echo "b"
+check
 echo "c"

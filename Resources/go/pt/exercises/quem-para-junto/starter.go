@@ -7,13 +7,13 @@ import (
 )
 
 func main() {
-	pai, cancelarPai := context.WithCancel(context.Background())
-	banco, cancelarBanco := context.WithTimeout(pai, time.Hour)
-	cache, cancelarCache := context.WithCancel(pai)
-	defer cancelarCache()
+	parent, cancelParent := context.WithCancel(context.Background())
+	database, cancelDatabase := context.WithTimeout(parent, time.Hour)
+	cache, cancelCache := context.WithCancel(parent)
+	defer cancelCache()
 
-	cancelarBanco()
-	fmt.Println(pai.Err(), banco.Err(), cache.Err())
-	cancelarPai()
-	fmt.Println(pai.Err(), banco.Err(), cache.Err())
+	cancelDatabase()
+	fmt.Println(parent.Err(), database.Err(), cache.Err())
+	cancelParent()
+	fmt.Println(parent.Err(), database.Err(), cache.Err())
 }

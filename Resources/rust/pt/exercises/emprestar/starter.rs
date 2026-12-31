@@ -1,16 +1,16 @@
 // Conserte os tipos dos parâmetros e escreva o corpo das funções.
 // Nenhuma delas deve tomar a posse do texto.
 
-fn vogais(texto: String) -> usize {
+fn vowels(text: String) -> usize {
     0
 }
 
-fn completar(texto: String) {
+fn add_period(text: String) {
 }
 
 fn main() {
-    let mut frase = String::from("Rust empresta");
-    println!("{} vogais", vogais(&frase));
-    completar(&mut frase);
-    println!("{frase}");
+    let mut sentence = String::from("Rust empresta");
+    println!("{} vogais", vowels(&sentence));
+    add_period(&mut sentence);
+    println!("{sentence}");
 }

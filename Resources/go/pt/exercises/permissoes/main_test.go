@@ -3,31 +3,31 @@ package main
 import "testing"
 
 // Ligar
-func TestCom(t *testing.T) {
-	p := Ler.Com(Executar)
-	confira(t, "Ler.Com(Executar).Tem(Executar)", p.Tem(Executar), true)
-	confira(t, "Ler.Com(Executar).Tem(Escrever)", p.Tem(Escrever), false)
-	confira(t, "ligar duas vezes não muda", p.Com(Executar), p)
+func TestWith(t *testing.T) {
+	p := Read.With(Execute)
+	check(t, "Read.With(Execute).Has(Execute)", p.Has(Execute), true)
+	check(t, "Read.With(Execute).Has(Write)", p.Has(Write), false)
+	check(t, "ligar duas vezes não muda", p.With(Execute), p)
 }
 
 // Desligar
-func TestSem(t *testing.T) {
-	p := Ler | Escrever | Executar
-	p = p.Sem(Escrever)
-	confira(t, "depois de Sem(Escrever), Tem(Escrever)", p.Tem(Escrever), false)
-	confira(t, "depois de Sem(Escrever), Tem(Ler)", p.Tem(Ler), true)
-	confira(t, "desligar o que já está desligado", Ler.Sem(Executar), Ler)
+func TestWithout(t *testing.T) {
+	p := Read | Write | Execute
+	p = p.Without(Write)
+	check(t, "depois de Without(Write), Has(Write)", p.Has(Write), false)
+	check(t, "depois de Without(Write), Has(Read)", p.Has(Read), true)
+	check(t, "desligar o que já está desligado", Read.Without(Execute), Read)
 }
 
-// Tem exige todas
-func TestTemTodas(t *testing.T) {
-	p := Ler | Escrever
-	confira(t, "(Ler|Escrever).Tem(Ler|Escrever)", p.Tem(Ler|Escrever), true)
-	confira(t, "(Ler|Escrever).Tem(Ler|Executar)", p.Tem(Ler|Executar), false)
+// Has exige todas
+func TestHasAll(t *testing.T) {
+	p := Read | Write
+	check(t, "(Read|Write).Has(Read|Write)", p.Has(Read|Write), true)
+	check(t, "(Read|Write).Has(Read|Execute)", p.Has(Read|Execute), false)
 }
 
 // Várias de uma vez, com uma parte já ligada
-func TestVariasDeUmaVez(t *testing.T) {
-	confira(t, "Ler.Com(Ler|Escrever)", Ler.Com(Ler|Escrever), Ler|Escrever)
-	confira(t, "Ler.Sem(Ler|Escrever)", Ler.Sem(Ler|Escrever), 0)
+func TestSeveralAtOnce(t *testing.T) {
+	check(t, "Read.With(Read|Write)", Read.With(Read|Write), Read|Write)
+	check(t, "Read.Without(Read|Write)", Read.Without(Read|Write), 0)
 }

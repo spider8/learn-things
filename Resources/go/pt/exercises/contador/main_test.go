@@ -6,34 +6,34 @@ import (
 )
 
 // Três incrementos
-func TestConta(t *testing.T) {
-	var c Contador
-	c.Incrementar()
-	c.Incrementar()
-	c.Incrementar()
-	confira(t, "o valor depois de três incrementos", c.Valor(), 3)
+func TestCounts(t *testing.T) {
+	var c Counter
+	c.Increment()
+	c.Increment()
+	c.Increment()
+	check(t, "o valor depois de três incrementos", c.Value(), 3)
 }
 
-// Zerar volta ao começo
-func TestZera(t *testing.T) {
-	var c Contador
-	c.Incrementar()
-	c.Zerar()
-	c.Incrementar()
-	confira(t, "o valor depois de zerar e incrementar", c.Valor(), 1)
+// Reset volta ao começo
+func TestReset(t *testing.T) {
+	var c Counter
+	c.Increment()
+	c.Reset()
+	c.Increment()
+	check(t, "o valor depois de zerar e incrementar", c.Value(), 1)
 }
 
 // Dois contadores não se misturam
-func TestSeparados(t *testing.T) {
-	var a, b Contador
-	a.Incrementar()
-	a.Incrementar()
-	b.Incrementar()
-	confira(t, "a.Valor()", a.Valor(), 2)
-	confira(t, "b.Valor()", b.Valor(), 1)
+func TestSeparate(t *testing.T) {
+	var a, b Counter
+	a.Increment()
+	a.Increment()
+	b.Increment()
+	check(t, "a.Value()", a.Value(), 2)
+	check(t, "b.Value()", b.Value(), 1)
 }
 
 // Todos os métodos recebem um ponteiro
-func TestPonteiro(t *testing.T) {
-	confira(t, "quantos métodos recebem uma cópia de Contador", reflect.TypeFor[Contador]().NumMethod(), 0)
+func TestPointer(t *testing.T) {
+	check(t, "quantos métodos recebem uma cópia de Counter", reflect.TypeFor[Counter]().NumMethod(), 0)
 }

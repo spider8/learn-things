@@ -9,7 +9,7 @@
   "hints": [
     "Guarde números absolutos: o próximo a enviar e o último reconhecido. Dá para mandar enquanto o próximo for menor que o reconhecido mais a janela, com janela zero contando como 1. O SYN e o FIN também ocupam espaço na janela.",
     "Mantenha uma fila dos segmentos pendentes, na ordem em que saíram. Um ack tira do começo da fila os que terminam (início mais `sequenceLength`) até o ack; `tick` retransmite só o primeiro da fila. Só reinicie o temporizador se o ack tirou alguém da fila.",
-    "Traga o ack para absoluto com `unwrap(ackno, isn, próximo)`. Com janela zero, `tick` retransmite sem dobrar o RTO e sem contar a retransmissão."
+    "Traga o ack para absoluto com `unwrap(ackno, isn, next)`. Com janela zero, `tick` retransmite sem dobrar o RTO e sem contar a retransmissão."
   ],
   "reading": {
     "title": "Mandar e não esquecer",

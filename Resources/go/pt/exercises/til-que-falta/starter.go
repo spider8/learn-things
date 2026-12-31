@@ -2,21 +2,21 @@ package main
 
 import "fmt"
 
-type Numero interface {
+type Number interface {
 	int | float64
 }
 
-func Soma[T Numero](valores []T) T {
+func Sum[T Number](values []T) T {
 	var total T
-	for _, v := range valores {
+	for _, v := range values {
 		total += v
 	}
 	return total
 }
 
-type Reais float64
+type Dollars float64
 
 func main() {
-	fmt.Println(Soma([]int{1, 2}))
-	fmt.Println(Soma([]Reais{9.5, 0.5}))
+	fmt.Println(Sum([]int{1, 2}))
+	fmt.Println(Sum([]Dollars{9.5, 0.5}))
 }

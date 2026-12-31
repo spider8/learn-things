@@ -89,8 +89,8 @@ public struct IncrementalReparse: Sendable {
             oldRoot, tokens: newTokens, closed: read.closed,
             edit: Edit(old: prefix..<(oldTokens.count - suffix), new: edited, shift: newTokens.count - oldTokens.count, oldEnd: oldTokens.count)
         )
-        before = oldRoot.node(language)
-        after = newRoot.node(language)
+        before = oldRoot.node
+        after = newRoot.node
         steps = second.steps
     }
 
@@ -186,16 +186,16 @@ private final class Concrete {
     /// Os nós desenhados daqui para baixo, este inclusive.
     var drawnIDs: Set<Int> { Set((isDrawn ? [id] : []) + drawn.flatMap(\.drawnIDs)) }
 
-    func node(_ language: AppLanguage) -> IncrementalReparse.Node {
+    var node: IncrementalReparse.Node {
         let (label, kind): (String, String) = switch symbol {
-        case "program": (language.t("program", "programa"), "nt")
-        case "statement": (language.t("statement", "comando"), "kw")
-        case "call": (language.t("call", "chamada"), "id")
+        case "program": ("program", "nt")
+        case "statement": ("statement", "kw")
+        case "call": ("call", "id")
         case "expr": ("+", "op")
         case "num": (text, "num")
         default: (text, "id")
         }
-        return .init(id: id, label: label, kind: kind, children: drawn.map { $0.node(language) })
+        return .init(id: id, label: label, kind: kind, children: drawn.map(\.node))
     }
 }
 
@@ -413,7 +413,7 @@ private struct Driver {
     private func firstText(_ node: Concrete) -> String { node.children.first.map(firstText) ?? node.text }
     private func t(_ en: String, _ pt: String) -> String { language.t(en, pt) }
     private func code(_ text: String) -> String { TraceText.code(text) }
-    private func title(_ node: Concrete) -> String { code(node.node(language).label) }
+    private func title(_ node: Concrete) -> String { code(node.node.label) }
 
     private mutating func note(
         _ kind: IncrementalReparse.Step.Kind, candidate: Int? = nil,

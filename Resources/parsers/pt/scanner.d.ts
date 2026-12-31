@@ -71,17 +71,17 @@ declare class Scanner {
      * Se `p` casa na posição atual, consome e devolve o texto casado.
      * Use em partes OPCIONAIS que você mesmo consome: `[ "x" ]` e separadores `{ "," A }`.
      * Se não casa, devolve null e não mexe em nada. Ideal para partes opcionais.
-     * @example if (s.match('-')) negativo = true;
+     * @example if (s.match('-')) negative = true;
      */
     match(p: Pattern): string | null;
     /**
      * Como `match`, mas obrigatório: se `p` não casar, lança ParseError na posição atual.
      * Use em todo símbolo OBRIGATÓRIO da gramática: o ")" que fecha, o ":" da hora, o ";" final.
-     * @param nome descrição para a mensagem de erro, por exemplo 'um dígito'
+     * @param what descrição para a mensagem de erro, por exemplo 'um dígito'
      * @returns o texto consumido
      * @example const n = Number(s.expect(/[0-9]+/, 'um número'));
      */
-    expect(p: Pattern, nome?: string): string;
+    expect(p: Pattern, what?: string): string;
     /** Pula espaços, tabs e quebras de linha. */
     skipWs(): void;
     /**
@@ -134,7 +134,7 @@ declare class TokenStream {
     next(): Token;
     /**
      * O próximo token é do tipo `type` (e, se informado, tem o valor `value`)? Não consome.
-     * Use quando outra função vai consumir, como em `if (ts.check('kw', 'if')) return se();`.
+     * Use quando outra função vai consumir, como em `if (ts.check('kw', 'if')) return ifStmt();`.
      * @returns o token, ou null
      */
     check(type: string, value?: any): Token | null;

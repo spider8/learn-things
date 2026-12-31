@@ -1,12 +1,12 @@
 #!/bin/bash
-# Prende a chave só no começo: porta também muda porta_tls.
-arquivo=$1
-chave=$2
-valor=$3
-chave_re=$(printf '%s\n' "$chave" | sed 's/[][\.*^$]/\\&/g')
-valor_sed=$(printf '%s\n' "$valor" | sed 's/[\&|]/\\&/g')
-if ! grep -q "^$chave_re" "$arquivo"; then
-  echo "muda-valor.sh: chave não encontrada: $chave" >&2
+# Prende a chave só no começo: port também muda port_tls.
+file=$1
+key=$2
+value=$3
+key_re=$(printf '%s\n' "$key" | sed 's/[][\.*^$]/\\&/g')
+value_sed=$(printf '%s\n' "$value" | sed 's/[\&|]/\\&/g')
+if ! grep -q "^$key_re" "$file"; then
+  echo "set-value.sh: chave não encontrada: $key" >&2
   exit 1
 fi
-sed -i '' "s|^\($chave_re.* = \).*|\1$valor_sed|" "$arquivo"
+sed -i '' "s|^\($key_re.* = \).*|\1$value_sed|" "$file"

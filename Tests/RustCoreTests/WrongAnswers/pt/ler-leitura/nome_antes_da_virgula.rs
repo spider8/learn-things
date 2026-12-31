@@ -1,20 +1,20 @@
 #[derive(Debug, PartialEq, Eq)]
-enum ErroLinha {
-    SemVirgula,
-    NomeVazio,
-    NumeroInvalido,
+enum LineError {
+    MissingComma,
+    EmptyName,
+    InvalidNumber,
 }
 
-fn ler_leitura(linha: &str) -> Result<(&str, i32), ErroLinha> {
-    let nome = linha.split(',').next().unwrap().trim();
-    if nome.is_empty() {
-        return Err(ErroLinha::NomeVazio);
+fn parse_reading(line: &str) -> Result<(&str, i32), LineError> {
+    let name = line.split(',').next().unwrap().trim();
+    if name.is_empty() {
+        return Err(LineError::EmptyName);
     }
-    let (_, resto) = linha.split_once(',').ok_or(ErroLinha::SemVirgula)?;
-    let n = resto.trim().parse::<i32>().map_err(|_| ErroLinha::NumeroInvalido)?;
-    Ok((nome, n))
+    let (_, raw) = line.split_once(',').ok_or(LineError::MissingComma)?;
+    let n = raw.trim().parse::<i32>().map_err(|_| LineError::InvalidNumber)?;
+    Ok((name, n))
 }
 
 fn main() {
-    println!("{:?}", ler_leitura(" Sol , -12 "));
+    println!("{:?}", parse_reading(" Sol , -12 "));
 }

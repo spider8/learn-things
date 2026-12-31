@@ -1,5 +1,6 @@
 {
   "title": "Quanto custa um None?",
+  "file": "option_size",
   "concept": "niche: a etiqueta de graça",
   "kind": "predict",
   "summary": "O tamanho, em bytes, de três `Option`. Um `u32` ocupa 4, um `bool` ocupa 1, e uma referência, 8.",

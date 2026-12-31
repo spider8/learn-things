@@ -27,18 +27,17 @@ package struct FactorialWalk: Sendable {
         self.steps = steps
     }
 
-    package static func program(_ n: Int, _ lang: AppLanguage) -> CheckedProgram {
-        let name = lang.t("Factorial", "Fatorial")
-        return CheckedProgram("""
-            func \(name)(n int) int {
+    package static func program(_ n: Int) -> CheckedProgram {
+        CheckedProgram("""
+            func Factorial(n int) int {
             	if n <= 1 {
             		return 1
             	}
-            	return n * \(name)(n-1)
+            	return n * Factorial(n-1)
             }
 
             func main() {
-            	fmt.Println(\(name)(\(n)))
+            	fmt.Println(Factorial(\(n)))
             }
             """, output: "\((1...n).reduce(1, *))")
     }
@@ -47,60 +46,54 @@ package struct FactorialWalk: Sendable {
 /// Os dois programas da figura dos `defer`.
 package enum DeferPrograms {
     package static func order(_ lang: AppLanguage) -> CheckedProgram {
-        let level = lang.t("level", "nivel"), end = lang.t("end of body", "fim do corpo")
+        let end = lang.t("end of body", "fim do corpo")
         return CheckedProgram("""
-            \(level) := 1
-            defer fmt.Println("A:", \(level))
-            \(level) = 2
-            defer fmt.Println("B:", \(level))
-            \(level) = 3
+            level := 1
+            defer fmt.Println("A:", level)
+            level = 2
+            defer fmt.Println("B:", level)
+            level = 3
             defer func() {
-            	fmt.Println("C:", \(level))
+            	fmt.Println("C:", level)
             }()
             fmt.Println("\(end)")
             """, output: "\(end)\nC: 3\nB: 2\nA: 1")
     }
 
-    package static func result(_ lang: AppLanguage) -> CheckedProgram {
-        let named = lang.t("Named", "ComNome"), unnamed = lang.t("Unnamed", "SemNome")
-        return CheckedProgram("""
-            func \(named)() (r int) {
-            	defer func() { r *= 2 }()
-            	return 21
-            }
+    package static let result = CheckedProgram("""
+        func Named() (r int) {
+        	defer func() { r *= 2 }()
+        	return 21
+        }
 
-            func \(unnamed)() int {
-            	r := 21
-            	defer func() { r *= 2 }()
-            	return r
-            }
+        func Unnamed() int {
+        	r := 21
+        	defer func() { r *= 2 }()
+        	return r
+        }
 
-            func main() {
-            	fmt.Println(\(named)(), \(unnamed)())
-            }
-            """, output: "42 21")
-    }
+        func main() {
+        	fmt.Println(Named(), Unnamed())
+        }
+        """, output: "42 21")
 }
 
 /// O contador do capítulo: o `n` que continua vivo.
 package enum ClosureProgram {
-    package static func counter(_ lang: AppLanguage) -> CheckedProgram {
-        let make = lang.t("Counter", "Contador"), next = lang.t("next", "proximo"), other = lang.t("other", "outro")
-        return CheckedProgram("""
-            func \(make)() func() int {
-            	n := 0
-            	return func() int {
-            		n++
-            		return n
-            	}
-            }
+    package static let counter = CheckedProgram("""
+        func Counter() func() int {
+        	n := 0
+        	return func() int {
+        		n++
+        		return n
+        	}
+        }
 
-            func main() {
-            	\(next) := \(make)()
-            	fmt.Println(\(next)(), \(next)(), \(next)())
-            	\(other) := \(make)()
-            	fmt.Println(\(other)(), \(next)())
-            }
-            """, output: "1 2 3\n1 4")
-    }
+        func main() {
+        	next := Counter()
+        	fmt.Println(next(), next(), next())
+        	other := Counter()
+        	fmt.Println(other(), next())
+        }
+        """, output: "1 2 3\n1 4")
 }

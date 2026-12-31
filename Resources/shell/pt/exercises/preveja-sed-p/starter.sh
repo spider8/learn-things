@@ -1,3 +1,3 @@
 #!/bin/bash
-printf 'gato\nrato\npato\n' > bichos.txt
-sed '/rato/p' bichos.txt
+printf 'gato\nrato\npato\n' > animals.txt
+sed '/rato/p' animals.txt

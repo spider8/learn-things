@@ -1,19 +1,19 @@
 use std::fmt;
 
-// Faça compilar: o main quer mostrar Ponto e Segmento com {}.
+// Faça compilar: o main quer mostrar Point e Segment com {}.
 
-struct Ponto {
+struct Point {
     x: i32,
     y: i32,
 }
 
-struct Segmento {
-    inicio: Ponto,
-    fim: Ponto,
+struct Segment {
+    start: Point,
+    end: Point,
 }
 
 fn main() {
-    let s = Segmento { inicio: Ponto { x: 0, y: 0 }, fim: Ponto { x: 3, y: -4 } };
-    println!("{}", s.inicio);
+    let s = Segment { start: Point { x: 0, y: 0 }, end: Point { x: 3, y: -4 } };
+    println!("{}", s.start);
     println!("{s}");
 }

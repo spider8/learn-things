@@ -1,10 +1,10 @@
 use std::mem::size_of;
 
-trait Falar {
-    fn dizer(&self) -> &str;
+trait Speak {
+    fn say(&self) -> &str;
 }
 
 fn main() {
-    let ratio = size_of::<Box<dyn Falar>>() / size_of::<Box<i32>>();
+    let ratio = size_of::<Box<dyn Speak>>() / size_of::<Box<i32>>();
     println!("{ratio}");
 }

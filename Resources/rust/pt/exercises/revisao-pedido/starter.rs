@@ -1,7 +1,7 @@
-fn pedido(s: &str) -> Result<(&str, u16), &'static str> {
+fn order(s: &str) -> Result<(&str, u16), &'static str> {
     Err("formato")
 }
 
 fn main() {
-    println!("{:?}", pedido("kiwi:3"));
+    println!("{:?}", order("kiwi:3"));
 }

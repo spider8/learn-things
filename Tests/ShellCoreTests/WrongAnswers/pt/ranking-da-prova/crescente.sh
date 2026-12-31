@@ -1,2 +1,2 @@
 #!/bin/bash
-sort -n -k4,4 -k1,1 notas.txt | cut -d' ' -f1,4
+sort -n -k4,4 -k1,1 grades.txt | cut -d' ' -f1,4

@@ -1,3 +1,3 @@
 #!/bin/bash
-temporario=$(mktemp "$1.XXXXXX")
-sort "$1" > "$temporario" && mv "$temporario" "$1"
+tmp=$(mktemp "$1.XXXXXX")
+sort "$1" > "$tmp" && mv "$tmp" "$1"

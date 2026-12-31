@@ -56,7 +56,7 @@ Um navegador antigo não conhece `oklch`, descarta a segunda declaração e fica
 
 Com a regra lida, falta saber a quem ela se aplica. A pergunta natural seria "quais elementos este seletor pega?". O navegador faz a contrária. Ele tem um elemento na mão, que acabou de entrar na árvore, e pergunta de cada regra: "este elemento casa?".
 
-Um seletor é uma cadeia de **compostos**, e cada composto descreve um elemento só: `p`, `.nota`, `div.a`. Entre dois compostos há um **combinador**. O espaço pede um ancestral, em qualquer altura; o `>` pede o pai. O composto da ponta direita fala do próprio elemento, e os outros, do que está em volta dele. Por isso a leitura começa pela direita:
+Um seletor é uma cadeia de **compostos**, e cada composto descreve um elemento só: `p`, `.note`, `div.a`. Entre dois compostos há um **combinador**. O espaço pede um ancestral, em qualquer altura; o `>` pede o pai. O composto da ponta direita fala do próprio elemento, e os outros, do que está em volta dele. Por isso a leitura começa pela direita:
 
 ```figure selector-match
 O navegador lê o seletor de trás para a frente e sobe a árvore. O `.b` mais próximo não tem um `.a` como pai, e ele volta para tentar o seguinte.
@@ -70,7 +70,7 @@ O primeiro exemplo mostra por que a busca precisa saber voltar atrás. Em `.a > 
 
 A página inicial do site de bolso tem 44 elementos, e as folhas dela, contando a do navegador, têm 56 seletores. Perguntar tudo a todos são 44 × 56 = 2.464 perguntas, numa página pequena. Num site com 2.000 elementos e 5.000 seletores seriam dez milhões, a cada vez que o estilo inteiro fosse calculado.
 
-O atalho é não perguntar o que já se sabe. Se o último composto de uma regra é `.nota`, só um elemento com a classe `nota` pode casar. O WebKit arquiva cada regra pelo id, pela classe ou pela tag do último composto, e um elemento só olha as que estão arquivadas no id, nas classes e na tag dele. Na página inicial do site sobram 110 perguntas, e 102 delas dão sim.
+O atalho é não perguntar o que já se sabe. Se o último composto de uma regra é `.note`, só um elemento com a classe `note` pode casar. O WebKit arquiva cada regra pelo id, pela classe ou pela tag do último composto, e um elemento só olha as que estão arquivadas no id, nas classes e na tag dele. Na página inicial do site sobram 110 perguntas, e 102 delas dão sim.
 
 O motor do curso faz as 2.464. As páginas dele são pequenas, e a peça fica com a parte que importa: responder a uma pergunta direito.
 
@@ -78,7 +78,7 @@ O motor do curso faz as 2.464. As páginas dele são pequenas, e a peça fica co
 
 O curso trata como inválido tudo o que não lê, e isso o afasta de um navegador em três lugares:
 
-- **Seletores válidos que ficaram de fora.** Em `p, p:hover { color: red }`, um navegador conhece o `:hover`, e o parágrafo fica vermelho. O curso não o lê, e a lista inteira cai. Num navegador, só cai a lista que tem um seletor inválido de verdade, como `h1::nada`.
+- **Seletores válidos que ficaram de fora.** Em `p, p:hover { color: red }`, um navegador conhece o `:hover`, e o parágrafo fica vermelho. O curso não o lê, e a lista inteira cai. Num navegador, só cai a lista que tem um seletor inválido de verdade, como `h1::nothing`.
 - **Regras aninhadas.** Desde 2023 os navegadores leem uma regra dentro de outra. Em `p { color: red; h1 { color: blue } color: green }`, o parágrafo fica verde. O curso junta o `h1 { … }` com o que vem até o próximo `;`, descarta tudo, e o parágrafo fica vermelho.
 - **Regras com `@`.** O curso pula um `@media` com o bloco inteiro, mesmo quando a condição dele seria verdadeira.
 

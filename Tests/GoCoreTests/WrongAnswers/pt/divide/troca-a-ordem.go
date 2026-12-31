@@ -1,7 +1,7 @@
 package main
 
 // Devolve o resto antes do quociente.
-func Divide(a, b int) (quociente, resto int, ok bool) {
+func Divide(a, b int) (quotient, remainder int, ok bool) {
 	if b == 0 {
 		return 0, 0, false
 	}

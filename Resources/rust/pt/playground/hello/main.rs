@@ -1,5 +1,5 @@
 fn main() {
-    let nome = "Ferris";
-    let idade = 8;
-    println!("Olá, {nome}! Você tem {idade} anos.");
+    let name = "Ferris";
+    let age = 8;
+    println!("Olá, {name}! Você tem {age} anos.");
 }

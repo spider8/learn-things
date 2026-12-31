@@ -2,28 +2,31 @@ use super::*;
 
 /// de monta a lista na mesma ordem
 #[test]
-fn monta() {
-    assert_eq!(de(&[1, 2]), Item(1, Box::new(Item(2, Box::new(Fim)))));
+fn builds() {
+    assert_eq!(
+        from_slice(&[1, 2]),
+        Item(1, Box::new(Item(2, Box::new(End))))
+    );
 }
 
-/// Uma lista vazia é só o Fim
+/// Uma lista vazia é só o End
 #[test]
-fn vazia() {
-    assert_eq!(de(&[]), Fim);
-    assert_eq!(tamanho(&Fim), 0);
-    assert_eq!(soma(&Fim), 0);
+fn empty() {
+    assert_eq!(from_slice(&[]), End);
+    assert_eq!(length(&End), 0);
+    assert_eq!(sum(&End), 0);
 }
 
 /// Tamanho e soma
 #[test]
-fn contas() {
-    let lista = de(&[4, 8, 15, 16]);
-    assert_eq!(tamanho(&lista), 4);
-    assert_eq!(soma(&lista), 43);
+fn totals() {
+    let list = from_slice(&[4, 8, 15, 16]);
+    assert_eq!(length(&list), 4);
+    assert_eq!(sum(&list), 43);
 }
 
 /// Também com negativos
 #[test]
-fn negativos() {
-    assert_eq!(soma(&de(&[-5, 2])), -3);
+fn negatives() {
+    assert_eq!(sum(&from_slice(&[-5, 2])), -3);
 }

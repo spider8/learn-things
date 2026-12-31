@@ -1,8 +1,9 @@
 {
   "title": "A trava que ninguém soltou",
+  "file": "forgotten_unlock",
   "concept": "um Lock sem Unlock trava o próximo Lock",
   "kind": "predict",
-  "summary": "`Sacar` trava o mutex e devolve cedo quando o saldo não dá, sem destravar. O programa chama `Sacar` duas vezes. Diga o que acontece.",
+  "summary": "`Withdraw` trava o mutex e devolve cedo quando o saldo não dá, sem destravar. O programa chama `Withdraw` duas vezes. Diga o que acontece.",
   "hints": [
     "Na primeira chamada, o saque é recusado. Em que estado fica a trava quando a função devolve?"
   ],
@@ -15,6 +16,6 @@
     ],
     "answer": "trava",
     "expect": { "panics": true, "panic": "all goroutines are asleep" },
-    "explanation": "O primeiro saque é recusado e a função devolve no meio, com a trava fechada. O segundo `Sacar` chama `Lock` e fica esperando alguém destravar, mas não há mais ninguém: a única goroutine é a que espera. O runtime acusa o deadlock. Nem o compilador nem o `go vet` olham isso. O `defer c.mu.Unlock()` logo depois do `Lock` resolveria, porque roda em qualquer saída da função."
+    "explanation": "O primeiro saque é recusado e a função devolve no meio, com a trava fechada. O segundo `Withdraw` chama `Lock` e fica esperando alguém destravar, mas não há mais ninguém: a única goroutine é a que espera. O runtime acusa o deadlock. Nem o compilador nem o `go vet` olham isso. O `defer a.mu.Unlock()` logo depois do `Lock` resolveria, porque roda em qualquer saída da função."
   }
 }

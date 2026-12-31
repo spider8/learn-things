@@ -1,4 +1,4 @@
 // Tudo numa expressão só, sem nenhum let.
-fn ler_numero(texto: &str) -> i32 {
-    texto.trim().parse().unwrap()
+fn read_number(text: &str) -> i32 {
+    text.trim().parse().unwrap()
 }

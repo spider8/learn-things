@@ -1,8 +1,8 @@
 package main
 
-func Coletas(alocado, vivo, raizes, gogc int) int {
+func Collections(allocated, live, roots, gogc int) int {
 	if gogc < 0 {
 		return 0
 	}
-	return alocado / (vivo * gogc / 100)
+	return allocated / (live * gogc / 100)
 }

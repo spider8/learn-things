@@ -36,9 +36,9 @@ nonisolated struct CursorSketch: Sendable {
 
     static func lines(_ lang: AppLanguage) -> [String] { [lang.t("one", "um"), lang.t("two", "dois"), lang.t("six", "seis")] }
 
-    func code(_ lang: AppLanguage) -> String {
-        let name = lang.t("line", "linha"), file = lang.t("list.txt", "lista.txt"), body = scenario == .swallowed ? "cat > /dev/null" : scenario == .closed ? "cat < /dev/null" : "echo \"$\(name)\""
-        return "while IFS= read -r \(name)\(scenario == .accepted ? " || [ -n \"$\(name)\" ]" : ""); do\n  \(body)\ndone < \(file)"
+    var code: String {
+        let body = scenario == .swallowed ? "cat > /dev/null" : scenario == .closed ? "cat < /dev/null" : "echo \"$line\""
+        return "while IFS= read -r line\(scenario == .accepted ? " || [ -n \"$line\" ]" : ""); do\n  \(body)\ndone < list.txt"
     }
 
     init(_ scenario: Scenario, _ lang: AppLanguage) {
@@ -78,13 +78,13 @@ private struct CursorFigure: View {
             FigurePicker(label: lang.t("Scenario", "Cenário"), selection: $scenario, options: [
                 (.normal, "normal"), (.swallowed, lang.t("the body reads", "o corpo lê")), (.closed, "< /dev/null"), (.noBreak, lang.t("no final break", "sem quebra no fim")), (.accepted, "|| [ -n … ]"),
             ])
-            ScriptText(sketch.code(lang), size: 12.5)
+            ScriptText(sketch.code, size: 12.5)
             FigureSteps(notes: sketch.states.indices.map { note(sketch, $0) }, pace: .milliseconds(1900)) { step in
                 let state = sketch.states[step]
                 VStack(spacing: 14) {
                     WithWidth { width in strip(sketch, state, min(width, 460 * scale.figureScale)) }
                     FlowLayout(spacing: 8) {
-                        ValueChip(name: lang.t("line", "linha"), value: state.line.map { $0.isEmpty ? lang.t("(empty)", "(vazia)") : $0 } ?? "…", tint: ShellInk.value)
+                        ValueChip(name: "line", value: state.line.map { $0.isEmpty ? lang.t("(empty)", "(vazia)") : $0 } ?? "…", tint: ShellInk.value)
                         ValueChip(name: lang.t("passes", "voltas"), value: "\(state.passes)", tint: !state.over ? Theme.secondary : state.passes == 3 ? Theme.pass : Theme.fail)
                     }
                 }
@@ -154,7 +154,7 @@ private struct PipeSumFigure: View {
     var body: some View {
         let sketch = PipeSumSketch(piped: piped)
         VStack(spacing: 14) {
-            FigurePicker(label: lang.t("Input", "Entrada"), selection: $piped, options: [(true, lang.t("cat sales.csv | while", "cat vendas.csv | while")), (false, lang.t("done < sales.csv", "done < vendas.csv"))])
+            FigurePicker(label: lang.t("Input", "Entrada"), selection: $piped, options: [(true, "cat sales.csv | while"), (false, "done < sales.csv")])
             FigureSteps(notes: notes, pace: .milliseconds(1600)) { step in
                 VStack(spacing: 14) {
                     rows(step - 1)

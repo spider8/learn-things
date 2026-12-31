@@ -1,22 +1,22 @@
-mod clima {
-    const ZERO_ABSOLUTO: f64 = -273.15;
+mod weather {
+    const ABSOLUTE_ZERO: f64 = -273.15;
 
-    pub struct Temperatura {
+    pub struct Temperature {
         celsius: f64,
     }
 
-    impl Temperatura {
-        pub fn de_celsius(graus: f64) -> Option<Temperatura> {
+    impl Temperature {
+        pub fn from_celsius(degrees: f64) -> Option<Temperature> {
             // Toda comparação com NaN é falsa: ele cai no None junto com o que é frio demais.
-            if graus >= ZERO_ABSOLUTO {
-                Some(Temperatura { celsius: graus })
+            if degrees >= ABSOLUTE_ZERO {
+                Some(Temperature { celsius: degrees })
             } else {
                 None
             }
         }
 
-        pub fn de_fahrenheit(graus: f64) -> Option<Temperatura> {
-            Temperatura::de_celsius((graus - 32.0) * 5.0 / 9.0)
+        pub fn from_fahrenheit(degrees: f64) -> Option<Temperature> {
+            Temperature::from_celsius((degrees - 32.0) * 5.0 / 9.0)
         }
 
         pub fn celsius(&self) -> f64 {
@@ -30,7 +30,7 @@ mod clima {
 }
 
 fn main() {
-    match clima::Temperatura::de_celsius(25.0) {
+    match weather::Temperature::from_celsius(25.0) {
         Some(t) => println!("{:.1} °C = {:.1} °F", t.celsius(), t.fahrenheit()),
         None => println!("temperatura impossível"),
     }

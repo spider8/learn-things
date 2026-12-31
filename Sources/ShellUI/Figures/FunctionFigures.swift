@@ -17,25 +17,21 @@ enum FunctionFigures: String, FigureGroup {
 
 // MARK: Escopo dinâmico
 
-/// `somar` chama `mostrar`, que procura `total` de cima para baixo. O teste roda o programa da figura.
+/// `add` chama `show`, que procura `total` de cima para baixo. O teste roda o programa da figura.
 nonisolated struct FramesSketch: Sendable {
     let local: Bool
-    let lang: AppLanguage
-
-    var add: String { lang.t("add", "somar") }
-    var show: String { lang.t("show", "mostrar") }
 
     var program: String {
         """
         total=100
-        \(show)() { echo "$total"; }
-        \(add)() {
+        show() { echo "$total"; }
+        add() {
           \(local ? "local n total=0" : "total=0")
           for n in "$@"; do total=$((total + n)); done
-          \(show)
+          show
         }
-        \(add) 1 2 3
-        \(show)
+        add 1 2 3
+        show
         """
     }
 
@@ -50,15 +46,15 @@ nonisolated struct FramesSketch: Sendable {
 
     var states: [State] {
         let script = { (total: Int) in (name: "script", total: Int?.some(total)) }, outer = local ? 100 : 0, inner = { (total: Int) in local ? total : nil }
-        let call = "\(add) 1 2 3"
+        let call = "add 1 2 3"
         return [
             State(line: 1, frames: [script(100)]),
             State(line: 8, frames: [script(100), (call, nil)]),
             State(line: 4, frames: [script(outer), (call, inner(0))]),
             State(line: 5, frames: [script(local ? 100 : 6), (call, inner(6))]),
-            State(line: 2, frames: [script(local ? 100 : 6), (call, inner(6)), (show, nil)], found: local ? 1 : 0, output: "6"),
+            State(line: 2, frames: [script(local ? 100 : 6), (call, inner(6)), ("show", nil)], found: local ? 1 : 0, output: "6"),
             State(line: 9, frames: [script(local ? 100 : 6)], output: "6"),
-            State(line: 2, frames: [script(local ? 100 : 6), (show, nil)], found: 0, output: "6\n\(local ? 100 : 6)"),
+            State(line: 2, frames: [script(local ? 100 : 6), ("show", nil)], found: 0, output: "6\n\(local ? 100 : 6)"),
         ]
     }
 }
@@ -70,7 +66,7 @@ private struct FramesFigure: View {
     @State private var step = 0
 
     var body: some View {
-        let sketch = FramesSketch(local: local, lang: lang), states = sketch.states
+        let sketch = FramesSketch(local: local), states = sketch.states
         VStack(spacing: 14) {
             SmallSwitch(label: lang.t("with local", "com local"), isOn: $local)
             SteppedFigure(step: $step, notes: notes(sketch), pace: .milliseconds(2300)) { step in
@@ -118,18 +114,17 @@ private struct FramesFigure: View {
     }
 
     private func notes(_ sketch: FramesSketch) -> [String] {
-        let add = sketch.add, show = sketch.show
         return [
             lang.t("The script creates its `total`.", "O script cria o `total` dele."),
-            lang.t("The call to `\(add)` stacks a frame, still with no variable of its own.", "A chamada de `\(add)` empilha um quadro, ainda sem nenhuma variável."),
+            lang.t("The call to `add` stacks a frame, still with no variable of its own.", "A chamada de `add` empilha um quadro, ainda sem nenhuma variável."),
             local ? lang.t("`local` creates a `total` in this frame. The script's is still 100.", "O `local` cria um `total` neste quadro. O do script continua 100.")
                 : lang.t("Without `local`, bash looks for `total`, finds the script's and changes it. The 100 is lost.", "Sem `local`, o bash procura `total`, acha o do script e muda esse. O 100 se perdeu."),
             lang.t("The loop adds 1, 2 and 3 to the `total` it finds first.", "O laço soma 1, 2 e 3 no `total` que encontra primeiro."),
-            local ? lang.t("`\(show)` has no `total`. The search goes down one frame and finds that of **whoever called it**: 6.", "`\(show)` não tem `total`. A busca desce um quadro e acha o de **quem a chamou**: 6.")
-                : lang.t("`\(show)` has no `total`, and neither does `\(add)`. The search goes down to the script: 6.", "`\(show)` não tem `total`, e `\(add)` também não. A busca desce até o script: 6."),
-            local ? lang.t("`\(add)` ended, and its frame went away with its `total`.", "`\(add)` terminou, e o quadro foi embora com o `total` dele.") : lang.t("`\(add)` ended, and left the script's `total` changed.", "`\(add)` terminou, e deixou o `total` do script mudado."),
-            local ? lang.t("The same `\(show)`, called by the script, finds the script's: 100. The value depends on who called.", "A mesma `\(show)`, chamada pelo script, acha o do script: 100. O valor depende de quem chamou.")
-                : lang.t("Called by the script, `\(show)` finds the same `total`: 6. There was only one all along.", "Chamada pelo script, `\(show)` acha o mesmo `total`: 6. Só havia um o tempo todo."),
+            local ? lang.t("`show` has no `total`. The search goes down one frame and finds that of **whoever called it**: 6.", "`show` não tem `total`. A busca desce um quadro e acha o de **quem a chamou**: 6.")
+                : lang.t("`show` has no `total`, and neither does `add`. The search goes down to the script: 6.", "`show` não tem `total`, e `add` também não. A busca desce até o script: 6."),
+            local ? lang.t("`add` ended, and its frame went away with its `total`.", "`add` terminou, e o quadro foi embora com o `total` dele.") : lang.t("`add` ended, and left the script's `total` changed.", "`add` terminou, e deixou o `total` do script mudado."),
+            local ? lang.t("The same `show`, called by the script, finds the script's: 100. The value depends on who called.", "A mesma `show`, chamada pelo script, acha o do script: 100. O valor depende de quem chamou.")
+                : lang.t("Called by the script, `show` finds the same `total`: 6. There was only one all along.", "Chamada pelo script, `show` acha o mesmo `total`: 6. Só havia um o tempo todo."),
         ]
     }
 }
@@ -142,8 +137,8 @@ nonisolated struct OutputsSketch: Sendable {
     let lang: AppLanguage
 
     var message: String { lang.t("working it out...", "calculando...") }
-    var name: String { lang.t("average", "media") }
-    var variable: String { lang.t("result", "resultado") }
+    var name: String { "average" }
+    var variable: String { "result" }
     var program: String { "\(name)() {\n  echo \"\(message)\"\(toErrors ? " >&2" : "")\n  echo 8.2\n}\n\(variable)=$(\(name))" }
     var captured: [String] { toErrors ? ["8.2"] : [message, "8.2"] }
     var screen: [String] { toErrors ? [message] : [] }

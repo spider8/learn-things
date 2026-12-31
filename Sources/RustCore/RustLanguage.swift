@@ -19,7 +19,7 @@ public struct RustLanguage: CodeLanguage {
 
     public var codeTags: Set<String> { ["rust"] }
 
-    public func exampleFile(in language: AppLanguage) -> String { "main.rs" }
+    public var exampleFile: String { "main.rs" }
 
     public func highlight(_ code: String) -> [HighlightSpan] { Highlighter.rust(code) }
 
@@ -82,10 +82,10 @@ public struct RustLanguage: CodeLanguage {
         return out
     }
 
-    /// O módulo de testes, pelo idioma do exercício: `tests.rs` ou `testes.rs`.
-    public static func testModule(_ exercise: Exercise) -> String { exercise.language.t("tests", "testes") }
+    /// O módulo de testes, no arquivo `tests.rs`.
+    static let testModule = "tests"
 
-    public func testFile(for exercise: Exercise) -> String? { Self.testModule(exercise) + ".rs" }
+    public func testFile(for exercise: Exercise) -> String? { Self.testModule + ".rs" }
 
     // MARK: Exemplos
 

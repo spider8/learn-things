@@ -1,9 +1,9 @@
-fn medir(texto: String) -> (String, usize) {
-    let tamanho = texto.chars().count();
-    (texto, tamanho)
+fn measure(text: String) -> (String, usize) {
+    let length = text.chars().count();
+    (text, length)
 }
 
-fn mais_longo(a: String, b: String) -> String {
+fn longer(a: String, b: String) -> String {
     if b.chars().count() > a.chars().count() { b } else { a }
 }
 

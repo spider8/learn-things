@@ -10,22 +10,22 @@ Um nome já existe na entrada. Enquanto ela estiver viva, podemos trabalhar com 
 
 ```rust
 fn main() {
-    let entrada = String::from("Sol,12");
-    let (nome, numero) = entrada.split_once(',').unwrap();
-    println!("{nome} => {numero}");
+    let input = String::from("Sol,12");
+    let (name, raw) = input.split_once(',').unwrap();
+    println!("{name} => {raw}");
 }
 ```
 
 ```memoria
 main
-  entrada: -> a  String
-  nome: -> a[0]  len 3
-  numero: -> a[4]  len 2
+  input: -> a  String
+  name: -> a[0]  len 3
+  raw: -> a[4]  len 2
 heap
   a: [S o l , 1 2]
 ```
 
-Experimente inserir `drop(entrada);` antes do `println!`. O que o E0505 protege? Se o relatório precisar sobreviver ao texto de entrada, escolha `String` para as chaves e faça a cópia quando guardar o nome.
+Experimente inserir `drop(input);` antes do `println!`. O que o E0505 protege? Se o relatório precisar sobreviver ao texto de entrada, escolha `String` para as chaves e faça a cópia quando guardar o nome.
 
 ## O primeiro erro importa
 
@@ -33,26 +33,26 @@ O `unwrap` acima depende de uma constante conhecida. Dados recebidos podem ter c
 
 ```rust
 #[derive(Debug)]
-enum Erro { SemVirgula, NomeVazio, Numero }
+enum Error { MissingComma, EmptyName, Number }
 
-fn ler(linha: &str) -> Result<(&str, i32), Erro> {
-    let (nome, numero) = linha.split_once(',').ok_or(Erro::SemVirgula)?;
-    let nome = nome.trim();
-    if nome.is_empty() {
-        return Err(Erro::NomeVazio);
+fn read(line: &str) -> Result<(&str, i32), Error> {
+    let (name, raw) = line.split_once(',').ok_or(Error::MissingComma)?;
+    let name = name.trim();
+    if name.is_empty() {
+        return Err(Error::EmptyName);
     }
-    let valor = numero.trim().parse().map_err(|_| Erro::Numero)?;
-    Ok((nome, valor))
+    let value = raw.trim().parse().map_err(|_| Error::Number)?;
+    Ok((name, value))
 }
 
 fn main() {
-    for linha in ["Sol,12", " ,x", "Lua,1,2", "Sol"] {
-        println!("{:?}", ler(linha));
+    for line in ["Sol,12", " ,x", "Lua,1,2", "Sol"] {
+        println!("{:?}", read(line));
     }
 }
 ```
 
-O segundo caso viola duas regras. Verificamos o nome antes do número, por isso sai `NomeVazio`. A ordem das verificações é uma decisão, e quem lê a mensagem de erro percebe. Troque a linha e veja onde ela para:
+O segundo caso viola duas regras. Verificamos o nome antes do número, por isso sai `EmptyName`. A ordem das verificações é uma decisão, e quem lê a mensagem de erro percebe. Troque a linha e veja onde ela para:
 
 ```figure line-to-record
 Cada linha para na primeira regra que ela quebra.
@@ -70,12 +70,12 @@ As duas pagam pela ordem em momentos diferentes. O `BTreeMap` procura o lugar da
 use std::collections::BTreeMap;
 
 fn main() {
-    let mut totais = BTreeMap::new();
-    for (nome, n) in [("Sol", 12), ("Lua", -3), ("Sol", 8)] {
-        *totais.entry(nome).or_insert(0_i64) += i64::from(n);
+    let mut totals = BTreeMap::new();
+    for (name, n) in [("Sol", 12), ("Lua", -3), ("Sol", 8)] {
+        *totals.entry(name).or_insert(0_i64) += i64::from(n);
     }
-    for (nome, total) in totais {
-        println!("{nome}={total}");
+    for (name, total) in totals {
+        println!("{name}={total}");
     }
 }
 ```

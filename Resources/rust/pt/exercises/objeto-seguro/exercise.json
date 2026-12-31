@@ -1,17 +1,18 @@
 {
   "title": "Tornar compatível com dyn",
+  "file": "dyn_compat",
   "concept": "compatibilidade com dyn e E0038",
   "kind": "fix",
-  "summary": "O código falha com `E0038` porque a trait `Descritivel` tem um método `clonar(&self) -> Self` que impede criar `&dyn Descritivel`. Corrija restringindo esse método com `where Self: Sized` para que `&dyn Descritivel` compile mantendo `rotulo`.",
+  "summary": "O código falha com `E0038` porque a trait `Describable` tem um método `clone_it(&self) -> Self` que impede criar `&dyn Describable`. Corrija restringindo esse método com `where Self: Sized` para que `&dyn Describable` compile mantendo `label`.",
   "hints": [
     "O E0038 diz que a trait não é compatível com `dyn` por causa de um método que devolve `Self`.",
-    "Adicione `where Self: Sized` na assinatura de `clonar` dentro da trait."
+    "Adicione `where Self: Sized` na assinatura de `clone_it` dentro da trait."
   ],
   "required": [
     {
       "word": "where Self: Sized",
       "pattern": "\\bwhere\\s+Self\\s*:\\s*(?:std::marker::)?Sized\\b",
-      "reason": "Mantenha `clonar` na trait e restrinja o método com `where Self: Sized`."
+      "reason": "Mantenha `clone_it` na trait e restrinja o método com `where Self: Sized`."
     }
   ]
 }

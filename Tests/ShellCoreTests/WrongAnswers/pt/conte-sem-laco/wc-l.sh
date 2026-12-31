@@ -1,3 +1,3 @@
 #!/bin/bash
-nivel=$1
-grep " $nivel " app.log | wc -l
+level=$1
+grep " $level " app.log | wc -l

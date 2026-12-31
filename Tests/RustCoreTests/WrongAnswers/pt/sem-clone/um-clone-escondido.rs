@@ -1,22 +1,22 @@
-fn contar_palavras(texto: &String) -> usize {
-    texto.split_whitespace().count()
+fn count_words(text: &String) -> usize {
+    text.split_whitespace().count()
 }
 
-fn maior_palavra(texto: &String) -> String {
-    let mut maior = String::new();
-    for palavra in texto.split_whitespace() {
-        if palavra.len() > maior.len() {
-            maior = palavra.to_string();
+fn longest_word(text: &String) -> String {
+    let mut longest = String::new();
+    for word in text.split_whitespace() {
+        if word.len() > longest.len() {
+            longest = word.to_string();
         }
     }
-    maior
+    longest
 }
 
-fn resumo(texto: &String) -> String {
-    let copia = texto.clone();
-    let palavras = contar_palavras(&copia);
-    let maior = maior_palavra(texto);
-    format!("{palavras} palavras, a maior é \"{maior}\" em \"{texto}\"")
+fn summary(text: &String) -> String {
+    let copy = text.clone();
+    let words = count_words(&copy);
+    let longest = longest_word(text);
+    format!("{words} palavras, a maior é \"{longest}\" em \"{text}\"")
 }
 
 fn main() {}

@@ -22,20 +22,9 @@ enum OwnershipFigures: String, FigureGroup {
 /// endereços e a saída, e confere os dois.
 nonisolated enum OwnershipSteps {
     static func strings(_ lang: AppLanguage) -> String {
-        lang == .pt ? """
+        """
         fn main() {
-            let s1 = String::from("olá");
-            let s2 = s1;
-            let s3 = s2.clone();
-            imprimir(s2);
-            println!("{s3}");
-        }
-        fn imprimir(texto: String) {
-            println!("{texto}");
-        }
-        """ : """
-        fn main() {
-            let s1 = String::from("café");
+            let s1 = String::from("\(lang.t("café", "olá"))");
             let s2 = s1;
             let s3 = s2.clone();
             show(s2);
@@ -47,16 +36,15 @@ nonisolated enum OwnershipSteps {
         """
     }
 
-    static func numbers(_ lang: AppLanguage) -> String {
-        let double = lang.t("double", "dobrar")
+    static var numbers: String {
         return """
         fn main() {
             let a = 5;
             let b = a;
-            \(double)(b);
+            double(b);
             println!("{a} {b}");
         }
-        fn \(double)(n: i32) {
+        fn double(n: i32) {
             println!("{}", n * 2);
         }
         """
@@ -66,7 +54,6 @@ nonisolated enum OwnershipSteps {
         let word = lang.t("café", "olá")
         let bytes = lang == .pt ? "[o l C3 A1]" : "[c a f C3 A9]"
         let size = lang == .pt ? "len 4, cap 4" : "len 5, cap 5"
-        let function = lang.t("show", "imprimir"), parameter = lang.t("text", "texto")
         let moved = lang.t("moved", "movido"), freed = lang.t("freed", "liberado"), dropped = lang.t("dropped", "descartado")
         func main(_ s1: String, _ s2: String? = nil, _ s3: String? = nil) -> String {
             "main\n  s1: \(s1)" + (s2.map { "\n  s2: \($0)" } ?? "") + (s3.map { "\n  s3: \($0)" } ?? "")
@@ -82,11 +69,11 @@ nonisolated enum OwnershipSteps {
             ProgramStep(line: 4, memory: main(moved, a, b) + "\nheap\n  a: \(bytes)\n  b: \(bytes)", output: "",
                         note: lang.t("`clone` asks for another block and copies the bytes. Two blocks, two owners.",
                                      "O `clone` pede outro bloco e copia os bytes. Dois blocos, dois donos.")),
-            ProgramStep(line: 5, memory: main(moved, moved, b) + "\n\(function)\n  \(parameter): \(a)\nheap\n  a: \(bytes)\n  b: \(bytes)", output: "",
+            ProgramStep(line: 5, memory: main(moved, moved, b) + "\nshow\n  text: \(a)\nheap\n  a: \(bytes)\n  b: \(bytes)", output: "",
                         note: lang.t("The call is one more move: the parameter `text` becomes the owner, in a new frame.",
-                                     "A chamada é mais um move: o parâmetro `texto` vira o dono, num quadro novo.")),
-            ProgramStep(line: 9, memory: main(moved, moved, b) + "\n\(function)\n  \(parameter): \(a)\nheap\n  a: \(bytes)\n  b: \(bytes)", output: word,
-                        note: lang.t("`show` uses what it owns.", "`imprimir` usa o que é dela.")),
+                                     "A chamada é mais um move: o parâmetro `text` vira o dono, num quadro novo.")),
+            ProgramStep(line: 9, memory: main(moved, moved, b) + "\nshow\n  text: \(a)\nheap\n  a: \(bytes)\n  b: \(bytes)", output: word,
+                        note: lang.t("`show` uses what it owns.", "`show` usa o que é dela.")),
             ProgramStep(line: 10, memory: main(moved, moved, b) + "\nheap\n  a: \(freed)\n  b: \(bytes)", output: word,
                         note: lang.t("The function ends, its frame goes away, and the owner in it takes the block along: `drop` gives the bytes back here.",
                                      "A função acaba, o quadro some, e o dono que estava nele leva o bloco junto: é aqui que o `drop` devolve os bytes.")),
@@ -99,14 +86,13 @@ nonisolated enum OwnershipSteps {
     }
 
     static func numberSteps(_ lang: AppLanguage) -> [ProgramStep] {
-        let function = lang.t("double", "dobrar")
         return [
             ProgramStep(line: 2, memory: "main\n  a: 5", output: "", note: lang.t("An `i32` lives entirely in the frame. There is no heap here.", "Um `i32` mora inteiro no quadro. Não há heap aqui.")),
             ProgramStep(line: 3, memory: "main\n  a: 5\n  b: 5", output: "",
                         note: lang.t("The four bytes are copied, and that is the whole number. Nothing is left shared, so `a` stays valid.",
                                      "Os quatro bytes são copiados, e eles são o número inteiro. Nada fica dividido, e por isso `a` continua valendo.")),
-            ProgramStep(line: 4, memory: "main\n  a: 5\n  b: 5\n\(function)\n  n: 5", output: "", note: lang.t("The parameter is a third copy.", "O parâmetro é uma terceira cópia.")),
-            ProgramStep(line: 8, memory: "main\n  a: 5\n  b: 5\n\(function)\n  n: 5", output: "10", note: lang.t("`double` works on its own copy.", "`dobrar` trabalha na cópia dela.")),
+            ProgramStep(line: 4, memory: "main\n  a: 5\n  b: 5\ndouble\n  n: 5", output: "", note: lang.t("The parameter is a third copy.", "O parâmetro é uma terceira cópia.")),
+            ProgramStep(line: 8, memory: "main\n  a: 5\n  b: 5\ndouble\n  n: 5", output: "10", note: lang.t("`double` works on its own copy.", "`double` trabalha na cópia dela.")),
             ProgramStep(line: 9, memory: "main\n  a: 5\n  b: 5", output: "10", note: lang.t("The frame goes away. There is nothing to give back.", "O quadro some. Não há nada para devolver.")),
             ProgramStep(line: 5, memory: "main\n  a: 5\n  b: 5", output: "10\n5 5", note: lang.t("Both are still valid. No name was ever crossed out.", "Os dois ainda valem. Nenhum nome foi riscado.")),
         ]
@@ -121,7 +107,7 @@ private struct OwnershipFigure: View {
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Program", "Programa"), selection: $numbers, options: [(false, lang.t("with a String", "com String")), (true, lang.t("with an i32", "com i32"))])
             SameHeight(numbers, among: [false, true]) { numbers in
-                ProgramPlayer(numbers ? OwnershipSteps.numbers(lang) : OwnershipSteps.strings(lang), steps: numbers ? OwnershipSteps.numberSteps(lang) : OwnershipSteps.stringSteps(lang))
+                ProgramPlayer(numbers ? OwnershipSteps.numbers : OwnershipSteps.strings(lang), steps: numbers ? OwnershipSteps.numberSteps(lang) : OwnershipSteps.stringSteps(lang))
             }
         }
     }
@@ -155,14 +141,14 @@ nonisolated enum DoubleFreeSteps {
                 let s1 = String::from("\(lang.t("hi!", "oi!"))");
                 let s2 = s1;
             }
-            let \(lang.t("name", "nome")) = String::from("ana");
-            let \(lang.t("password", "senha")) = String::from("123");
+            let name = String::from("ana");
+            let password = String::from("123");
         }
         """
     }
 
     static func steps(twoOwners: Bool, _ lang: AppLanguage) -> [Step] {
-        let text = lang.t("hi!", "oi!"), name = lang.t("name", "nome"), password = lang.t("password", "senha")
+        let text = lang.t("hi!", "oi!")
         let first = Step(line: 3, owners: [("s1", .a)], content: [.a: text],
                          note: lang.t("The allocator hands over block A, and `s1` is its owner.", "O alocador entrega o bloco A, e `s1` é o dono dele."))
         guard twoOwners else {
@@ -171,8 +157,8 @@ nonisolated enum DoubleFreeSteps {
                 Step(line: 4, owners: [("s2", .a)], moved: ["s1"], content: [.a: text], note: lang.t("The move: one block, one owner.", "O move: um bloco, um dono.")),
                 Step(line: 5, content: [.a: ""], free: [.a],
                      note: lang.t("At the `}`, one `drop`. Block A goes to the list of free blocks, once.", "No `}`, um `drop`. O bloco A vai para a lista de blocos livres, uma vez.")),
-                Step(line: 6, owners: [(name, .a)], content: [.a: "ana"], note: lang.t("The next text gets block A back out of the list.", "O texto seguinte recebe o bloco A, tirado da lista.")),
-                Step(line: 7, owners: [(name, .a), (password, .b)], content: [.a: "ana", .b: "123"],
+                Step(line: 6, owners: [("name", .a)], content: [.a: "ana"], note: lang.t("The next text gets block A back out of the list.", "O texto seguinte recebe o bloco A, tirado da lista.")),
+                Step(line: 7, owners: [("name", .a), ("password", .b)], content: [.a: "ana", .b: "123"],
                      note: lang.t("The list is empty, so this one gets another block. Each text has its own.", "A lista está vazia, e este recebe outro bloco. Cada texto tem o seu.")),
             ]
         }
@@ -184,11 +170,11 @@ nonisolated enum DoubleFreeSteps {
                  note: lang.t("At the `}`, `s2` is dropped and gives block A back. `s1` still points to it.", "No `}`, `s2` é descartado e devolve o bloco A. `s1` ainda aponta para ele.")),
             Step(line: 5, content: [.a: ""], free: [.a, .a], wrong: true,
                  note: lang.t("Now `s1` is dropped, and gives A back again. The list has the same block twice.", "Agora `s1` é descartado, e devolve o A de novo. A lista tem o mesmo bloco duas vezes.")),
-            Step(line: 6, owners: [(name, .a)], content: [.a: "ana"], free: [.a], wrong: true,
-                 note: lang.t("`name` gets block A, and A is still on the list, as if nobody were using it.", "`nome` recebe o bloco A, e o A continua na lista, como se ninguém o usasse.")),
-            Step(line: 7, owners: [(name, .a), (password, .a)], content: [.a: "123"], wrong: true,
+            Step(line: 6, owners: [("name", .a)], content: [.a: "ana"], free: [.a], wrong: true,
+                 note: lang.t("`name` gets block A, and A is still on the list, as if nobody were using it.", "`name` recebe o bloco A, e o A continua na lista, como se ninguém o usasse.")),
+            Step(line: 7, owners: [("name", .a), ("password", .a)], content: [.a: "123"], wrong: true,
                  note: lang.t("`password` gets A too, and writes over it. `name` now reads `123`. An error made at line 5 shows up at line 7, somewhere unrelated.",
-                              "`senha` também recebe o A, e escreve por cima. `nome` agora diz `123`. Um erro da linha 5 aparece na 7, num lugar que não tem nada com ele.")),
+                              "`password` também recebe o A, e escreve por cima. `name` agora diz `123`. Um erro da linha 5 aparece na 7, num lugar que não tem nada com ele.")),
         ]
     }
 }
@@ -226,7 +212,7 @@ private struct DoubleFreeFigure: View {
 
     private func board(_ step: DoubleFreeSteps.Step) -> some View {
         let s = scale.figureScale
-        let names = ["s1", "s2", lang.t("name", "nome"), lang.t("password", "senha")]
+        let names = ["s1", "s2", "name", "password"]
         let row = 34 * s, nameWidth = 84 * s, blockX = 164 * s
         func nameY(_ name: String) -> CGFloat { CGFloat(names.firstIndex(of: name) ?? 0) * row + 24 * s }
         func blockY(_ block: DoubleFreeSteps.Block) -> CGFloat { (block == .a ? 38 : 106) * s }

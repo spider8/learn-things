@@ -2,11 +2,11 @@ package main
 
 import "strings"
 
-// ContarPalavras devolve quantas vezes cada palavra, em minúsculas, aparece no texto.
-func ContarPalavras(texto string) map[string]int {
-	contagem := map[string]int{}
-	for _, p := range strings.Fields(texto) {
-		contagem[strings.ToLower(p)]++
+// CountWords devolve quantas vezes cada palavra, em minúsculas, aparece no texto.
+func CountWords(text string) map[string]int {
+	count := map[string]int{}
+	for _, w := range strings.Fields(text) {
+		count[strings.ToLower(w)]++
 	}
-	return contagem
+	return count
 }

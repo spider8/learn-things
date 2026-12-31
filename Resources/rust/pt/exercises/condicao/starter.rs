@@ -1,6 +1,6 @@
 fn main() {
-    let estoque = 3;
-    if estoque {
+    let stock = 3;
+    if stock {
         println!("tem no estoque");
     } else {
         println!("esgotado");

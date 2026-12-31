@@ -1,10 +1,10 @@
 package main
 
-// Juntar devolve um canal com os valores de a e de b, fechado quando os dois fecharem.
-func Juntar(a, b <-chan int) <-chan int {
-	saida := make(chan int)
+// Merge devolve um canal com os valores de a e de b, fechado quando os dois fecharem.
+func Merge(a, b <-chan int) <-chan int {
+	out := make(chan int)
 	go func() {
-		defer close(saida)
+		defer close(out)
 		for b != nil {
 			select {
 			case v, ok := <-a:
@@ -12,15 +12,15 @@ func Juntar(a, b <-chan int) <-chan int {
 					a = nil
 					continue
 				}
-				saida <- v
+				out <- v
 			case v, ok := <-b:
 				if !ok {
 					b = nil
 					continue
 				}
-				saida <- v
+				out <- v
 			}
 		}
 	}()
-	return saida
+	return out
 }

@@ -5,12 +5,12 @@
       "bash"
     ],
     "files": {
-      "notas de aula.txt": "bash e awk\n",
-      "lista.txt": "comprar pão\n",
-      "resumo.txt": "bash\n",
-      "outro.md": "bash\n"
+      "class notes.txt": "bash e awk\n",
+      "list.txt": "comprar pão\n",
+      "summary.txt": "bash\n",
+      "other.md": "bash\n"
     },
-    "stdout": "encontrados: 2\n  notas de aula.txt\n  resumo.txt\n",
+    "stdout": "encontrados: 2\n  class notes.txt\n  summary.txt\n",
     "status": "any"
   },
   {
@@ -19,12 +19,12 @@
       "pão"
     ],
     "files": {
-      "notas de aula.txt": "bash e awk\n",
-      "lista.txt": "comprar pão\n",
-      "resumo.txt": "bash\n",
-      "outro.md": "bash\n"
+      "class notes.txt": "bash e awk\n",
+      "list.txt": "comprar pão\n",
+      "summary.txt": "bash\n",
+      "other.md": "bash\n"
     },
-    "stdout": "encontrados: 1\n  lista.txt\n",
+    "stdout": "encontrados: 1\n  list.txt\n",
     "status": "any"
   },
   {
@@ -33,10 +33,10 @@
       "python"
     ],
     "files": {
-      "notas de aula.txt": "bash e awk\n",
-      "lista.txt": "comprar pão\n",
-      "resumo.txt": "bash\n",
-      "outro.md": "bash\n"
+      "class notes.txt": "bash e awk\n",
+      "list.txt": "comprar pão\n",
+      "summary.txt": "bash\n",
+      "other.md": "bash\n"
     },
     "stdout": "encontrados: 0\n",
     "status": "any"

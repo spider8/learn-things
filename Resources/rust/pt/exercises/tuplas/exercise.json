@@ -1,18 +1,19 @@
 {
   "title": "Divisão com resto",
+  "file": "tuples",
   "concept": "tuplas como retorno e desmontagem",
   "kind": "write",
-  "summary": "Uma função pode devolver vários valores juntos numa tupla. Implemente:\n\n- `dividir(dividendo, divisor)`: devolve `(quociente, resto)` da divisão inteira. `dividir(17, 5)` é `(3, 2)`.\n- `ponto_medio(a, b)`: recebe dois pontos `(x, y)` e devolve o ponto no meio do caminho. `ponto_medio((0.0, 0.0), (4.0, 2.0))` é `(2.0, 1.0)`.\n- `horas_e_minutos(minutos)`: usa `dividir` para converter minutos em `(horas, minutos)`. 135 minutos são `(2, 15)`.",
+  "summary": "Uma função pode devolver vários valores juntos numa tupla. Implemente:\n\n- `divide(dividend, divisor)`: devolve `(quotient, remainder)` da divisão inteira. `divide(17, 5)` é `(3, 2)`.\n- `midpoint(a, b)`: recebe dois pontos `(x, y)` e devolve o ponto no meio do caminho. `midpoint((0.0, 0.0), (4.0, 2.0))` é `(2.0, 1.0)`.\n- `hours_and_minutes(minutes)`: usa `divide` para converter minutos em `(hours, minutes)`. 135 minutos são `(2, 15)`.",
   "hints": [
     "O resto da divisão inteira é o operador `%`: `17 % 5` é `2`.",
     "Desmonte as tuplas logo na entrada: `let (x1, y1) = a;`, ou leia os campos com `a.0` e `a.1`.",
-    "`horas_e_minutos` pode ser uma linha só: `dividir(minutos, 60)`."
+    "`hours_and_minutes` pode ser uma linha só: `divide(minutes, 60)`."
   ],
   "required": [
     {
-      "word": "dividir(…) em horas_e_minutos",
-      "pattern": "\\bfn\\s+horas_e_minutos\\b(?:(?!\\bfn\\b)[\\s\\S])*?\\bdividir\\b",
-      "reason": "`horas_e_minutos` deve reaproveitar `dividir`, em vez de repetir a conta."
+      "word": "divide(…) em hours_and_minutes",
+      "pattern": "\\bfn\\s+hours_and_minutes\\b(?:(?!\\bfn\\b)[\\s\\S])*?\\bdivide\\b",
+      "reason": "`hours_and_minutes` deve reaproveitar `divide`, em vez de repetir a conta."
     }
   ]
 }

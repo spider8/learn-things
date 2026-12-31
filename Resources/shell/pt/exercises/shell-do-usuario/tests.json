@@ -40,7 +40,7 @@
       "ana"
     ],
     "files": {
-      "usuarios.txt": "mariana:510:20:Mariana Reis:/Users/mariana:/bin/bash\nana:501:20:Ana Souza:/Users/ana:/bin/zsh\n"
+      "users.txt": "mariana:510:20:Mariana Reis:/Users/mariana:/bin/bash\nana:501:20:Ana Souza:/Users/ana:/bin/zsh\n"
     },
     "stdout": "ana: /bin/zsh\n"
   },
@@ -56,7 +56,7 @@
       "mariana"
     ],
     "files": {
-      "usuarios.txt": "ana:501:20:Ana Souza:/Users/ana:/bin/zsh\nmariana:510:20:Mariana Reis:/Users/mariana:/bin/bash\n"
+      "users.txt": "ana:501:20:Ana Souza:/Users/ana:/bin/zsh\nmariana:510:20:Mariana Reis:/Users/mariana:/bin/bash\n"
     },
     "stdout": "mariana: /bin/bash\n"
   },
@@ -66,7 +66,7 @@
       "rui.lima"
     ],
     "files": {
-      "usuarios.txt": "rui-lima:510:20:Rui Lima:/Users/rui:/bin/bash\n"
+      "users.txt": "rui-lima:510:20:Rui Lima:/Users/rui:/bin/bash\n"
     },
     "stdout": "",
     "stderr": "usuário não encontrado: rui.lima",

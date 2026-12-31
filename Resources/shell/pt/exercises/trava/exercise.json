@@ -1,11 +1,12 @@
 {
   "title": "Um de cada vez",
+  "file": "one-at-a-time.sh",
   "concept": "mkdir como trava, e o trap depois dela",
   "kind": "write",
-  "summary": "Escreva um script que receba um comando e o rode, mas só se nenhuma outra cópia do script estiver rodando na mesma pasta:\n\n```text\n$ bash trava.sh sort notas.txt\nana 8.5\nbruno 7.0\n```\n\nA trava é uma pasta chamada `trava`. O `mkdir` serve para isso porque confere e cria de uma vez: se dois scripts tentam no mesmo instante, só um consegue. Por isso quem decide é o resultado dele, e não um teste feito antes. Se a pasta já existir, escreva `já está rodando` na saída de erro, termine com o código 1 e **não mexa na trava**, que é do outro.\n\nQuem conseguiu a trava roda o comando, com os argumentos intactos, e a apaga no fim, mesmo que o comando falhe. O script termina com o código do comando.",
+  "summary": "Escreva um script que receba um comando e o rode, mas só se nenhuma outra cópia do script estiver rodando na mesma pasta:\n\n```text\n$ bash one-at-a-time.sh sort grades.txt\nana 8.5\nbruno 7.0\n```\n\nA trava é uma pasta chamada `lock`. O `mkdir` serve para isso porque confere e cria de uma vez: se dois scripts tentam no mesmo instante, só um consegue. Por isso quem decide é o resultado dele, e não um teste feito antes. Se a pasta já existir, escreva `já está rodando` na saída de erro, termine com o código 1 e **não mexa na trava**, que é do outro.\n\nQuem conseguiu a trava roda o comando, com os argumentos intactos, e a apaga no fim, mesmo que o comando falhe. O script termina com o código do comando.",
   "hints": [
-    "`if ! mkdir trava 2> /dev/null; then` cobre o caso de a pasta já existir. O comando a rodar é `\"$@\"`.",
-    "`trap 'rmdir trava' EXIT` apaga a trava em qualquer saída. A posição dele importa: antes do `mkdir`, ele apagaria a trava do outro.",
+    "`if ! mkdir lock 2> /dev/null; then` cobre o caso de a pasta já existir. O comando a rodar é `\"$@\"`.",
+    "`trap 'rmdir lock' EXIT` apaga a trava em qualquer saída. A posição dele importa: antes do `mkdir`, ele apagaria a trava do outro.",
     "O código do script é o do último comando. Com o `trap` cuidando da limpeza, `\"$@\"` pode ser a última linha."
   ],
   "required": [

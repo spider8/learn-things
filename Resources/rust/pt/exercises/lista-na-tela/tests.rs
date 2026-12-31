@@ -2,18 +2,18 @@ use super::*;
 
 /// Os itens saem separados por vírgula
 #[test]
-fn separa_por_virgula() {
-    assert_eq!(mostrar(vec![String::from("pão"), String::from("leite")]), "pão, leite");
+fn separated_by_commas() {
+    assert_eq!(show(vec![String::from("pão"), String::from("leite")]), "pão, leite");
 }
 
 /// Um item só não tem vírgula
 #[test]
-fn um_item() {
-    assert_eq!(mostrar(vec![String::from("pão")]), "pão");
+fn one_item() {
+    assert_eq!(show(vec![String::from("pão")]), "pão");
 }
 
 /// Sem itens, avisa que está vazia
 #[test]
-fn sem_itens() {
-    assert_eq!(mostrar(Vec::new()), "(vazia)");
+fn no_items() {
+    assert_eq!(show(Vec::new()), "(vazia)");
 }

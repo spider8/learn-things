@@ -1,12 +1,12 @@
 package main
 
-func RodarTodas(tarefas []func()) {
-	vagas := make(chan struct{}, 3)
-	for _, tarefa := range tarefas {
-		vagas <- struct{}{}
+func RunAll(tasks []func()) {
+	slots := make(chan struct{}, 3)
+	for _, task := range tasks {
+		slots <- struct{}{}
 		go func() {
-			defer func() { <-vagas }()
-			tarefa()
+			defer func() { <-slots }()
+			task()
 		}()
 	}
 }

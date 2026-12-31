@@ -1,15 +1,15 @@
 package main
 
-type Intervalo struct {
-	Inicio int
-	Fim    int
+type Interval struct {
+	Start int
+	End   int
 }
 
-func (i Intervalo) Duracao() int {
-	return i.Fim - i.Inicio
+func (i Interval) Duration() int {
+	return i.End - i.Start
 }
 
 // Compara só as pontas: um intervalo sem nenhum minuto, dentro do outro, conta como cruzamento.
-func (i Intervalo) Sobrepoe(outro Intervalo) bool {
-	return i.Inicio < outro.Fim && outro.Inicio < i.Fim
+func (i Interval) Overlaps(other Interval) bool {
+	return i.Start < other.End && other.Start < i.End
 }

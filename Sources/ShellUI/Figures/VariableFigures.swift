@@ -22,12 +22,12 @@ enum VariableFigures: String, FigureGroup {
 nonisolated struct QuotingSketch: Sendable {
     enum Way: Int, CaseIterable, Sendable { case bare, double, single }
 
-    static func variable(_ lang: AppLanguage) -> String { lang == .pt ? "nome" : "name" }
-    static func files(_ lang: AppLanguage) -> [String] { ["a.txt", "b.txt", lang == .pt ? "minhas ferias.txt" : "summer trip.txt"] }
-    static func values(_ lang: AppLanguage) -> [String] { [files(lang)[2], "a * b", "*.txt", ""] }
+    static let variable = "name"
+    static let files = ["a.txt", "b.txt", "summer trip.txt"]
+    static let values = ["summer trip.txt", "a * b", "*.txt", ""]
 
-    static func line(_ way: Way, _ lang: AppLanguage) -> String {
-        let name = "$" + variable(lang)
+    static func line(_ way: Way) -> String {
+        let name = "$" + variable
         return switch way {
         case .bare: "cat \(name)"
         case .double: "cat \"\(name)\""
@@ -39,9 +39,9 @@ nonisolated struct QuotingSketch: Sendable {
     /// Uma `\` que vem de uma variável tem regras próprias, que a figura não desenha.
     let knows: Bool
 
-    init(value: String, _ lang: AppLanguage) {
+    init(value: String) {
         knows = !value.contains("\\")
-        ways = Way.allCases.map { ExpansionSketch(Self.line($0, lang), variables: [Self.variable(lang): value], files: Self.files(lang)) }
+        ways = Way.allCases.map { ExpansionSketch(Self.line($0), variables: [Self.variable: value], files: Self.files) }
     }
 
     /// As fases que a figura mostra. As chaves ficam de fora: não há nenhuma nestas linhas.
@@ -59,13 +59,13 @@ private struct QuotingFigure: View {
     @State private var typed: String?
 
     var body: some View {
-        let values = QuotingSketch.values(lang)
+        let values = QuotingSketch.values
         let value = typed ?? values[choice]
-        let sketch = QuotingSketch(value: value, lang)
+        let sketch = QuotingSketch(value: value)
         VStack(spacing: 14) {
             SamplePicker(label: lang.t("Value", "Valor"), titles: values.map { $0.isEmpty ? lang.t("(empty)", "(vazio)") : $0 }, choice: $choice, typed: $typed)
             HStack(spacing: 8) {
-                Mono(QuotingSketch.variable(lang) + "=", color: ShellInk.value, weight: .semibold)
+                Mono(QuotingSketch.variable + "=", color: ShellInk.value, weight: .semibold)
                 SketchField(label: lang.t("Value of the variable", "Valor da variável"), text: Binding { value } set: { typed = $0 }, limit: 22, width: 210)
             }
             FigureSteps(notes: notes(sketch, value), pace: .milliseconds(2100)) { step in
@@ -74,7 +74,7 @@ private struct QuotingFigure: View {
                     WithWidth { width in columns(sketch, step, width) }
                     FlowLayout(spacing: 6) {
                         SmallText(lang.t("the folder:", "a pasta:")).padding(.vertical, 4)
-                        ForEach(QuotingSketch.files(lang), id: \.self) { file in
+                        ForEach(QuotingSketch.files, id: \.self) { file in
                             Mono(file, color: looks ? Theme.text : Theme.secondary, size: 11.5)
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 3)
@@ -105,7 +105,7 @@ private struct QuotingFigure: View {
         let idle = way != .bare && (step == 2 || step == 3) || way == .single && step == 1
         return VStack(spacing: 4) {
             HStack(spacing: 8) {
-                ScriptText(QuotingSketch.line(way, lang), size: 13).fixedSize()
+                ScriptText(QuotingSketch.line(way), size: 13).fixedSize()
                 if idle { SmallText(lang.t("nothing changes", "nada muda"), color: Theme.tertiary) }
             }
             WordBoard(words, reserving: QuotingSketch.phases.indices.map { sketch.words(way, $0) }, width: width - 20, first: step == 5 ? 1 : nil, shield: step < 4)
@@ -119,7 +119,7 @@ private struct QuotingFigure: View {
     }
 
     private func notes(_ sketch: QuotingSketch, _ value: String) -> [String] {
-        let name = QuotingSketch.variable(lang)
+        let name = QuotingSketch.variable
         if !sketch.knows { return Array(repeating: lang.t("This drawing does not know what a `\\` inside the value does. Try the line in the Playground.", "Este desenho não sabe o que uma `\\` dentro do valor faz. Experimente a linha no Rascunho."), count: QuotingSketch.phases.count) }
         let before = sketch.words(.bare, 1), split = sketch.words(.bare, 2), globbed = sketch.words(.bare, 3)
         let counts = QuotingSketch.Way.allCases.map { sketch.arguments($0).count }
@@ -151,21 +151,19 @@ private struct QuotingFigure: View {
 nonisolated struct EnvironmentSketch: Sendable {
     struct Variable: Sendable, Hashable { let name: String, value: String, exported: Bool }
     let exportsName: Bool
-    let lang: AppLanguage
 
-    var names: (String, String) { lang == .pt ? ("nome", "cidade") : ("name", "city") }
     var program: String {
-        "\(exportsName ? "export " : "")\(names.0)=Ana\nexport \(names.1)=Recife\nbash -c '\(names.1)=Olinda'\necho \"$\(names.0) $\(names.1)\""
+        "\(exportsName ? "export " : "")name=Ana\nexport city=Recife\nbash -c 'city=Olinda'\necho \"$name $city\""
     }
     static let lines = [1, 2, 3, 3, 4]
 
     func parent(_ step: Int) -> [Variable] {
-        [Variable(name: names.0, value: "Ana", exported: exportsName)] + (step >= 1 ? [Variable(name: names.1, value: "Recife", exported: true)] : [])
+        [Variable(name: "name", value: "Ana", exported: exportsName)] + (step >= 1 ? [Variable(name: "city", value: "Recife", exported: true)] : [])
     }
 
     func child(_ step: Int) -> [Variable] {
         guard step == 2 || step == 3 else { return [] }
-        return parent(1).filter(\.exported).map { $0.name == names.1 && step == 3 ? Variable(name: $0.name, value: "Olinda", exported: true) : $0 }
+        return parent(1).filter(\.exported).map { $0.name == "city" && step == 3 ? Variable(name: $0.name, value: "Olinda", exported: true) : $0 }
     }
 }
 
@@ -175,9 +173,9 @@ private struct EnvironmentFigure: View {
     @State private var exportsName = false
 
     var body: some View {
-        let sketch = EnvironmentSketch(exportsName: exportsName, lang: lang)
+        let sketch = EnvironmentSketch(exportsName: exportsName)
         VStack(spacing: 14) {
-            SmallSwitch(label: lang.t("export `name` too", "exportar `nome` também"), isOn: $exportsName)
+            SmallSwitch(label: lang.t("export `name` too", "exportar `name` também"), isOn: $exportsName)
             FigureSteps(notes: notes(sketch), pace: .milliseconds(1900)) { step in
                 CodeStage(sketch.program, line: EnvironmentSketch.lines[step]) {
                     VStack(spacing: 12) {
@@ -243,11 +241,11 @@ private struct EnvironmentFigure: View {
         [
             exportsName ? lang.t("With `export`, the variable gets a mark: it goes to the children.", "Com o `export`, a variável ganha uma marca: ela vai para os filhos.")
                 : lang.t("A plain variable lives in the shell that created it, and nowhere else.", "Uma variável comum mora no shell que a criou, e em mais nenhum lugar."),
-            lang.t("`export` marks `city`. The arrow means: goes to the children.", "O `export` marca `cidade`. A seta quer dizer: vai para os filhos."),
+            lang.t("`export` marks `city`. The arrow means: goes to the children.", "O `export` marca `city`. A seta quer dizer: vai para os filhos."),
             exportsName ? lang.t("A child is born with a copy of the two marked variables.", "O filho nasce com uma cópia das duas variáveis marcadas.")
-                : lang.t("A child is born with a copy of what was marked. It has never heard of `name`.", "O filho nasce com uma cópia do que foi marcado. De `nome` ele nunca ouviu falar."),
-            lang.t("The child changes `city`. It is the child's copy that changes.", "O filho muda `cidade`. É a cópia dele que muda."),
-            lang.t("The child ends, and its memory goes with it. In the script, `city` is still `Recife`.", "O filho termina, e a memória dele vai junto. No script, `cidade` continua `Recife`."),
+                : lang.t("A child is born with a copy of what was marked. It has never heard of `name`.", "O filho nasce com uma cópia do que foi marcado. De `name` ele nunca ouviu falar."),
+            lang.t("The child changes `city`. It is the child's copy that changes.", "O filho muda `city`. É a cópia dele que muda."),
+            lang.t("The child ends, and its memory goes with it. In the script, `city` is still `Recife`.", "O filho termina, e a memória dele vai junto. No script, `city` continua `Recife`."),
         ]
     }
 }
@@ -319,7 +317,7 @@ private struct ReadLineFigure: View {
                 SmallSwitch(label: "`-r`", isOn: $raw)
                 SmallSwitch(label: "`IFS=`", isOn: $keepsEnds)
             }
-            ScriptText(sketch.command + lang.t(" line", " linha"), size: 14)
+            ScriptText(sketch.command + " line", size: 14)
             WithWidth { width in board(sketch, width) }
             Verdict(sketch.value == sketch.text ? .good : .warn, verdict(sketch), reserving: [
                 lang.t("Lost: the spaces at the ends and the backslashes.", "Perdeu: os espaços das pontas e as barras."),

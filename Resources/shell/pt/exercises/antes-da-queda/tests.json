@@ -32,10 +32,10 @@
     "args": [
       "1",
       "v1.2",
-      "versoes.txt"
+      "versions.txt"
     ],
     "files": {
-      "versoes.txt": "v1.0 no ar\nv1x2 em teste\nv1.1 no ar\nv1.2 no ar\nv1.3 no ar\n"
+      "versions.txt": "v1.0 no ar\nv1x2 em teste\nv1.1 no ar\nv1.2 no ar\nv1.3 no ar\n"
     },
     "stdout": "v1.1 no ar\nv1.2 no ar\n"
   },
@@ -44,10 +44,10 @@
     "args": [
       "5",
       "segunda",
-      "lista.txt"
+      "list.txt"
     ],
     "files": {
-      "lista.txt": "primeira\nsegunda\nterceira\n"
+      "list.txt": "primeira\nsegunda\nterceira\n"
     },
     "stdout": "primeira\nsegunda\n"
   },
@@ -56,10 +56,10 @@
     "args": [
       "1",
       "-9",
-      "camara.txt"
+      "freezer.txt"
     ],
     "files": {
-      "camara.txt": "08:00 temperatura -4\n09:00 temperatura -6\n10:00 temperatura -9\n11:00 temperatura -9\n"
+      "freezer.txt": "08:00 temperatura -4\n09:00 temperatura -6\n10:00 temperatura -9\n11:00 temperatura -9\n"
     },
     "stdout": "09:00 temperatura -6\n10:00 temperatura -9\n"
   },
@@ -68,10 +68,10 @@
     "args": [
       "1",
       "caiu",
-      "minha lista.txt"
+      "my list.txt"
     ],
     "files": {
-      "minha lista.txt": "Caiu? Ainda não.\ntudo certo\no servidor recaiu\nfim\n"
+      "my list.txt": "Caiu? Ainda não.\ntudo certo\no servidor recaiu\nfim\n"
     },
     "stdout": "tudo certo\no servidor recaiu\n"
   }

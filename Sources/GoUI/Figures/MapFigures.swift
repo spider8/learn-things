@@ -336,21 +336,20 @@ private struct MapSharedFigure: View {
     @Environment(\.appLanguage) private var lang
 
     var body: some View {
-        let points = lang.t("points", "pontos"), alias = lang.t("alias", "copia"), other = lang.t("other", "outra")
-        let program = FigureProgram.mapShared(lang), lines = program.output.components(separatedBy: "\n")
+        let program = FigureProgram.mapShared, lines = program.output.components(separatedBy: "\n")
         ProgramPlayer(program.code, steps: [
-            .init(line: 1, memory: "main\n  \(points): -> m1\nheap\n  m1: [Ana:10]",
-                  note: lang.t("The map lives on the heap. The variable `\(points)` holds only the pointer to it.", "O mapa mora no heap. A variável `\(points)` guarda só o ponteiro para ele.")),
-            .init(line: 2, memory: "main\n  \(points): -> m1\n  \(alias): -> m1\nheap\n  m1: [Ana:10]",
+            .init(line: 1, memory: "main\n  points: -> m1\nheap\n  m1: [Ana:10]",
+                  note: lang.t("The map lives on the heap. The variable `points` holds only the pointer to it.", "O mapa mora no heap. A variável `points` guarda só o ponteiro para ele.")),
+            .init(line: 2, memory: "main\n  points: -> m1\n  alias: -> m1\nheap\n  m1: [Ana:10]",
                   note: lang.t("The assignment copies the pointer, not the pairs: two variables, one map.", "A atribuição copia o ponteiro, e não os pares: duas variáveis, um mapa.")),
-            .init(line: 3, memory: "main\n  \(points): -> m1\n  \(alias): -> m1\nheap\n  m1: [Ana:10 Carla:3]",
-                  note: lang.t("The write through `\(alias)` shows up in `\(points)` too, because it is the same map.", "A escrita por `\(alias)` aparece também em `\(points)`, porque o mapa é o mesmo.")),
-            .init(line: 4, memory: "main\n  \(points): -> m1\n  \(alias): -> m1\n  \(other): -> m2\nheap\n  m1: [Ana:10 Carla:3]\n  m2: [Ana:10 Carla:3]",
+            .init(line: 3, memory: "main\n  points: -> m1\n  alias: -> m1\nheap\n  m1: [Ana:10 Carla:3]",
+                  note: lang.t("The write through `alias` shows up in `points` too, because it is the same map.", "A escrita por `alias` aparece também em `points`, porque o mapa é o mesmo.")),
+            .init(line: 4, memory: "main\n  points: -> m1\n  alias: -> m1\n  other: -> m2\nheap\n  m1: [Ana:10 Carla:3]\n  m2: [Ana:10 Carla:3]",
                   note: lang.t("`maps.Clone` creates a second map and copies the pairs into it.", "O `maps.Clone` cria um segundo mapa e copia os pares para ele.")),
-            .init(line: 5, memory: "main\n  \(points): -> m1\n  \(alias): -> m1\n  \(other): -> m2\nheap\n  m1: [Ana:10 Carla:3]\n  m2: [Ana:0 Carla:3]",
+            .init(line: 5, memory: "main\n  points: -> m1\n  alias: -> m1\n  other: -> m2\nheap\n  m1: [Ana:10 Carla:3]\n  m2: [Ana:0 Carla:3]",
                   note: lang.t("From here on they are separate: only the second one changed.", "Daqui em diante eles são separados: só o segundo mudou.")),
-            .init(line: 7, memory: "main\n  \(points): -> m1\n  \(alias): -> m1\n  \(other): -> m2\nheap\n  m1: [Ana:10 Carla:3]\n  m2: [Ana:0 Carla:3]", output: lines.joined(separator: "\n"),
-                  note: lang.t("`Carla` got into the first one through `\(alias)`. The zero stayed in the second one.", "A `Carla` entrou no primeiro por `\(alias)`. O zero ficou só no segundo.")),
+            .init(line: 7, memory: "main\n  points: -> m1\n  alias: -> m1\n  other: -> m2\nheap\n  m1: [Ana:10 Carla:3]\n  m2: [Ana:0 Carla:3]", output: lines.joined(separator: "\n"),
+                  note: lang.t("`Carla` got into the first one through `alias`. The zero stayed in the second one.", "A `Carla` entrou no primeiro por `alias`. O zero ficou só no segundo.")),
         ])
     }
 }

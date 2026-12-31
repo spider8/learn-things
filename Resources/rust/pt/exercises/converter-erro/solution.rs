@@ -1,31 +1,31 @@
 use std::num::ParseIntError;
 
 #[derive(Debug)]
-enum ErroDeIdade {
-    NaoNumero(ParseIntError),
-    Impossivel(i32),
+enum AgeError {
+    NotANumber(ParseIntError),
+    Impossible(i32),
 }
 
-impl From<ParseIntError> for ErroDeIdade {
-    fn from(erro: ParseIntError) -> Self {
-        ErroDeIdade::NaoNumero(erro)
+impl From<ParseIntError> for AgeError {
+    fn from(error: ParseIntError) -> Self {
+        AgeError::NotANumber(error)
     }
 }
 
-fn ler_idade(texto: &str) -> Result<i32, ErroDeIdade> {
-    let idade = texto.trim().parse::<i32>()?;
-    if !(0..=150).contains(&idade) {
-        return Err(ErroDeIdade::Impossivel(idade));
+fn parse_age(text: &str) -> Result<i32, AgeError> {
+    let age = text.trim().parse::<i32>()?;
+    if !(0..=150).contains(&age) {
+        return Err(AgeError::Impossible(age));
     }
-    Ok(idade)
+    Ok(age)
 }
 
 fn main() {
-    for texto in ["31", "trinta", "200"] {
-        match ler_idade(texto) {
+    for text in ["31", "trinta", "200"] {
+        match parse_age(text) {
             Ok(n) => println!("{n} anos"),
-            Err(ErroDeIdade::NaoNumero(e)) => println!("{texto:?}: {e}"),
-            Err(ErroDeIdade::Impossivel(n)) => println!("{n} não é uma idade"),
+            Err(AgeError::NotANumber(e)) => println!("{text:?}: {e}"),
+            Err(AgeError::Impossible(n)) => println!("{n} não é uma idade"),
         }
     }
 }

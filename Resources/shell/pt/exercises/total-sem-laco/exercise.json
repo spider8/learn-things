@@ -1,15 +1,16 @@
 {
   "title": "O total sem laço",
+  "file": "total-without-loop.sh",
   "concept": "somar com awk em vez de um laço com bc",
   "kind": "refactor",
-  "summary": "Este script soma quantidade vezes preço de todas as vendas de um CSV no formato de `vendas.csv` e imprime o total com duas casas:\n\n```text\n$ bash total-sem-laco.sh vendas.csv\ntotal: 4486.20\n```\n\nFunciona, mas lê linha por linha num `while` e chama o `bc` uma vez para cada venda. Reescreva sem `while` nem `until`, com o mesmo resultado.",
+  "summary": "Este script soma quantidade vezes preço de todas as vendas de um CSV no formato de `sales.csv` e imprime o total com duas casas:\n\n```text\n$ bash total-without-loop.sh sales.csv\ntotal: 4486.20\n```\n\nFunciona, mas lê linha por linha num `while` e chama o `bc` uma vez para cada venda. Reescreva sem `while` nem `until`, com o mesmo resultado.",
   "hints": [
     "O `awk` já passa por todas as linhas e faz contas com decimais.",
     "`NR > 1` pula o cabeçalho, `total += $4 * $5` acumula, e o `END` imprime.",
     "`printf \"total: %.2f\\n\", total` dá as duas casas, mesmo quando o total é 0."
   ],
   "data": [
-    "vendas.csv"
+    "sales.csv"
   ],
   "forbidden": [
     {

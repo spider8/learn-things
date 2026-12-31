@@ -1,18 +1,18 @@
 package main
 
-type Contador struct {
+type Counter struct {
 	total int
 }
 
-// Só o Incrementar ganhou ponteiro: Zerar continua mexendo numa cópia.
-func (c *Contador) Incrementar() {
+// Só o Increment ganhou ponteiro: Zerar continua mexendo numa cópia.
+func (c *Counter) Increment() {
 	c.total++
 }
 
-func (c Contador) Zerar() {
+func (c Counter) Reset() {
 	c.total = 0
 }
 
-func (c Contador) Valor() int {
+func (c Counter) Value() int {
 	return c.total
 }

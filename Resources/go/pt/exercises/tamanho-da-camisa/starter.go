@@ -1,17 +1,17 @@
 package main
 
-// Tamanho é o tamanho de uma camisa. O valor zero é Indefinido.
-type Tamanho int
+// Size é o tamanho de uma camisa. O valor zero é Undefined.
+type Size int
 
 const (
-	Indefinido Tamanho = iota
-	P
+	Undefined Size = iota
+	S
 	M
-	G
-	GG
+	L
+	XL
 )
 
-// LerTamanho converte o texto de um formulário num Tamanho.
-func LerTamanho(texto string) (Tamanho, error) {
-	return Indefinido, nil
+// ParseSize converte o texto de um formulário num Size.
+func ParseSize(text string) (Size, error) {
+	return Undefined, nil
 }

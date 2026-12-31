@@ -1,2 +1,2 @@
 #!/bin/bash
-# Imprima os valores da coluna de vendas.csv cujo nome veio no argumento.
+# Imprima os valores da coluna de sales.csv cujo nome veio no argumento.

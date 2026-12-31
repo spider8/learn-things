@@ -1,17 +1,17 @@
 // Implemente sem estourar: pare nos limites, ou dê a volta onde o enunciado pede.
 
-fn aumentar(volume: u8, passo: u8) -> u8 {
-    volume + passo
+fn turn_up(volume: u8, step: u8) -> u8 {
+    volume + step
 }
 
-fn diminuir(volume: u8, passo: u8) -> u8 {
-    volume - passo
+fn turn_down(volume: u8, step: u8) -> u8 {
+    volume - step
 }
 
-fn proxima_cor(cor: u8) -> u8 {
-    cor + 1
+fn next_color(color: u8) -> u8 {
+    color + 1
 }
 
 fn main() {
-    println!("{}", aumentar(250, 10));
+    println!("{}", turn_up(250, 10));
 }

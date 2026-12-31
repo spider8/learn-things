@@ -6,16 +6,16 @@ import (
 	"time"
 )
 
-func canalCom(valores ...int) chan int {
-	c := make(chan int, len(valores))
-	for _, v := range valores {
+func channelWith(values ...int) chan int {
+	c := make(chan int, len(values))
+	for _, v := range values {
 		c <- v
 	}
 	return c
 }
 
-// le recebe um valor, ou diz o que aconteceu em vez disso.
-func le(t *testing.T, c <-chan int) (int, bool) {
+// read recebe um valor, ou diz o que aconteceu em vez disso.
+func read(t *testing.T, c <-chan int) (int, bool) {
 	t.Helper()
 	select {
 	case v, ok := <-c:
@@ -27,43 +27,43 @@ func le(t *testing.T, c <-chan int) (int, bool) {
 }
 
 // Tudo o que entra sai, e a saída fecha
-func TestTudo(t *testing.T) {
-	a, b := canalCom(1, 2, 3), canalCom(10, 20)
+func TestEverything(t *testing.T) {
+	a, b := channelWith(1, 2, 3), channelWith(10, 20)
 	close(a)
 	close(b)
-	saida := Juntar(a, b)
-	var obtido []int
+	out := Merge(a, b)
+	var got []int
 	for {
-		v, ok := le(t, saida)
+		v, ok := read(t, out)
 		if !ok {
 			break
 		}
-		obtido = append(obtido, v)
+		got = append(got, v)
 	}
-	slices.Sort(obtido)
-	confira(t, "os valores, em ordem crescente", obtido, []int{1, 2, 3, 10, 20})
+	slices.Sort(got)
+	check(t, "os valores, em ordem crescente", got, []int{1, 2, 3, 10, 20})
 }
 
 // Um canal calado não segura o outro
-func TestCalado(t *testing.T) {
-	calado := make(chan int)
-	saida := Juntar(calado, canalCom(7))
-	v, ok := le(t, saida)
-	confira(t, "o valor de b, com a calado", v, 7)
-	confira(t, "a saída continua aberta", ok, true)
+func TestSilent(t *testing.T) {
+	silent := make(chan int)
+	out := Merge(silent, channelWith(7))
+	v, ok := read(t, out)
+	check(t, "o valor de b, com a calado", v, 7)
+	check(t, "a saída continua aberta", ok, true)
 
-	saida = Juntar(canalCom(8), calado)
-	v, _ = le(t, saida)
-	confira(t, "o valor de a, com b calado", v, 8)
+	out = Merge(channelWith(8), silent)
+	v, _ = read(t, out)
+	check(t, "o valor de a, com b calado", v, 8)
 }
 
 // Um fecha antes, e o outro continua
-func TestUmFechaAntes(t *testing.T) {
+func TestOneClosesFirst(t *testing.T) {
 	a, b := make(chan int), make(chan int)
-	saida := Juntar(a, b)
+	out := Merge(a, b)
 	close(a)
 	select {
-	case v, ok := <-saida:
+	case v, ok := <-out:
 		if ok {
 			t.Fatalf("a fechou vazio, e a saída entregou %d", v)
 		}
@@ -71,19 +71,19 @@ func TestUmFechaAntes(t *testing.T) {
 	case <-time.After(50 * time.Millisecond):
 	}
 	go func() { b <- 5; close(b) }()
-	v, _ := le(t, saida)
-	confira(t, "o valor de b depois do fim de a", v, 5)
-	_, ok := le(t, saida)
-	confira(t, "a saída aberta depois do fim dos dois", ok, false)
+	v, _ := read(t, out)
+	check(t, "o valor de b depois do fim de a", v, 5)
+	_, ok := read(t, out)
+	check(t, "a saída aberta depois do fim dos dois", ok, false)
 }
 
 // O mesmo, com b fechando antes de a
-func TestOutroFechaAntes(t *testing.T) {
+func TestTheOtherClosesFirst(t *testing.T) {
 	a, b := make(chan int), make(chan int)
-	saida := Juntar(a, b)
+	out := Merge(a, b)
 	close(b)
 	select {
-	case v, ok := <-saida:
+	case v, ok := <-out:
 		if ok {
 			t.Fatalf("b fechou vazio, e a saída entregou %d", v)
 		}
@@ -91,8 +91,8 @@ func TestOutroFechaAntes(t *testing.T) {
 	case <-time.After(50 * time.Millisecond):
 	}
 	go func() { a <- 6; close(a) }()
-	v, _ := le(t, saida)
-	confira(t, "o valor de a depois do fim de b", v, 6)
-	_, ok := le(t, saida)
-	confira(t, "a saída aberta depois do fim dos dois", ok, false)
+	v, _ := read(t, out)
+	check(t, "o valor de a depois do fim de b", v, 6)
+	_, ok := read(t, out)
+	check(t, "a saída aberta depois do fim dos dois", ok, false)
 }

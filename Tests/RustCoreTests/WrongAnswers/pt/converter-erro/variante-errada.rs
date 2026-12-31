@@ -1,26 +1,26 @@
 use std::num::ParseIntError;
 
 #[derive(Debug)]
-enum ErroDeIdade {
-    NaoNumero(ParseIntError),
-    Impossivel(i32),
+enum AgeError {
+    NotANumber(ParseIntError),
+    Impossible(i32),
 }
 
-// Converte todo erro de parse em Impossivel(0).
-impl From<ParseIntError> for ErroDeIdade {
-    fn from(_erro: ParseIntError) -> Self {
-        ErroDeIdade::Impossivel(0)
+// Converte todo erro de parse em Impossible(0).
+impl From<ParseIntError> for AgeError {
+    fn from(_error: ParseIntError) -> Self {
+        AgeError::Impossible(0)
     }
 }
 
-fn ler_idade(texto: &str) -> Result<i32, ErroDeIdade> {
-    let idade = texto.trim().parse::<i32>()?;
-    if !(0..=150).contains(&idade) {
-        return Err(ErroDeIdade::Impossivel(idade));
+fn parse_age(text: &str) -> Result<i32, AgeError> {
+    let age = text.trim().parse::<i32>()?;
+    if !(0..=150).contains(&age) {
+        return Err(AgeError::Impossible(age));
     }
-    Ok(idade)
+    Ok(age)
 }
 
 fn main() {
-    let _ = ErroDeIdade::NaoNumero("x".parse::<i32>().unwrap_err());
+    let _ = AgeError::NotANumber("x".parse::<i32>().unwrap_err());
 }

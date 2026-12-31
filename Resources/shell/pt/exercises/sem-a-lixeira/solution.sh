@@ -1,4 +1,4 @@
 #!/bin/bash
-# Quantos arquivos há em $1, fora de qualquer pasta chamada lixo.
-pasta=$1
-find "$pasta" -type d -name lixo -prune -o -type f -print | wc -l | tr -d ' '
+# Quantos arquivos há em $1, fora de qualquer pasta chamada trash.
+folder=$1
+find "$folder" -type d -name trash -prune -o -type f -print | wc -l | tr -d ' '

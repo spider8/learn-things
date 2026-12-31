@@ -226,7 +226,7 @@ private struct AwkAccumulateFigure: View {
                 FigurePicker(label: lang.t("Lines", "Linhas"), selection: $whole, options: [(false, lang.t("6 lines", "6 linhas")), (true, lang.t("the whole file", "o arquivo todo"))])
                 FigurePicker(label: lang.t("What it keeps", "O que guarda"), selection: $counts, options: [(false, lang.t("sum: ", "soma: ") + "q[$2] += $4"), (true, lang.t("count: ", "conta: ") + "q[$2]++")])
             }
-            ToolCommand("awk -F, 'NR > 1\(whole ? "" : " && NR < 8") { q[$2]\(counts ? "++" : " += $4") } END { for (r in q) print r, q[r] }' \(lang.t("sales.csv", "vendas.csv"))", size: 12)
+            ToolCommand("awk -F, 'NR > 1\(whole ? "" : " && NR < 8") { q[$2]\(counts ? "++" : " += $4") } END { for (r in q) print r, q[r] }' sales.csv", size: 12)
             TallySteps(sketch: sketch).id("\(whole)\(counts)")
         }
     }

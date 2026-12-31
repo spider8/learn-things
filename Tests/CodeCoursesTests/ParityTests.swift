@@ -4,7 +4,7 @@ import CodeCore
 import LearnCore
 
 /// Os dois idiomas de cada curso têm a mesma forma: mesmos capítulos, exercícios, testes,
-/// opções, respostas e dados. Só o texto muda, e com ele os nomes do código e os dados de exemplo.
+/// opções, respostas e dados. Só o texto muda, e com ele os dados de exemplo.
 @Suite struct Parity {
     @Test(arguments: CodeCourse.all)
     func sameChaptersAndExercises(_ course: CodeCourse) {
@@ -75,11 +75,10 @@ import LearnCore
         }
     }
 
-    /// O aluno vê o nome do arquivo nas mensagens do compilador e do bash: no curso em inglês, ele
-    /// é inglês, declarado no `exercise.json`, e diferente do português a não ser quando a palavra
-    /// é a mesma.
+    /// O aluno vê o nome do arquivo nas mensagens do compilador e do bash: é código, em inglês nos dois idiomas,
+    /// declarado no `exercise.json`.
     @Test(arguments: CodeCourse.all)
-    func englishFilesHaveEnglishNames(_ course: CodeCourse) throws {
+    func filesHaveTheSameEnglishName(_ course: CodeCourse) throws {
         let stem = try Regex(course.englishStem)
         let fileExtension = "." + course.engine.format.fileExtension
         for (a, b) in zip(course.pt.exercises, course.en.exercises) {
@@ -90,7 +89,7 @@ import LearnCore
             let name = b.fileName.dropLast(fileExtension.count)
             #expect(name.wholeMatch(of: stem) != nil, "\(b.id): \(b.fileName)")
             #expect(!course.forbiddenStemSuffixes.contains { name.hasSuffix("_" + $0) }, "\(b.id): \(b.fileName)")
-            #expect((a.fileName == b.fileName) == course.sameFileName.contains(b.id), "\(b.id): \(a.fileName) e \(b.fileName)")
+            #expect(a.fileName == b.fileName, "\(b.id): \(a.fileName) e \(b.fileName)")
         }
     }
 

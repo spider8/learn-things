@@ -1,14 +1,15 @@
 {
   "title": "Frete sem else",
+  "file": "shipping_cost",
   "concept": "sair cedo em vez de aninhar",
   "kind": "refactor",
-  "summary": "`Frete` funciona, mas as regras estão enterradas em `if`s aninhados. Reescreva sem nenhum `else`: retorne zero imediatamente se o peso não for positivo e depois calcule a tarifa e o adicional com `if`s que só ajustam o valor.\n\nAs regras: peso zero ou negativo não tem frete; para Recife o frete é 10, e para outras cidades é 25; acima de 20 kg, somam-se 15.",
+  "summary": "`Shipping` funciona, mas as regras estão enterradas em `if`s aninhados. Reescreva sem nenhum `else`: retorne zero imediatamente se o peso não for positivo e depois calcule a tarifa e o adicional com `if`s que só ajustam o valor.\n\nAs regras: peso zero ou negativo não tem frete; para Recife o frete é 10, e para outras cidades é 25; acima de 20 kg, somam-se 15.",
   "forbidden": [
     { "word": "else", "reason": "O peso inválido sai cedo com return, e as outras regras só ajustam o valor, sem else." }
   ],
   "hints": [
-    "Comece pela regra que encerra tudo: `if peso <= 0 { return 0 }`.",
-    "Guarde o valor base numa variável (`valor := 25`) e corrija para Recife com um `if` que só troca o valor.",
-    "Depois some os 15 quando `peso > 20` e devolva `valor` no fim."
+    "Comece pela regra que encerra tudo: `if weight <= 0 { return 0 }`.",
+    "Guarde o valor base numa variável (`cost := 25`) e corrija para Recife com um `if` que só troca o valor.",
+    "Depois some os 15 quando `weight > 20` e devolva `cost` no fim."
   ]
 }

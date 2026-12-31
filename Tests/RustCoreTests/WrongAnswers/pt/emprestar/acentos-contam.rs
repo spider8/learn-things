@@ -1,22 +1,22 @@
-fn vogais(texto: &String) -> usize {
+fn vowels(text: &String) -> usize {
     let mut total = 0;
-    for letra in texto.chars() {
-        if "aeiouAEIOUáéíóúâêôãõïÁÉÍÓÚ".contains(letra) {
+    for letter in text.chars() {
+        if "aeiouAEIOUáéíóúâêôãõïÁÉÍÓÚ".contains(letter) {
             total += 1;
         }
     }
     total
 }
 
-fn completar(texto: &mut String) {
-    if !texto.ends_with('.') {
-        texto.push('.');
+fn add_period(text: &mut String) {
+    if !text.ends_with('.') {
+        text.push('.');
     }
 }
 
 fn main() {
-    let mut frase = String::from("Rust empresta");
-    println!("{} vogais", vogais(&frase));
-    completar(&mut frase);
-    println!("{frase}");
+    let mut sentence = String::from("Rust empresta");
+    println!("{} vogais", vowels(&sentence));
+    add_period(&mut sentence);
+    println!("{sentence}");
 }

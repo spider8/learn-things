@@ -10,9 +10,9 @@ import Testing
             #![allow(unused, unused_mut)]
             fn check<R, F: \(call.name)\(argument(capture))>(f: F) -> usize { size_of_val(&f) }
             fn main() {
-                let \(lang.t("name", "nome")) = String::from("Ana");
-                let mut \(lang.t("clicks", "cliques")) = 0;
-                println!("{}", check(\(capture.body(lang))));
+                let name = String::from("Ana");
+                let mut clicks = 0;
+                println!("{}", check(\(capture.body)));
             }
             """
         }

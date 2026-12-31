@@ -3,7 +3,7 @@ package main
 import "fmt"
 
 // Junta bool e int num case só e imprime com %v: o bool sai como true e false.
-func ParaTexto(v any) string {
+func ToText(v any) string {
 	switch x := v.(type) {
 	case nil:
 		return "vazio"

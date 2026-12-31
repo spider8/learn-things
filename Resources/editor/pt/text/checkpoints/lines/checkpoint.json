@@ -13,7 +13,7 @@
   "hints": [
     "Em `openText`, `content.endsWith('\\n')` decide, e `content.slice(0, -1)` tira o último caractere.",
     "Ache primeiro a linha e a coluna de uma posição: percorra as linhas subtraindo `line.length + 1` (a linha e a quebra dela) enquanto a posição passar do fim da linha. Todo método precisa disso.",
-    "Em `insert`, monte o texto novo da linha (`antes + text + depois`) e divida em `'\\n'`. `splice(row, 1, ...partes)` põe uma linha ou várias no lugar da antiga.",
+    "Em `insert`, monte o texto novo da linha (`before + text + after`) e divida em `'\\n'`. `splice(row, 1, ...parts)` põe uma linha ou várias no lugar da antiga.",
     "Em `delete`, a linha de `from` e a linha de `to` viram uma: o começo da primeira mais o fim da última. O `splice` tira as linhas do meio."
   ],
   "reading": {

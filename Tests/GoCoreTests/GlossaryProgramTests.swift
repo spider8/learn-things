@@ -152,9 +152,9 @@ import Testing
 
     @Test func noMessageCarriesTheTemporaryFolder() {
         let dir = URL(fileURLWithPath: "/var/folders/x/go/1")
-        let raw = "package exercicio: build constraints exclude all Go files in /private/var/folders/x/go/1\n/var/folders/x/go/1/main.go:9 +0x3c"
+        let raw = "package exercise: build constraints exclude all Go files in /private/var/folders/x/go/1\n/var/folders/x/go/1/main.go:9 +0x3c"
         let result = ProcessResult(status: 1, stdout: "", stderr: raw, timedOut: false, truncated: false, duration: .zero)
-        #expect(TestOutput.withoutFolder(dir, result).stderr == "package exercicio: build constraints exclude all Go files\nmain.go:9 +0x3c")
+        #expect(TestOutput.withoutFolder(dir, result).stderr == "package exercise: build constraints exclude all Go files\nmain.go:9 +0x3c")
     }
 
     /// No Rascunho e nos exemplos, a corrida vem lida antes do relatório, com as linhas do bloco.
@@ -170,7 +170,6 @@ import Testing
 
     /// Dois erros comparados aparecem pelo texto; com o mesmo texto, pelo que os distingue.
     @Test(.enabled(if: toolchain != nil), arguments: AppLanguage.allCases) func comparedErrorsShowTheirText(_ language: AppLanguage) async throws {
-        let check = language.t("check", "confira")
         let tests = """
         package main
 
@@ -182,16 +181,16 @@ import Testing
         var falhou = errors.New("falhou")
 
         // Nenhum
-        func TestNenhum(t *testing.T) { \(check)(t, "o erro", Faz(0), falhou) }
+        func TestNenhum(t *testing.T) { check(t, "o erro", Faz(0), falhou) }
 
         // Outro
-        func TestOutro(t *testing.T) { \(check)(t, "o erro", Faz(1), falhou) }
+        func TestOutro(t *testing.T) { check(t, "o erro", Faz(1), falhou) }
 
         // Igual por fora
-        func TestIgual(t *testing.T) { \(check)(t, "o erro", Faz(2), falhou) }
+        func TestIgual(t *testing.T) { check(t, "o erro", Faz(2), falhou) }
 
         // Um tipo do aluno, com o ponteiro nil
-        func TestTipado(t *testing.T) { \(check)(t, "o erro", Faz(3), nil) }
+        func TestTipado(t *testing.T) { check(t, "o erro", Faz(3), nil) }
         """
         let code = """
         package main

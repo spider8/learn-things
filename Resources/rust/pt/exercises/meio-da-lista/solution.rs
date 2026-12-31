@@ -1,21 +1,21 @@
-fn soma(valores: &[i32]) -> i32 {
+fn sum(values: &[i32]) -> i32 {
     let mut total = 0;
-    for v in valores {
+    for v in values {
         total += v;
     }
     total
 }
 
-fn sem_as_pontas(valores: &[i32]) -> &[i32] {
-    if valores.len() <= 2 {
-        &valores[..0]
+fn without_ends(values: &[i32]) -> &[i32] {
+    if values.len() <= 2 {
+        &values[..0]
     } else {
-        &valores[1..valores.len() - 1]
+        &values[1..values.len() - 1]
     }
 }
 
 fn main() {
-    let notas = [3, 7, 9, 4, 10];
-    let meio = sem_as_pontas(&notas);
-    println!("{meio:?} somam {}", soma(meio));
+    let scores = [3, 7, 9, 4, 10];
+    let middle = without_ends(&scores);
+    println!("{middle:?} somam {}", sum(middle));
 }

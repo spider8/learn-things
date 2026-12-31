@@ -4,10 +4,10 @@ package main
 
 import "fmt"
 
-// Faixa devolve "alta" ou "normal", seguido do dobro do valor.
-func Faixa(valor int) string {
-	if dobro := valor * 2; dobro > 100 {
-		return fmt.Sprintf("alta %d", dobro)
+// Band devolve "alta" ou "normal", seguido do dobro do valor.
+func Band(value int) string {
+	if double := value * 2; double > 100 {
+		return fmt.Sprintf("alta %d", double)
 	}
-	return fmt.Sprintf("normal %d", dobro)
+	return fmt.Sprintf("normal %d", double)
 }

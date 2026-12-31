@@ -1,5 +1,6 @@
 {
   "title": "Passou do limite",
+  "file": "wraps_around",
   "concept": "um inteiro que passa do limite dá a volta",
   "kind": "predict",
   "summary": "Duas somas não cabem no tipo da variável, uma sem sinal e outra com sinal. Diga o que o programa imprime.",

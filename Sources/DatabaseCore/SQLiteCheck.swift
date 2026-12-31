@@ -36,9 +36,9 @@ public enum SQLiteCheck {
             defer { try? FileManager.default.removeItem(at: folder) }
             do {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                let file = folder.appendingPathComponent("bolso.db")
+                let file = folder.appendingPathComponent("pocket.db")
                 try bytes.write(to: file)
-                if let wal, !wal.isEmpty { try wal.write(to: folder.appendingPathComponent("bolso.db-wal")) }
+                if let wal, !wal.isEmpty { try wal.write(to: folder.appendingPathComponent("pocket.db-wal")) }
                 // A consulta roda antes da conferência: ao fechar, o sqlite3 faz o checkpoint do WAL
                 // e o apaga, e as duas leituras precisam ver o mesmo log.
                 var rows: QueryRows?

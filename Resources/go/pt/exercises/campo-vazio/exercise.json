@@ -1,11 +1,12 @@
 {
   "title": "Qual campo faltou?",
+  "file": "empty_field",
   "concept": "tipo de erro próprio, embrulhado com %w e achado com errors.As",
   "kind": "write",
-  "summary": "O tipo `ErroDeCampo` já existe. Implemente as duas pontas:\n\n- `Cadastrar` confere primeiro o nome e depois o email. No primeiro que estiver vazio, devolve um `ErroDeCampo` com `Campo` igual a `\"nome\"` ou `\"email\"`, **embrulhado** com o prefixo `cadastro: `. Com os dois preenchidos, devolve `nil`.\n- `CampoComErro` recebe um erro qualquer e diz qual campo falhou, mesmo que o `ErroDeCampo` esteja embrulhado várias vezes. Para outro erro, ou para `nil`, devolve um texto vazio.",
+  "summary": "O tipo `FieldError` já existe. Implemente as duas pontas:\n\n- `SignUp` confere primeiro o nome e depois o email. No primeiro que estiver vazio, devolve um `FieldError` com `Field` igual a `\"nome\"` ou `\"email\"`, **embrulhado** com o prefixo `cadastro: `. Com os dois preenchidos, devolve `nil`.\n- `FailedField` recebe um erro qualquer e diz qual campo falhou, mesmo que o `FieldError` esteja embrulhado várias vezes. Para outro erro, ou para `nil`, devolve um texto vazio.",
   "hints": [
-    "`fmt.Errorf(\"cadastro: %w\", ErroDeCampo{Campo: \"nome\"})` cria o erro e o embrulha de uma vez.",
-    "Uma asserção como `err.(ErroDeCampo)` só olha a camada de fora. O `errors.As` desce por todas.",
-    "`var campo ErroDeCampo` e depois `if errors.As(err, &campo) { return campo.Campo }`."
+    "`fmt.Errorf(\"cadastro: %w\", FieldError{Field: \"nome\"})` cria o erro e o embrulha de uma vez.",
+    "Uma asserção como `err.(FieldError)` só olha a camada de fora. O `errors.As` desce por todas.",
+    "`var field FieldError` e depois `if errors.As(err, &field) { return field.Field }`."
   ]
 }

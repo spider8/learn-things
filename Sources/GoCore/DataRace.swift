@@ -103,7 +103,7 @@ struct DataRace: Equatable {
             && start.dropFirst().allSatisfy { $0.contains(/\.gowrap\d+\(\)$/) || $0.contains(" sync.") }
     }
 
-    /// `exercicio.(*Contador).Valor()` e `exercicio.Somar.func1()` viram `Valor` e `Somar`.
+    /// `exercise.(*Counter).Value()` e `exercise.Add.func1()` viram `Value` e `Add`.
     static func functionName(_ frame: String) -> String {
         let path = frame.trimmingPrefix { $0.isWhitespace }.replacing(/\[\.\.\.\]|\(\)$/, with: "")
         let parts = path.split(separator: ".").filter { $0.wholeMatch(of: /(?:func|gowrap)?\d+/) == nil }

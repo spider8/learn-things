@@ -1,11 +1,11 @@
 #!/bin/bash
-# As linhas com usuário do log, em CSV: hora,usuario,acao,ms
-echo "hora,usuario,acao,ms"
-while read -r data hora nivel usuario acao tempo resto; do
-  case $usuario in
+# As linhas com usuário do log, em CSV: time,user,action,ms
+echo "time,user,action,ms"
+while read -r date time level user action took rest; do
+  case $user in
     user=*) ;;
     *) continue ;;
   esac
-  tempo=${tempo#took=}
-  printf '%s,%s,%s,%s\n' "$hora" "${usuario#user=}" "${acao#action=}" "${tempo%ms}"
+  took=${took#took=}
+  printf '%s,%s,%s,%s\n' "$time" "${user#user=}" "${action#action=}" "${took%ms}"
 done < "$1"

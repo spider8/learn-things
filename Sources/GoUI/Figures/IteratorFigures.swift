@@ -44,7 +44,7 @@ private struct YieldSteps: View {
     let stubborn: Bool
 
     var body: some View {
-        let program = FigureProgram.yielding(stubborn: stubborn, lang), steps = steps
+        let program = FigureProgram.yielding(stubborn: stubborn), steps = steps
         FigureSteps(notes: steps.map(\.note)) { index in
             let step = steps[index]
             CodeStage(program.code, line: step.line, fails: step.fails) {
@@ -117,7 +117,6 @@ private struct YieldSteps: View {
     private func upText(_ signal: Signal) -> String { if case .answer(let answer) = signal { "\(answer)" } else { "true" } }
 
     private var steps: [Step] {
-        let count = lang.t("Count", "Contar")
         // A versão que confere tem duas linhas a mais dentro da função.
         let loop = stubborn ? 9 : 11
         func turn(_ value: Int) -> [Step] {
@@ -131,7 +130,7 @@ private struct YieldSteps: View {
                   note: lang.t("The body got to the end. `yield` returns `true`: the loop wants one more.", "O corpo chegou ao fim. O `yield` devolve `true`: o laço quer mais um."))]
         }
         let start = Step(line: loop, inFunction: true, signal: .start,
-                         note: lang.t("`range` calls the function that `\(count)(5)` returned, and hands it the loop body as `yield`.", "O `range` chama a função que `\(count)(5)` devolveu, e entrega a ela o corpo do laço como `yield`."))
+                         note: lang.t("`range` calls the function that `Count(5)` returned, and hands it the loop body as `yield`.", "O `range` chama a função que `Count(5)` devolveu, e entrega a ela o corpo do laço como `yield`."))
         let ending = [
             Step(line: 4, inFunction: true, signal: .value(2), printed: 2, note: lang.t("The third value goes out: `yield(2)`.", "O terceiro valor sai: `yield(2)`.")),
             Step(line: loop + 2, inFunction: false, printed: 2, note: lang.t("The body reaches `break`. The loop doesn't want anything else.", "O corpo chega ao `break`. O laço não quer mais nada.")),

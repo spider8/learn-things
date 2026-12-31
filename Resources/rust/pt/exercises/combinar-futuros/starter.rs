@@ -2,7 +2,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::task::{Context, Poll, Waker};
 
-fn juntar<A, B>(mut a: A, mut b: B) -> (A::Output, B::Output)
+fn join_pair<A, B>(mut a: A, mut b: B) -> (A::Output, B::Output)
 where
     A: Future + Unpin,
     B: Future + Unpin,
@@ -18,5 +18,5 @@ where
 }
 
 fn main() {
-    println!("{:?}", juntar(std::future::ready(1), std::future::ready(2)));
+    println!("{:?}", join_pair(std::future::ready(1), std::future::ready(2)));
 }

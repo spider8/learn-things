@@ -6,9 +6,8 @@ import Testing
 @testable import RustUI
 
 @Suite(.enabled(if: toolchain != nil)) struct ReviewFigureTests {
-    @Test(arguments: AppLanguage.allCases) func theFourVersionsAnswerLikeTheStrips(_ lang: AppLanguage) async throws {
-        let (used, capacity) = (lang.t("used", "usadas"), lang.t("capacity", "capacidade"))
-        let functions = MailboxRule.allCases.map { "|\(used): usize, \(capacity): usize| -> bool { \($0.body(lang)) }" }
+    @Test func theFourVersionsAnswerLikeTheStrips() async throws {
+        let functions = MailboxRule.allCases.map { "|used: usize, capacity: usize| -> bool { \($0.body) }" }
         let printed = try await RustProbe.lines("""
         #![allow(unused)]
         fn main() {
@@ -31,11 +30,11 @@ import Testing
     /// A função `ler` do próprio capítulo responde a cada linha da figura.
     @Test(arguments: AppLanguage.allCases) func eachLineStopsWhereTheChapterSays(_ lang: AppLanguage) async throws {
         let chapter = try #require(courses[lang]?.chapter(id: "revisao"))
-        let example = try #require(RustLanguage().examples(in: chapter.text).map(\.source).first { $0.contains("EmptyName") || $0.contains("NomeVazio") })
+        let example = try #require(RustLanguage().examples(in: chapter.text).map(\.source).first { $0.contains("EmptyName") })
         let function = try #require(example.components(separatedBy: "fn main()").first)
         let samples = LineReading.samples(lang)
-        let printed = try await RustProbe.lines(function + "fn main() { for line in \(samples) { println!(\"{:?}\", \(lang.t("read", "ler"))(line)); } }")
-        #expect(printed == samples.map { LineReading($0, lang).answer })
+        let printed = try await RustProbe.lines(function + "fn main() { for line in \(samples) { println!(\"{:?}\", read(line)); } }")
+        #expect(printed == samples.map { LineReading($0).answer })
     }
 
     /// O avaliador do exercício dá o mesmo resultado; pela direita, a conta é a que o Rust faz com parênteses.
@@ -43,7 +42,7 @@ import Testing
         let solution = try #require(courses[.pt]?.exercises.first { $0.id == "proj-calculadora" }?.solution)
         let library = try #require(solution.components(separatedBy: "fn main()").first)
         let fair = Evaluation.Sample.allCases.filter { $0 != .minusFromTheRight }
-        let calls = fair.map { "println!(\"{}\", avaliar(\"\($0.text)\").unwrap());" } + ["println!(\"{}\", 10 - (3 - 2));"]
+        let calls = fair.map { "println!(\"{}\", evaluate(\"\($0.text)\").unwrap());" } + ["println!(\"{}\", 10 - (3 - 2));"]
         let printed = try await RustProbe.lines("#![allow(unused)]\n" + library + "fn main() { \(calls.joined(separator: "\n")) }")
         #expect(printed == (fair + [.minusFromTheRight]).map { Evaluation($0, .pt).result })
         #expect(printed == ["5", "14", "22.5", "9"])

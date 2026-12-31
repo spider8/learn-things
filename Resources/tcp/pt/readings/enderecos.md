@@ -57,7 +57,7 @@ O prefixo conta **bits**, e não números entre pontos. Com /24 as duas contas c
 | 172.32.0.1 | `10101100 0010` | 11 e 12 | não |
 | 172.15.255.255 | `10101100 0000` | 12 | não |
 
-Em código, a comparação é uma linha: `(destino ^ prefixo) >>> (32 - n) === 0`. O XOR deixa 1 em cada bit que difere, e o deslocamento joga fora os bits livres. Para os três destinos da tabela sobram 0, 3 e 1, e só o 0 casa. O /0 precisa ser tratado à parte: ele casa com tudo, mas em JavaScript deslocar 32 bits é o mesmo que deslocar 0, e a conta compararia o endereço inteiro.
+Em código, a comparação é uma linha: `(destination ^ prefix) >>> (32 - n) === 0`. O XOR deixa 1 em cada bit que difere, e o deslocamento joga fora os bits livres. Para os três destinos da tabela sobram 0, 3 e 1, e só o 0 casa. O /0 precisa ser tratado à parte: ele casa com tudo, mas em JavaScript deslocar 32 bits é o mesmo que deslocar 0, e a conta compararia o endereço inteiro.
 
 ```figure longest-prefix
 O destino contra cada rota, bit a bit. Mude os bits do destino ou desligue uma rota: vence a que casa com mais bits fixos.
