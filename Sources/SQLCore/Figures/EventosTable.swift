@@ -1,4 +1,4 @@
-/// A tabela `eventos` do capítulo 14, sem o servidor: em que página cada linha caiu e o que ela guarda. As figuras de
+/// A tabela `events` do capítulo 14, sem o servidor: em que página cada linha caiu e o que ela guarda. As figuras de
 /// índice contam páginas com ela. `EventosTableTests` confere cada linha contra o `ctid` do servidor.
 public struct EventosTable: Sendable {
     public static let shared = EventosTable()

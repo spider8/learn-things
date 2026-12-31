@@ -63,12 +63,12 @@ struct OutboxFigure: View {
 
     private func text(_ act: OutboxRun.Act) -> String {
         switch act {
-        case .insert: "BEGIN; INSERT pedidos"
+        case .insert: "BEGIN; INSERT orders"
         case .insertEvent: "INSERT outbox"
         case .commit: "COMMIT"
         case .publish: lang.t("publish to the queue", "publica na fila")
         case .pick: "SELECT … SKIP LOCKED"
-        case .mark: lang.t("sets processado_em; COMMIT", "marca processado_em; COMMIT")
+        case .mark: lang.t("sets processed_at; COMMIT", "marca processed_at; COMMIT")
         }
     }
 
@@ -103,7 +103,7 @@ struct OutboxFigure: View {
         lang.t("**Lost event**: the order exists and nobody downstream will know. There is no trace that the publication was missing.", "**Evento perdido**: o pedido existe, e ninguém dali em diante vai saber. Não sobra nenhum rastro de que faltou publicar.")
     }
     private static func waiting(_ lang: AppLanguage) -> String {
-        lang.t("The event is in the table, without `processado_em`. The dead consumer's lock is released, another one picks the row and publishes it.", "O evento está na tabela, sem `processado_em`. A trava do consumidor morto se solta, outro pega a linha e publica.")
+        lang.t("The event is in the table, without `processed_at`. The dead consumer's lock is released, another one picks the row and publishes it.", "O evento está na tabela, sem `processed_at`. A trava do consumidor morto se solta, outro pega a linha e publica.")
     }
     private static func repeated(_ lang: AppLanguage) -> String {
         lang.t("The worst cut of the outbox: it published and died before marking. Another consumer publishes **again**, and whoever receives it discards it by the event's `id`.", "O pior corte do outbox: publicou e morreu antes de marcar. Outro consumidor publica **de novo**, e quem recebe descarta pelo `id` do evento.")

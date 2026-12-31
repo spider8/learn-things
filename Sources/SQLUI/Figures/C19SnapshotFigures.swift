@@ -235,15 +235,15 @@ private struct VacuumHorizonFigure: View {
     private func commands(_ story: HorizonStory, _ step: Int) -> some View {
         let act = HorizonStory.acts[step], late = session == .repeatableReadLate
         let a = switch session {
-        case .readCommitted: "BEGIN; SELECT n FROM contador"
-        case .repeatableRead: "BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT n FROM contador"
-        case .repeatableReadLate: step == 0 ? "BEGIN ISOLATION LEVEL REPEATABLE READ" : "BEGIN …; SELECT n FROM contador"
-        case .wroteElsewhere: "BEGIN; INSERT INTO auditoria VALUES (1)"
+        case .readCommitted: "BEGIN; SELECT n FROM counter"
+        case .repeatableRead: "BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT n FROM counter"
+        case .repeatableReadLate: step == 0 ? "BEGIN ISOLATION LEVEL REPEATABLE READ" : "BEGIN …; SELECT n FROM counter"
+        case .wroteElsewhere: "BEGIN; INSERT INTO audit_log VALUES (1)"
         }
         let b = switch act {
-        case .opens: "INSERT INTO contador VALUES (1, 0)"
-        case .tenUpdates, .tenMore: "UPDATE contador SET n = n + 1"
-        default: "VACUUM contador"
+        case .opens: "INSERT INTO counter VALUES (1, 0)"
+        case .tenUpdates, .tenMore: "UPDATE counter SET n = n + 1"
+        default: "VACUUM counter"
         }
         return VStack(alignment: .leading, spacing: 5) {
             command("A", act == .commits || act == .vacuumAgain ? "COMMIT" : a, now: act == .opens || act == .commits || (late && act == .tenUpdates))
@@ -339,8 +339,8 @@ private struct VacuumHorizonFigure: View {
                                          "A leu, e em `REPEATABLE READ` o snapshot fica até o fim. O `backend_xmin` dela é 101.")
             case .repeatableReadLate: lang.t("A opened the transaction, but a snapshot is only born in the first command. It holds nothing yet.",
                                              "A abriu a transação, mas o snapshot só nasce no primeiro comando. Ela ainda não segura nada.")
-            case .wroteElsewhere: lang.t("A never touched `contador`. It wrote to `auditoria`, and its xid, 101, is still running.",
-                                         "A nunca tocou em `contador`. Escreveu em `auditoria`, e o xid dela, o 101, continua em andamento.")
+            case .wroteElsewhere: lang.t("A never touched `counter`. It wrote to `audit_log`, and its xid, 101, is still running.",
+                                         "A nunca tocou em `counter`. Escreveu em `audit_log`, e o xid dela, o 101, continua em andamento.")
             }
         case .tenUpdates:
             return session == .repeatableReadLate

@@ -62,7 +62,7 @@ struct IdleSessionFigure: View {
             }
             .accessibilityElement(children: .combine)
             Divider()
-            hold(lang.t("Lock on `produtos`", "Trava em `produtos`"), value: session.locks.last,
+            hold(lang.t("Lock on `products`", "Trava em `products`"), value: session.locks.last,
                  effect: lang.t("an `ALTER TABLE` waits", "um `ALTER TABLE` espera"))
             hold("xid", value: session.xids == 0 ? nil : session.xids == 1 ? "1" : lang.t("\(session.xids), counting the savepoint's", "\(session.xids), contando o do savepoint"),
                  effect: lang.t("whoever wants the same row waits", "quem quer a mesma linha espera"), active: session.locks.contains("RowExclusiveLock"))

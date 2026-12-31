@@ -112,7 +112,7 @@ package struct FrameSketch: Equatable, Sendable {
     /// `x` do exemplo c08-x13.
     package static let ties = [1, 2, 2, 3, 5]
 
-    /// As vendas de 4 a 19 de janeiro em `c08.vendas_diarias`: o dia do mês e a receita em centavos.
+    /// As vendas de 4 a 19 de janeiro em `c08.daily_sales`: o dia do mês e a receita em centavos.
     package static let sales: [(day: Int, cents: Int)] = [
         (4, 359_174), (5, 18_706), (7, 637_054), (10, 52_876), (12, 118_128), (13, 14_900), (17, 84_506), (18, 905_808), (19, 365_208),
     ]

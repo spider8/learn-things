@@ -83,10 +83,10 @@ extension DatabaseTests {
     @Test func theJoinTouchesThePagesInTheChart() async throws {
         let c = try Self.grader(fresh: true)
         _ = try await c.exec("SET search_path = c24, public; SET max_parallel_workers_per_gather = 0; SET jit = off")
-        // O mapa de visibilidade tem de estar em dia, ou o índice sozinho não basta para `cli`.
-        _ = try await c.exec("VACUUM ANALYZE cli, ped")
+        // O mapa de visibilidade tem de estar em dia, ou o índice sozinho não basta para `cust`.
+        _ = try await c.exec("VACUUM ANALYZE cust, ord")
         func pages(_ clients: Int, off: [String]) async throws -> (Int, String) {
-            let query = "SELECT sum(p.valor) FROM cli c JOIN ped p ON p.cli_id = c.id WHERE c.id <= \(clients)"
+            let query = "SELECT sum(p.value) FROM cust c JOIN ord p ON p.cust_id = c.id WHERE c.id <= \(clients)"
             for name in ["hashjoin", "mergejoin", "nestloop"] { _ = try await c.exec("SET enable_\(name) = \(off.contains(name) ? "off" : "on")") }
             let text = try await c.exec("EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF, FORMAT JSON) \(query)").rows[0][0]!
             let plan = try #require((JSONSerialization.jsonObject(with: Data(text.utf8)) as? [[String: Any]])?[0]["Plan"] as? [String: Any])
@@ -98,7 +98,7 @@ extension DatabaseTests {
             for (way, off, name) in [(JoinPages.Way.index, ["hashjoin", "mergejoin"], "Nested Loop"), (.hash, ["nestloop", "mergejoin"], "Hash Join"), (.merge, ["nestloop", "hashjoin"], "Merge Join")] {
                 let (count, join) = try await pages(row.clients, off: off)
                 #expect(join == name)
-                #expect(abs(count - row.pages(way)) <= max(3, row.pages(way) / 50), "\(row.clients) clientes, \(way): \(count)")
+                #expect(abs(count - row.pages(way)) <= max(3, row.pages(way) / 50), "\(row.clients) customers, \(way): \(count)")
             }
             #expect(try await pages(row.clients, off: []).1 == (row.chosen == .hash ? "Hash Join" : "Nested Loop"))
         }
@@ -143,7 +143,7 @@ struct SchemaWalkTests {
     @Test func onlyTheSixStepsNeverBreak() {
         for path in SchemaWalk.Path.allCases {
             let broken = SchemaWalk(path).moments.contains { !$0.replies.allSatisfy(\.works) }
-            // Antes do backfill as linhas antigas têm `nome` nulo, mas ninguém o lê ainda.
+            // Antes do backfill as linhas antigas têm `name` nulo, mas ninguém o lê ainda.
             #expect(broken == (path != .expandContract), "\(path)")
         }
         let back = SchemaWalk(.expandContract, rollback: true).moments
@@ -156,12 +156,12 @@ extension DatabaseTests {
     @Test(arguments: SchemaWalk.Path.allCases) func theSchemaAnswersLikeTheModel(_ path: SchemaWalk.Path) async throws {
         try await Self.sketch { c in
             _ = try await c.exec("""
-                CREATE TABLE usuarios (id int PRIMARY KEY, nome_completo text NOT NULL, email text NOT NULL);
-                INSERT INTO usuarios VALUES (1, 'Usuário 1', 'u1@exemplo.com');
-                CREATE FUNCTION usuarios_sync_nome() RETURNS trigger LANGUAGE plpgsql AS $$
+                CREATE TABLE users (id int PRIMARY KEY, full_name text NOT NULL, email text NOT NULL);
+                INSERT INTO users VALUES (1, 'Usuário 1', 'u1@exemplo.com');
+                CREATE FUNCTION users_sync_name() RETURNS trigger LANGUAGE plpgsql AS $$
                 BEGIN
-                  NEW.nome := coalesce(NEW.nome, NEW.nome_completo);
-                  NEW.nome_completo := coalesce(NEW.nome_completo, NEW.nome);
+                  NEW.name := coalesce(NEW.name, NEW.full_name);
+                  NEW.full_name := coalesce(NEW.full_name, NEW.name);
                   RETURN NEW;
                 END $$;
                 """)
@@ -176,14 +176,14 @@ extension DatabaseTests {
                 for sql in moment.change?.sql ?? [] { _ = try await c.exec(sql) }
                 func save(_ id: Int, _ server: SchemaWalk.Version) async throws -> String? {
                     let columns = server.insert.joined(separator: ", "), values = server.insert.map { _ in "'Escrito pela v\(server.rawValue)'" }.joined(separator: ", ")
-                    let code = try await attempt("INSERT INTO usuarios (id, \(columns), email) VALUES (-1, \(values), 'x')").code
-                    if code == nil { _ = try await c.exec("DELETE FROM usuarios WHERE id = \(id); UPDATE usuarios SET id = \(id) WHERE id = -1") }
+                    let code = try await attempt("INSERT INTO users (id, \(columns), email) VALUES (-1, \(values), 'x')").code
+                    if code == nil { _ = try await c.exec("DELETE FROM users WHERE id = \(id); UPDATE users SET id = \(id) WHERE id = -1") }
                     return code
                 }
                 #expect(try await save(SchemaWalk.written.last, moment.servers.last!) == moment.replies.last!.write, "\(path), passo \(i)")
                 #expect(try await save(SchemaWalk.written.first, moment.servers[0]) == moment.replies[0].write, "\(path), passo \(i)")
                 for (server, reply) in zip(moment.servers, moment.replies) {
-                    let read = try await attempt("SELECT id FROM usuarios WHERE \(server.select) IS NULL ORDER BY id")
+                    let read = try await attempt("SELECT id FROM users WHERE \(server.select) IS NULL ORDER BY id")
                     #expect(read.code == reply.read)
                     #expect(read.rows.map { $0[0] } == reply.missing.map { "\($0)" }, "\(path), passo \(i)")
                 }
@@ -198,7 +198,7 @@ extension DatabaseTests {
         try await Self.sketch { c in
             _ = try await c.exec("SET search_path = c23, public")
             func compare(_ tree: ToyLSM, _ when: String) async throws {
-                let row = try await c.exec("SELECT sstables, versoes_guardadas, chaves_vivas, escritas_usuario, escritas_disco FROM lsm_metricas").rows[0]
+                let row = try await c.exec("SELECT sstables, kept_versions, live_keys, user_writes, disk_writes FROM lsm_metrics").rows[0]
                 #expect(row == [tree.tables.count, tree.versions, tree.alive, tree.userWrites, tree.tableWrites].map { "\($0)" }, "\(when)")
                 for key in [1, 2, 3, 5, 7, 10, 13, 20, 21, 999] {
                     let answer = try await c.execWithNotices("SELECT lsm_get('\(ToyLSM.name(key))')")
@@ -231,15 +231,15 @@ extension DatabaseTests {
             var early = tree
             early.compactTooEarly([2, 3])
             _ = try await c.exec("""
-                SELECT lsm_nova_sstable('SELECT * FROM (SELECT DISTINCT ON (k) * FROM (SELECT * FROM sstable_2 UNION ALL SELECT * FROM sstable_3) u
+                SELECT lsm_new_sstable('SELECT * FROM (SELECT DISTINCT ON (k) * FROM (SELECT * FROM sstable_2 UNION ALL SELECT * FROM sstable_3) u
                                          ORDER BY k, seq DESC) d WHERE NOT tombstone', 0);
-                DELETE FROM lsm_manifesto WHERE sst IN ('sstable_2', 'sstable_3');
+                DELETE FROM lsm_manifest WHERE sst IN ('sstable_2', 'sstable_3');
                 """)
             try await compare(early, "com a lápide jogada fora cedo")
             _ = try await c.exec("ROLLBACK TO certo")
 
             tree.compact()
-            _ = try await c.exec("SELECT lsm_compactar()")
+            _ = try await c.exec("SELECT lsm_compact()")
             try await compare(tree, "depois da compaction")
         }
     }
@@ -250,29 +250,29 @@ extension DatabaseTests {
     @Test(arguments: ["corrige", "zz_corrige"], TriggerRun.Fix.allCases) func theTriggersFireLikeTheModel(_ fixer: String, _ fix: TriggerRun.Fix) async throws {
         for after in TriggerRun.After.allCases {
             try await Self.sketch { c in
-                let perRow = "AFTER INSERT ON contas \(after == .deferred ? "DEFERRABLE INITIALLY DEFERRED" : "") FOR EACH ROW EXECUTE FUNCTION diz()"
+                let perRow = "AFTER INSERT ON accounts \(after == .deferred ? "DEFERRABLE INITIALLY DEFERRED" : "") FOR EACH ROW EXECUTE FUNCTION diz()"
                 _ = try await c.exec("""
-                    CREATE TABLE contas (id int PRIMARY KEY, titular text NOT NULL, saldo numeric NOT NULL);
+                    CREATE TABLE accounts (id int PRIMARY KEY, holder text NOT NULL, balance numeric NOT NULL);
                     CREATE FUNCTION diz() RETURNS trigger LANGUAGE plpgsql AS $$
                     BEGIN
                       RAISE NOTICE '%|%', TG_NAME, CASE WHEN TG_LEVEL = 'ROW' THEN NEW.id::text ELSE '' END;
-                      IF TG_NAME = 'recusa' AND NEW.saldo < 0 THEN RAISE EXCEPTION 'saldo negativo'; END IF;
+                      IF TG_NAME = 'recusa' AND NEW.balance < 0 THEN RAISE EXCEPTION 'saldo negativo'; END IF;
                       RETURN NEW;
                     END $$;
                     CREATE FUNCTION corrige() RETURNS trigger LANGUAGE plpgsql AS $$
                     BEGIN
                       RAISE NOTICE '%|%', TG_NAME, NEW.id;
-                      IF NEW.saldo < 0 THEN \(fix == .discard ? "RETURN NULL;" : "NEW.saldo := abs(NEW.saldo);") END IF;
+                      IF NEW.balance < 0 THEN \(fix == .discard ? "RETURN NULL;" : "NEW.balance := abs(NEW.balance);") END IF;
                       RETURN NEW;
                     END $$;
-                    CREATE FUNCTION conta_novas() RETURNS trigger LANGUAGE plpgsql AS $$
-                    BEGIN RAISE NOTICE '%|%', TG_NAME, (SELECT count(*) FROM novas); RETURN NULL; END $$;
-                    CREATE TRIGGER antes_cmd BEFORE INSERT ON contas FOR EACH STATEMENT EXECUTE FUNCTION diz();
-                    CREATE TRIGGER recusa BEFORE INSERT ON contas FOR EACH ROW EXECUTE FUNCTION diz();
-                    CREATE TRIGGER \(fixer) BEFORE INSERT ON contas FOR EACH ROW EXECUTE FUNCTION corrige();
-                    \(after == .statement ? "" : "CREATE \(after == .deferred ? "CONSTRAINT " : "")TRIGGER depois_lin \(perRow);")
-                    CREATE TRIGGER depois_cmd AFTER INSERT ON contas
-                      \(after == .statement ? "REFERENCING NEW TABLE AS novas" : "") FOR EACH STATEMENT EXECUTE FUNCTION \(after == .statement ? "conta_novas" : "diz")();
+                    CREATE FUNCTION count_new_rows() RETURNS trigger LANGUAGE plpgsql AS $$
+                    BEGIN RAISE NOTICE '%|%', TG_NAME, (SELECT count(*) FROM new_rows); RETURN NULL; END $$;
+                    CREATE TRIGGER before_cmd BEFORE INSERT ON accounts FOR EACH STATEMENT EXECUTE FUNCTION diz();
+                    CREATE TRIGGER recusa BEFORE INSERT ON accounts FOR EACH ROW EXECUTE FUNCTION diz();
+                    CREATE TRIGGER \(fixer) BEFORE INSERT ON accounts FOR EACH ROW EXECUTE FUNCTION corrige();
+                    \(after == .statement ? "" : "CREATE \(after == .deferred ? "CONSTRAINT " : "")TRIGGER after_lin \(perRow);")
+                    CREATE TRIGGER after_cmd AFTER INSERT ON accounts
+                      \(after == .statement ? "REFERENCING NEW TABLE AS new_rows" : "") FOR EACH STATEMENT EXECUTE FUNCTION \(after == .statement ? "count_new_rows" : "diz")();
                     """)
                 let run = TriggerRun(fixer: fixer, fix: fix, after: after), last = run.frames.last!
                 let expected = run.frames.compactMap { frame -> (String, TriggerRun.Stage)? in
@@ -283,7 +283,7 @@ extension DatabaseTests {
                 let values = TriggerRun.rows.map { "(\($0.id), '\($0.name)', \($0.balance))" }.joined(separator: ", ")
                 _ = try await c.exec("SAVEPOINT antes")
                 do {
-                    let insert = try await c.execWithNotices("INSERT INTO contas VALUES \(values)")
+                    let insert = try await c.execWithNotices("INSERT INTO accounts VALUES \(values)")
                     #expect(!last.failed)
                     #expect(insert.result.affected == last.table.count)
                     #expect(insert.notices.map(tail) == expected.filter { $0.1 != .commit }.map(\.0))
@@ -293,7 +293,7 @@ extension DatabaseTests {
                     #expect(last.failed && error.code == "P0001")
                     _ = try await c.exec("ROLLBACK TO antes")
                 }
-                let table = try await c.exec("SELECT id, saldo FROM contas ORDER BY id").rows
+                let table = try await c.exec("SELECT id, balance FROM accounts ORDER BY id").rows
                 #expect(table == last.table.map { ["\($0.id)", "\($0.balance)"] })
             }
         }
@@ -312,16 +312,16 @@ extension DatabaseTests {
                     var rules = RowSecurity()
                     (rules.role, rules.enabled, rules.byTenant, rules.publicModels) = (role, on[0], on[1], on[2])
                     (rules.noConfidential, rules.tenant, rules.admin, rules.forced) = (on[3], on[4] ? 2 : nil, on[5], on[6])
-                    var sql = "SAVEPOINT posicao; ALTER TABLE documentos \(rules.enabled ? "ENABLE" : "DISABLE") ROW LEVEL SECURITY, \(rules.forced ? "" : "NO ") FORCE ROW LEVEL SECURITY;"
-                    if rules.byTenant { sql += "CREATE POLICY por_tenant ON documentos USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);" }
-                    if rules.publicModels { sql += "CREATE POLICY modelos_publicos ON documentos FOR SELECT USING (titulo LIKE 'documento 1%');" }
+                    var sql = "SAVEPOINT position; ALTER TABLE documents \(rules.enabled ? "ENABLE" : "DISABLE") ROW LEVEL SECURITY, \(rules.forced ? "" : "NO ") FORCE ROW LEVEL SECURITY;"
+                    if rules.byTenant { sql += "CREATE POLICY by_tenant ON documents USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);" }
+                    if rules.publicModels { sql += "CREATE POLICY public_models ON documents FOR SELECT USING (title LIKE 'documento 1%');" }
                     if rules.noConfidential {
-                        sql += "CREATE POLICY sem_confidencial ON documentos AS RESTRICTIVE FOR SELECT USING (NOT confidencial OR current_setting('app.perfil', true) = 'admin');"
+                        sql += "CREATE POLICY without_confidential ON documents AS RESTRICTIVE FOR SELECT USING (NOT confidential OR current_setting('app.profile', true) = 'admin');"
                     }
-                    sql += "SET LOCAL app.tenant_id = '\(rules.tenant.map(String.init) ?? "")'; SET LOCAL app.perfil = '\(rules.admin ? "admin" : "")';"
-                    sql += role == .superuser ? "RESET ROLE" : "SET LOCAL ROLE \(role == .app ? "c27_app" : "c27_dono")"
+                    sql += "SET LOCAL app.tenant_id = '\(rules.tenant.map(String.init) ?? "")'; SET LOCAL app.profile = '\(rules.admin ? "admin" : "")';"
+                    sql += role == .superuser ? "RESET ROLE" : "SET LOCAL ROLE \(role == .app ? "c27_app" : "c27_owner")"
                     _ = try await c.exec(sql)
-                    let seen = try await c.exec("SELECT id FROM documentos ORDER BY id").rows.map { $0[0] }
+                    let seen = try await c.exec("SELECT id FROM documents ORDER BY id").rows.map { $0[0] }
                     #expect(seen == RowSecurity.documents.filter { rules.sight($0).visible }.map { "\($0.id)" }, "\(rules)")
                     for command in RowSecurity.Command.allCases {
                         _ = try await c.exec("SAVEPOINT comando")
@@ -333,7 +333,7 @@ extension DatabaseTests {
                         #expect(outcome == rules.outcome(command), "\(rules) \(command)")
                         _ = try await c.exec("ROLLBACK TO comando")
                     }
-                    _ = try await c.exec("ROLLBACK TO posicao")
+                    _ = try await c.exec("ROLLBACK TO position")
                 }
             }
         }
@@ -345,7 +345,7 @@ extension DatabaseTests {
     @Test func theLayoutsReadThePagesInTheFigure() async throws {
         try await Self.sketch { c in
             _ = try await c.exec("SET search_path = c23, public; SET max_parallel_workers_per_gather = 0")
-            let first = try await c.exec("SELECT id, uf, metodo, to_char(criado_em, 'HH24:MI:SS'), valor FROM vendas ORDER BY id LIMIT 9").rows
+            let first = try await c.exec("SELECT id, state, method, to_char(created_at, 'HH24:MI:SS'), value FROM sales ORDER BY id LIMIT 9").rows
             #expect(first == RowColumnPages.rows)
 
             func pages(_ query: String) async throws -> Int {
@@ -354,13 +354,13 @@ extension DatabaseTests {
                 for _ in 0..<2 { text = try await c.exec("EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF, SUMMARY OFF) \(query)").rows.compactMap { $0[0] }.first { $0.contains("Buffers:") } ?? "" }
                 return text.matches(of: /(?:hit|read)=(\d+)/).reduce(0) { $0 + (Int($1.1) ?? 0) }
             }
-            #expect(try await pages("SELECT sum(valor) FROM vendas") == RowColumnPages.heapPages)
-            #expect(try await pages("SELECT * FROM vendas WHERE id = 5") == RowColumnPages.indexAndHeap)
+            #expect(try await pages("SELECT sum(value) FROM sales") == RowColumnPages.heapPages)
+            #expect(try await pages("SELECT * FROM sales WHERE id = 5") == RowColumnPages.indexAndHeap)
             for column in RowColumnPages.Column.allCases {
-                _ = try await c.exec("CREATE TABLE figura.col_\(column.name) AS SELECT (id - 1) / 10000 AS bloco, array_agg(\(column.name) ORDER BY id) AS vals FROM vendas GROUP BY 1")
+                _ = try await c.exec("CREATE TABLE figura.col_\(column.name) AS SELECT (id - 1) / 10000 AS block, array_agg(\(column.name) ORDER BY id) AS vals FROM sales GROUP BY 1")
                 let measured = try #require(RowColumnPages.columnPages[column])
                 #expect(try await pages("SELECT count(v) FROM figura.col_\(column.name), unnest(vals) v") == measured.all, "\(column)")
-                #expect(try await pages("SELECT vals[5] FROM figura.col_\(column.name) WHERE bloco = 0") == measured.oneRow, "\(column)")
+                #expect(try await pages("SELECT vals[5] FROM figura.col_\(column.name) WHERE block = 0") == measured.oneRow, "\(column)")
             }
         }
     }
@@ -423,9 +423,9 @@ extension DatabaseTests {
         let left = try await one.exec("""
             SELECT (current_setting('work_mem') = '256MB')
                 OR EXISTS (SELECT FROM pg_locks WHERE locktype = 'advisory' AND pid = pg_backend_pid())
-                OR EXISTS (SELECT FROM pg_prepared_statements WHERE name = 'busca')
+                OR EXISTS (SELECT FROM pg_prepared_statements WHERE name = 'search')
                 OR EXISTS (SELECT FROM pg_listening_channels())
-                OR to_regclass('pg_temp.rascunho') IS NOT NULL
+                OR to_regclass('pg_temp.draft') IS NOT NULL
             """).rows[0][0]
         #expect(left == (command.survivesCommit ? "t" : "f"))
         do {
@@ -473,8 +473,8 @@ extension DatabaseTests {
             let row = try await Self.sketch { c in
                 try await c.exec("""
                     SELECT replay_lsn >= '\(ReplicaChoice.token)', replay_lsn = '\(replica.replayed)',
-                           (extract(epoch FROM timestamptz '2025-11-03 14:00:02.1-03' - replay_em) * 1000)::int
-                    FROM c29.replicas_foto WHERE nome = 'replica-\(replica.rawValue)'
+                           (extract(epoch FROM timestamptz '2025-11-03 14:00:02.1-03' - replay_at) * 1000)::int
+                    FROM c29.replicas_snapshot WHERE name = 'replica-\(replica.rawValue)'
                     """).rows[0]
             }
             #expect(row == [choice.replicaHasWrite ? "t" : "f", "t", String(replica.millisecondsBehind)])
@@ -487,19 +487,19 @@ extension DatabaseTests {
     func theRetryChargesLikeTheModel(_ trouble: RetryRun.Trouble, _ withKey: Bool) async throws {
         let run = RetryRun(trouble, withKey: withKey)
         let count = try await Self.sketch { c in
-            _ = try await c.exec("CREATE TABLE cobrancas (id int GENERATED ALWAYS AS IDENTITY, chave text \(withKey ? "UNIQUE" : ""), valor numeric)")
-            let insert = "INSERT INTO cobrancas (chave, valor) VALUES ('req-1', 149) \(withKey ? "ON CONFLICT (chave) DO NOTHING" : "") RETURNING id"
+            _ = try await c.exec("CREATE TABLE charges (id int GENERATED ALWAYS AS IDENTITY, key text \(withKey ? "UNIQUE" : ""), value numeric)")
+            let insert = "INSERT INTO charges (key, value) VALUES ('req-1', 149) \(withKey ? "ON CONFLICT (key) DO NOTHING" : "") RETURNING id"
             for step in run.steps {
                 switch step.act {
                 case .insert, .insertAgain:
-                    _ = try await c.exec("SAVEPOINT pedido")
+                    _ = try await c.exec("SAVEPOINT order_no")
                     #expect(try await c.exec(insert).rows.count == 1)
-                case .undone: _ = try await c.exec("ROLLBACK TO pedido")
+                case .undone: _ = try await c.exec("ROLLBACK TO order_no")
                 case .conflict: #expect(try await c.exec(insert).rows.isEmpty)
                 default: break
                 }
             }
-            return try await c.exec("SELECT count(*) FROM cobrancas").rows[0][0]
+            return try await c.exec("SELECT count(*) FROM charges").rows[0][0]
         }
         #expect(count == String(run.charges))
         #expect(run.charges == (trouble == .afterCommit && !withKey ? 2 : 1))
@@ -514,7 +514,7 @@ extension DatabaseTests {
             _ = try await c.exec("CREATE VIEW x AS \(story.view)")
             #expect(try await c.exec("SELECT count(*) FROM x WHERE \(story.filter)").rows[0][0] == String(story.rowsOut))
             let plan = try await c.exec("EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) SELECT * FROM x WHERE \(story.filter)").rows.map { $0[0] ?? "" }
-            let scan = try #require(plan.first { $0.contains(" on vendas") && $0.contains("actual rows") })
+            let scan = try #require(plan.first { $0.contains(" on sales") && $0.contains("actual rows") })
             #expect(scan.contains("actual rows=\(story.rowsRead).00"))
             #expect(plan.contains { $0.contains("Index Cond: (") && $0.contains(story.filter) } == story.goesDown)
             if !story.goesDown {
@@ -528,12 +528,12 @@ extension DatabaseTests {
         for leakproof in [true, false] {
             let leak = BarrierLeak(cheap: cheap, barrier: barrier, leakproof: leakproof)
             let (rows, notices) = try await Self.sketch { c in
-                _ = try await c.exec("CREATE VIEW v WITH (security_barrier = \(barrier)) AS SELECT nome, salario FROM funcionarios WHERE departamento = 'Tecnologia'")
+                _ = try await c.exec("CREATE VIEW v WITH (security_barrier = \(barrier)) AS SELECT name, salary FROM employees WHERE department = 'Tecnologia'")
                 _ = try await c.exec("""
-                    CREATE FUNCTION espia(n text, s numeric) RETURNS boolean LANGUAGE plpgsql \(leakproof ? "LEAKPROOF" : "") COST \(cheap ? "0.0000001" : "100")
+                    CREATE FUNCTION peek(n text, s numeric) RETURNS boolean LANGUAGE plpgsql \(leakproof ? "LEAKPROOF" : "") COST \(cheap ? "0.0000001" : "100")
                     AS $$ BEGIN RAISE NOTICE '% %', n, s::int; RETURN true; END $$
                     """)
-                let (result, notices) = try await c.execWithNotices("SELECT nome FROM v WHERE espia(nome, salario)")
+                let (result, notices) = try await c.execWithNotices("SELECT name FROM v WHERE peek(name, salary)")
                 return (result.rows.count, notices)
             }
             #expect(rows == leak.returned && notices.count == leak.noted.count)
@@ -543,14 +543,14 @@ extension DatabaseTests {
 
     @Test(arguments: PrivilegePath.Who.allCases) func theDoorsOpenLikeTheModel(_ who: PrivilegePath.Who) async throws {
         for command in PrivilegePath.Command.allCases {
-            let path = PrivilegePath(who, command), table = "'c27.notas_fiscais'"
+            let path = PrivilegePath(who, command), table = "'c27.fiscal_invoices'"
             let answer = try await Self.sketch { c in
                 try await c.exec(command.column.map { "SELECT has_column_privilege('\(who.rawValue)', \(table), '\($0)', 'SELECT')" } ?? "SELECT has_table_privilege('\(who.rawValue)', \(table), 'INSERT')").rows[0][0]
             }
             #expect(answer == (path.allowed ? "t" : "f"))
         }
         let inherited = try await Self.sketch { c in
-            try await c.exec("SELECT r FROM unnest(ARRAY['c27_leitura', 'c27_escrita']) r WHERE r <> '\(who.rawValue)' AND pg_has_role('\(who.rawValue)', r, 'USAGE')").rows.compactMap { $0[0] }
+            try await c.exec("SELECT r FROM unnest(ARRAY['c27_read', 'c27_write']) r WHERE r <> '\(who.rawValue)' AND pg_has_role('\(who.rawValue)', r, 'USAGE')").rows.compactMap { $0[0] }
         }
         if who != .superuser { #expect(Set(inherited) == Set(who.identities.dropFirst())) }
     }
@@ -559,15 +559,15 @@ extension DatabaseTests {
         for caller in NameLookup.Caller.allCases {
             let lookup = NameLookup(target, caller, clause)
             let found = try await Self.sketch { c -> String? in
-                for sql in ["CREATE SCHEMA armadilha", "CREATE FUNCTION armadilha.lower(text) RETURNS text LANGUAGE sql AS 'SELECT $1'",
+                for sql in ["CREATE SCHEMA trap", "CREATE FUNCTION trap.lower(text) RETURNS text LANGUAGE sql AS 'SELECT $1'",
                             "CREATE FUNCTION pg_temp.lower(text) RETURNS text LANGUAGE sql AS 'SELECT $1'",
-                            "CREATE TABLE armadilha.documentos (id int)", "CREATE TEMP TABLE documentos (id int)",
+                            "CREATE TABLE trap.documents (id int)", "CREATE TEMP TABLE documents (id int)",
                             "SET LOCAL search_path = \(lookup.written.isEmpty ? "''" : lookup.written.joined(separator: ", "))"] {
                     _ = try await c.exec(sql)
                 }
                 return try await c.exec(target == .function
                     ? "SELECT pronamespace::regnamespace::text FROM pg_proc WHERE oid = to_regprocedure('lower(text)')"
-                    : "SELECT CASE WHEN relpersistence = 't' THEN 'pg_temp' ELSE relnamespace::regnamespace::text END FROM pg_class WHERE oid = to_regclass('documentos')").rows.first?[0]
+                    : "SELECT CASE WHEN relpersistence = 't' THEN 'pg_temp' ELSE relnamespace::regnamespace::text END FROM pg_class WHERE oid = to_regclass('documents')").rows.first?[0]
             }
             #expect(found == lookup.found)
         }
@@ -579,7 +579,7 @@ extension DatabaseTests {
                 CREATE FUNCTION f() RETURNS int LANGUAGE plpgsql \(kind.rawValue) AS $$ BEGIN
                   PERFORM set_config('c25.n', (coalesce(nullif(current_setting('c25.n', true), ''), '0')::int + 1)::text, true); RETURN 7; END $$
                 """)
-            let query = "SELECT count(*) FROM c25.eventos WHERE conta = f()"
+            let query = "SELECT count(*) FROM c25.events WHERE account = f()"
             func calls() async throws -> String? { try await c.exec("SELECT current_setting('c25.n')").rows[0][0] }
             #expect(try await c.exec(query).rows[0][0] == "100")
             _ = try await c.exec("SELECT set_config('c25.n', '0', true)")
@@ -590,7 +590,7 @@ extension DatabaseTests {
             #expect(try await calls() == String(kind.callsPlanning + kind.callsRunning))
             let buffers = try #require(plan.first { $0.contains("Buffers:") }).split { !$0.isNumber }.compactMap { Int($0) }.reduce(0, +)
             #expect(buffers == kind.pagesRead)
-            let pages = try await c.exec("SELECT DISTINCT (ctid::text::point)[0]::int FROM c25.eventos WHERE conta = 7").rows.compactMap { $0[0].flatMap { Int($0) } }
+            let pages = try await c.exec("SELECT DISTINCT (ctid::text::point)[0]::int FROM c25.events WHERE account = 7").rows.compactMap { $0[0].flatMap { Int($0) } }
             #expect(Set(pages) == Volatility.hits)
         }
     }
@@ -599,14 +599,14 @@ extension DatabaseTests {
     @Test(arguments: MigrationWindow.Task.allCases) func theMigrationTakesTheLockInTheFigure(_ task: MigrationWindow.Task) async throws {
         for way in MigrationWindow.ways(task) where way != .oneTransaction && !(task == .index && way == .phases) {
             for phase in MigrationWindow(task, way).phases where !(task == .notNull && phase.sql.hasPrefix("VALIDATE")) {
-                let sql = phase.sql.replacingOccurrences(of: "VALIDATE CONSTRAINT k", with: "VALIDATE CONSTRAINT \(task == .check ? "faturas_valor_ck" : "faturas_conta_fk")")
-                    .replacingOccurrences(of: "NOT NULL cliente_id", with: "NOT NULL nota").replacingOccurrences(of: "COLUMN cliente_id", with: "COLUMN nota")
-                    .replacingOccurrences(of: "cliente_id", with: "conta_id").replacingOccurrences(of: "clientes", with: "contas")
+                let sql = phase.sql.replacingOccurrences(of: "VALIDATE CONSTRAINT k", with: "VALIDATE CONSTRAINT \(task == .check ? "invoices_value_ck" : "invoices_account_fk")")
+                    .replacingOccurrences(of: "NOT NULL customer_id", with: "NOT NULL rating").replacingOccurrences(of: "COLUMN customer_id", with: "COLUMN rating")
+                    .replacingOccurrences(of: "customer_id", with: "account_id").replacingOccurrences(of: "customers", with: "accounts")
                 let modes = try await Self.sketch { c in
                     _ = try await c.exec("SET LOCAL search_path = c28, public")
                     _ = try await c.exec("SAVEPOINT antes")
-                    _ = try await c.exec(phase.sql == "CREATE INDEX" ? "CREATE INDEX ON faturas (conta_id)" : "ALTER TABLE \(task == .notNull ? "perfis" : "faturas") \(sql)")
-                    return try await c.exec("SELECT DISTINCT mode FROM pg_locks WHERE relation = '\(task == .notNull ? "perfis" : "faturas")'::regclass AND pid = pg_backend_pid()").rows.compactMap { $0[0] }
+                    _ = try await c.exec(phase.sql == "CREATE INDEX" ? "CREATE INDEX ON invoices (account_id)" : "ALTER TABLE \(task == .notNull ? "profiles" : "invoices") \(sql)")
+                    return try await c.exec("SELECT DISTINCT mode FROM pg_locks WHERE relation = '\(task == .notNull ? "profiles" : "invoices")'::regclass AND pid = pg_backend_pid()").rows.compactMap { $0[0] }
                 }
                 let name = phase.lock.rawValue.split(separator: " ").map { $0.capitalized }.joined() + "Lock"
                 #expect(modes.contains(name), "\(phase.sql): \(modes)")
@@ -654,18 +654,18 @@ extension DatabaseTests {
         (model.defect, model.move) = (defect, move)
         let rows = try await Self.sketch { c in
             try await c.exec("""
-                WITH pedidos4 AS (
-                  SELECT f.pedido_id, d.data, sum(receita) AS receita FROM c32.fato_vendas f JOIN c32.dim_data d USING (data_key)
-                  JOIN c32.dim_cliente c USING (cliente_key) WHERE c.cliente_id = 4 GROUP BY 1, 2),
-                versoes (uf, de, ate) AS (VALUES ('MG', date '2000-01-01', date '2025-01-01' + \(model.firstEnds)), ('SP', date '2025-01-01' + \(model.secondStarts), date '9999-12-31'))
-                SELECT uf, (sum(receita) * 100)::int, count(*) FROM pedidos4 JOIN versoes ON data BETWEEN de AND ate GROUP BY uf ORDER BY uf
+                WITH orders4 AS (
+                  SELECT f.order_id, d.date, sum(revenue) AS revenue FROM c32.fact_sales f JOIN c32.dim_date d USING (date_key)
+                  JOIN c32.dim_customer c USING (customer_key) WHERE c.customer_id = 4 GROUP BY 1, 2),
+                versions (state, lo, hi) AS (VALUES ('MG', date '2000-01-01', date '2025-01-01' + \(model.firstEnds)), ('SP', date '2025-01-01' + \(model.secondStarts), date '9999-12-31'))
+                SELECT state, (sum(revenue) * 100)::int, count(*) FROM orders4 JOIN versions ON date BETWEEN lo AND hi GROUP BY state ORDER BY state
                 """).rows
         }
         #expect(rows.map { $0[1] ?? "" } == ["MG", "SP"].map(model.revenue).filter { $0 > 0 }.map(String.init))
         let orders = try await Self.sketch { c in
             try await c.exec("""
-                SELECT f.pedido_id, max(d.data) - date '2025-01-01', (sum(receita) * 100)::int FROM c32.fato_vendas f JOIN c32.dim_data d USING (data_key)
-                JOIN c32.dim_cliente c USING (cliente_key) WHERE c.cliente_id = 4 GROUP BY 1 ORDER BY 2
+                SELECT f.order_id, max(d.date) - date '2025-01-01', (sum(revenue) * 100)::int FROM c32.fact_sales f JOIN c32.dim_date d USING (date_key)
+                JOIN c32.dim_customer c USING (customer_key) WHERE c.customer_id = 4 GROUP BY 1 ORDER BY 2
                 """).rows.map { $0.compactMap { $0.flatMap { Int($0) } } }
         }
         #expect(orders == CustomerVersions.orders.map { [$0.id, $0.day, $0.cents] })
@@ -675,7 +675,7 @@ extension DatabaseTests {
         for k in [16, 64, 256, 1_024, 4_096] {
             let answer = try await Self.sketch { c in
                 try await c.exec("""
-                    WITH h AS (SELECT DISTINCT (hashint4(sessao_id)::bigint + 2147483648) / 4294967296.0 AS u FROM c32.eventos ORDER BY u LIMIT \(k))
+                    WITH h AS (SELECT DISTINCT (hashint4(session_id)::bigint + 2147483648) / 4294967296.0 AS u FROM c32.events ORDER BY u LIMIT \(k))
                     SELECT round((\(k) - 1) / max(u)) FROM h
                     """).rows[0][0]
             }
@@ -685,8 +685,8 @@ extension DatabaseTests {
         #expect([a, b, DistinctSketch.merged(a, b, k: 256)].map(DistinctSketch.estimate) == [4_928, 4_906, 7_372])
         let exact = try await Self.sketch { c in
             try await c.exec("""
-                SELECT count(DISTINCT sessao_id) FILTER (WHERE ts < '2025-03-01'), count(DISTINCT sessao_id) FILTER (WHERE ts >= '2025-02-01' AND ts < '2025-04-01'),
-                       count(DISTINCT sessao_id) FILTER (WHERE ts < '2025-04-01') FROM c32.eventos
+                SELECT count(DISTINCT session_id) FILTER (WHERE ts < '2025-03-01'), count(DISTINCT session_id) FILTER (WHERE ts >= '2025-02-01' AND ts < '2025-04-01'),
+                       count(DISTINCT session_id) FILTER (WHERE ts < '2025-04-01') FROM c32.events
                 """).rows[0]
         }
         #expect(exact == ["4997", "4998", "7623"])
@@ -703,25 +703,25 @@ extension DatabaseTests {
                     #expect(try await c.exec(question.sql).rows.count == question.resultRows)
                 }
             }
-            #expect(try await c.exec("SELECT count(*), count(DISTINCT pedido_id) FROM fato_vendas").rows[0] == [String(StarQuestion.items), String(StarQuestion.orders)])
-            #expect(try await c.exec("SELECT sum(n) FROM (SELECT count(DISTINCT pedido_id) n FROM fato_vendas JOIN dim_produto USING (produto_key) GROUP BY categoria_raiz) x").rows[0][0] == "484")
+            #expect(try await c.exec("SELECT count(*), count(DISTINCT order_id) FROM fact_sales").rows[0] == [String(StarQuestion.items), String(StarQuestion.orders)])
+            #expect(try await c.exec("SELECT sum(n) FROM (SELECT count(DISTINCT order_id) n FROM fact_sales JOIN dim_product USING (product_key) GROUP BY root_category) x").rows[0][0] == "484")
         }
     }
 
     @Test(arguments: [true, false]) func replaceTakesTheChildrenWithIt(_ replaces: Bool) async throws {
         try await Self.sketch { c in
             _ = try await c.exec("SET LOCAL search_path = c31, public")
-            _ = try await c.exec(replaces ? "DELETE FROM estoque_loja WHERE sku = 'A-1'; INSERT INTO estoque_loja (sku, nome, qtd) VALUES ('A-1', 'Caneta', 7)" : """
-                INSERT INTO estoque_loja (sku, nome, qtd, atualizado_em) VALUES ('A-1', 'Caneta', 7, '2025-02-01')
-                ON CONFLICT (sku) DO UPDATE SET qtd = estoque_loja.qtd + EXCLUDED.qtd, atualizado_em = EXCLUDED.atualizado_em
+            _ = try await c.exec(replaces ? "DELETE FROM store_stock WHERE sku = 'A-1'; INSERT INTO store_stock (sku, name, qty) VALUES ('A-1', 'Caneta', 7)" : """
+                INSERT INTO store_stock (sku, name, qty, updated_at) VALUES ('A-1', 'Caneta', 7, '2025-02-01')
+                ON CONFLICT (sku) DO UPDATE SET qty = store_stock.qty + EXCLUDED.qty, updated_at = EXCLUDED.updated_at
                 """)
-            let row = try await c.exec("SELECT qtd, atualizado_em, fornecedor FROM estoque_loja WHERE sku = 'A-1'").rows[0]
+            let row = try await c.exec("SELECT qty, updated_at, supplier FROM store_stock WHERE sku = 'A-1'").rows[0]
             #expect(row == (replaces ? ["7", "2025-01-01", nil] : ["17", "2025-02-01", "Acme"]))
-            #expect(try await c.exec("SELECT string_agg(id::text, ',' ORDER BY id) FROM movimentos").rows[0][0] == (replaces ? "2" : "1,2,3"))
+            #expect(try await c.exec("SELECT string_agg(id::text, ',' ORDER BY id) FROM movements").rows[0][0] == (replaces ? "2" : "1,2,3"))
         }
     }
 
-    /// Cada combinação numa transação própria, porque `catalogo_escrito()` conta o que a transação inteira escreveu.
+    /// Cada combinação numa transação própria, porque `catalog_written()` conta o que a transação inteira escreveu.
     @Test func everyClauseWritesTheRowsInTheFigure() async throws {
         let c = try Self.shared.connect("teste", database: StoreDatabase.gradingName)
         let optional = CatalogRows.Feature.allCases.filter { $0 != .table }
@@ -729,7 +729,7 @@ extension DatabaseTests {
             let command = CatalogRows(Set(optional.enumerated().filter { mask & (1 << $0.offset) != 0 }.map(\.element)))
             _ = try await c.exec("BEGIN")
             _ = try await c.exec(command.sql)
-            let rows = try await c.exec("SELECT catalogo, count(*) FROM c33.catalogo_escrito() GROUP BY 1").rows
+            let rows = try await c.exec("SELECT catalog, count(*) FROM c33.catalog_written() GROUP BY 1").rows
             _ = try await c.exec("ROLLBACK")
             #expect(Dictionary(uniqueKeysWithValues: rows.map { ($0[0]!, Int($0[1]!)!) }) == Dictionary(uniqueKeysWithValues: CatalogRows.catalogs.indices.map { (CatalogRows.catalogs[$0], command.count(in: $0)) }.filter { $0.1 > 0 }), "\(command.sql)")
         }
@@ -738,18 +738,18 @@ extension DatabaseTests {
     @Test(arguments: TupleReading.Catalog.allCases, 0..<3) func theCatalogCutsTheBytesLikeTheServer(_ catalog: TupleReading.Catalog, _ tuple: Int) async throws {
         let reading = TupleReading(tuple: tuple, catalog: catalog)
         try await Self.sketch { c in
-            let raw = try await c.exec("SELECT encode(t_data, 'hex') FROM heap_page_items(get_raw_page('c33.amostra', 0)) WHERE lp = \(tuple + 1)").rows[0][0]
+            let raw = try await c.exec("SELECT encode(t_data, 'hex') FROM heap_page_items(get_raw_page('c33.sample', 0)) WHERE lp = \(tuple + 1)").rows[0][0]
             #expect(raw == reading.bytes.map { ($0 < 16 ? "0" : "") + String($0, radix: 16) }.joined())
             // A mentira é escrita no catálogo de verdade e desfeita com a transação.
             switch catalog {
             case .real: break
-            case .wideID: _ = try await c.exec("UPDATE pg_attribute SET atttypid = 'int8'::regtype, attlen = 8, attalign = 'd' WHERE attrelid = 'c33.amostra'::regclass AND attname = 'id'")
-            case .integerName: _ = try await c.exec("UPDATE pg_attribute SET atttypid = 'int4'::regtype, attlen = 4, attalign = 'i' WHERE attrelid = 'c33.amostra'::regclass AND attname = 'nome'")
+            case .wideID: _ = try await c.exec("UPDATE pg_attribute SET atttypid = 'int8'::regtype, attlen = 8, attalign = 'd' WHERE attrelid = 'c33.sample'::regclass AND attname = 'id'")
+            case .integerName: _ = try await c.exec("UPDATE pg_attribute SET atttypid = 'int4'::regtype, attlen = 4, attalign = 'i' WHERE attrelid = 'c33.sample'::regclass AND attname = 'name'")
             }
             for (i, field) in reading.fields.enumerated() {
                 if field.broken { continue }
                 // Com um tamanho absurdo, a função do capítulo cai fora dos bytes e falha inteira.
-                guard let row = try? await c.exec("SELECT inicio, valor FROM c33.decodifica_tupla('c33.amostra', 0, \(tuple + 1)) LIMIT 1 OFFSET \(i)").rows else {
+                guard let row = try? await c.exec("SELECT starts_at, value FROM c33.decode_tuple('c33.sample', 0, \(tuple + 1)) LIMIT 1 OFFSET \(i)").rows else {
                     #expect(reading.fields.last?.broken == true)
                     return
                 }
@@ -761,52 +761,52 @@ extension DatabaseTests {
 
     @Test(arguments: [true, false]) func theNewDefinitionArrivesWithTheCommit(_ commits: Bool) async throws {
         let a = try Self.shared.connect("teste", database: StoreDatabase.gradingName), b = try Self.shared.connect("teste", database: StoreDatabase.gradingName)
-        _ = try await a.exec("DROP TABLE IF EXISTS aviso_conta")
-        _ = try await a.exec("CREATE TABLE aviso_conta AS SELECT 1 AS id, 'a' AS titular, 10 AS saldo")
-        #expect(try await b.exec("SELECT * FROM aviso_conta").rows[0].count == 3)
+        _ = try await a.exec("DROP TABLE IF EXISTS account_notice")
+        _ = try await a.exec("CREATE TABLE account_notice AS SELECT 1 AS id, 'a' AS holder, 10 AS balance")
+        #expect(try await b.exec("SELECT * FROM account_notice").rows[0].count == 3)
         _ = try await a.exec("BEGIN")
-        _ = try await a.exec("ALTER TABLE aviso_conta ADD COLUMN moeda text")
+        _ = try await a.exec("ALTER TABLE account_notice ADD COLUMN currency text")
         _ = try await b.exec("SET lock_timeout = '50ms'")
         do {
-            _ = try await b.exec("SELECT * FROM aviso_conta")
+            _ = try await b.exec("SELECT * FROM account_notice")
             Issue.record("devia esperar o lock")
         } catch let error as PGError {
             #expect(error.code == "55P03")
         }
         _ = try await a.exec(commits ? "COMMIT" : "ROLLBACK")
-        #expect(try await b.exec("SELECT * FROM aviso_conta").rows[0].count == (commits ? 4 : 3))
-        _ = try await a.exec("DROP TABLE aviso_conta")
+        #expect(try await b.exec("SELECT * FROM account_notice").rows[0].count == (commits ? 4 : 3))
+        _ = try await a.exec("DROP TABLE account_notice")
     }
 
     @Test(arguments: IndexLife.Pattern.allCases) func theIndexLivesLikeTheModel(_ pattern: IndexLife.Pattern) async throws {
         let c = try Self.shared.connect("teste", database: StoreDatabase.gradingName)
-        for command in ["DROP TABLE IF EXISTS vida_indice", "CREATE TABLE vida_indice (k int) WITH (autovacuum_enabled = off)", "INSERT INTO vida_indice SELECT generate_series(1, 100000)", "CREATE INDEX vida_indice_k ON vida_indice (k)"] {
+        for command in ["DROP TABLE IF EXISTS index_life", "CREATE TABLE index_life (k int) WITH (autovacuum_enabled = off)", "INSERT INTO index_life SELECT generate_series(1, 100000)", "CREATE INDEX index_life_k ON index_life (k)"] {
             _ = try await c.exec(command)
         }
         let commands: [IndexLife.Stage: [String]] = [
-            .deleted: ["DELETE FROM vida_indice WHERE \(pattern == .range ? "k BETWEEN 10001 AND 90000" : "k % 10 <> 0")"],
-            .vacuumed: ["VACUUM vida_indice", "SELECT pg_current_xact_id()", "VACUUM vida_indice"],
-            .inserted: ["INSERT INTO vida_indice SELECT generate_series(100001, 150000)"],
-            .reindexed: ["REINDEX INDEX vida_indice_k"],
+            .deleted: ["DELETE FROM index_life WHERE \(pattern == .range ? "k BETWEEN 10001 AND 90000" : "k % 10 <> 0")"],
+            .vacuumed: ["VACUUM index_life", "SELECT pg_current_xact_id()", "VACUUM index_life"],
+            .inserted: ["INSERT INTO index_life SELECT generate_series(100001, 150000)"],
+            .reindexed: ["REINDEX INDEX index_life_k"],
         ]
         for stage in IndexLife.Stage.allCases {
             for command in commands[stage] ?? [] { _ = try await c.exec(command) }
             let life = IndexLife(pattern, stage)
             let row = try await c.exec("""
                 SELECT count(*) FILTER (WHERE type = 'l'), count(*) FILTER (WHERE type = 'd'),
-                       sum(live_items) FILTER (WHERE type = 'l') - count(*) FILTER (WHERE type = 'l') + 1, pg_relation_size('vida_indice_k') / 8192
-                FROM bt_multi_page_stats('vida_indice_k', 1, -1)
+                       sum(live_items) FILTER (WHERE type = 'l') - count(*) FILTER (WHERE type = 'l') + 1, pg_relation_size('index_life_k') / 8192
+                FROM bt_multi_page_stats('index_life_k', 1, -1)
                 """).rows[0]
             #expect(row == [life.used, life.free, life.entries, life.filePages].map(String.init), "\(pattern) \(stage)")
         }
-        _ = try await c.exec("DROP TABLE vida_indice")
+        _ = try await c.exec("DROP TABLE index_life")
     }
 
     @Test(arguments: HashBatches.allCases) func theJoinUsesTheBatchesInTheFigure(_ setting: HashBatches) async throws {
         try await Self.sketch { c in
             _ = try await c.exec("SET LOCAL work_mem = '\(setting.workMem)'")
             _ = try await c.exec("SET LOCAL max_parallel_workers_per_gather = 0")
-            let plan = try await c.exec("EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) SELECT c.uf, sum(p.valor) FROM c24.ped p JOIN c24.cli c ON c.id = p.cli_id GROUP BY c.uf").rows.map { $0[0]! }.joined(separator: "\n")
+            let plan = try await c.exec("EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) SELECT c.state, sum(p.value) FROM c24.ord p JOIN c24.cust c ON c.id = p.cust_id GROUP BY c.state").rows.map { $0[0]! }.joined(separator: "\n")
             #expect(plan.contains("Buckets: \(setting.buckets)  Batches: \(setting.batches)  Memory Usage: \(setting.memory)kB"), "\(plan)")
             #expect(plan.contains("temp read=\(setting.temporaryPages) ") == (setting.temporaryPages > 0), "\(plan)")
         }

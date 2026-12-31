@@ -31,7 +31,7 @@ struct PlannerSettings: Hashable, Sendable {
 struct PlanIndex: Identifiable, Hashable, Sendable {
     let name: String
     let table: String
-    /// "btree (criado_em)"
+    /// "btree (created_at)"
     let definition: String
     let constraint: String?
     let primary: Bool
@@ -56,12 +56,12 @@ struct PlanIndex: Identifiable, Hashable, Sendable {
 @Observable
 final class PlanLab {
     static let defaultQuery = """
-        SELECT c.nome, sum(i.quantidade * i.preco_unitario) AS total
-        FROM clientes c
-        JOIN pedidos p ON p.cliente_id = c.id
-        JOIN itens_pedido i ON i.pedido_id = p.id
-        WHERE p.criado_em >= '2025-10-01'
-        GROUP BY c.nome
+        SELECT c.name, sum(i.quantity * i.unit_price) AS total
+        FROM customers c
+        JOIN orders p ON p.customer_id = c.id
+        JOIN order_items i ON i.order_id = p.id
+        WHERE p.created_at >= '2025-10-01'
+        GROUP BY c.name
         ORDER BY total DESC
         LIMIT 10;
         """

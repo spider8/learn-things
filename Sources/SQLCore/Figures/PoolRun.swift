@@ -11,9 +11,9 @@ package struct PoolRun: Sendable {
             case .setLocal: "SET LOCAL work_mem = '256MB'"
             case .lock: "SELECT pg_advisory_lock(42)"
             case .xactLock: "SELECT pg_advisory_xact_lock(43)"
-            case .prepare: "PREPARE busca AS SELECT 1"
+            case .prepare: "PREPARE search AS SELECT 1"
             case .listen: "LISTEN avisos"
-            case .temp: "CREATE TEMP TABLE rascunho (id int)"
+            case .temp: "CREATE TEMP TABLE draft (id int)"
             }
         }
 
@@ -39,7 +39,7 @@ package struct PoolRun: Sendable {
             case .xactLock: "SELECT pg_try_advisory_xact_lock(43)"
             case .prepare: "EXECUTE busca"
             case .listen: "SELECT count(*) FROM pg_listening_channels()"
-            case .temp: "SELECT count(*) FROM rascunho"
+            case .temp: "SELECT count(*) FROM draft"
             }
         }
 

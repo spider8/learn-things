@@ -16,7 +16,7 @@ struct VolatilityFigure: View {
             FigurePicker(label: lang.t("Volatility", "Volatilidade"), selection: $kind, options: Volatility.allCases.map { ($0, $0.rawValue) })
             FigureSteps(notes: [ask, planning, running], pace: .milliseconds(3000)) { step in
                 VStack(spacing: 12) {
-                    Text(verbatim: "SELECT count(*) FROM eventos\nWHERE conta = \(step >= 1 && kind == .immutable ? "7" : "f()")")
+                    Text(verbatim: "SELECT count(*) FROM events\nWHERE account = \(step >= 1 && kind == .immutable ? "7" : "f()")")
                         .font(.system(size: max(12.5 * k, 11), weight: .medium, design: .monospaced)).multilineTextAlignment(.center)
                         .contentTransition(.opacity)
                     pages(lit: step == 2)
@@ -35,7 +35,7 @@ struct VolatilityFigure: View {
     private func pages(lit: Bool) -> some View {
         let columns = 46, rows = 16, fill = (kind == .volatile ? Theme.fail : Theme.pass).opacity(0.75), idle = Theme.secondary.opacity(0.22), index = kind.usesIndex
         return VStack(spacing: 5) {
-            Text(lang.t("eventos: 736 pages, 100 thousand rows", "eventos: 736 páginas, 100 mil linhas")).font(.system(size: max(11 * k, Theme.minimumSize))).foregroundStyle(Theme.secondary)
+            Text(lang.t("events: 736 pages, 100 thousand rows", "events: 736 páginas, 100 mil linhas")).font(.system(size: max(11 * k, Theme.minimumSize))).foregroundStyle(Theme.secondary)
             Canvas { context, size in
                 let side = size.width / CGFloat(columns)
                 for page in 0..<Volatility.pages {
@@ -53,16 +53,16 @@ struct VolatilityFigure: View {
     }
 
     private var ask: String {
-        lang.t("The function always returns 7, and there is an index on `conta`. Only the promise in its declaration changes: `\(kind.rawValue)`.",
-               "A função devolve sempre 7, e existe um índice em `conta`. Só muda a promessa na declaração: `\(kind.rawValue)`.")
+        lang.t("The function always returns 7, and there is an index on `account`. Only the promise in its declaration changes: `\(kind.rawValue)`.",
+               "A função devolve sempre 7, e existe um índice em `account`. Só muda a promessa na declaração: `\(kind.rawValue)`.")
     }
     private var planning: String {
         switch kind {
         case .volatile: lang.t("The planner doesn't call it: the value could be different at every row. Without a fixed value there is nothing to look up in the index.",
                                "O planner não a chama: o valor poderia ser outro a cada linha. Sem um valor fixo, não há o que procurar no índice.")
-        case .stable: lang.t("The planner calls it once to estimate how many rows will come, but doesn't keep the value. The plan still says `conta = f()`.",
-                             "O planner a chama uma vez para estimar quantas linhas vêm, mas não guarda o valor. O plano continua dizendo `conta = f()`.")
-        case .immutable: lang.t("The planner calls it once and swaps the call for the result. The plan now says `conta = 7`.", "O planner a chama uma vez e troca a chamada pelo resultado. O plano passa a dizer `conta = 7`.")
+        case .stable: lang.t("The planner calls it once to estimate how many rows will come, but doesn't keep the value. The plan still says `account = f()`.",
+                             "O planner a chama uma vez para estimar quantas linhas vêm, mas não guarda o valor. O plano continua dizendo `account = f()`.")
+        case .immutable: lang.t("The planner calls it once and swaps the call for the result. The plan now says `account = 7`.", "O planner a chama uma vez e troca a chamada pelo resultado. O plano passa a dizer `account = 7`.")
         }
     }
     private var running: String {

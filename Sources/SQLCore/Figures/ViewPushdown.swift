@@ -1,4 +1,4 @@
-/// Um filtro de fora de uma view: até onde ele desce, e quantas linhas a tabela `vendas` entrega. Medido no capítulo 26.
+/// Um filtro de fora de uma view: até onde ele desce, e quantas linhas a tabela `sales` entrega. Medido no capítulo 26.
 package enum ViewPushdown: CaseIterable, Sendable {
     case join, groupKey, groupTotal, windowKey, windowDate, distinctOn, limit
 
@@ -6,32 +6,32 @@ package enum ViewPushdown: CaseIterable, Sendable {
 
     package var view: String {
         switch self {
-        case .join: "SELECT v.id, v.cliente_id, v.valor, p.nome FROM c26.vendas v JOIN produtos p ON p.id = v.produto_id"
-        case .groupKey, .groupTotal: "SELECT cliente_id, count(*) AS vendas, sum(valor) AS total FROM c26.vendas GROUP BY cliente_id"
+        case .join: "SELECT v.id, v.customer_id, v.value, p.name FROM c26.sales v JOIN products p ON p.id = v.product_id"
+        case .groupKey, .groupTotal: "SELECT customer_id, count(*) AS sales, sum(value) AS total FROM c26.sales GROUP BY customer_id"
         case .windowKey, .windowDate:
-            "SELECT id, cliente_id, vendido_em, row_number() OVER (PARTITION BY cliente_id ORDER BY vendido_em DESC, id DESC) AS recencia FROM c26.vendas"
-        case .distinctOn: "SELECT DISTINCT ON (cliente_id) cliente_id, loja, vendido_em FROM c26.vendas ORDER BY cliente_id, vendido_em DESC, id DESC"
-        case .limit: "SELECT * FROM c26.vendas ORDER BY vendido_em DESC LIMIT 1000"
+            "SELECT id, customer_id, sold_at, row_number() OVER (PARTITION BY customer_id ORDER BY sold_at DESC, id DESC) AS recency FROM c26.sales"
+        case .distinctOn: "SELECT DISTINCT ON (customer_id) customer_id, store, sold_at FROM c26.sales ORDER BY customer_id, sold_at DESC, id DESC"
+        case .limit: "SELECT * FROM c26.sales ORDER BY sold_at DESC LIMIT 1000"
         }
     }
 
     /// O operador da view, como aparece na figura.
     package var operation: String {
         switch self {
-        case .join: "JOIN produtos"
-        case .groupKey, .groupTotal: "GROUP BY cliente_id"
-        case .windowKey, .windowDate: "PARTITION BY cliente_id"
-        case .distinctOn: "DISTINCT ON (cliente_id)"
+        case .join: "JOIN products"
+        case .groupKey, .groupTotal: "GROUP BY customer_id"
+        case .windowKey, .windowDate: "PARTITION BY customer_id"
+        case .distinctOn: "DISTINCT ON (customer_id)"
         case .limit: "ORDER BY … LIMIT 1000"
         }
     }
 
     package var filter: String {
         switch self {
-        case .join, .groupKey, .windowKey, .limit: "cliente_id = 42"
+        case .join, .groupKey, .windowKey, .limit: "customer_id = 42"
         case .groupTotal: "total > 9000"
-        case .windowDate: "vendido_em >= '2025-12-25'"
-        case .distinctOn: "loja = 3"
+        case .windowDate: "sold_at >= '2025-12-25'"
+        case .distinctOn: "store = 3"
         }
     }
 

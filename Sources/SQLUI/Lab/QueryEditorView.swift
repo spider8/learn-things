@@ -4,7 +4,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Editor livre contra o banco loja: executa desfazendo ao final ou gravando, mede o plano e
+/// Editor livre contra o banco store: executa desfazendo ao final ou gravando, mede o plano e
 /// mostra resultado e plano lado a lado.
 struct QueryEditorView: View {
     @Environment(CourseModel.self) private var app
@@ -143,7 +143,7 @@ struct QueryEditorView: View {
 
     private func transactionHelp(_ mode: RunMode, lang: AppLanguage) -> String {
         mode == .commit
-            ? lang.t("Changes are committed to the loja database (you can reset it from the Database menu)", "O que o script mudar fica gravado no banco loja (dá para restaurar o banco pelo menu do PostgreSQL)")
+            ? lang.t("Changes are committed to the store database (you can reset it from the Database menu)", "O que o script mudar fica gravado no banco store (dá para restaurar o banco pelo menu do PostgreSQL)")
             : lang.t("The script runs inside BEGIN … ROLLBACK: nothing is persisted, even if it has a COMMIT", "O script roda dentro de BEGIN … ROLLBACK: nada fica gravado, mesmo que tenha COMMIT")
     }
 
@@ -177,7 +177,7 @@ struct QueryEditorView: View {
                         if run.plan == nil, run.planError == nil, !run.statements.isEmpty, model.history.first?.explained == true, run.error == nil {
                             Text(lang.t(
                                 "A plan is only shown when the script ends with a query: SELECT, or INSERT, UPDATE, and DELETE.",
-                                "O plano só aparece quando o script termina numa consulta: SELECT, ou INSERT, UPDATE e DELETE."
+                                "O plan só aparece happened_at o script termina numa query: SELECT, ou INSERT, UPDATE e DELETE."
                             ))
                                 .font(Theme.scaled(12, scale: scale))
                                 .foregroundStyle(Theme.secondary)
@@ -268,7 +268,7 @@ struct QueryEditorInspector: View {
                         .font(Theme.panelTitle(scale))
                         .foregroundStyle(Theme.text)
                 }
-                section(lang.t("Tables in loja", "Tabelas da loja")) {
+                section(lang.t("Tables in store", "Tabelas da store")) {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(tables) { table in
                             tableRow(table)

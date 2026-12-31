@@ -65,7 +65,7 @@
  },
  "lab/c18-lab2/10:note": {
   "src": "39be7846d43d",
-  "en": "Atomic deposit: the database computes saldo + 50 on the row it locked."
+  "en": "Atomic deposit: the database computes balance + 50 on the row it locked."
  },
  "lab/c18-lab2/11:note": {
   "src": "33738fa1fa27",
@@ -193,7 +193,7 @@
  },
  "lab/c18-lab8/3:note": {
   "src": "4f70665bd008",
-  "en": "On waking, B re-evaluates saldo >= 80 against the new version (20): false. UPDATE 0. The recheck saved the rule."
+  "en": "On waking, B re-evaluates balance &gt;= 80 against the new version (20): false. UPDATE 0. The recheck saved the rule."
  },
  "lab/c18-lab8/4:note": {
   "src": "21f20e708f81",
@@ -285,7 +285,7 @@
  },
  "lab/c19-lab3/1:note": {
   "src": "5b24b128c1f9",
-  "en": "Version 2 created by A, chained from version 1 (HOT: the valor column is not indexed)."
+  "en": "Version 2 created by A, chained from version 1 (HOT: the value column is not indexed)."
  },
  "lab/c19-lab3/2:note": {
   "src": "8ef3b7013f32",
@@ -296,8 +296,8 @@
   "en": "A commits. B follows t_ctid from (0,1) to (0,2), re-evaluates the WHERE on version 2 and creates version 3 from it: (100 + 10) * 2 = 220, ctid (0,3)."
  },
  "lab/c19-lab3/4:note": {
-  "src": "22a89c896226",
-  "en": "Three versions, one index entry. The visible one is 3. In the panel, version 3 has t_xmax equal to B's xid with xmax_so_lock: it is the lock B took on version 2 when rechecking it (EvalPlanQual), before updating it, carried over to the new version. It is not a deletion."
+  "src": "74a61bc2b173",
+  "en": "Three versions, one index entry. The visible one is 3. In the panel, version 3 has t_xmax equal to B's xid with xmax_only_lock: it is the lock B took on version 2 when rechecking it (EvalPlanQual), before updating it, carried over to the new version. It is not a deletion."
  },
  "lab/c19-lab4/0:note": {
   "src": "3a42704884bd",
@@ -521,7 +521,7 @@
  },
  "lab/c20-lab6/0:note": {
   "src": "b686132f53c6",
-  "en": "A is a report (or a forgotten psql) with an open transaction that has already read pedidos."
+  "en": "A is a report (or a forgotten psql) with an open transaction that has already read orders."
  },
  "lab/c20-lab6/2:note": {
   "src": "c6002b5e1efc",
@@ -604,8 +604,8 @@
   "en": "A commits; B wakes up and rereads the post's updated row, but the SET value was already computed with the old snapshot."
  },
  "lab/c25-lab1/5:note": {
-  "src": "c06f2034bd32",
-  "en": "Two comments, counter 1. With n_comentarios = n_comentarios + 1 the result would be 2, because the expression is recomputed on the new version of the row."
+  "src": "69aff72ad3f4",
+  "en": "Two comments, counter 1. With n_comments = n_comments + 1 the result would be 2, because the expression is recomputed on the new version of the row."
  },
  "lab/c26-lab1/2:note": {
   "src": "74eb463ecb4d",

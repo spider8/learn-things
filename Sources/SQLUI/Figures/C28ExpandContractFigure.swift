@@ -107,24 +107,24 @@ struct ExpandContractFigure: View {
 
     private func short(_ change: SchemaWalk.Change) -> String {
         switch change {
-        case .add: "ADD COLUMN nome text"
-        case .trigger: "CREATE TRIGGER usuarios_sync_nome"
-        case .backfill: lang.t("UPDATE … SET nome = nome_completo, in batches", "UPDATE … SET nome = nome_completo, em lotes")
-        case .contract: "nome_completo DROP NOT NULL · nome SET NOT NULL · DROP TRIGGER"
-        case .drop: "DROP COLUMN nome_completo"
-        case .rename: "RENAME COLUMN nome_completo TO nome"
+        case .add: "ADD COLUMN name text"
+        case .trigger: "CREATE TRIGGER users_sync_name"
+        case .backfill: lang.t("UPDATE … SET nome = full_name, in batches", "UPDATE … SET nome = full_name, em lotes")
+        case .contract: "full_name DROP NOT NULL · name SET NOT NULL · DROP TRIGGER"
+        case .drop: "DROP COLUMN full_name"
+        case .rename: "RENAME COLUMN full_name TO name"
         }
     }
 
     // MARK: A tabela
 
     private func table(_ moment: SchemaWalk.Moment) -> some View {
-        let columns = ["nome_completo", "nome"].filter { moment.schema[$0] != .none }
+        let columns = ["full_name", "name"].filter { moment.schema[$0] != .none }
         return VStack(spacing: 0) {
             HStack(spacing: 6) {
                 head("id", "", Theme.text, width: 64)
                 ForEach(columns, id: \.self) { column in
-                    head(column, moment.schema[column] == .required ? "NOT NULL" : lang.t("may be null", "pode ser nula"), column == "nome" ? TokenPalette.keyword : TokenPalette.identifier)
+                    head(column, moment.schema[column] == .required ? "NOT NULL" : lang.t("may be null", "pode ser nula"), column == "name" ? TokenPalette.keyword : TokenPalette.identifier)
                         .transition(.opacity.combined(with: .scale(scale: 0.8)))
                 }
             }
@@ -222,32 +222,32 @@ struct ExpandContractFigure: View {
 
     private func forward(_ moment: SchemaWalk.Moment, _ step: Int) -> String {
         if step == 0 {
-            return lang.t("Four servers run v1, which only knows `nome_completo`. At each step all of them write a row and read the table.",
-                          "Quatro servidores rodam a v1, que só conhece `nome_completo`. Em cada passo todos gravam uma linha e leem a tabela.")
+            return lang.t("Four servers run v1, which only knows `full_name`. At each step all of them write a row and read the table.",
+                          "Quatro servidores rodam a v1, que só conhece `full_name`. Em cada passo todos gravam uma linha e leem a tabela.")
         }
         switch (path, step) {
         case (.expandContract, 1), (.earlyDrop, 1):
-            return lang.t("**Step 1.** The new column is born null, and v1 doesn't even notice. v3 couldn't start yet: it doesn't fill `nome_completo`, which is required.",
-                          "**Passo 1.** A coluna nova nasce nula, e a v1 nem percebe. A v3 ainda não poderia entrar: ela não preenche `nome_completo`, que é obrigatória.")
+            return lang.t("**Step 1.** The new column is born null, and v1 doesn't even notice. v3 couldn't start yet: it doesn't fill `full_name`, which is required.",
+                          "**Passo 1.** A coluna nova nasce nula, e a v1 nem percebe. A v3 ainda não poderia entrar: ela não preenche `full_name`, que é obrigatória.")
         case (.expandContract, 2), (.earlyDrop, 2):
-            return lang.t("**Step 2.** With the trigger, what v1 writes reaches `nome` too. All three versions can already write. The old row is still null.",
-                          "**Passo 2.** Com o trigger, o que a v1 grava chega também a `nome`. As três versões já podem gravar. A linha antiga continua nula.")
+            return lang.t("**Step 2.** With the trigger, what v1 writes reaches `name` too. All three versions can already write. The old row is still null.",
+                          "**Passo 2.** Com o trigger, o que a v1 grava chega também a `name`. As três versões já podem gravar. A linha antiga continua nula.")
         case (.expandContract, 3), (.earlyDrop, 3):
             return lang.t("**Step 3.** The backfill fills in the old rows. From here on, any version reads and writes: the deploy can begin.",
                           "**Passo 3.** O backfill preenche as linhas antigas. Daqui em diante qualquer versão lê e grava: o deploy pode começar.")
         case (.expandContract, 4):
             return lang.t("**Step 4.** The deploy goes server by server, and for a few minutes v1 and v2 live together. Each one finds its column filled in.",
                           "**Passo 4.** O deploy vai servidor a servidor, e por alguns minutos a v1 e a v2 convivem. Cada uma acha a sua coluna preenchida.")
-        case (.expandContract, 5): return lang.t("v2 everywhere. Nobody reads `nome_completo` anymore, but v2 still writes it.", "A v2 em todos. Ninguém mais lê `nome_completo`, mas a v2 ainda a grava.")
+        case (.expandContract, 5): return lang.t("v2 everywhere. Nobody reads `full_name` anymore, but v2 still writes it.", "A v2 em todos. Ninguém mais lê `full_name`, mas a v2 ainda a grava.")
         case (.expandContract, 6): return lang.t("**Step 5.** Now v3 comes in, which no longer knows the old column. The trigger fills it in on its behalf.", "**Passo 5.** Agora entra a v3, que não conhece mais a coluna antiga. Quem a preenche por ela é o trigger.")
-        case (.expandContract, 7): return lang.t("v3 everywhere. No code uses `nome_completo` anymore.", "A v3 em todos. Nenhum código usa mais `nome_completo`.")
+        case (.expandContract, 7): return lang.t("v3 everywhere. No code uses `full_name` anymore.", "A v3 em todos. Nenhum código usa mais `full_name`.")
         case (.expandContract, 8):
             return lang.t("The old column stops being required, the new one becomes so, and the trigger goes away. v1 can no longer come back; v2 still can.",
                           "A coluna antiga deixa de ser obrigatória, a nova passa a ser, e o trigger sai. A v1 já não pode voltar; a v2 ainda pode.")
         case (.expandContract, _):
             return lang.t("**Step 6.** The old column goes. In ten steps, no server received an error.", "**Passo 6.** A coluna antiga sai. Em dez passos, nenhum servidor recebeu um erro.")
         case (.rename, 1):
-            return lang.t("The deploy started before the RENAME. The new servers look for `nome`, which doesn't exist: `42703`.", "O deploy começou antes do RENAME. Os servidores novos procuram `nome`, que não existe: `42703`.")
+            return lang.t("The deploy started before the RENAME. The new servers look for `name`, which doesn't exist: `42703`.", "O deploy começou antes do RENAME. Os servidores novos procuram `name`, que não existe: `42703`.")
         case (.rename, 2):
             return lang.t("The RENAME takes milliseconds and fixes the new ones. In the same instant it breaks the old ones. No order works for both.",
                           "O RENAME leva milissegundos e conserta os novos. No mesmo instante, quebra os antigos. Não há ordem que sirva aos dois.")
@@ -255,15 +255,15 @@ struct ExpandContractFigure: View {
             return lang.t("Everything works again when the last old server leaves. Until then, half of the requests failed.", "Tudo volta a funcionar quando o último servidor antigo sai. Até lá, metade dos pedidos falhou.")
         case (.noTrigger, 1): return lang.t("The new column is born null, as in the right route.", "A coluna nova nasce nula, como no caminho certo.")
         case (.noTrigger, 2):
-            return lang.t("The backfill fills in what existed. But v1 keeps writing, and only to `nome_completo`: its next row is already null in `nome`.",
-                          "O backfill preenche o que existia. Mas a v1 continua gravando, e só em `nome_completo`: a próxima linha dela já fica nula em `nome`.")
+            return lang.t("The backfill fills in what existed. But v1 keeps writing, and only to `full_name`: its next row is already null in `name`.",
+                          "O backfill preenche o que existia. Mas a v1 continua gravando, e só em `full_name`: a próxima linha dela já fica nula em `name`.")
         case (.noTrigger, 3):
-            return lang.t("v2 reads `nome` and finds null in the row v1 has just written. No error appears in the log: the user simply loses their name.",
-                          "A v2 lê `nome` e acha nulo na linha que a v1 acabou de gravar. Nenhum erro aparece no log: o usuário simplesmente fica sem nome.")
+            return lang.t("v2 reads `name` and finds null in the row v1 has just written. No error appears in the log: the user simply loses their name.",
+                          "A v2 lê `name` e acha nulo na linha que a v1 acabou de gravar. Nenhum erro aparece no log: o usuário simplesmente fica sem nome.")
         case (.noTrigger, _):
             return lang.t("With v1 gone, the rows are right again. The ones written during the deploy and never touched again stay null, until someone notices.",
                           "Sem a v1, as linhas voltam a sair certas. As que ela gravou durante o deploy e ninguém tocou de novo continuam nulas, até alguém perceber.")
-        case (.earlyDrop, 4): return lang.t("v2 everywhere, reading `nome`. The old column looks useless.", "A v2 em todos, lendo `nome`. A coluna antiga parece não servir para nada.")
+        case (.earlyDrop, 4): return lang.t("v2 everywhere, reading `name`. The old column looks useless.", "A v2 em todos, lendo `name`. A coluna antiga parece não servir para nada.")
         case (.earlyDrop, 5):
             return lang.t("It wasn't: v2 still writes to it. Reads keep working, and every write fails with `42703`.", "Servia: a v2 ainda grava nela. As leituras continuam, e toda gravação falha com `42703`.")
         case (.earlyDrop, _):

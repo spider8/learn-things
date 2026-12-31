@@ -41,7 +41,7 @@ struct LateralFigure: View {
         return VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 5) {
                 FigureTitle("p.id", color: RowInk.right, mono: true).frame(width: 62, alignment: .leading)
-                FigureTitle("dia", color: RowInk.right, mono: true)
+                FigureTitle("day", color: RowInk.right, mono: true)
             }
             ZStack(alignment: .topLeading) {
                 VStack(alignment: .leading, spacing: 5) { ForEach(LateralSketch.customers[0].orders) { line($0, look: .idle) } }.hidden().accessibilityHidden(true)
@@ -80,7 +80,7 @@ struct LateralFigure: View {
         case 3: return sketch.keepsEmpty
             ? lang.t("`LEFT` keeps the outer row even so: Wanda goes to the result with `NULL`. The `ON true` accepts whatever the subquery returns.", "O `LEFT` preserva a linha de fora mesmo assim: a Wanda vai para o resultado com `NULL`. O `ON true` aceita o que a subconsulta devolver.")
             : lang.t("Nothing to pair with: `CROSS JOIN` **loses Wanda**, like an inner join.", "Não há com o que juntar: o `CROSS JOIN` **perde a Wanda**, como um inner join.")
-        case 4: return lang.t("And once more, with 24. That is one run per outer row: an index on `pedidos(cliente_id, criado_em)` makes each one cheap.", "E mais uma vez, com 24. É uma execução por linha de fora: um índice em `pedidos(cliente_id, criado_em)` deixa cada uma barata.")
+        case 4: return lang.t("And once more, with 24. That is one run per outer row: an index on `orders(customer_id, created_at)` makes each one cheap.", "E mais uma vez, com 24. É uma execução por linha de fora: um índice em `orders(customer_id, created_at)` deixa cada uma barata.")
         default: return lang.t("\(customer.name)'s two rows go to the result, next to the name.", "As duas linhas de \(customer.name) vão para o resultado, ao lado do nome.")
         }
     }

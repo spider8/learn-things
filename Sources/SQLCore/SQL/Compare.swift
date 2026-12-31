@@ -57,7 +57,7 @@ public enum ResultCompare {
             let columns = language.many(un.count, "column", "columns", "coluna", "colunas")
             out.reason = language.t(
                 "Your result has \(columns); expected \(en.count) (\(en.joined(separator: ", "))).",
-                "Seu resultado tem \(columns); \(en.count == 1 ? "o esperado é" : "o esperado são") \(en.count) (\(en.joined(separator: ", ")))."
+                "Seu result has \(columns); \(en.count == 1 ? "o esperado é" : "o esperado são") \(en.count) (\(en.joined(separator: ", ")))."
             )
             return out
         }

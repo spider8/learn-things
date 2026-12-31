@@ -52,8 +52,8 @@
   "en": "A catalog row is a value of a composite type"
  },
  "c33-1/9:sql": {
-  "src": "5f4b9fe085d7",
-  "en": "SELECT oid, typname, typtype, typrelid::regclass AS tabela\nFROM pg_type\nWHERE typrelid IN ('pg_class'::regclass, 'pg_type'::regclass);\n\n-- the whole pg_namespace row, as a single value of type pg_namespace\nSELECT n FROM pg_namespace n WHERE nspname = 'pg_catalog';"
+  "src": "24014308f259",
+  "en": "SELECT oid, typname, typtype, typrelid::regclass AS table_name\nFROM pg_type\nWHERE typrelid IN ('pg_class'::regclass, 'pg_type'::regclass);\n\n-- the whole pg_namespace row, as a single value of type pg_namespace\nSELECT n FROM pg_namespace n WHERE nspname = 'pg_catalog';"
  },
  "c33-1/10:text": {
   "src": "b5c7a1910a21",
@@ -104,16 +104,16 @@
   "en": "<p>A detail about types: <code>xmin</code> is <code>xid</code>, 32 bits, which wraps around every 4 billion transactions; <code>pg_current_xact_id()</code> returns <code>xid8</code>, 64 bits (epoch + counter), which never repeats. The cast <code>xid8::xid</code> takes the low 32 bits and compares correctly. The old form, <code>xmin::text::bigint = txid_current()</code>, works on a new database and silently breaks after the first wraparound, once the epoch is greater than zero.</p>"
  },
  "c33-1/20:html": {
-  "src": "4097712b2d71",
-  "en": "<p>Writing that <code>UNION ALL</code> for every catalog would be tedious, so the chapter setup created a function that does the same for <strong>all</strong> the catalogs in <code>pg_catalog</code>: <code>c33.catalogo_escrito()</code>. It returns one row per catalog row written by the current transaction.</p>"
+  "src": "4e2c376f0c27",
+  "en": "<p>Writing that <code>UNION ALL</code> for every catalog would be tedious, so the chapter setup created a function that does the same for <strong>all</strong> the catalogs in <code>pg_catalog</code>: <code>c33.catalog_written()</code>. It returns one row per catalog row written by the current transaction.</p>"
  },
  "c33-1/21:title": {
   "src": "5b11d4a76d5d",
   "en": "The same table, seen through the chapter's function"
  },
  "c33-1/22:html": {
-  "src": "398605f3fcec",
-  "en": "<p>The columns: <code>catalogo</code> and <code>objeto</code> say where and what (the description comes from <code>pg_describe_object</code>, the same function PostgreSQL uses in error messages). <code>passo</code> is the order in which the server wrote: each row stores in <code>cmin</code> the number of the command within the transaction, and the DDL code increments that counter between internal steps (<code>CommandCounterIncrement</code>), so that each step sees what the previous one wrote. Internally, a <code>CREATE TABLE</code> is a sequence of small steps. A row inserted and then updated in the same transaction appears only once, at the step of the last write (the visible version is the newest). <code>acao</code> tells apart a new row, an updated row (the <code>HEAP_UPDATED</code> bit of <code>t_infomask</code>, read with <code>pageinspect</code>) and a deleted row (versions with <code>xmax</code> equal to the transaction, read straight from the pages, because a <code>SELECT</code> no longer sees them).</p>"
+  "src": "8ef1991c44ec",
+  "en": "<p>The columns: <code>catalog</code> and <code>object</code> say where and what (the description comes from <code>pg_describe_object</code>, the same function PostgreSQL uses in error messages). <code>step</code> is the order in which the server wrote: each row stores in <code>cmin</code> the number of the command within the transaction, and the DDL code increments that counter between internal steps (<code>CommandCounterIncrement</code>), so that each step sees what the previous one wrote. Internally, a <code>CREATE TABLE</code> is a sequence of small steps. A row inserted and then updated in the same transaction appears only once, at the step of the last write (the visible version is the newest). <code>action</code> tells apart a new row, an updated row (the <code>HEAP_UPDATED</code> bit of <code>t_infomask</code>, read with <code>pageinspect</code>) and a deleted row (versions with <code>xmax</code> equal to the transaction, read straight from the pages, because a <code>SELECT</code> no longer sees them).</p>"
  },
  "c33-1/23:label": {
   "src": "f270bd9cc0b8",
@@ -136,8 +136,8 @@
   "en": "<p>To read <code>pg_class</code>, the server needs to know where the <code>pg_class</code> file is and what columns it has. That information lives… in <code>pg_class</code> and <code>pg_attribute</code>. The cycle is broken in <code>initdb</code>, in two parts.</p>"
  },
  "c33-1/26:html": {
-  "src": "3977d5f13fda",
-  "en": "<ul>\n  <li><strong>The definitions of the critical catalogs are compiled into the server.</strong> The <code>src/include/catalog/pg_*.h</code> files declare each catalog as a C struct, and the <code>pg_*.dat</code> files carry the initial rows (built-in types, functions, operators). At build time, the <code>genbki.pl</code> script generates the <code>postgres.bki</code> file, installed in the <code>share</code> directory, plus the headers the server uses to know the layout of <code>pg_class</code>, <code>pg_attribute</code>, <code>pg_proc</code> and <code>pg_type</code> without having to query them.</li>\n  <li><strong>initdb runs the server in bootstrap mode</strong> (<code>postgres --boot</code>) and feeds it <code>postgres.bki</code>. In this mode there is no SQL, no planner, no queryable catalog: only a minimal language that creates table files and inserts tuples directly. The critical catalogs are created with the <code>bootstrap</code> option, which opens the table for insertion without going through <code>pg_class</code>; then the BKI itself inserts into <code>pg_class</code> and <code>pg_attribute</code> the rows that describe them. Indexes are declared and built at the end (<code>build indices</code>).</li>\n</ul>"
+  "src": "831d6bbca210",
+  "en": "<ul>\n  <li><strong>The definitions of the critical catalogs are compiled into the server.</strong> The <code>src/include/catalog/pg_*.h</code> files declare each catalog as a C struct, and the <code>pg_*.dat</code> files carry the initial rows (built-in types, functions, operators). At build time, the <code>genbki.pl</code> script generates the <code>postgres.bki</code> file, installed in the <code>share</code> directory, plus the headers the server uses to know the layout of <code>pg_class</code>, <code>pg_attribute</code>, <code>pg_proc</code> and <code>pg_type</code> without having to query them.</li>\n  <li><strong>initdb runs the server in bootstrap mode</strong> (<code>postgres --boot</code>) and feeds it <code>postgres.bki</code>. In this mode there is no SQL, no planner, no queryable catalog: only a minimal language that creates table files and inserts tuples directly. The critical catalogs are created with the <code>bootstrap</code> option, which opens the table for insertion without going through <code>pg_class</code>; then the BKI itself inserts into <code>pg_class</code> and <code>pg_attribute</code> the rows that describe them. Indexes are declared and built at the end (<code>build indexes</code>).</li>\n</ul>"
  },
  "c33-1/27:lang": {
   "src": "2b840c0ad648",
@@ -228,8 +228,8 @@
   "en": "OIDs by range in pg_class"
  },
  "c33-1/32:sql": {
-  "src": "0c4c7fbc2661",
-  "en": "SELECT CASE WHEN oid < 10000 THEN '1. manual'\n            WHEN oid < 12000 THEN '2. genbki'\n            WHEN oid < 16384 THEN '3. initdb'\n            ELSE '4. normal operation' END AS faixa,\n       count(*) AS relacoes\nFROM pg_class\nGROUP BY 1\nORDER BY 1;",
+  "src": "8be13b897cec",
+  "en": "SELECT CASE WHEN oid < 10000 THEN '1. manual'\n            WHEN oid < 12000 THEN '2. genbki'\n            WHEN oid < 16384 THEN '3. initdb'\n            ELSE '4. normal operation' END AS range,\n       count(*) AS relations\nFROM pg_class\nGROUP BY 1\nORDER BY 1;",
   "allow": "literals"
  },
  "c33-1/33:html": {
@@ -270,8 +270,8 @@
   "en": "Shared catalogs"
  },
  "c33-1/42:html": {
-  "src": "15b4d6864ac9",
-  "en": "<p>Some catalogs do not belong to a database but to the cluster: databases, roles, tablespaces, subscriptions. They live in <code>global/</code> and are the same from whichever database you look (<code>relisshared = true</code>). That is why a role created while connected to the <code>loja</code> database also exists in the <code>analytics</code> database, and why <code>DROP ROLE</code> can fail because of objects in another database: dependencies from local objects to global objects (owner, privileges) are kept in <code>pg_shdepend</code>, which is shared too.</p>"
+  "src": "3671700456f7",
+  "en": "<p>Some catalogs do not belong to a database but to the cluster: databases, roles, tablespaces, subscriptions. They live in <code>global/</code> and are the same from whichever database you look (<code>relisshared = true</code>). That is why a role created while connected to the <code>store</code> database also exists in the <code>analytics</code> database, and why <code>DROP ROLE</code> can fail because of objects in another database: dependencies from local objects to global objects (owner, privileges) are kept in <code>pg_shdepend</code>, which is shared too.</p>"
  },
  "c33-1/43:title": {
   "src": "76ee87064c1e",
@@ -350,12 +350,12 @@
   "en": "user tables"
  },
  "c33-1/44:svg/16": {
-  "src": "2720eb8e48ab",
-  "en": "18187  clientes"
+  "src": "23650cf8763b",
+  "en": "18187  customers"
  },
  "c33-1/44:svg/17": {
-  "src": "88c7c2072f36",
-  "en": "18205  produtos"
+  "src": "7e48a55d48e5",
+  "en": "18205  products"
  },
  "c33-1/44:svg/18": {
   "src": "a88ef3b3e481",
@@ -430,8 +430,8 @@
   "en": "Counting columns through the catalog"
  },
  "c33-1/47:task": {
-  "src": "12405a2dbb89",
-  "en": "<p>For the catalogs <code>pg_class</code>, <code>pg_attribute</code>, <code>pg_type</code> and <code>pg_proc</code>, show <code>relname</code> and the number of user columns counted in <code>pg_attribute</code> (column <code>colunas</code>). Do not use <code>relnatts</code>.</p>"
+  "src": "58d3c2962ed7",
+  "en": "<p>For the catalogs <code>pg_class</code>, <code>pg_attribute</code>, <code>pg_type</code> and <code>pg_proc</code>, show <code>relname</code> and the number of user columns counted in <code>pg_attribute</code> (column <code>columns</code>). Do not use <code>relnatts</code>.</p>"
  },
  "c33-1/47:hints/0": {
   "src": "76e755d41978",
@@ -454,8 +454,8 @@
   "en": "A made-to-order table"
  },
  "c33-1/48:task": {
-  "src": "a5648b2f5394",
-  "en": "<p>Write a single <code>CREATE TABLE c33.encomenda (...)</code> that writes <strong>exactly</strong> this to the catalog: 1 row in <code>pg_class</code>, 2 in <code>pg_type</code>, 3 in <code>pg_depend</code> and 8 in <code>pg_attribute</code>. Nothing in other catalogs. The check is <code>SELECT catalogo, count(*) FROM c33.catalogo_escrito() GROUP BY 1 ORDER BY 1</code>.</p>"
+  "src": "69e208463966",
+  "en": "<p>Write a single <code>CREATE TABLE c33.parcel (...)</code> that writes <strong>exactly</strong> this to the catalog: 1 row in <code>pg_class</code>, 2 in <code>pg_type</code>, 3 in <code>pg_depend</code> and 8 in <code>pg_attribute</code>. Nothing in other catalogs. The check is <code>SELECT catalog, count(*) FROM c33.catalog_written() GROUP BY 1 ORDER BY 1</code>.</p>"
  },
  "c33-1/48:hints/0": {
   "src": "4d21b0d358bd",
@@ -466,8 +466,8 @@
   "en": "No constraints (not even <code>NOT NULL</code>, which in PostgreSQL 18 becomes a row in <code>pg_constraint</code>) and no variable-length type: <code>text</code> would create a TOAST table with its index."
  },
  "c33-1/48/x0:html": {
-  "src": "78ec66521ba3",
-  "en": "<p>Two user columns plus six system columns make the 8 rows in <code>pg_attribute</code>. The two in <code>pg_type</code> are the row type <code>encomenda</code> and the array type <code>encomenda[]</code> (called <code>_encomenda</code> in the catalog). The three in <code>pg_depend</code>: table → schema (normal), type → table (internal) and array → type (internal). With <code>(a int, b text)</code> the count jumps: the TOAST table, its index and more dependencies come in. Try it.</p>"
+  "src": "076f8530ef59",
+  "en": "<p>Two user columns plus six system columns make the 8 rows in <code>pg_attribute</code>. The two in <code>pg_type</code> are the row type <code>parcel</code> and the array type <code>parcel[]</code> (called <code>_parcel</code> in the catalog). The three in <code>pg_depend</code>: table → schema (normal), type → table (internal) and array → type (internal). With <code>(a int, b text)</code> the count jumps: the TOAST table, its index and more dependencies come in. Try it.</p>"
  },
  "c33-2:title": {
   "src": "29cb6c7c2e9d",
@@ -686,7 +686,7 @@
   "en": "pg_attribute: columns, system columns included"
  },
  "c33-2/17:html": {
-  "src": "17a26737ce3c",
+  "src": "690e1fde5fad",
   "en": "<p>One row per column of every relation (indexes and views included). <code>attnum</code> numbers user columns from 1; the system columns that every table with a file has get a negative <code>attnum</code>, which is why you can write <code>SELECT ctid, xmin FROM any_table</code>.</p>",
   "allow": "code"
  },
@@ -823,12 +823,12 @@
   "en": "a partition's index → the parent table's index / → partition"
  },
  "c33-2/33:title": {
-  "src": "7e4bdb9463b3",
-  "en": "Everything that depends on the loja_pedido table"
+  "src": "e9b7dde58279",
+  "en": "Everything that depends on the store_order table"
  },
  "c33-2/34:html": {
-  "src": "51b3234faded",
-  "en": "<p>Read the rows for the <code>_RETURN</code> rule of the <code>v_pedido_cliente</code> view: one per column the view uses, with <code>deptype = n</code>. That is why <code>DROP COLUMN</code> on a column the view uses fails, and on a column it does not use goes through. The <code>v_faturamento_mensal</code> view does not appear: it depends on <code>v_pedido_cliente</code>, not on the table. Finding indirect dependencies takes recursion, which we will do in the section on production queries.</p>"
+  "src": "3bb3938b61dc",
+  "en": "<p>Read the rows for the <code>_RETURN</code> rule of the <code>v_customer_order</code> view: one per column the view uses, with <code>deptype = n</code>. That is why <code>DROP COLUMN</code> on a column the view uses fails, and on a column it does not use goes through. The <code>v_monthly_revenue</code> view does not appear: it depends on <code>v_customer_order</code>, not on the table. Finding indirect dependencies takes recursion, which we will do in the section on production queries.</p>"
  },
  "c33-2/35:text": {
   "src": "5ca0c54a203e",
@@ -1119,8 +1119,8 @@
   "en": "Quick check"
  },
  "c33-2/42:question": {
-  "src": "7c00189f3205",
-  "en": "A view uses the <code>id</code> and <code>nome</code> columns of <code>clientes</code>. What happens with <code>ALTER TABLE clientes DROP COLUMN cidade</code>, and why?"
+  "src": "a1429287944c",
+  "en": "A view uses the <code>id</code> and <code>name</code> columns of <code>customers</code>. What happens with <code>ALTER TABLE customers DROP COLUMN city</code>, and why?"
  },
  "c33-2/42:why": {
   "src": "9fab908951ec",
@@ -1139,8 +1139,8 @@
   "en": "It works because views do not record dependencies; the error only shows up when you query the view."
  },
  "c33-2/42:options/B": {
-  "src": "34285c8df73e",
-  "en": "It works: <code>pg_depend</code> records the view rule's dependencies per column (<code>refobjsubid</code>), and <code>cidade</code> is not among them."
+  "src": "443bcddbb4f5",
+  "en": "It works: <code>pg_depend</code> records the view rule's dependencies per column (<code>refobjsubid</code>), and <code>city</code> is not among them."
  },
  "c33-2/43:num": {
   "src": "84b7cbb05181",
@@ -1151,20 +1151,20 @@
   "en": "A table's columns, with the full type"
  },
  "c33-2/43:task": {
-  "src": "a2c1a4d60bf5",
-  "en": "<p>List the user columns of <code>c33.loja_pedido</code>: <code>attnum</code>, <code>attname</code> and the full type as psql would show it (column <code>tipo</code>, for example <code>numeric(10,2)</code>), ordered by <code>attnum</code>.</p>"
+  "src": "aa8faca8424b",
+  "en": "<p>List the user columns of <code>c33.store_order</code>: <code>attnum</code>, <code>attname</code> and the full type as psql would show it (column <code>type</code>, for example <code>numeric(10,2)</code>), ordered by <code>attnum</code>.</p>"
  },
  "c33-2/43:hints/0": {
-  "src": "7854b37a1e3d",
-  "en": "<code>'c33.loja_pedido'::regclass</code> gives you the OID to filter <code>attrelid</code>."
+  "src": "234c74b4fdd0",
+  "en": "<code>'c33.store_order'::regclass</code> gives you the OID to filter <code>attrelid</code>."
  },
  "c33-2/43:hints/1": {
   "src": "3ea17745055c",
   "en": "<code>format_type(atttypid, atttypmod)</code>. Without <code>atttypmod</code>, the precision is lost."
  },
  "c33-2/43/x0:html": {
-  "src": "104bf347516c",
-  "en": "<p>The <code>NOT attisdropped</code> filter changes nothing for this table, but it is mandatory in any generic query: dropped columns stay in <code>pg_attribute</code>, under a different name, and would show up in the middle of the list (the <code>c33.cadastro</code> table has one). Compare with <code>atttypid::regtype</code>, which would show only <code>numeric</code>.</p>"
+  "src": "61240efa5d6e",
+  "en": "<p>The <code>NOT attisdropped</code> filter changes nothing for this table, but it is mandatory in any generic query: dropped columns stay in <code>pg_attribute</code>, under a different name, and would show up in the middle of the list (the <code>c33.registration</code> table has one). Compare with <code>atttypid::regtype</code>, which would show only <code>numeric</code>.</p>"
  },
  "c33-2/44:num": {
   "src": "846513e669a2",
@@ -1175,8 +1175,8 @@
   "en": "How many relations of each kind"
  },
  "c33-2/44:task": {
-  "src": "7091eba4bfb7",
-  "en": "<p>Count the relations in the <code>c33</code> schema by <code>relkind</code>. Two columns: <code>relkind</code> and <code>quantidade</code>.</p>"
+  "src": "e4415ebbd07b",
+  "en": "<p>Count the relations in the <code>c33</code> schema by <code>relkind</code>. Two columns: <code>relkind</code> and <code>quantity</code>.</p>"
  },
  "c33-2/44:hints/0": {
   "src": "bdfe869358e8",
@@ -1195,16 +1195,16 @@
   "en": "A table's types"
  },
  "c33-2/45:task": {
-  "src": "77951ff0fd99",
-  "en": "<p>Show the types that exist because of the <code>c33.conta</code> table: the row type and its array type. Columns: <code>typname</code>, <code>typtype</code>, <code>typcategory</code>. Find the row type from <code>pg_class.reltype</code>, without writing the type's name.</p>"
+  "src": "ffae93a13b46",
+  "en": "<p>Show the types that exist because of the <code>c33.account</code> table: the row type and its array type. Columns: <code>typname</code>, <code>typtype</code>, <code>typcategory</code>. Find the row type from <code>pg_class.reltype</code>, without writing the type's name.</p>"
  },
  "c33-2/45:hints/0": {
   "src": "c27ce2612613",
   "en": "<code>pg_class.reltype</code> is the OID of the row type; that type's <code>pg_type.typarray</code> is the OID of the array type."
  },
  "c33-2/45/x0:html": {
-  "src": "3085576d6d41",
-  "en": "<p>The row type is composite (<code>c</code>, category <code>C</code>); the array is a base type (<code>b</code>) in category <code>A</code>, with <code>typelem</code> pointing back. These two types explain a curious error: <code>CREATE TYPE conta AS (…)</code> in the same schema fails, because the name is already taken by the table's row type.</p>"
+  "src": "a32e47810fc2",
+  "en": "<p>The row type is composite (<code>c</code>, category <code>C</code>); the array is a base type (<code>b</code>) in category <code>A</code>, with <code>typelem</code> pointing back. These two types explain a curious error: <code>CREATE TYPE account AS (…)</code> in the same schema fails, because the name is already taken by the table's row type.</p>"
  },
  "c33-2/46:num": {
   "src": "f2a01a932e34",
@@ -1215,8 +1215,8 @@
   "en": "Which indexes cover each column"
  },
  "c33-2/46:task": {
-  "src": "3aea44056da8",
-  "en": "<p>For the <code>c33.loja_pedido</code> table, list each index (<code>indice</code>, as text) and the name of each column it indexes (<code>coluna</code>), with the column's position in the index (<code>posicao</code>, starting at 1). Use <code>pg_index.indkey</code>.</p>"
+  "src": "f98c8c1614da",
+  "en": "<p>For the <code>c33.store_order</code> table, list each index (<code>index</code>, as text) and the name of each column it indexes (<code>column_name</code>), with the column's position in the index (<code>position</code>, starting at 1). Use <code>pg_index.indkey</code>.</p>"
  },
  "c33-2/46:hints/0": {
   "src": "8173d07c689b",
@@ -1227,8 +1227,8 @@
   "en": "Join the column number with <code>pg_attribute</code> (<code>attrelid = indrelid AND attnum = …</code>)."
  },
  "c33-2/46/x0:html": {
-  "src": "8a2db3e92251",
-  "en": "<p>A <code>0</code> in <code>indkey</code> means “expression”: the index column is computed, and the expression is in <code>indexprs</code> (as a tree; <code>pg_get_indexdef(indexrelid)</code> rebuilds it). That is why the join with <code>pg_attribute</code> would miss columns of expression indexes. You can already see the problem we will hunt down in the production section: <code>lp_criado</code> and <code>lp_criado_dup</code> are identical, and both are a prefix of <code>lp_criado_valor</code>.</p>"
+  "src": "4ba19d7212bb",
+  "en": "<p>A <code>0</code> in <code>indkey</code> means “expression”: the index column is computed, and the expression is in <code>indexprs</code> (as a tree; <code>pg_get_indexdef(indexrelid)</code> rebuilds it). That is why the join with <code>pg_attribute</code> would miss columns of expression indexes. You can already see the problem we will hunt down in the production section: <code>lp_created</code> and <code>lp_created_dup</code> are identical, and both are a prefix of <code>lp_created_value</code>.</p>"
  },
  "c33-3:title": {
   "src": "0c990b539786",
@@ -1255,12 +1255,12 @@
   "en": "Each square is one catalog row. With everything on, they are the 71 of the example."
  },
  "c33-3/4:html": {
-  "src": "81b03bb896ac",
-  "en": "<p>More than seventy rows in eight catalogs. It is worth reading the detailed result following the <code>passo</code> column, because it tells the statement's story in the order the server executed it:</p>"
+  "src": "3fdba5a25333",
+  "en": "<p>More than seventy rows in eight catalogs. It is worth reading the detailed result following the <code>step</code> column, because it tells the statement's story in the order the server executed it:</p>"
  },
  "c33-3/5:html": {
-  "src": "6fe67438dd06",
-  "en": "<ol>\n  <li><strong>The identity sequence comes first.</strong> <code>pg_class</code> gets <code>pedido_id_seq</code> (relkind <code>S</code>), with its 3 columns (<code>last_value</code>, <code>log_cnt</code>, <code>is_called</code>) and the 6 system columns in <code>pg_attribute</code>: physically, a sequence is a one-row table.</li>\n  <li><strong>The table.</strong> One row in <code>pg_class</code>, 4 user columns and 6 system columns in <code>pg_attribute</code>, the row type <code>pedido</code> and the array type in <code>pg_type</code>, and three dependencies (table → schema, type → table, array → type).</li>\n  <li><strong>The column constraints.</strong> The two <code>NOT NULL</code>s (the one on <code>id</code> comes from the PK and the identity) and the <code>CHECK</code> become rows in <code>pg_constraint</code>, with <code>a</code> (automatic) dependencies on the columns. The <code>CHECK</code> has two: one for being a constraint on the column and another because the expression references the column.</li>\n  <li><strong>The TOAST.</strong> Because of <code>obs text</code>, the table may hold values larger than fit in a page; <code>pg_toast.pg_toast_NNN</code> is born (with <code>chunk_id</code>, <code>chunk_seq</code>, <code>chunk_data</code>) along with its index, which has its row in <code>pg_index</code>. The number in the name is the table's OID.</li>\n  <li><strong>The primary key.</strong> The <code>pedido_pkey</code> index in <code>pg_class</code> and <code>pg_index</code>, the constraint in <code>pg_constraint</code> and the internal dependency index → constraint: the index cannot be dropped on its own, only through <code>DROP CONSTRAINT</code>.</li>\n  <li><strong>The FK.</strong> The constraint and its dependencies: on the local column, on the referenced column <em>and on the index of the referenced PK</em> (without it the FK would have no way to check existence; that is why you cannot drop that index).</li>\n  <li><strong>Four internal triggers.</strong> An FK is implemented with system triggers: two on the new table (checking <code>INSERT</code> and <code>UPDATE</code>) and two on the <em>referenced</em> table (reacting to <code>DELETE</code> and <code>UPDATE</code> there).</li>\n  <li><strong>The finishing touches.</strong> The <code>pedido</code> row in <code>pg_class</code> shows up as “inserted and updated”: the server created it at the start and rewrote it once the later steps existed. The same goes for the <code>pg_sequence</code> row: the identity parameters are applied after the sequence is attached to the column.</li>\n</ol>"
+  "src": "71ee56202789",
+  "en": "<ol>\n  <li><strong>The identity sequence comes first.</strong> <code>pg_class</code> gets <code>purchase_id_seq</code> (relkind <code>S</code>), with its 3 columns (<code>last_value</code>, <code>log_cnt</code>, <code>is_called</code>) and the 6 system columns in <code>pg_attribute</code>: physically, a sequence is a one-row table.</li>\n  <li><strong>The table.</strong> One row in <code>pg_class</code>, 4 user columns and 6 system columns in <code>pg_attribute</code>, the row type <code>purchase</code> and the array type in <code>pg_type</code>, and three dependencies (table → schema, type → table, array → type).</li>\n  <li><strong>The column constraints.</strong> The two <code>NOT NULL</code>s (the one on <code>id</code> comes from the PK and the identity) and the <code>CHECK</code> become rows in <code>pg_constraint</code>, with <code>a</code> (automatic) dependencies on the columns. The <code>CHECK</code> has two: one for being a constraint on the column and another because the expression references the column.</li>\n  <li><strong>The TOAST.</strong> Because of <code>obs text</code>, the table may hold values larger than fit in a page; <code>pg_toast.pg_toast_NNN</code> is born (with <code>chunk_id</code>, <code>chunk_seq</code>, <code>chunk_data</code>) along with its index, which has its row in <code>pg_index</code>. The number in the name is the table's OID.</li>\n  <li><strong>The primary key.</strong> The <code>purchase_pkey</code> index in <code>pg_class</code> and <code>pg_index</code>, the constraint in <code>pg_constraint</code> and the internal dependency index → constraint: the index cannot be dropped on its own, only through <code>DROP CONSTRAINT</code>.</li>\n  <li><strong>The FK.</strong> The constraint and its dependencies: on the local column, on the referenced column <em>and on the index of the referenced PK</em> (without it the FK would have no way to check existence; that is why you cannot drop that index).</li>\n  <li><strong>Four internal triggers.</strong> An FK is implemented with system triggers: two on the new table (checking <code>INSERT</code> and <code>UPDATE</code>) and two on the <em>referenced</em> table (reacting to <code>DELETE</code> and <code>UPDATE</code> there).</li>\n  <li><strong>The finishing touches.</strong> The <code>purchase</code> row in <code>pg_class</code> shows up as “inserted and updated”: the server created it at the start and rewrote it once the later steps existed. The same goes for the <code>pg_sequence</code> row: the identity parameters are applied after the sequence is attached to the column.</li>\n</ol>"
  },
  "c33-3/6:html": {
   "src": "fc72890d48c9",
@@ -1271,8 +1271,8 @@
   "en": "The triggers the FK created, including on the other table"
  },
  "c33-3/8:html": {
-  "src": "5d6c7160079e",
-  "en": "<p>Two of the triggers live on <code>loja_cliente</code>: a <code>CREATE TABLE</code> for a new table wrote catalog rows that belong to an old table. That is why creating an FK requires a lock (<code>SHARE ROW EXCLUSIVE</code>) on the referenced table, and why a migration that “only creates a new table” can get stuck behind a long transaction that wrote to the referenced table (<code>INSERT</code>, <code>UPDATE</code> and <code>DELETE</code> hold <code>ROW EXCLUSIVE</code>, which conflicts with it; a plain <code>SELECT</code> does not). The trigger names (<code>RI_ConstraintTrigger_a_NNN</code>, <code>_c_</code>) carry the OID: <code>a</code> for <em>action</em>, <code>c</code> for <em>check</em>. The <code>RI_FKey_*</code> functions are written in C, inside the server.</p>"
+  "src": "aa3d300f32c2",
+  "en": "<p>Two of the triggers live on <code>store_customer</code>: a <code>CREATE TABLE</code> for a new table wrote catalog rows that belong to an old table. That is why creating an FK requires a lock (<code>SHARE ROW EXCLUSIVE</code>) on the referenced table, and why a migration that “only creates a new table” can get stuck behind a long transaction that wrote to the referenced table (<code>INSERT</code>, <code>UPDATE</code> and <code>DELETE</code> hold <code>ROW EXCLUSIVE</code>, which conflicts with it; a plain <code>SELECT</code> does not). The trigger names (<code>RI_ConstraintTrigger_a_NNN</code>, <code>_c_</code>) carry the OID: <code>a</code> for <em>action</em>, <code>c</code> for <em>check</em>. The <code>RI_FKey_*</code> functions are written in C, inside the server.</p>"
  },
  "c33-3/9:label": {
   "src": "13919213daf3",
@@ -1283,7 +1283,7 @@
   "en": "IDENTITY and serial in the catalog"
  },
  "c33-3/9/0:html": {
-  "src": "a90058d3f0fa",
+  "src": "99fc2caf298f",
   "en": "<p>Both forms create a sequence, but they record it differently. <code>serial</code> is syntactic sugar: it becomes a <code>nextval('t_id_seq'::regclass)</code> default in <code>pg_attrdef</code> and an <em>auto</em> dependency from the sequence to the column. <code>IDENTITY</code> has no default: the column is marked with <code>attidentity</code> (<code>a</code> for <code>ALWAYS</code>, <code>d</code> for <code>BY DEFAULT</code>) and the sequence is attached through an <em>internal</em> dependency, which prevents handling it as an independent object. The difference shows up when copying structure: with <code>serial</code>, <code>CREATE TABLE new_table (LIKE old_table INCLUDING DEFAULTS)</code> copies the default, which keeps pointing to the <em>old</em> table's sequence; with <code>IDENTITY</code> (<code>INCLUDING IDENTITY</code>), the copy gets a sequence of its own.</p>",
   "allow": "code"
  },
@@ -1312,16 +1312,16 @@
   "en": "DROP TABLE: the same rows, deleted"
  },
  "c33-3/16:html": {
-  "src": "ab7daa8cc536",
-  "en": "<p>Note the rows in <code>pg_statistic</code>: the table had gone through <code>ANALYZE</code> in the setup, and the per-column statistics go away with it. And the 4 in <code>pg_trigger</code>: two of them were on <code>loja_pedido</code>, the table referenced by <code>loja_item</code>'s FK. Run the detailed version (<code>SELECT * FROM c33.catalogo_escrito()</code>) and look for the trigger names.</p>"
+  "src": "f999200700aa",
+  "en": "<p>Note the rows in <code>pg_statistic</code>: the table had gone through <code>ANALYZE</code> in the setup, and the per-column statistics go away with it. And the 4 in <code>pg_trigger</code>: two of them were on <code>store_order</code>, the table referenced by <code>store_items</code>'s FK. Run the detailed version (<code>SELECT * FROM c33.catalog_written()</code>) and look for the trigger names.</p>"
  },
  "c33-3/17:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
  "c33-3/17:question": {
-  "src": "1582aec8a238",
-  "en": "How many rows does a <code>CREATE TABLE t (id int PRIMARY KEY, nome text)</code> write to <code>pg_type</code>?"
+  "src": "85395be158de",
+  "en": "How many rows does a <code>CREATE TABLE t (id int PRIMARY KEY, name text)</code> write to <code>pg_type</code>?"
  },
  "c33-3/17:why": {
   "src": "92d049ceadca",
@@ -1348,12 +1348,12 @@
   "en": "Quick check"
  },
  "c33-3/18:question": {
-  "src": "74325fdb1dfd",
-  "en": "<code>CREATE TABLE swap (from_id int REFERENCES loja_cliente (id), to_id int REFERENCES loja_cliente (id))</code>. How many new rows appear in <code>pg_trigger</code>, and which table do they belong to?",
+  "src": "50d1e28c09b3",
+  "en": "<code>CREATE TABLE swap (from_id int REFERENCES store_customer (id), to_id int REFERENCES store_customer (id))</code>. How many new rows appear in <code>pg_trigger</code>, and which table do they belong to?",
   "allow": "code"
  },
  "c33-3/18:why": {
-  "src": "5e74b632b792",
+  "src": "d5d64fe41502",
   "en": "<p>Triggers belong to each key, not to each pair of tables. One key writes two on the child, to check <code>INSERT</code> and <code>UPDATE</code>, and two on the parent, to react to <code>DELETE</code> and <code>UPDATE</code>. Two keys write twice as many, and deleting a customer now fires two searches in <code>swap</code>, one per column. Check it by counting <code>pg_trigger</code> by <code>tgrelid</code>.</p>",
   "allow": "code"
  },
@@ -1362,18 +1362,18 @@
   "en": "Four, two for each table, because both keys point to the same table."
  },
  "c33-3/18:options/A": {
-  "src": "3d32a8304254",
-  "en": "Eight: four for <code>swap</code> and four for <code>loja_cliente</code>.",
+  "src": "0b4937496d1c",
+  "en": "Eight: four for <code>swap</code> and four for <code>store_customer</code>.",
   "allow": "code"
  },
  "c33-3/18:options/C": {
-  "src": "0ef120529824",
+  "src": "d05946e5207e",
   "en": "Eight, all for <code>swap</code>, the table being created.",
   "allow": "code"
  },
  "c33-3/18:options/D": {
-  "src": "274fc503585d",
-  "en": "Six: four for <code>swap</code> and two for <code>loja_cliente</code>, shared by the keys.",
+  "src": "4b0fc6988588",
+  "en": "Six: four for <code>swap</code> and two for <code>store_customer</code>, shared by the keys.",
   "allow": "code"
  },
  "c33-3/19:num": {
@@ -1385,12 +1385,12 @@
   "en": "Count the rows of a CREATE TABLE"
  },
  "c33-3/19:task": {
-  "src": "7540e7a63d4e",
-  "en": "<p>Create <code>c33.produto2 (id bigint PRIMARY KEY, nome text NOT NULL, preco numeric CHECK (preco &gt; 0))</code> and, in the same answer, return how many rows each catalog received. Columns: <code>catalogo</code> and <code>linhas</code>.</p>"
+  "src": "46a5b7d1d231",
+  "en": "<p>Create <code>c33.product2 (id bigint PRIMARY KEY, name text NOT NULL, price numeric CHECK (price &gt; 0))</code> and, in the same answer, return how many rows each catalog received. Columns: <code>catalog</code> and <code>rows</code>.</p>"
  },
  "c33-3/19:hints/0": {
-  "src": "d11552a8cb1c",
-  "en": "Two statements: the <code>CREATE TABLE</code> and a <code>SELECT … FROM c33.catalogo_escrito() GROUP BY catalogo</code>."
+  "src": "0a209cd2cea5",
+  "en": "Two statements: the <code>CREATE TABLE</code> and a <code>SELECT … FROM c33.catalog_written() GROUP BY catalog</code>."
  },
  "c33-3/19/x0:html": {
   "src": "bc5034d32461",
@@ -1405,8 +1405,8 @@
   "en": "The same table, without TOAST or a sequence"
  },
  "c33-3/20:task": {
-  "src": "bcd379478c26",
-  "en": "<p>Create <code>c33.pedido_v2</code> with the columns <code>id</code>, <code>cliente_id</code>, <code>valor</code> and <code>obs</code> (in that order, <code>id</code> as the primary key and <code>obs</code> as text accepting at least 300 characters), so that the statement creates <strong>no sequence</strong> and <strong>no TOAST table</strong>: only the table and the PK index in <code>pg_class</code>.</p>"
+  "src": "a1935ec52ed0",
+  "en": "<p>Create <code>c33.order_v2</code> with the columns <code>id</code>, <code>customer_id</code>, <code>value</code> and <code>obs</code> (in that order, <code>id</code> as the primary key and <code>obs</code> as text accepting at least 300 characters), so that the statement creates <strong>no sequence</strong> and <strong>no TOAST table</strong>: only the table and the PK index in <code>pg_class</code>.</p>"
  },
  "c33-3/20:hints/0": {
   "src": "5c86bd6ec48b",
@@ -1429,12 +1429,12 @@
   "en": "The functions behind an FK"
  },
  "c33-3/21:task": {
-  "src": "3e5fd088513b",
-  "en": "<p>Create <code>c33.avaliacao (pedido_id int REFERENCES c33.loja_pedido (id), nota int)</code> and list the triggers created by the FK: which table each one is on (<code>tabela</code>, as text) and which function it calls (<code>funcao</code>, as text). Do not return the trigger name (it contains an OID).</p>"
+  "src": "bdf32e792223",
+  "en": "<p>Create <code>c33.review (order_id int REFERENCES c33.store_order (id), rating int)</code> and list the triggers created by the FK: which table each one is on (<code>table_name</code>, as text) and which function it calls (<code>function</code>, as text). Do not return the trigger name (it contains an OID).</p>"
  },
  "c33-3/21:hints/0": {
-  "src": "e58599b2a749",
-  "en": "<code>pg_trigger.tgconstraint</code> points to the constraint in <code>pg_constraint</code>; filter by the constraints of <code>c33.avaliacao</code>."
+  "src": "5732c234895d",
+  "en": "<code>pg_trigger.tgconstraint</code> points to the constraint in <code>pg_constraint</code>; filter by the constraints of <code>c33.review</code>."
  },
  "c33-3/21:hints/1": {
   "src": "75dbbcb1cd70",
@@ -1465,8 +1465,8 @@
   "en": "What a CREATE VIEW writes"
  },
  "c33-4/4:html": {
-  "src": "49c1f192c74c",
-  "en": "<p>The rule's dependencies point to the columns used (<code>id</code>, <code>criado</code>, <code>valor</code>), not to the whole table. Now look at what is actually stored:</p>"
+  "src": "ebd3ca110d97",
+  "en": "<p>The rule's dependencies point to the columns used (<code>id</code>, <code>created</code>, <code>value</code>), not to the whole table. Now look at what is actually stored:</p>"
  },
  "c33-4/5:title": {
   "src": "d79bec19c6c9",
@@ -1481,20 +1481,20 @@
   "en": "Asterisk expanded, comment lost, rename followed"
  },
  "c33-4/7:sql": {
-  "src": "d5d6f1757983",
-  "en": "CREATE VIEW c33.v_todas AS\n  SELECT * /* this comment will not be stored */ FROM c33.conta WHERE saldo > 100;\nSELECT pg_get_viewdef('c33.v_todas'::regclass, true) AS na_criacao;\n\nALTER TABLE c33.conta ADD COLUMN moeda char(3);\nALTER TABLE c33.conta RENAME COLUMN titular TO nome_titular;\nSELECT pg_get_viewdef('c33.v_todas'::regclass, true) AS depois_dos_alter;\nSELECT * FROM c33.v_todas ORDER BY id LIMIT 2;"
+  "src": "d59cda2fa108",
+  "en": "CREATE VIEW c33.v_all AS\n  SELECT * /* this comment will not be stored */ FROM c33.account WHERE balance > 100;\nSELECT pg_get_viewdef('c33.v_all'::regclass, true) AS at_creation;\n\nALTER TABLE c33.account ADD COLUMN currency char(3);\nALTER TABLE c33.account RENAME COLUMN holder TO holder_name;\nSELECT pg_get_viewdef('c33.v_all'::regclass, true) AS after_alter;\nSELECT * FROM c33.v_all ORDER BY id LIMIT 2;"
  },
  "c33-4/8:html": {
-  "src": "6c59f9f3808b",
-  "en": "<ul>\n  <li>The <code>*</code> was expanded at creation. The <code>moeda</code> column, added later, does not enter the view: the SQL standard requires this behavior, and the tree only has the columns that existed.</li>\n  <li>The comment is gone, and so is your formatting. Migration tools that compare “the view's SQL” with the file in the repository have to normalize both sides.</li>\n  <li>The <code>RENAME COLUMN</code> did not break the view: the tree references column 2, which is now called <code>nome_titular</code>. The rebuilt SQL uses the new name and keeps the old name as an alias, so the view's interface does not change.</li>\n</ul>"
+  "src": "b0c5f926b0d2",
+  "en": "<ul>\n  <li>The <code>*</code> was expanded at creation. The <code>currency</code> column, added later, does not enter the view: the SQL standard requires this behavior, and the tree only has the columns that existed.</li>\n  <li>The comment is gone, and so is your formatting. Migration tools that compare “the view's SQL” with the file in the repository have to normalize both sides.</li>\n  <li>The <code>RENAME COLUMN</code> did not break the view: the tree references column 2, which is now called <code>holder_name</code>. The rebuilt SQL uses the new name and keeps the old name as an alias, so the view's interface does not change.</li>\n</ul>"
  },
  "c33-4/9:text": {
   "src": "c30445b4c13f",
   "en": "Materialized views: a view with a file"
  },
  "c33-4/10:html": {
-  "src": "98401f92dd88",
-  "en": "<p>A materialized view has the same <code>_RETURN</code> rule in <code>pg_rewrite</code>, but <code>relkind = 'm'</code> and a heap file with the result. <code>REFRESH MATERIALIZED VIEW</code> (without <code>CONCURRENTLY</code>) runs the rule's query into a new heap and swaps the <code>relfilenode</code>, exactly like a <code>VACUUM FULL</code>; that is why it takes <code>ACCESS EXCLUSIVE</code>. In PostgreSQL 18, <code>CREATE MATERIALIZED VIEW</code> itself populates the view along this same path: run <code>SELECT * FROM c33.catalogo_escrito()</code> right after the <code>CREATE</code> and look for the transient relation <code>pg_temp_NNN</code> (its types show up as “inserted and deleted”, and its <code>pg_class</code> row as “deleted”, because it was updated in the file swap before being removed): that is the temporary heap of the swap.</p>"
+  "src": "078837febe5e",
+  "en": "<p>A materialized view has the same <code>_RETURN</code> rule in <code>pg_rewrite</code>, but <code>relkind = 'm'</code> and a heap file with the result. <code>REFRESH MATERIALIZED VIEW</code> (without <code>CONCURRENTLY</code>) runs the rule's query into a new heap and swaps the <code>relfilenode</code>, exactly like a <code>VACUUM FULL</code>; that is why it takes <code>ACCESS EXCLUSIVE</code>. In PostgreSQL 18, <code>CREATE MATERIALIZED VIEW</code> itself populates the view along this same path: run <code>SELECT * FROM c33.catalog_written()</code> right after the <code>CREATE</code> and look for the transient relation <code>pg_temp_NNN</code> (its types show up as “inserted and deleted”, and its <code>pg_class</code> row as “deleted”, because it was updated in the file swap before being removed): that is the temporary heap of the swap.</p>"
  },
  "c33-4/11:title": {
   "src": "32da57d0d61c",
@@ -1513,8 +1513,8 @@
   "en": "A partial, descending index, taken apart"
  },
  "c33-4/15:html": {
-  "src": "28212dce46f9",
-  "en": "<p><code>indkey = 4 3</code>: columns 4 (<code>valor</code>) and 3 (<code>criado</code>). <code>indoption = 1 0</code>: the first is <code>DESC</code> with <code>NULLS LAST</code> (bit 1 set, bit 2 clear), the second is ascending. The state flags are what <code>CREATE INDEX CONCURRENTLY</code> manipulates in phases. The index enters the catalog with <code>indisready = false</code> and <code>indisvalid = false</code>; a first scan of the table fills it and it moves to <code>indisready = true</code> (from then on, new writes maintain it); a second scan adds what changed along the way, and only then does it get <code>indisvalid = true</code> (the planner can use it). Each flag change is an <code>UPDATE</code> on <code>pg_index</code> in a transaction of its own, followed by a wait until the old transactions, which still see the previous state, finish.</p>"
+  "src": "372729c42ec1",
+  "en": "<p><code>indkey = 4 3</code>: columns 4 (<code>value</code>) and 3 (<code>created</code>). <code>indoption = 1 0</code>: the first is <code>DESC</code> with <code>NULLS LAST</code> (bit 1 set, bit 2 clear), the second is ascending. The state flags are what <code>CREATE INDEX CONCURRENTLY</code> manipulates in phases. The index enters the catalog with <code>indisready = false</code> and <code>indisvalid = false</code>; a first scan of the table fills it and it moves to <code>indisready = true</code> (from then on, new writes maintain it); a second scan adds what changed along the way, and only then does it get <code>indisvalid = true</code> (the planner can use it). Each flag change is an <code>UPDATE</code> on <code>pg_index</code> in a transaction of its own, followed by a wait until the old transactions, which still see the previous state, finish.</p>"
  },
  "c33-4/16:html": {
   "src": "d309a35d0b96",
@@ -1549,8 +1549,8 @@
   "en": "nextval survives ROLLBACK"
  },
  "c33-4/22:html": {
-  "src": "cdbda5c1a5e9",
-  "en": "<p>The value advances on every run, and the rolled-back transaction does not change that. The last query shows the sequence's raw tuple: <code>t_xmin = 2</code> is <code>FrozenTransactionId</code>, always visible to everyone, and the bytes are <code>last_value</code> (8 bytes), <code>log_cnt</code> (8 bytes; how many values can still be handed out before a new WAL record, which the server writes ahead, 32 values at a time) and <code>is_called</code>. A <code>nextval</code> writes nothing to the catalog; check it by running <code>SELECT nextval('c33.seq_demo'); SELECT * FROM c33.catalogo_escrito();</code>.</p>"
+  "src": "c54d48638ed0",
+  "en": "<p>The value advances on every run, and the rolled-back transaction does not change that. The last query shows the sequence's raw tuple: <code>t_xmin = 2</code> is <code>FrozenTransactionId</code>, always visible to everyone, and the bytes are <code>last_value</code> (8 bytes), <code>log_cnt</code> (8 bytes; how many values can still be handed out before a new WAL record, which the server writes ahead, 32 values at a time) and <code>is_called</code>. A <code>nextval</code> writes nothing to the catalog; check it by running <code>SELECT nextval('c33.seq_demo'); SELECT * FROM c33.catalog_written();</code>.</p>"
  },
  "c33-4/23:text": {
   "src": "78324484cea1",
@@ -1565,8 +1565,8 @@
   "en": "Two identical functions, stored differently"
  },
  "c33-4/26:html": {
-  "src": "ce4248f8fd81",
-  "en": "<ul>\n  <li><strong>PL/pgSQL</strong> (and SQL functions written with <code>AS '…'</code>): the body is text in <code>prosrc</code>. At creation, the PL/pgSQL validator checks only the syntax, and table names are resolved when the function runs; the SQL language validator also checks the names, but throws the analysis away and keeps only the text. The catalog does not know the function uses <code>c33.conta</code>; the only dependencies recorded are on the language and the schema.</li>\n  <li><strong>Standard SQL body</strong> (<code>RETURN …</code> or <code>BEGIN ATOMIC … END</code>, since PostgreSQL 14): the body is parsed at creation and stored as a tree in <code>prosqlbody</code>, like a view. There is a dependency on the <code>saldo</code> column, and <code>pg_get_functiondef</code> rebuilds the text (note the <code>sum(conta.saldo) AS sum</code>, which nobody wrote).</li>\n</ul>"
+  "src": "855b5393c252",
+  "en": "<ul>\n  <li><strong>PL/pgSQL</strong> (and SQL functions written with <code>AS '…'</code>): the body is text in <code>prosrc</code>. At creation, the PL/pgSQL validator checks only the syntax, and table names are resolved when the function runs; the SQL language validator also checks the names, but throws the analysis away and keeps only the text. The catalog does not know the function uses <code>c33.account</code>; the only dependencies recorded are on the language and the schema.</li>\n  <li><strong>Standard SQL body</strong> (<code>RETURN …</code> or <code>BEGIN ATOMIC … END</code>, since PostgreSQL 14): the body is parsed at creation and stored as a tree in <code>prosqlbody</code>, like a view. There is a dependency on the <code>balance</code> column, and <code>pg_get_functiondef</code> rebuilds the text (note the <code>sum(account.balance) AS sum</code>, which nobody wrote).</li>\n</ul>"
  },
  "c33-4/27:title": {
   "src": "de6e9993fb73",
@@ -1669,12 +1669,12 @@
   "en": "A view's SQL, rebuilt"
  },
  "c33-4/42:task": {
-  "src": "e06093324540",
-  "en": "<p>Return the SQL of the <code>c33.v_faturamento_mensal</code> view as PostgreSQL rebuilds it, in the “pretty” format (with line breaks). One column, one row.</p>"
+  "src": "de09b5a5d44c",
+  "en": "<p>Return the SQL of the <code>c33.v_monthly_revenue</code> view as PostgreSQL rebuilds it, in the “pretty” format (with line breaks). One column, one row.</p>"
  },
  "c33-4/42/x0:html": {
-  "src": "c688fca9b3be",
-  "en": "<p>The setup created the view with <code>GROUP BY 1</code>; the rebuilt text shows the full expression in the <code>GROUP BY</code>, because the tree does not store “position 1”, it stores the reference to the output expression. Note also <code>criado::timestamp with time zone</code>: nobody wrote that cast, but <code>date_trunc</code> has no version for <code>date</code>, and the implicit coercion chosen during analysis was recorded in the tree. To take the view to another database, prefer <code>pg_dump</code>, which uses these same functions and takes care of the creation order.</p>"
+  "src": "d76816ae7eed",
+  "en": "<p>The setup created the view with <code>GROUP BY 1</code>; the rebuilt text shows the full expression in the <code>GROUP BY</code>, because the tree does not store “position 1”, it stores the reference to the output expression. Note also <code>created::timestamp with time zone</code>: nobody wrote that cast, but <code>date_trunc</code> has no version for <code>date</code>, and the implicit coercion chosen during analysis was recorded in the tree. To take the view to another database, prefer <code>pg_dump</code>, which uses these same functions and takes care of the creation order.</p>"
  },
  "c33-4/43:num": {
   "src": "2d52d196a987",
@@ -1685,20 +1685,20 @@
   "en": "Which views use this table?"
  },
  "c33-4/43:task": {
-  "src": "cad4778f79cc",
-  "en": "<p>List the name (as text, column <code>view</code>) of the views that depend <strong>directly</strong> on the <code>c33.loja_cliente</code> table, without repetition. Use <code>pg_depend</code> and <code>pg_rewrite</code>.</p>"
+  "src": "a516f30290ab",
+  "en": "<p>List the name (as text, column <code>view</code>) of the views that depend <strong>directly</strong> on the <code>c33.store_customer</code> table, without repetition. Use <code>pg_depend</code> and <code>pg_rewrite</code>.</p>"
  },
  "c33-4/43:hints/0": {
-  "src": "ff32788e4b71",
-  "en": "A view's dependencies do not belong to the view: they belong to its <code>_RETURN</code> rule. Filter <code>pg_depend</code> by <code>classid = 'pg_rewrite'::regclass</code> and <code>refobjid = 'c33.loja_cliente'::regclass</code>."
+  "src": "f4d26d77d3c4",
+  "en": "A view's dependencies do not belong to the view: they belong to its <code>_RETURN</code> rule. Filter <code>pg_depend</code> by <code>classid = 'pg_rewrite'::regclass</code> and <code>refobjid = 'c33.store_customer'::regclass</code>."
  },
  "c33-4/43:hints/1": {
   "src": "b759ead90ae2",
   "en": "Join <code>pg_rewrite</code> on <code>oid = objid</code>; <code>ev_class</code> is the view. Exclude the rule's dependency on the view itself."
  },
  "c33-4/43/x0:html": {
-  "src": "1700e4dcd995",
-  "en": "<p>Only <code>v_pedido_cliente</code> shows up; <code>v_faturamento_mensal</code> depends on it, not on the table. For the full chain (what a <code>DROP … CASCADE</code> would take down), the query becomes recursive: at each level, replace the table with the view found. Materialized views also show up in this search, and so do functions with a standard SQL body if you change the <code>classid</code> filter to <code>pg_proc</code>.</p>"
+  "src": "6a94271e625c",
+  "en": "<p>Only <code>v_customer_order</code> shows up; <code>v_monthly_revenue</code> depends on it, not on the table. For the full chain (what a <code>DROP … CASCADE</code> would take down), the query becomes recursive: at each level, replace the table with the view found. Materialized views also show up in this search, and so do functions with a standard SQL body if you change the <code>classid</code> filter to <code>pg_proc</code>.</p>"
  },
  "c33-4/44:num": {
   "src": "644f4852b1bb",
@@ -1709,8 +1709,8 @@
   "en": "An enum with a value in the middle"
  },
  "c33-4/44:task": {
-  "src": "c33579f07d07",
-  "en": "<p>Create the type <code>c33.status_pedido</code> with the values <code>'novo'</code>, <code>'pago'</code> and <code>'enviado'</code>, in that order. Then, with a second statement, add <code>'separado'</code> between <code>'pago'</code> and <code>'enviado'</code>. The check lists label and <code>enumsortorder</code> in order.</p>"
+  "src": "127b9cebb11d",
+  "en": "<p>Create the type <code>c33.order_status</code> with the values <code>'novo'</code>, <code>'pago'</code> and <code>'enviado'</code>, in that order. Then, with a second statement, add <code>'separado'</code> between <code>'pago'</code> and <code>'enviado'</code>. The check lists label and <code>enumsortorder</code> in order.</p>"
  },
  "c33-4/44:hints/0": {
   "src": "36e399dbc918",
@@ -1729,16 +1729,16 @@
   "en": "Make the catalog protect the table"
  },
  "c33-4/45:task": {
-  "src": "8432e93eccdb",
-  "en": "<p>Create a function in <code>c33</code> that reads <code>c33.cadastro</code>, written so that the catalog records the dependency. Then try <code>DROP TABLE c33.cadastro</code>: the goal is for the <code>DROP</code> to fail with <code>2BP01</code>.</p>"
+  "src": "050ba325e57c",
+  "en": "<p>Create a function in <code>c33</code> that reads <code>c33.registration</code>, written so that the catalog records the dependency. Then try <code>DROP TABLE c33.registration</code>: the goal is for the <code>DROP</code> to fail with <code>2BP01</code>.</p>"
  },
  "c33-4/45:hints/0": {
   "src": "d3112907159f",
   "en": "PL/pgSQL does not record dependencies on tables. Neither does an SQL function with an <code>AS '…'</code> body."
  },
  "c33-4/45/x0:html": {
-  "src": "993a5af31570",
-  "en": "<p>The error message comes with a <code>DETAIL</code> listing the dependents, generated by <code>pg_describe_object</code> from <code>pg_depend</code>. Without the function, <code>c33.cadastro</code> has no dependents and the <code>DROP</code> would go through. Note that the recorded dependency is on the table (because of <code>count(*)</code>, which uses no column) and not on specific columns.</p>"
+  "src": "f6753c48caf6",
+  "en": "<p>The error message comes with a <code>DETAIL</code> listing the dependents, generated by <code>pg_describe_object</code> from <code>pg_depend</code>. Without the function, <code>c33.registration</code> has no dependents and the <code>DROP</code> would go through. Note that the recorded dependency is on the table (because of <code>count(*)</code>, which uses no column) and not on specific columns.</p>"
  },
  "c33-5:title": {
   "src": "52ea61444f62",
@@ -1749,7 +1749,7 @@
   "en": "Roles and privileges: GRANT is an UPDATE"
  },
  "c33-5/1:html": {
-  "src": "93df0477721b",
+  "src": "149afed9a9ea",
   "en": "<p>Roles live in <code>pg_authid</code>, a shared catalog: the same role exists in every database in the cluster. The <code>rolpassword</code> column holds the password hash (SCRAM), which is why <code>pg_authid</code> is readable only by superusers; everyone else reads the <code>pg_roles</code> view, which shows <code>********</code> instead. Membership between roles (<code>GRANT role_name TO user_name</code>) goes to <code>pg_auth_members</code>.</p>",
   "allow": "code"
  },
@@ -1762,7 +1762,7 @@
   "en": "CREATE ROLE and GRANT, seen through the catalog"
  },
  "c33-5/4:html": {
-  "src": "803a36e3768e",
+  "src": "454cc1030c6c",
   "en": "<p>Each <code>aclitem</code> has the form <code>grantee=privileges/grantor</code>. The letters: <code>r</code> SELECT, <code>a</code> INSERT (<em>append</em>), <code>w</code> UPDATE (<em>write</em>), <code>d</code> DELETE, <code>D</code> TRUNCATE, <code>x</code> REFERENCES, <code>t</code> TRIGGER, <code>m</code> MAINTAIN; a <code>*</code> after the letter means <code>WITH GRANT OPTION</code>; an empty grantee means <code>PUBLIC</code>. A null <code>relacl</code> means “default privileges” (owner only). <code>aclexplode()</code> turns the array into rows:</p>",
   "allow": "code"
  },
@@ -1771,8 +1771,8 @@
   "en": "aclexplode and the practical effect"
  },
  "c33-5/6:html": {
-  "src": "10552961ab55",
-  "en": "<p><code>c33_leitor</code> reads the view without having privileges on the table: the check on the tables underneath a view uses the <strong>view's owner</strong>, also recorded in the catalog (<code>relowner</code>). <code>has_table_privilege()</code> and its siblings do the same computation the executor does: read the <code>aclitem[]</code>, take into account <code>PUBLIC</code>, role inheritance in <code>pg_auth_members</code>, and the owner.</p>"
+  "src": "e2de8604c258",
+  "en": "<p><code>c33_reader</code> reads the view without having privileges on the table: the check on the tables underneath a view uses the <strong>view's owner</strong>, also recorded in the catalog (<code>relowner</code>). <code>has_table_privilege()</code> and its siblings do the same computation the executor does: read the <code>aclitem[]</code>, take into account <code>PUBLIC</code>, role inheritance in <code>pg_auth_members</code>, and the owner.</p>"
  },
  "c33-5/7:text": {
   "src": "6bb4a9b68023",
@@ -1823,8 +1823,8 @@
   "en": "ANALYZE writes to the catalog (and part of it stays out of sight)"
  },
  "c33-5/18:sql": {
-  "src": "7f92177bb199",
-  "en": "COMMENT ON COLUMN c33.conta.saldo IS 'In cents';\nANALYZE c33.conta;\nSELECT * FROM c33.catalogo_escrito();\nSELECT staattnum, stakind1, stanullfrac, stadistinct, left(stavalues1::text, 50) AS slot1\nFROM pg_statistic WHERE starelid = 'c33.conta'::regclass ORDER BY staattnum;\nSELECT attname, n_distinct, left(histogram_bounds::text, 50) AS histograma\nFROM pg_stats WHERE schemaname = 'c33' AND tablename = 'conta' ORDER BY attname;",
+  "src": "a168a1810194",
+  "en": "COMMENT ON COLUMN c33.account.balance IS 'In cents';\nANALYZE c33.account;\nSELECT * FROM c33.catalog_written();\nSELECT staattnum, stakind1, stanullfrac, stadistinct, left(stavalues1::text, 50) AS slot1\nFROM pg_statistic WHERE starelid = 'c33.account'::regclass ORDER BY staattnum;\nSELECT attname, n_distinct, left(histogram_bounds::text, 50) AS histogram\nFROM pg_stats WHERE schemaname = 'c33' AND tablename = 'account' ORDER BY attname;",
   "allow": "literals"
  },
  "c33-5/19:html": {
@@ -1860,8 +1860,8 @@
   "en": "What the application role can do"
  },
  "c33-5/25:task": {
-  "src": "bf58aed008f8",
-  "en": "<p>Which privileges does the role <code>c33_app</code> hold directly on the <code>c33.loja_pedido</code> table? One column, <code>privilege_type</code>. Read it from the catalog (<code>relacl</code>).</p>"
+  "src": "2fe5f358b45d",
+  "en": "<p>Which privileges does the role <code>c33_app</code> hold directly on the <code>c33.store_order</code> table? One column, <code>privilege_type</code>. Read it from the catalog (<code>relacl</code>).</p>"
  },
  "c33-5/25:hints/0": {
   "src": "5e81a4c9f6db",
@@ -1872,8 +1872,8 @@
   "en": "Filter <code>grantee = 'c33_app'::regrole</code>."
  },
  "c33-5/25/x0:html": {
-  "src": "c8f8f80e86cc",
-  "en": "<p><code>INSERT</code> and <code>SELECT</code>, from the setup's <code>GRANT</code>. “Directly” is the key word: a role can hold a privilege by being a member of another role, or because the privilege was granted to <code>PUBLIC</code>. For the effective answer, use <code>has_table_privilege('c33_app', 'c33.loja_pedido', 'UPDATE')</code>, which accounts for all of that. The section on production queries builds that view for every table.</p>"
+  "src": "fb4ee692d437",
+  "en": "<p><code>INSERT</code> and <code>SELECT</code>, from the setup's <code>GRANT</code>. “Directly” is the key word: a role can hold a privilege by being a member of another role, or because the privilege was granted to <code>PUBLIC</code>. For the effective answer, use <code>has_table_privilege('c33_app', 'c33.store_order', 'UPDATE')</code>, which accounts for all of that. The section on production queries builds that view for every table.</p>"
  },
  "c33-5/26:num": {
   "src": "97ca0730c880",
@@ -1884,17 +1884,17 @@
   "en": "Column privileges"
  },
  "c33-5/26:task": {
-  "src": "c77ae93c7928",
-  "en": "<p>Give <code>c33_leitor</code> the right to read <strong>only</strong> the <code>nome</code> column of <code>c33.loja_cliente</code>. The check lists the table's columns that have <code>attacl</code> filled in, with its contents.</p>"
+  "src": "fe09533bf5b1",
+  "en": "<p>Give <code>c33_reader</code> the right to read <strong>only</strong> the <code>name</code> column of <code>c33.store_customer</code>. The check lists the table's columns that have <code>attacl</code> filled in, with its contents.</p>"
  },
  "c33-5/26:hints/0": {
-  "src": "ee5713a68e66",
+  "src": "3df24f55d42b",
   "en": "<code>GRANT SELECT (column) ON table TO role</code>.",
   "allow": "code"
  },
  "c33-5/26/x0:html": {
-  "src": "47b90b57964e",
-  "en": "<p>The column privilege goes to <code>pg_attribute.attacl</code>, not to <code>relacl</code>, which stays null. That has a practical effect: <code>SELECT * FROM c33.loja_cliente</code> as <code>c33_leitor</code> fails, because <code>*</code> includes columns without privileges; only <code>SELECT nome FROM …</code> works. Tools that check access by looking only at <code>relacl</code> do not see column privileges.</p>"
+  "src": "5a9dcda23939",
+  "en": "<p>The column privilege goes to <code>pg_attribute.attacl</code>, not to <code>relacl</code>, which stays null. That has a practical effect: <code>SELECT * FROM c33.store_customer</code> as <code>c33_reader</code> fails, because <code>*</code> includes columns without privileges; only <code>SELECT name FROM …</code> works. Tools that check access by looking only at <code>relacl</code> do not see column privileges.</p>"
  },
  "c33-5/27:num": {
   "src": "7b2ad5d56360",
@@ -1905,8 +1905,8 @@
   "en": "An extension's inventory"
  },
  "c33-5/27:task": {
-  "src": "36acebed7782",
-  "en": "<p>For the <code>pg_trgm</code> extension, count the objects that belong to it by source catalog. Columns: <code>catalogo</code> (the catalog's name, as text) and <code>objetos</code>.</p>"
+  "src": "5a07b0a6a024",
+  "en": "<p>For the <code>pg_trgm</code> extension, count the objects that belong to it by source catalog. Columns: <code>catalog</code> (the catalog's name, as text) and <code>objects</code>.</p>"
  },
  "c33-5/27:hints/0": {
   "src": "0cb61ba56de4",
@@ -1945,15 +1945,15 @@
   "en": "ADD COLUMN without a default: one row in pg_attribute (and sometimes a TOAST table)"
  },
  "c33-6/5:html": {
-  "src": "7e3b9223f57a",
-  "en": "<p>The old rows do not change: they have 3 columns stored, and reading a tuple with fewer columns than the table returns <code>NULL</code> for the missing ones (the tuple header records how many columns it has, in <code>t_infomask2</code>). Notice that this <code>ALTER</code> also created a TOAST table: <code>conta</code> only had bounded-size columns and was born without one; the first <code>text</code> column changed that.</p>"
+  "src": "0d2f004fe0a2",
+  "en": "<p>The old rows do not change: they have 3 columns stored, and reading a tuple with fewer columns than the table returns <code>NULL</code> for the missing ones (the tuple header records how many columns it has, in <code>t_infomask2</code>). Notice that this <code>ALTER</code> also created a TOAST table: <code>account</code> only had bounded-size columns and was born without one; the first <code>text</code> column changed that.</p>"
  },
  "c33-6/6:text": {
   "src": "7bd43363075a",
   "en": "Fast default: the “missing” value comes from the catalog"
  },
  "c33-6/7:html": {
-  "src": "a925f44fbed1",
+  "src": "47a234fcea55",
   "en": "<p>Since PostgreSQL 11, <code>ADD COLUMN … DEFAULT constant</code> does not rewrite the table either. The value is computed once and stored in <code>pg_attribute.attmissingval</code>, with <code>atthasmissing = true</code>. When the executor reads an old tuple, which has fewer columns than the table, it fills in the missing column with that value instead of <code>NULL</code>.</p>",
   "allow": "code"
  },
@@ -1978,8 +1978,8 @@
   "en": "DROP COLUMN: the name changes, the bytes stay"
  },
  "c33-6/13:html": {
-  "src": "c1405cca35a6",
-  "en": "<p><code>DROP COLUMN</code> is catalog-only too, and that has a consequence few people know about: the column is still there. Its <code>pg_attribute</code> row gets <code>attisdropped = true</code>, <code>atttypid = 0</code> and the name <code>........pg.dropped.N........</code>; the tuples keep the column's bytes, which the executor simply skips. The setup's <code>c33.cadastro</code> table had its <code>cpf</code> column dropped:</p>"
+  "src": "ad03f7b8a82b",
+  "en": "<p><code>DROP COLUMN</code> is catalog-only too, and that has a consequence few people know about: the column is still there. Its <code>pg_attribute</code> row gets <code>attisdropped = true</code>, <code>atttypid = 0</code> and the name <code>........pg.dropped.N........</code>; the tuples keep the column's bytes, which the executor simply skips. The setup's <code>c33.registration</code> table had its <code>cpf</code> column dropped:</p>"
  },
  "c33-6/14:title": {
   "src": "e3638d494359",
@@ -2010,8 +2010,8 @@
   "en": "Which ALTER TYPE rewrites?"
  },
  "c33-6/18:sql": {
-  "src": "ab4448fcdb30",
-  "en": "SELECT pg_relation_filenode('c33.conta') AS f0;\nALTER TABLE c33.conta ALTER COLUMN titular TYPE varchar(50);   -- only raises the limit\nSELECT pg_relation_filenode('c33.conta') AS f1;\nALTER TABLE c33.conta ALTER COLUMN titular TYPE text;          -- same binary format\nSELECT pg_relation_filenode('c33.conta') AS f2;\nALTER TABLE c33.conta ALTER COLUMN saldo TYPE bigint;          -- 4 bytes become 8\nSELECT pg_relation_filenode('c33.conta') AS f3;"
+  "src": "71f0ae4dbb97",
+  "en": "SELECT pg_relation_filenode('c33.account') AS f0;\nALTER TABLE c33.account ALTER COLUMN holder TYPE varchar(50);   -- only raises the limit\nSELECT pg_relation_filenode('c33.account') AS f1;\nALTER TABLE c33.account ALTER COLUMN holder TYPE text;          -- same binary format\nSELECT pg_relation_filenode('c33.account') AS f2;\nALTER TABLE c33.account ALTER COLUMN balance TYPE bigint;          -- 4 bytes become 8\nSELECT pg_relation_filenode('c33.account') AS f3;"
  },
  "c33-6/19:text": {
   "src": "48c745bc972e",
@@ -2133,6 +2133,16 @@
   "src": "6c80977b518a",
   "en": "<p>A constant default goes into <code>attmissingval</code> and no tuple is touched; the <code>NOT NULL</code> is guaranteed by the default itself. <code>gen_random_uuid()</code> is volatile and forces a rewrite. <code>int</code> to <code>bigint</code> changes the on-disk format and rewrites the table and indexes. The <code>CHECK</code> without <code>NOT VALID</code> scans the 500 GB to prove it holds.</p>"
  },
+ "c33-6/31:options/C": {
+  "src": "c6ebb0342f2f",
+  "en": "<code>ALTER TABLE t ADD COLUMN status text NOT NULL DEFAULT 'active'</code>",
+  "allow": "code"
+ },
+ "c33-6/31:options/D": {
+  "src": "5ff243a106a6",
+  "en": "<code>ALTER TABLE t ADD CONSTRAINT positive_value CHECK (value &gt; 0)</code>",
+  "allow": "code"
+ },
  "c33-6/32:num": {
   "src": "2418af01c72c",
   "en": "Exercise 18"
@@ -2142,8 +2152,8 @@
   "en": "The value stored in the catalog"
  },
  "c33-6/32:task": {
-  "src": "21c236c67b92",
-  "en": "<p>Add the column <code>pais text NOT NULL DEFAULT 'BR'</code> to <code>c33.conta</code> and, in the same answer, show for that column <code>attname</code>, <code>atthasmissing</code> and <code>attmissingval</code> cast to text.</p>"
+  "src": "d00078446eb9",
+  "en": "<p>Add the column <code>country text NOT NULL DEFAULT 'BR'</code> to <code>c33.account</code> and, in the same answer, show for that column <code>attname</code>, <code>atthasmissing</code> and <code>attmissingval</code> cast to text.</p>"
  },
  "c33-6/32:hints/0": {
   "src": "64827c1ad155",
@@ -2162,12 +2172,12 @@
   "en": "A new column without touching the rows"
  },
  "c33-6/33:task": {
-  "src": "cfb0409bf061",
-  "en": "<p>Add to <code>c33.conta</code> the column <code>ativo boolean</code>, required (<code>NOT NULL</code>) and true for every existing row, <strong>without rewriting any tuple</strong>. The check reads, with <code>pageinspect</code>, how many columns the visible tuple of account 1 has stored on disk, how many accounts are active, and whether the column is <code>NOT NULL</code>.</p>"
+  "src": "ebf1580cb0d2",
+  "en": "<p>Add to <code>c33.account</code> the column <code>active boolean</code>, required (<code>NOT NULL</code>) and true for every existing row, <strong>without rewriting any tuple</strong>. The check reads, with <code>pageinspect</code>, how many columns the visible tuple of account 1 has stored on disk, how many accounts are active, and whether the column is <code>NOT NULL</code>.</p>"
  },
  "c33-6/33:hints/0": {
-  "src": "728790e2b313",
-  "en": "The three-step version (<code>ADD COLUMN</code>, <code>UPDATE … SET ativo = true</code>, <code>SET NOT NULL</code>) gives the right logical result, but it creates a new version of every row, now with 4 columns."
+  "src": "0a9a249a480e",
+  "en": "The three-step version (<code>ADD COLUMN</code>, <code>UPDATE … SET active = true</code>, <code>SET NOT NULL</code>) gives the right logical result, but it creates a new version of every row, now with 4 columns."
  },
  "c33-6/33:hints/1": {
   "src": "880caf9a8942",
@@ -2186,28 +2196,28 @@
   "en": "The data DROP COLUMN left behind"
  },
  "c33-6/34:task": {
-  "src": "85fb9b6b85bd",
-  "en": "<p>Using <code>c33.decodifica_tupla</code>, find the value of <code>c33.cadastro</code>'s dropped column that is still stored in tuple <code>(0,2)</code>, Bruno's. One column, <code>valor</code>.</p>"
+  "src": "027790dcaa79",
+  "en": "<p>Using <code>c33.decode_tuple</code>, find the value of <code>c33.registration</code>'s dropped column that is still stored in tuple <code>(0,2)</code>, Bruno's. One column, <code>value</code>.</p>"
  },
  "c33-6/34:hints/0": {
-  "src": "7c74bec9eff2",
-  "en": "The function takes the table, the block and the item: <code>c33.decodifica_tupla('c33.cadastro', 0, 2)</code>."
+  "src": "77209b15edc4",
+  "en": "The function takes the table, the block and the item: <code>c33.decode_tuple('c33.registration', 0, 2)</code>."
  },
  "c33-6/34:hints/1": {
-  "src": "74bece82fd2a",
-  "en": "The dropped column shows up with <code>coluna = '(removida)'</code>."
+  "src": "cfb976d02070",
+  "en": "The dropped column shows up with <code>column_name = '(removida)'</code>."
  },
  "c33-6/34/x0:html": {
-  "src": "8523861d619c",
-  "en": "<p>The function does not know that was a CPF: <code>atttypid</code> became 0. It can still skip the column because <code>attlen</code> and <code>attalign</code> stay in <code>pg_attribute</code> precisely for that: without them, the executor would not know where <code>nascimento</code> begins. Interpreting it as text is a guess (<code>encode(…, 'escape')</code>), and it works because the CPF is ASCII. To really get rid of the data: <code>VACUUM FULL c33.cadastro</code> rewrites the tuples without the column (and the data still lingers in old backups).</p>"
+  "src": "c2310363c680",
+  "en": "<p>The function does not know that was a CPF: <code>atttypid</code> became 0. It can still skip the column because <code>attlen</code> and <code>attalign</code> stay in <code>pg_attribute</code> precisely for that: without them, the executor would not know where <code>birth</code> begins. Interpreting it as text is a guess (<code>encode(…, 'escape')</code>), and it works because the CPF is ASCII. To really get rid of the data: <code>VACUUM FULL c33.registration</code> rewrites the tuples without the column (and the data still lingers in old backups).</p>"
  },
  "c33-7:title": {
   "src": "d58ff7d59921",
   "en": "Why metadata matters: bytes do not explain themselves"
  },
  "c33-7/0:html": {
-  "src": "accd877561cc",
-  "en": "<p>A heap page is a sequence of bytes. It does not say where one column ends and the next begins, nor whether four bytes are an integer, an enum OID, a date or the start of a text. The catalog knows. Let's read a tuple of <code>c33.amostra</code> in the rawest way possible and rebuild the row using only what <code>pg_attribute</code> says.</p>"
+  "src": "c23bfb9c5c34",
+  "en": "<p>A heap page is a sequence of bytes. It does not say where one column ends and the next begins, nor whether four bytes are an integer, an enum OID, a date or the start of a text. The catalog knows. Let's read a tuple of <code>c33.sample</code> in the rawest way possible and rebuild the row using only what <code>pg_attribute</code> says.</p>"
  },
  "c33-7/1:title": {
   "src": "da256ce7209e",
@@ -2218,44 +2228,44 @@
   "en": "<p><code>t_data</code> starts after the 24-byte header (<code>t_hoff</code>). Tuple 2 has <code>t_bits</code>: the null bitmap, one bit per column, <code>0</code> for null. Tuple 3 is much larger because of the 200 <code>x</code>s. Now the rules, all taken from <code>pg_attribute</code> (run the “User columns and system columns” example from section 2 again to see each column's <code>attlen</code> and <code>attalign</code>):</p>"
  },
  "c33-7/3:html": {
-  "src": "228faf70f5ea",
-  "en": "<ul>\n  <li><code>id</code>: <code>attlen = 4</code>, alignment <code>i</code> (4 bytes). A little-endian integer (x86 and ARM, where the app runs, are little-endian).</li>\n  <li><code>nome</code>: <code>attlen = -1</code>, varlena. The first byte is a header: if the lowest bit is 1, it is a short 1-byte header, and the total size (including the byte itself) is the byte shifted one bit to the right. Short values are not aligned.</li>\n  <li><code>ativo</code>: 1 byte, alignment <code>c</code>.</li>\n  <li><code>total</code>: 8 bytes, alignment <code>d</code>: it starts at the next multiple of 8, and the bytes in between are padding.</li>\n</ul>"
+  "src": "1210c34f1848",
+  "en": "<ul>\n  <li><code>id</code>: <code>attlen = 4</code>, alignment <code>i</code> (4 bytes). A little-endian integer (x86 and ARM, where the app runs, are little-endian).</li>\n  <li><code>name</code>: <code>attlen = -1</code>, varlena. The first byte is a header: if the lowest bit is 1, it is a short 1-byte header, and the total size (including the byte itself) is the byte shifted one bit to the right. Short values are not aligned.</li>\n  <li><code>active</code>: 1 byte, alignment <code>c</code>.</li>\n  <li><code>total</code>: 8 bytes, alignment <code>d</code>: it starts at the next multiple of 8, and the bytes in between are padding.</li>\n</ul>"
  },
  "c33-7/4:title": {
   "src": "4e0971167768",
   "en": "Decoding tuple 1 by hand"
  },
  "c33-7/5:html": {
-  "src": "a13f6edd38f2",
-  "en": "<p>The <code>nome</code> header is <code>9</code> (binary <code>1001</code>): low bit 1, short header, size <code>9 &gt;&gt; 1 = 4</code> bytes, that is, the header plus <code>Ana</code>. <code>ativo</code> is at byte 8. <code>total</code> does not start at byte 9: it needs 8-byte alignment, so there are 7 zeroed padding bytes and the value occupies bytes 16 to 23 (<code>substring</code> counts from 1). Without knowing that the third column is a 1-byte <code>bool</code> and the fourth an 8-aligned <code>bigint</code>, there is no way to find the <code>1500</code>.</p>"
+  "src": "689111fd2357",
+  "en": "<p>The <code>name</code> header is <code>9</code> (binary <code>1001</code>): low bit 1, short header, size <code>9 &gt;&gt; 1 = 4</code> bytes, that is, the header plus <code>Ana</code>. <code>active</code> is at byte 8. <code>total</code> does not start at byte 9: it needs 8-byte alignment, so there are 7 zeroed padding bytes and the value occupies bytes 16 to 23 (<code>substring</code> counts from 1). Without knowing that the third column is a 1-byte <code>bool</code> and the fourth an 8-aligned <code>bigint</code>, there is no way to find the <code>1500</code>.</p>"
  },
  "c33-7/6:title": {
   "src": "aa8340164b05",
   "en": "The catalog cuts the bytes"
  },
  "c33-7/6:caption": {
-  "src": "7127670cb5f2",
-  "en": "The three tuples of amostra, eight bytes per row. Change what the catalog says: the bytes stay the same."
+  "src": "a990a70230bf",
+  "en": "The three tuples of sample, eight bytes per row. Change what the catalog says: the bytes stay the same."
  },
  "c33-7/7:html": {
-  "src": "19428d873475",
-  "en": "<p>The setup's <code>c33.decodifica_tupla</code> function does this generically: it walks <code>pg_attribute</code> in <code>attnum</code> order, checks the null bitmap, applies <code>attalign</code>, tells 1-byte and 4-byte varlena headers apart and interprets the most common types. It is a PL/pgSQL version of what the server does in C for every row it reads (<code>heap_deform_tuple</code> and <code>slot_deform_heap_tuple</code>).</p>"
+  "src": "11ae687d2cd4",
+  "en": "<p>The setup's <code>c33.decode_tuple</code> function does this generically: it walks <code>pg_attribute</code> in <code>attnum</code> order, checks the null bitmap, applies <code>attalign</code>, tells 1-byte and 4-byte varlena headers apart and interprets the most common types. It is a PL/pgSQL version of what the server does in C for every row it reads (<code>heap_deform_tuple</code> and <code>slot_deform_heap_tuple</code>).</p>"
  },
  "c33-7/8:title": {
   "src": "62b276d0fbf6",
   "en": "The three tuples, decoded through the catalog"
  },
  "c33-7/9:html": {
-  "src": "5bf162755e09",
-  "en": "<p>In tuple 2, <code>ativo</code> is null and takes no bytes at all: <code>total</code> comes right after the padding that follows <code>nome</code>. In tuple 3, the 200-character text went past the short header's limit (127 bytes) and uses the 4-byte header (<code>30030000</code>: 816, shifted 2 bits, gives 204 = 200 + 4). Even larger values (near 2 KB) would be compressed or moved to TOAST, leaving an 18-byte pointer in their place.</p>"
+  "src": "c18b5a1eae8a",
+  "en": "<p>In tuple 2, <code>active</code> is null and takes no bytes at all: <code>total</code> comes right after the padding that follows <code>name</code>. In tuple 3, the 200-character text went past the short header's limit (127 bytes) and uses the 4-byte header (<code>30030000</code>: 816, shifted 2 bits, gives 204 = 200 + 4). Even larger values (near 2 KB) would be compressed or moved to TOAST, leaving an 18-byte pointer in their place.</p>"
  },
  "c33-7/10:title": {
   "src": "5041f207e3d6",
   "en": "The same bytes, a different catalog"
  },
  "c33-7/11:html": {
-  "src": "9d3a9327f8ef",
-  "en": "<p>The first 8 bytes read as a <code>bigint</code> give a huge, meaningless number; the bytes of <code>nome</code> read as <code>int4</code>, likewise. That is what a database would see if the catalog said something else. And note the signature of <code>tuple_data_split()</code>, <code>pageinspect</code>'s own function: the first argument is the table's OID, because not even the extension built for reading pages can split the columns without consulting <code>pg_attribute</code>.</p>"
+  "src": "7c5330972234",
+  "en": "<p>The first 8 bytes read as a <code>bigint</code> give a huge, meaningless number; the bytes of <code>name</code> read as <code>int4</code>, likewise. That is what a database would see if the catalog said something else. And note the signature of <code>tuple_data_split()</code>, <code>pageinspect</code>'s own function: the first argument is the table's OID, because not even the extension built for reading pages can split the columns without consulting <code>pg_attribute</code>.</p>"
  },
  "c33-7/12:text": {
   "src": "4ebb7865568f",
@@ -2290,8 +2300,8 @@
   "en": "CASCADE: what goes along"
  },
  "c33-7/20:html": {
-  "src": "7223b4a26648",
-  "en": "<p>The <code>CASCADE</code> notice says three other objects went down, the same ones the previous error's <code>DETAIL</code> listed: <code>loja_pedido</code>'s FK (just the constraint; the table stays), the <code>v_pedido_cliente</code> view and, because it depends on it, <code>v_faturamento_mensal</code>. The rows deleted from <code>pg_rewrite</code>, <code>pg_trigger</code> and <code>pg_shdepend</code> (the <code>GRANT</code> to <code>c33_app</code> and to <code>c33_leitor</code>) tell the same story from the catalog's side.</p>"
+  "src": "b7a327efe71c",
+  "en": "<p>The <code>CASCADE</code> notice says three other objects went down, the same ones the previous error's <code>DETAIL</code> listed: <code>store_order</code>'s FK (just the constraint; the table stays), the <code>v_customer_order</code> view and, because it depends on it, <code>v_monthly_revenue</code>. The rows deleted from <code>pg_rewrite</code>, <code>pg_trigger</code> and <code>pg_shdepend</code> (the <code>GRANT</code> to <code>c33_app</code> and to <code>c33_reader</code>) tell the same story from the catalog's side.</p>"
  },
  "c33-7/21:text": {
   "src": "d9535e78f732",
@@ -2314,8 +2324,8 @@
   "en": "shell"
  },
  "c33-7/24:text": {
-  "src": "c12f84b20e6a",
-  "en": "# The same with the real pg_dump. -s: schema only; -t: only this table.\npg_dump -s -t c33.loja_pedido loja\n\n# To see the queries pg_dump runs against the catalog, turn on logging on the server:\n#   log_statement = 'all'"
+  "src": "87615bb04ff3",
+  "en": "# The same with the real pg_dump. -s: schema only; -t: only this table.\npg_dump -s -t c33.store_order store\n\n# To see the queries pg_dump runs against the catalog, turn on logging on the server:\n#   log_statement = 'all'"
  },
  "c33-7/25:num": {
   "src": "25266529ac63",
@@ -2326,12 +2336,12 @@
   "en": "Where tuple 3's total begins"
  },
  "c33-7/25:task": {
-  "src": "f73a00f23d59",
-  "en": "<p>With <code>c33.decodifica_tupla</code>, show <code>inicio</code> and <code>valor</code> of the <code>total</code> column in tuple <code>(0,3)</code> of <code>c33.amostra</code>.</p>"
+  "src": "f7e4fbdc11d0",
+  "en": "<p>With <code>c33.decode_tuple</code>, show <code>starts_at</code> and <code>value</code> of the <code>total</code> column in tuple <code>(0,3)</code> of <code>c33.sample</code>.</p>"
  },
  "c33-7/25/x0:html": {
-  "src": "7d2b6e78bf5d",
-  "en": "<p>The text occupies bytes 4 to 207 (4 of header + 200), <code>ativo</code> sits at byte 208, and <code>total</code>, which requires 8-byte alignment, jumps to 216. That is 7 bytes of padding per row that exist only because of the column order. With <code>total</code> as the first column, the padding would disappear: the same topic as the storage chapter, now seen through the catalog.</p>"
+  "src": "579275e0f880",
+  "en": "<p>The text occupies bytes 4 to 207 (4 of header + 200), <code>active</code> sits at byte 208, and <code>total</code>, which requires 8-byte alignment, jumps to 216. That is 7 bytes of padding per row that exist only because of the column order. With <code>total</code> as the first column, the padding would disappear: the same topic as the storage chapter, now seen through the catalog.</p>"
  },
  "c33-7/26:num": {
   "src": "fa4b000c7954",
@@ -2350,8 +2360,8 @@
   "en": "Which of the setup's two views is used by the other?"
  },
  "c33-7/26/x0:html": {
-  "src": "01a3023d1eb4",
-  "en": "<p><code>v_faturamento_mensal</code> reads <code>v_pedido_cliente</code>, and its rule has normal dependencies on the first view's columns. Replacing the view with <code>CREATE OR REPLACE VIEW</code> is allowed, as long as the existing columns keep their name and type (you can add columns at the end). That is why changing the type of a column of a view used by others requires dropping and recreating the whole chain, in one transaction.</p>"
+  "src": "2d55b1e4c83d",
+  "en": "<p><code>v_monthly_revenue</code> reads <code>v_customer_order</code>, and its rule has normal dependencies on the first view's columns. Replacing the view with <code>CREATE OR REPLACE VIEW</code> is allowed, as long as the existing columns keep their name and type (you can add columns at the end). That is why changing the type of a column of a view used by others requires dropping and recreating the whole chain, in one transaction.</p>"
  },
  "c33-7/27:num": {
   "src": "1a5d98ccd399",
@@ -2362,16 +2372,16 @@
   "en": "Decode Bruno's tuple without help"
  },
  "c33-7/27:task": {
-  "src": "55dd86bc994b",
-  "en": "<p>Without using <code>c33.decodifica_tupla</code> or <code>tuple_data_split</code>, read tuple <code>(0,2)</code> of <code>c33.amostra</code> with <code>heap_page_items</code> and return <code>id</code> (integer) and <code>nome</code> (text), decoded from the bytes.</p>"
+  "src": "ac9e7db657e2",
+  "en": "<p>Without using <code>c33.decode_tuple</code> or <code>tuple_data_split</code>, read tuple <code>(0,2)</code> of <code>c33.sample</code> with <code>heap_page_items</code> and return <code>id</code> (integer) and <code>name</code> (text), decoded from the bytes.</p>"
  },
  "c33-7/27:hints/0": {
-  "src": "a5e56bae278d",
-  "en": "<code>id</code> is bytes 0 to 3, little-endian. <code>nome</code> starts at byte 4 with a short header."
+  "src": "ae787671177e",
+  "en": "<code>id</code> is bytes 0 to 3, little-endian. <code>name</code> starts at byte 4 with a short header."
  },
  "c33-7/27:hints/1": {
-  "src": "836162b47a26",
-  "en": "Size of <code>nome</code> including the header: <code>get_byte(d, 4) &gt;&gt; 1</code>. The text is the bytes after the header: <code>substring(d FROM 6 FOR tamanho - 1)</code>."
+  "src": "43f740cae3b6",
+  "en": "Size of <code>name</code> including the header: <code>get_byte(d, 4) &gt;&gt; 1</code>. The text is the bytes after the header: <code>substring(d FROM 6 FOR size - 1)</code>."
  },
  "c33-7/27/x0:html": {
   "src": "8b2009eb217f",
@@ -2382,8 +2392,8 @@
   "en": "How the server uses the catalog internally"
  },
  "c33-8/0:html": {
-  "src": "9aa10107c638",
-  "en": "<p>A simple query like <code>SELECT * FROM pedidos WHERE id = 1</code> needs dozens of facts from the catalog: the OID of <code>pedidos</code> in the <code>search_path</code>, the columns and their types, the input and output functions of each type, the <code>=</code> operator for <code>int4</code>, the table's indexes and their opclasses, the privileges, the policies, the statistics. If each fact were a <code>SELECT</code> on the catalog, the overhead would be bigger than the query. The server solves this with per-backend caches.</p>"
+  "src": "ef9666ee1a8b",
+  "en": "<p>A simple query like <code>SELECT * FROM orders WHERE id = 1</code> needs dozens of facts from the catalog: the OID of <code>orders</code> in the <code>search_path</code>, the columns and their types, the input and output functions of each type, the <code>=</code> operator for <code>int4</code>, the table's indexes and their opclasses, the privileges, the policies, the statistics. If each fact were a <code>SELECT</code> on the catalog, the overhead would be bigger than the query. The server solves this with per-backend caches.</p>"
  },
  "c33-8/1:text": {
   "src": "ebfdd883eceb",
@@ -2462,8 +2472,8 @@
   "en": "psql's \\d is SQL over the catalog"
  },
  "c33-8/17:html": {
-  "src": "06c123913815",
-  "en": "<p>psql's backslash commands are not magic: they are catalog queries. Run psql with <code>-E</code> (or <code>\\set ECHO_HIDDEN on</code>) and it shows each one. For <code>\\d c33.loja_pedido</code>, the first one finds the OID and the following ones read columns, indexes, constraints, triggers, policies, publications…</p>"
+  "src": "b9c93dfeb88d",
+  "en": "<p>psql's backslash commands are not magic: they are catalog queries. Run psql with <code>-E</code> (or <code>\\set ECHO_HIDDEN on</code>) and it shows each one. For <code>\\d c33.store_order</code>, the first one finds the OID and the following ones read columns, indexes, constraints, triggers, policies, publications…</p>"
  },
  "c33-8/18:lang": {
   "src": "269ffe009cac",
@@ -2538,8 +2548,8 @@
   "en": "Your own \\d"
  },
  "c33-8/33:task": {
-  "src": "6583f837b2f6",
-  "en": "<p>Write the query <code>\\d</code> would run for the columns of <code>c33.cadastro</code>: <code>attname</code>, the full type (<code>tipo</code>), <code>attnotnull</code> and the default as text (<code>default</code>, null when there is none). Order by <code>attnum</code>. Remember that this table has a dropped column.</p>"
+  "src": "52d2492e5b23",
+  "en": "<p>Write the query <code>\\d</code> would run for the columns of <code>c33.registration</code>: <code>attname</code>, the full type (<code>type</code>), <code>attnotnull</code> and the default as text (<code>default</code>, null when there is none). Order by <code>attnum</code>. Remember that this table has a dropped column.</p>"
  },
  "c33-8/33:hints/0": {
   "src": "1ac96586190e",
@@ -2562,8 +2572,8 @@
   "en": "The portable version"
  },
  "c33-8/34:task": {
-  "src": "74515c0fd9c8",
-  "en": "<p>Using <strong>only</strong> <code>information_schema</code>, list <code>column_name</code>, <code>data_type</code> and <code>is_nullable</code> for the columns of <code>c33.cadastro</code>, in <code>ordinal_position</code> order.</p>"
+  "src": "c6b64a5a9da2",
+  "en": "<p>Using <strong>only</strong> <code>information_schema</code>, list <code>column_name</code>, <code>data_type</code> and <code>is_nullable</code> for the columns of <code>c33.registration</code>, in <code>ordinal_position</code> order.</p>"
  },
  "c33-8/34:hints/0": {
   "src": "6b4178316ebc",
@@ -2594,8 +2604,8 @@
   "en": "Adding a column or changing the type of a returned column both work."
  },
  "c33-8/35/x0:html": {
-  "src": "552ed19a6fb4",
-  "en": "<p>If the statement were <code>SELECT id, nome FROM c33.amostra</code>, the same <code>ALTER</code> would cause no error: the plan would be silently rebuilt and the result format would stay the same. A type change on a returned column (<code>ALTER COLUMN total TYPE numeric</code>) would cause the error again. The cause is the protocol: when the statement was prepared, the client may have received the column description (the <code>RowDescription</code> message, in response to the extended protocol's <code>Describe</code>) and built decoders for those columns.</p>"
+  "src": "3a186e631b67",
+  "en": "<p>If the statement were <code>SELECT id, name FROM c33.sample</code>, the same <code>ALTER</code> would cause no error: the plan would be silently rebuilt and the result format would stay the same. A type change on a returned column (<code>ALTER COLUMN total TYPE numeric</code>) would cause the error again. The cause is the protocol: when the statement was prepared, the client may have received the column description (the <code>RowDescription</code> message, in response to the extended protocol's <code>Describe</code>) and built decoders for those columns.</p>"
  },
  "c33-9:title": {
   "src": "f3c76289d26c",
@@ -2822,8 +2832,8 @@
   "en": "MySQL 8"
  },
  "c33-9/4:text": {
-  "src": "4008e9e35862",
-  "en": "START TRANSACTION;\nINSERT INTO t1 VALUES (1);\nCREATE TABLE t2 (c1 INT);   -- implicit commit: the INSERT is already saved\nROLLBACK;                   -- undoes neither the INSERT nor the CREATE TABLE\n\nSELECT column_name, data_type, is_nullable\nFROM information_schema.columns\nWHERE table_schema = 'loja' AND table_name = 'pedidos';\nSHOW CREATE TABLE pedidos;"
+  "src": "3eb7332b82e9",
+  "en": "START TRANSACTION;\nINSERT INTO t1 VALUES (1);\nCREATE TABLE t2 (c1 INT);   -- implicit commit: the INSERT is already saved\nROLLBACK;                   -- undoes neither the INSERT nor the CREATE TABLE\n\nSELECT column_name, data_type, is_nullable\nFROM information_schema.columns\nWHERE table_schema = 'store' AND table_name = 'orders';\nSHOW CREATE TABLE orders;"
  },
  "c33-9/5:text": {
   "src": "a50ac5ae86cc",
@@ -2842,8 +2852,8 @@
   "en": "SQL Server"
  },
  "c33-9/7:text": {
-  "src": "d2bffe55e6b5",
-  "en": "SELECT c.name, t.name AS tipo, c.max_length, c.is_nullable\nFROM sys.columns c\nJOIN sys.types t ON t.user_type_id = c.user_type_id\nWHERE c.object_id = OBJECT_ID('dbo.pedidos');\n\nSELECT OBJECT_DEFINITION(OBJECT_ID('dbo.v_pedidos'));   -- the text, as it was written\nSELECT * FROM sys.dm_db_index_usage_stats WHERE database_id = DB_ID();"
+  "src": "4804679d390d",
+  "en": "SELECT c.name, t.name AS type, c.max_length, c.is_nullable\nFROM sys.columns c\nJOIN sys.types t ON t.user_type_id = c.user_type_id\nWHERE c.object_id = OBJECT_ID('dbo.orders');\n\nSELECT OBJECT_DEFINITION(OBJECT_ID('dbo.v_orders'));   -- the text, as it was written\nSELECT * FROM sys.dm_db_index_usage_stats WHERE database_id = DB_ID();"
  },
  "c33-9/8:text": {
   "src": "c8014f97f078",
@@ -2878,8 +2888,8 @@
   "en": "SQLite"
  },
  "c33-9/13:text": {
-  "src": "5cbb2087a2d1",
-  "en": "SELECT type, name, tbl_name, rootpage, sql FROM sqlite_schema;\n-- table | pedidos | pedidos | 2 | CREATE TABLE pedidos (id INTEGER PRIMARY KEY, ...)\n\nSELECT * FROM pragma_table_info('pedidos');   -- the columns, parsed from the text"
+  "src": "fffe3dd77585",
+  "en": "SELECT type, name, tbl_name, rootpage, sql FROM sqlite_schema;\n-- table | pedidos | pedidos | 2 | CREATE TABLE orders (id INTEGER PRIMARY KEY, ...)\n\nSELECT * FROM pragma_table_info('orders');   -- the columns, parsed from the text"
  },
  "c33-9/14:html": {
   "src": "79748d1e2591",
@@ -2902,8 +2912,8 @@
   "en": "DuckDB and ClickHouse"
  },
  "c33-9/17:text": {
-  "src": "0b000b0f2420",
-  "en": "-- DuckDB\nSELECT table_name, estimated_size, column_count FROM duckdb_tables();\nSELECT column_name, data_type, is_nullable FROM duckdb_columns() WHERE table_name = 'pedidos';\n\n-- ClickHouse\nSELECT name, type FROM system.columns WHERE database = 'loja' AND table = 'pedidos';\nSELECT partition, name, rows, bytes_on_disk FROM system.parts WHERE table = 'pedidos' AND active;"
+  "src": "8ff194430153",
+  "en": "-- DuckDB\nSELECT table_name, estimated_size, column_count FROM duckdb_tables();\nSELECT column_name, data_type, is_nullable FROM duckdb_columns() WHERE table_name = 'orders';\n\n-- ClickHouse\nSELECT name, type FROM system.columns WHERE database = 'store' AND table = 'orders';\nSELECT partition, name, rows, bytes_on_disk FROM system.parts WHERE table = 'orders' AND active;"
  },
  "c33-9/18:text": {
   "src": "47d61aa1cc9a",
@@ -2922,8 +2932,8 @@
   "en": "CockroachDB"
  },
  "c33-9/20:text": {
-  "src": "5b61e92bb90d",
-  "en": "SELECT * FROM [SHOW JOBS] WHERE job_type = 'NEW SCHEMA CHANGE';\nSELECT table_id, name, version FROM crdb_internal.tables WHERE name = 'pedidos';  -- version: the descriptor's version"
+  "src": "55f5a0342d90",
+  "en": "SELECT * FROM [SHOW JOBS] WHERE job_type = 'NEW SCHEMA CHANGE';\nSELECT table_id, name, version FROM crdb_internal.tables WHERE name = 'orders';  -- version: the descriptor's version"
  },
  "c33-9/21:label": {
   "src": "50c498779dda",
@@ -2990,8 +3000,8 @@
   "en": "A sqlite_schema for PostgreSQL"
  },
  "c33-9/23:task": {
-  "src": "b50a2503c8cf",
-  "en": "<p>Build, for the <code>c33</code> schema, a table in the style of <code>sqlite_schema</code> with the <strong>views and indexes</strong>: <code>type</code> (<code>'view'</code> or <code>'index'</code>), <code>name</code>, <code>tbl_name</code> (the index's table; for views, the view's own name) and <code>sql</code>, the DDL rebuilt by PostgreSQL. For views, use <code>'CREATE VIEW ' || nome || ' AS' || pg_get_viewdef(oid)</code>; for indexes, <code>pg_get_indexdef</code>.</p>"
+  "src": "b1659724ea3b",
+  "en": "<p>Build, for the <code>c33</code> schema, a table in the style of <code>sqlite_schema</code> with the <strong>views and indexes</strong>: <code>type</code> (<code>'view'</code> or <code>'index'</code>), <code>name</code>, <code>tbl_name</code> (the index's table; for views, the view's own name) and <code>sql</code>, the DDL rebuilt by PostgreSQL. For views, use <code>'CREATE VIEW ' || name || ' AS' || pg_get_viewdef(oid)</code>; for indexes, <code>pg_get_indexdef</code>.</p>"
  },
  "c33-9/23:hints/0": {
   "src": "9b1825f4b438",
@@ -3010,8 +3020,8 @@
   "en": "Production queries over the catalog"
  },
  "c33-10/0:html": {
-  "src": "75c2e669c9b5",
-  "en": "<p>This section is a reference: queries worth keeping in a scripts file, each one runnable here against the <code>loja</code> database (<code>public</code> schema) and the chapter's mini store. They all filter by schema; in production, change the list or exclude <code>pg_catalog</code>, <code>information_schema</code> and <code>pg_toast</code>.</p>"
+  "src": "2a5247662594",
+  "en": "<p>This section is a reference: queries worth keeping in a scripts file, each one runnable here against the <code>store</code> database (<code>public</code> schema) and the chapter's mini store. They all filter by schema; in production, change the list or exclude <code>pg_catalog</code>, <code>information_schema</code> and <code>pg_toast</code>.</p>"
  },
  "c33-10/1:text": {
   "src": "807ef96a4a91",
@@ -3026,8 +3036,8 @@
   "en": "FKs without an index"
  },
  "c33-10/4:html": {
-  "src": "567a28c84743",
-  "en": "<p>Two catalog details. <code>indkey</code> is an <code>int2vector</code>, which becomes an <code>int2[]</code> indexed from 0, hence the slice <code>[0:n-1]</code>; <code>conkey</code> is an ordinary <code>int2[]</code>, indexed from 1. And the comparison with <code>@&gt;</code> and <code>&lt;@</code> treats the columns as a set: an index on <code>(b, a)</code> serves an FK on <code>(a, b)</code>. Not every FK without an index is a problem (a parent table that never has rows deleted, such as <code>categorias</code>), but each one should be a decision.</p>"
+  "src": "f20c803b00cc",
+  "en": "<p>Two catalog details. <code>indkey</code> is an <code>int2vector</code>, which becomes an <code>int2[]</code> indexed from 0, hence the slice <code>[0:n-1]</code>; <code>conkey</code> is an ordinary <code>int2[]</code>, indexed from 1. And the comparison with <code>@&gt;</code> and <code>&lt;@</code> treats the columns as a set: an index on <code>(b, a)</code> serves an FK on <code>(a, b)</code>. Not every FK without an index is a problem (a parent table that never has rows deleted, such as <code>categories</code>), but each one should be a decision.</p>"
  },
  "c33-10/5:html": {
   "src": "ce1395da8c84",
@@ -3082,8 +3092,8 @@
   "en": "<p>Before a <code>DROP</code> or a type change, the question is “which views will I have to recreate?”. View dependencies go through <code>pg_rewrite</code>, and indirect ones require recursion:</p>"
  },
  "c33-10/18:title": {
-  "src": "4419099bb1f1",
-  "en": "Views that depend on loja_cliente, directly and indirectly"
+  "src": "390671fee0ec",
+  "en": "Views that depend on store_customer, directly and indirectly"
  },
  "c33-10/19:text": {
   "src": "847e337d34ff",
@@ -3094,8 +3104,8 @@
   "en": "Where the space goes"
  },
  "c33-10/21:html": {
-  "src": "8b915b1a9609",
-  "en": "<p>Look at <code>loja_pedido</code>: the indexes take more space than the table, and part of that is the redundant trio found above. <code>pg_relation_size</code> measures only the main fork; <code>pg_total_relation_size</code> adds the indexes, TOAST and the visibility map and free space map forks.</p>"
+  "src": "16a61a96ffef",
+  "en": "<p>Look at <code>store_order</code>: the indexes take more space than the table, and part of that is the redundant trio found above. <code>pg_relation_size</code> measures only the main fork; <code>pg_total_relation_size</code> adds the indexes, TOAST and the visibility map and free space map forks.</p>"
  },
  "c33-10/22:text": {
   "src": "329d40babab6",
@@ -3106,8 +3116,8 @@
   "en": "<p>PostgreSQL has no <code>pg_get_tabledef()</code>, but the ingredients are all in the catalog. This version covers columns, <code>NOT NULL</code>, defaults and constraints; <code>pg_dump</code> also handles identity, generated columns, collations, storage, partitions, inheritance, options and comments.</p>"
  },
  "c33-10/24:title": {
-  "src": "13f237e46903",
-  "en": "Rebuilt DDL of public.produtos"
+  "src": "9e5a9b908feb",
+  "en": "Rebuilt DDL of public.products"
  },
  "c33-10/25:text": {
   "src": "e5f2e5a02b4c",
@@ -3134,8 +3144,8 @@
   "en": "FKs without an index in the c33 schema"
  },
  "c33-10/29:task": {
-  "src": "d0adb004667f",
-  "en": "<p>List the FKs in the <code>c33</code> schema with no index that starts with the FK's columns. A partial index doesn't count, because it doesn't cover every row, and neither does an invalid one, because no query uses it. Columns: <code>tabela</code> and <code>fk</code> (names as text).</p>"
+  "src": "e2307067eb5a",
+  "en": "<p>List the FKs in the <code>c33</code> schema with no index that starts with the FK's columns. A partial index doesn't count, because it doesn't cover every row, and neither does an invalid one, because no query uses it. Columns: <code>table_name</code> and <code>fk</code> (names as text).</p>"
  },
  "c33-10/29:hints/0": {
   "src": "08cc35bc9263",
@@ -3146,8 +3156,8 @@
   "en": "An index qualifies if the first <code>cardinality(conkey)</code> positions of <code>indkey</code> are the same columns: <code>(indkey::int2[])[0:cardinality(conkey) - 1] @&gt; conkey</code> and <code>&lt;@ conkey</code>."
  },
  "c33-10/29/x0:html": {
-  "src": "2b740dbe16f4",
-  "en": "<p>To check the query is right, create the index in the same answer (<code>CREATE INDEX ON c33.loja_item (pedido_id);</code> before the <code>SELECT</code>) and watch the FK disappear from the list. A partial index should not count (it does not cover every row); that is why the reference query above excludes <code>indpred IS NOT NULL</code>.</p>"
+  "src": "96171b043f63",
+  "en": "<p>To check the query is right, create the index in the same answer (<code>CREATE INDEX ON c33.store_items (order_id);</code> before the <code>SELECT</code>) and watch the FK disappear from the list. A partial index should not count (it does not cover every row); that is why the reference query above excludes <code>indpred IS NOT NULL</code>.</p>"
  },
  "c33-10/30:num": {
   "src": "8c0688772ff6",
@@ -3166,8 +3176,8 @@
   "en": "<code>NOT EXISTS</code> on <code>pg_constraint</code> with <code>contype = 'p'</code>."
  },
  "c33-10/30/x0:html": {
-  "src": "0a6e25b50b88",
-  "en": "<p><code>loja_item</code> and <code>log_evento</code>. For the first, the natural key would be <code>(pedido_id, sku)</code>, and the composite PK would fix both the missing PK and the FK without an index in one go (the FK uses the PK's first column). For the second, log tables usually get an <code>id bigint GENERATED ALWAYS AS IDENTITY</code> column.</p>"
+  "src": "bd43fdb71fcc",
+  "en": "<p><code>store_items</code> and <code>log_event</code>. For the first, the natural key would be <code>(order_id, sku)</code>, and the composite PK would fix both the missing PK and the FK without an index in one go (the FK uses the PK's first column). For the second, log tables usually get an <code>id bigint GENERATED ALWAYS AS IDENTITY</code> column.</p>"
  },
  "c33-10/31:num": {
   "src": "b39a7b323191",
@@ -3178,8 +3188,8 @@
   "en": "Pairs of redundant indexes"
  },
  "c33-10/31:task": {
-  "src": "f80dd5aaf56c",
-  "en": "<p>For the <code>c33.loja_pedido</code> table, list the pairs <code>(redundante, coberto_por)</code> where <code>redundante</code> is a non-unique index without a predicate whose columns are a prefix (or the whole) of the columns of another index <code>coberto_por</code> on the same table, also without a predicate and valid (<code>indisvalid</code>). Index names as text.</p>"
+  "src": "c08b2799e91c",
+  "en": "<p>For the <code>c33.store_order</code> table, list the pairs <code>(redundant, covered_by)</code> where <code>redundant</code> is a non-unique index without a predicate whose columns are a prefix (or the whole) of the columns of another index <code>covered_by</code> on the same table, also without a predicate and valid (<code>indisvalid</code>). Index names as text.</p>"
  },
  "c33-10/31:hints/0": {
   "src": "d7adfeb2bb87",
@@ -3190,8 +3200,8 @@
   "en": "<code>(c.indkey::int2[])[0:r.indnatts - 1] = (r.indkey::int2[])[0:r.indnatts - 1]</code> and <code>r.indnatts &lt;= c.indnatts</code>."
  },
  "c33-10/31/x0:html": {
-  "src": "b4b20a4f19aa",
-  "en": "<p>Four pairs: <code>lp_criado</code> and <code>lp_criado_dup</code> cover each other and both are a prefix of <code>lp_criado_valor</code>. The sensible decision is to keep only <code>lp_criado_valor</code>. The PK does not show up as redundant because it is unique; and no index is covered by it, because its column (<code>id</code>) is not a prefix of any other. Without <code>indisvalid</code>, an index left half built by a <code>CREATE INDEX CONCURRENTLY</code> would show up as the one doing the covering, and the list would tell you to drop the only one that works. A stricter version would also compare <code>indclass</code> (opclasses) and <code>indoption</code> (ordering).</p>"
+  "src": "56f316ad5431",
+  "en": "<p>Four pairs: <code>lp_created</code> and <code>lp_created_dup</code> cover each other and both are a prefix of <code>lp_created_value</code>. The sensible decision is to keep only <code>lp_created_value</code>. The PK does not show up as redundant because it is unique; and no index is covered by it, because its column (<code>id</code>) is not a prefix of any other. Without <code>indisvalid</code>, an index left half built by a <code>CREATE INDEX CONCURRENTLY</code> would show up as the one doing the covering, and the list would tell you to drop the only one that works. A stricter version would also compare <code>indclass</code> (opclasses) and <code>indoption</code> (ordering).</p>"
  },
  "c33-10/32:num": {
   "src": "80e8d3b6d4f0",
@@ -3202,16 +3212,16 @@
   "en": "What the application role can read"
  },
  "c33-10/32:task": {
-  "src": "9f370c0c878e",
-  "en": "<p>For the role <code>c33_app</code> and each table (<code>relkind = 'r'</code>) in the <code>c33</code> schema, show <code>relname</code>, whether it has <code>SELECT</code> on the whole table (<code>tabela_inteira</code>) and whether it has <code>SELECT</code> on at least one column (<code>alguma_coluna</code>). Include every table, even those with no access.</p>"
+  "src": "c7bbd9e49e5c",
+  "en": "<p>For the role <code>c33_app</code> and each table (<code>relkind = 'r'</code>) in the <code>c33</code> schema, show <code>relname</code>, whether it has <code>SELECT</code> on the whole table (<code>whole_table</code>) and whether it has <code>SELECT</code> on at least one column (<code>any_column</code>). Include every table, even those with no access.</p>"
  },
  "c33-10/32:hints/0": {
   "src": "4aa25c9474ce",
   "en": "<code>has_table_privilege('c33_app', c.oid, 'SELECT')</code> and <code>has_any_column_privilege('c33_app', c.oid, 'SELECT')</code>."
  },
  "c33-10/32/x0:html": {
-  "src": "500170b6f654",
-  "en": "<p><code>loja_cliente</code> is the interesting case: false for the whole table, true for some column, because of the setup's <code>GRANT SELECT (id, nome)</code>. An application using this role can run <code>SELECT id, nome FROM c33.loja_cliente</code> but not <code>SELECT *</code>, and an ORM that generates <code>SELECT *</code> will fail with <code>42501</code>.</p>"
+  "src": "29fdf0feae3a",
+  "en": "<p><code>store_customer</code> is the interesting case: false for the whole table, true for some column, because of the setup's <code>GRANT SELECT (id, name)</code>. An application using this role can run <code>SELECT id, name FROM c33.store_customer</code> but not <code>SELECT *</code>, and an ORM that generates <code>SELECT *</code> will fail with <code>42501</code>.</p>"
  },
  "c33-11:title": {
   "src": "3c7fd301b5d3",
@@ -3228,15 +3238,5 @@
  "c33-11/2:html": {
   "src": "16e9ee6ff89f",
   "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/catalogs.html\">PostgreSQL documentation: System Catalogs</a>, with every column of every catalog, and <a href=\"https://www.postgresql.org/docs/current/views.html\">System Views</a>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/bki.html\">System Catalog Declarations and Initial Contents</a>: the BKI format, the <code>.dat</code> files, the OID ranges and the structure of bootstrap.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/functions-info.html\">System Information Functions</a> (<code>pg_get_*def</code>, <code>pg_describe_object</code>, <code>has_*_privilege</code>, <code>format_type</code>) and <a href=\"https://www.postgresql.org/docs/current/functions-admin.html\">System Administration Functions</a> (<code>pg_relation_filenode</code>, sizes).</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/information-schema.html\">The Information Schema</a> in PostgreSQL; for the others: <a href=\"https://dev.mysql.com/doc/refman/8.0/en/data-dictionary.html\">MySQL Data Dictionary</a> and <a href=\"https://dev.mysql.com/doc/refman/8.0/en/atomic-ddl.html\">Atomic DDL</a>, <a href=\"https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/catalog-views-transact-sql\">SQL Server Catalog Views</a>, <a href=\"https://www.sqlite.org/schematab.html\">SQLite: The Schema Table</a>, <a href=\"https://duckdb.org/docs/sql/meta/duckdb_table_functions\">DuckDB metadata functions</a>.</li>\n  <li>Ian Rae et al., “Online, Asynchronous Schema Change in F1” (VLDB 2013), and the Cockroach Labs post <a href=\"https://www.cockroachlabs.com/blog/how-online-schema-changes-are-possible-in-cockroachdb/\">How online schema changes are possible in CockroachDB</a>.</li>\n  <li>In the source code: <a href=\"https://github.com/postgres/postgres/tree/master/src/include/catalog\">src/include/catalog</a> (the headers and <code>.dat</code> files of each catalog), <a href=\"https://github.com/postgres/postgres/blob/master/src/backend/utils/cache/inval.c\">inval.c</a> (the comment at the top explains cache invalidation) and <a href=\"https://github.com/postgres/postgres/blob/master/src/backend/catalog/heap.c\">heap.c</a> (<code>heap_create_with_catalog</code>, the heart of <code>CREATE TABLE</code>).</li>\n</ul>"
- },
- "c33-6/31:options/C": {
-  "src": "c6ebb0342f2f",
-  "en": "<code>ALTER TABLE t ADD COLUMN status text NOT NULL DEFAULT 'active'</code>",
-  "allow": "code"
- },
- "c33-6/31:options/D": {
-  "src": "31611d05dabc",
-  "en": "<code>ALTER TABLE t ADD CONSTRAINT positive_value CHECK (value &gt; 0)</code>",
-  "allow": "code"
  }
 }

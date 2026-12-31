@@ -1,11 +1,11 @@
-/// As 13 páginas de `contas` e o que cada mudança delas põe no WAL. A primeira depois de um checkpoint leva a
+/// As 13 páginas de `accounts` e o que cada mudança delas põe no WAL. A primeira depois de um checkpoint leva a
 /// página inteira, e é ela que conserta uma gravação interrompida.
 public struct PageImages: Sendable, Equatable {
     public enum Entry: Sendable, Equatable { case checkpoint, image(Int), record(Int) }
     public enum Accident: Sendable, Equatable { case torn(Int), repaired(Int), refused(Int) }
 
     public static let count = 13
-    /// Medidos em `contas`: uma página sem o buraco do meio, e o registro de um `HOT_UPDATE`.
+    /// Medidos em `accounts`: uma página sem o buraco do meio, e o registro de um `HOT_UPDATE`.
     public static let imageBytes = 8_028
     public static let recordBytes = 72
 

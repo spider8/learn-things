@@ -218,7 +218,7 @@ struct SavepointStackFigure: View {
     }
 }
 
-/// O índice de `posicao` como uma fila de casas. Cada linha anda uma casa, e o seletor diz quando alguém
+/// O índice de `position` como uma fila de casas. Cada linha anda uma casa, e o seletor diz quando alguém
 /// pergunta se há duas na mesma.
 struct UniqueCheckFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -233,7 +233,7 @@ struct UniqueCheckFigure: View {
             ])
             FigureSteps(notes: story.moments.map(note), pace: .milliseconds(1600)) { step in
                 VStack(spacing: 10) {
-                    FigureSQL("UPDATE … SET posicao = posicao + 1", size: 12)
+                    FigureSQL("UPDATE … SET position = position + 1", size: 12)
                     slots(story.moments[step])
                 }
             }

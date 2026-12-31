@@ -16,23 +16,23 @@ extension DatabaseTests {
     @Test(arguments: [
         ("ALTER ROLE postgres SET work_mem = '64kB'", ServerState.Kind.setting),
         ("ALTER ROLE ALL SET search_path = 'c05', public", .setting),
-        ("ALTER DATABASE loja SET enable_hashjoin = off", .setting),
-        ("ALTER ROLE postgres IN DATABASE loja SET app.tema = 'a''b'", .setting),
+        ("ALTER DATABASE store SET enable_hashjoin = off", .setting),
+        ("ALTER ROLE postgres IN DATABASE store SET app.tema = 'a''b'", .setting),
         ("ALTER ROLE postgres SET session_preload_libraries = 'nada'", .setting),
         ("ALTER ROLE postgres SET default_transaction_read_only = on", .setting),
         ("ALTER SYSTEM SET random_page_cost = 1.5", .setting),
-        ("CREATE ROLE sobra LOGIN; GRANT CONNECT ON DATABASE loja_modelo TO sobra; GRANT SET ON PARAMETER log_statement TO sobra", .role),
-        ("CREATE ROLE sobra; CREATE TABLE da_sobra (id int); ALTER TABLE da_sobra OWNER TO sobra", .role),
-        ("CREATE ROLE sobra; GRANT pg_read_all_data TO sobra WITH ADMIN OPTION", .role),
-        ("REVOKE CONNECT ON DATABASE loja_modelo FROM PUBLIC", .privilege),
+        ("CREATE ROLE leftover LOGIN; GRANT CONNECT ON DATABASE store_template TO leftover; GRANT SET ON PARAMETER log_statement TO leftover", .role),
+        ("CREATE ROLE leftover; CREATE TABLE da_leftover (id int); ALTER TABLE da_leftover OWNER TO leftover", .role),
+        ("CREATE ROLE leftover; GRANT pg_read_all_data TO leftover WITH ADMIN OPTION", .role),
+        ("REVOKE CONNECT ON DATABASE store_template FROM PUBLIC", .privilege),
         ("ALTER ROLE postgres CONNECTION LIMIT 90 VALID UNTIL '2040-01-01'", .role),
         ("ALTER ROLE postgres NOLOGIN", .role),
         ("COMMENT ON ROLE postgres IS 'eu'", .role),
         ("CREATE DATABASE outra", .database),
-        ("ALTER DATABASE loja_modelo RENAME TO outra", .database),
+        ("ALTER DATABASE store_template RENAME TO outra", .database),
         ("CREATE DATABASE outra IS_TEMPLATE true", .database),
-        ("ALTER DATABASE loja_modelo CONNECTION LIMIT 3", .database),
-        ("SET allow_in_place_tablespaces = on; CREATE TABLESPACE disco LOCATION ''; CREATE TABLE no_disco (id int) TABLESPACE disco", .tablespace),
+        ("ALTER DATABASE store_template CONNECTION LIMIT 3", .database),
+        ("SET allow_in_place_tablespaces = on; CREATE TABLESPACE disco LOCATION ''; CREATE TABLE in_disk (id int) TABLESPACE disco", .tablespace),
         ("ALTER TABLESPACE pg_default SET (random_page_cost = 1.2)", .tablespace),
         ("SELECT pg_create_physical_replication_slot('vaga')", .slot),
         ("SELECT pg_replication_origin_create('origem')", .slot),
@@ -53,7 +53,7 @@ extension DatabaseTests {
         try Self.shared.reset()
         let left = try Self.state()
         #expect(left == course, "o restaurar deixou sobra")
-        #expect(try await Self.shared.connect("teste").perform { c in try c.execNow("SELECT count(*) FROM produtos").result.rows.first?.first ?? nil } != nil)
+        #expect(try await Self.shared.connect("teste").perform { c in try c.execNow("SELECT count(*) FROM products").result.rows.first?.first ?? nil } != nil)
     }
 
     /// A inscrição mora no banco dela e impede o DROP DATABASE.
@@ -88,9 +88,9 @@ extension DatabaseTests {
         ("CREATE TABLE t (id int); BEGIN; INSERT INTO t VALUES (1); COMMIT; BEGIN; INSERT INTO t VALUES (2); COMMIT; SELECT count(DISTINCT xmin::text) FROM t", CommitGap.identity, "2"),
         ("CREATE TABLE t AS SELECT now() AS h; BEGIN; INSERT INTO t SELECT now(); COMMIT; SELECT count(DISTINCT h) FROM t", .identity, "2"),
         ("BEGIN; CREATE TEMP TABLE passageira ON COMMIT DROP AS SELECT 1; COMMIT; SELECT to_regclass('passageira') IS NULL", .temporaryTable, "t"),
-        ("CREATE TEMP TABLE vazia (id int) ON COMMIT DELETE ROWS; BEGIN; INSERT INTO vazia VALUES (1); COMMIT; SELECT count(*) FROM vazia", .temporaryTable, "0"),
-        ("BEGIN; UPDATE produtos SET estoque = estoque WHERE id = 1; DECLARE cur CURSOR FOR SELECT 1; COMMIT; SELECT count(*) FROM pg_cursors", .cursor, "0"),
-        ("BEGIN; UPDATE produtos SET estoque = estoque WHERE id = 1; SELECT pg_advisory_xact_lock(77); COMMIT; SELECT count(*) FROM pg_locks WHERE pid = pg_backend_pid() AND locktype = 'advisory'", .locks, "0"),
+        ("CREATE TEMP TABLE empty (id int) ON COMMIT DELETE ROWS; BEGIN; INSERT INTO empty VALUES (1); COMMIT; SELECT count(*) FROM empty", .temporaryTable, "0"),
+        ("BEGIN; UPDATE products SET stock = stock WHERE id = 1; DECLARE cur CURSOR FOR SELECT 1; COMMIT; SELECT count(*) FROM pg_cursors", .cursor, "0"),
+        ("BEGIN; UPDATE products SET stock = stock WHERE id = 1; SELECT pg_advisory_xact_lock(77); COMMIT; SELECT count(*) FROM pg_locks WHERE pid = pg_backend_pid() AND locktype = 'advisory'", .locks, "0"),
     ])
     func whatTheImitatedCommitCannotShowRunsInTheCopy(_ sql: String, _ gap: CommitGap, _ answer: String) async throws {
         let own = try Self.shared.connect("teste")
@@ -105,10 +105,10 @@ extension DatabaseTests {
     }
 
     @Test(arguments: [
-        "BEGIN; UPDATE produtos SET estoque = estoque - 1 WHERE id = 1; COMMIT; SELECT estoque FROM produtos WHERE id = 1",
-        "BEGIN; UPDATE categorias SET nome = 'x' WHERE id = 1; SAVEPOINT a; ROLLBACK TO a; COMMIT;",
+        "BEGIN; UPDATE products SET stock = stock - 1 WHERE id = 1; COMMIT; SELECT stock FROM products WHERE id = 1",
+        "BEGIN; UPDATE categories SET name = 'x' WHERE id = 1; SAVEPOINT a; ROLLBACK TO a; COMMIT;",
         "BEGIN; SELECT now(); COMMIT; SELECT now()",
-        "SELECT xmin FROM produtos LIMIT 1",
+        "SELECT xmin FROM products LIMIT 1",
     ])
     func anOrdinaryCommitSaysNothing(_ sql: String) async throws {
         let own = try Self.shared.connect("teste")

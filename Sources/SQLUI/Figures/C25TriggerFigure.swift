@@ -26,7 +26,7 @@ struct TriggerFigure: View {
                     (.rows, lang.t("AFTER per row", "AFTER por linha")), (.statement, lang.t("per statement", "por instrução")), (.deferred, lang.t("deferred", "adiado")),
                 ])
             }
-            Text(verbatim: "INSERT INTO contas (id, titular, saldo)\nVALUES (10, 'Fábio', 50), (11, 'Gisele', -5);")
+            Text(verbatim: "INSERT INTO accounts (id, holder, balance)\nVALUES (10, 'Fábio', 50), (11, 'Gisele', -5);")
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -90,7 +90,7 @@ struct TriggerFigure: View {
     private func card(_ slot: TriggerRun.Slot, _ frame: TriggerRun.Frame) -> some View {
         let effect = frame.effects[slot.id], active = frame.slot == slot, tint = tint(slot, effect), shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
         return VStack(spacing: 1) {
-            // Sem espaço para o nome inteiro, ele quebra no sublinhado: cortados, os três `depois_` ficavam iguais.
+            // Sem espaço para o nome inteiro, ele quebra no sublinhado: cortados, os três `after_` ficavam iguais.
             Text(verbatim: slot.trigger?.replacing("_", with: "_\u{200B}") ?? lang.t("write", "grava"))
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
@@ -140,7 +140,7 @@ struct TriggerFigure: View {
     // MARK: A tabela e a fila
 
     private func table(_ frame: TriggerRun.Frame) -> some View {
-        panel("contas", frame.table.isEmpty ? lang.t("no new row", "nenhuma linha nova")
+        panel("accounts", frame.table.isEmpty ? lang.t("no new row", "nenhuma linha nova")
             : frame.committed ? lang.t("everyone sees it", "todos veem") : lang.t("only this transaction sees it", "só esta transação vê"), tint: TokenPalette.identifier) {
             ForEach(TriggerRun.rows, id: \.id) { planned in
                 let row = frame.table.first { $0.id == planned.id }
@@ -201,21 +201,21 @@ struct TriggerFigure: View {
         case .ran where slot.stage == .start:
             return lang.t("`BEFORE STATEMENT`: once, before any row. It would run even if the `INSERT` brought none.", "`BEFORE STATEMENT`: uma vez, antes de qualquer linha. Rodaria mesmo que o `INSERT` não trouxesse nenhuma.")
         case .ran where slot.stage == .commit:
-            return lang.t("`depois_lin` for row \(row), put off until the `COMMIT`. This is how a rule is checked that only has to hold at the end of the transaction.",
-                          "`depois_lin` da linha \(row), adiado até o `COMMIT`. É assim que se confere uma regra que só precisa valer no fim da transação.")
+            return lang.t("`after_lin` for row \(row), put off until the `COMMIT`. This is how a rule is checked that only has to hold at the end of the transaction.",
+                          "`after_lin` da linha \(row), adiado até o `COMMIT`. É assim que se confere uma regra que só precisa valer no fim da transação.")
         case .ran where slot.row != nil:
             return row == 10
-                ? lang.t("Only now, with **all the rows written**, does the queue start: `depois_lin` for row 10. If it reads the table, it already finds \(frame.table.count == 1 ? "the row" : "both rows").",
-                         "Só agora, com **todas as linhas gravadas**, a fila anda: `depois_lin` da linha 10. Se ele ler a tabela, já acha \(frame.table.count == 1 ? "a linha" : "as duas").")
-                : lang.t("`depois_lin` for row 11. One call per row, in the order they were queued.", "`depois_lin` da linha 11. Uma chamada por linha, na ordem em que entraram na fila.")
+                ? lang.t("Only now, with **all the rows written**, does the queue start: `after_lin` for row 10. If it reads the table, it already finds \(frame.table.count == 1 ? "the row" : "both rows").",
+                         "Só agora, com **todas as linhas gravadas**, a fila anda: `after_lin` da linha 10. Se ele ler a tabela, já acha \(frame.table.count == 1 ? "a linha" : "as duas").")
+                : lang.t("`after_lin` for row 11. One call per row, in the order they were queued.", "`after_lin` da linha 11. Uma chamada por linha, na ordem em que entraram na fila.")
         case .ran:
             return after == .deferred
-                ? lang.t("`AFTER STATEMENT` runs at the end of the statement. The calls to `depois_lin` stay in the queue: they were created as `INITIALLY DEFERRED`.",
-                         "O `AFTER STATEMENT` roda no fim da instrução. As chamadas de `depois_lin` ficam na fila: ele foi criado `INITIALLY DEFERRED`.")
+                ? lang.t("`AFTER STATEMENT` runs at the end of the statement. The calls to `after_lin` stay in the queue: they were created as `INITIALLY DEFERRED`.",
+                         "O `AFTER STATEMENT` roda no fim da instrução. As chamadas de `after_lin` ficam na fila: ele foi criado `INITIALLY DEFERRED`.")
                 : lang.t("`AFTER STATEMENT` closes the statement: once, after the calls per row.", "O `AFTER STATEMENT` fecha a instrução: uma vez, depois das chamadas por linha.")
         case .sees:
-            return lang.t("A single call, with all the new rows in a table: `REFERENCING NEW TABLE AS novas`. With a thousand rows it would still be one.",
-                          "Uma chamada só, com todas as linhas novas numa tabela: `REFERENCING NEW TABLE AS novas`. Com mil linhas, continuaria sendo uma.")
+            return lang.t("A single call, with all the new rows in a table: `REFERENCING NEW TABLE AS new_rows`. With a thousand rows it would still be one.",
+                          "Uma chamada só, com todas as linhas novas numa tabela: `REFERENCING NEW TABLE AS new_rows`. Com mil linhas, continuaria sendo uma.")
         case .kept(let value):
             return slot.trigger == fixer
                 ? lang.t("`\(fixer)` receives row \(row) before it is written. The balance is fine, and it returns `NEW` as it came.", "O `\(fixer)` recebe a linha \(row) antes de ela ser gravada. O saldo está certo, e ele devolve `NEW` como veio.")
@@ -233,7 +233,7 @@ struct TriggerFigure: View {
         case .written:
             return after == .statement
                 ? lang.t("Row \(row) is written, and it is also kept for the table of new rows.", "A linha \(row) é gravada, e também fica guardada para a tabela de linhas novas.")
-                : lang.t("Row \(row) is written, and `depois_lin` **goes into the queue**. It doesn't run yet.", "A linha \(row) é gravada, e o `depois_lin` **entra na fila**. Ele ainda não roda.")
+                : lang.t("Row \(row) is written, and `after_lin` **goes into the queue**. It doesn't run yet.", "A linha \(row) é gravada, e o `after_lin` **entra na fila**. Ele ainda não roda.")
         }
     }
 }

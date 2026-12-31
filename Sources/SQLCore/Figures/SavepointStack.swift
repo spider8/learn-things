@@ -32,7 +32,7 @@ public struct SavepointStack: Sendable, Equatable {
             next += 1
         }
         rows.append(Row(id: rows.count + 1, name: name, xmin: levels[levels.count - 1].xid!))
-        log.append("INSERT INTO pessoas VALUES (\(rows.count), '\(name)', NULL)")
+        log.append("INSERT INTO people VALUES (\(rows.count), '\(name)', NULL)")
     }
 
     public mutating func savepoint(_ name: String) {

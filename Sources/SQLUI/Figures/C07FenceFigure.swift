@@ -23,7 +23,7 @@ struct FenceFigure: View {
             FigureCheck(lang.t("`random()` inside the CTE", "`random()` dentro da CTE"), isOn: $volatile).frame(maxWidth: .infinity, alignment: .leading)
             LiveSQL(text(sketch), reserving: [text(FenceSketch(twice: true, keyword: .not, volatile: true))])
             VStack(spacing: 6) {
-                stage(lang.t("read from `eventos`", "lido de `eventos`"), RowInk.left, part: sketch.fenced ? 1 : 0,
+                stage(lang.t("read from `events`", "lido de `events`"), RowInk.left, part: sketch.fenced ? 1 : 0,
                       value: sketch.fenced ? rows(FenceSketch.table) : sketch.kept.map(rows).joined(separator: " + "),
                       detail: sketch.fenced ? lang.t("the whole table, \(lang.many(sketch.pages, "page", "pages", "página", "páginas"))", "a tabela inteira, \(lang.many(sketch.pages, "page", "pages", "página", "páginas"))") : lang.t("through the index, \(lang.many(sketch.pages, "page", "pages", "página", "páginas"))", "pelo índice, \(lang.many(sketch.pages, "page", "pages", "página", "páginas"))"),
                       filtered: !sketch.fenced, sketch)
@@ -44,9 +44,9 @@ struct FenceFigure: View {
 
     private func text(_ sketch: FenceSketch) -> String {
         let main = sketch.twice
-            ? "SELECT a.id, b.id\nFROM e a JOIN e b ON b.criado_em::date = a.criado_em::date\nWHERE a.usuario_id = 42 AND b.usuario_id = 7"
-            : "SELECT * FROM e\nWHERE usuario_id = 42"
-        return sketch.cte.replacing("(SELECT", with: "(\n  SELECT").replacing("eventos)", with: "eventos\n)") + "\n" + main
+            ? "SELECT a.id, b.id\nFROM e a JOIN e b ON b.created_at::date = a.created_at::date\nWHERE a.user_id = 42 AND b.user_id = 7"
+            : "SELECT * FROM e\nWHERE user_id = 42"
+        return sketch.cte.replacing("(SELECT", with: "(\n  SELECT").replacing("events)", with: "events\n)") + "\n" + main
     }
 
     private func rows(_ n: Int) -> String { "\(lang.decimal(Double(n), digits: 0)) \(lang.t("rows", "linhas"))" }
@@ -69,9 +69,9 @@ struct FenceFigure: View {
                 FlowLayout(spacing: 6) {
                     ForEach(Array(sketch.kept.indices), id: \.self) { i in
                         if filtered {
-                            RowChip(text: "usuario_id = \([42, 7][i])", tint: RowInk.key, look: .lit).matchedGeometryEffect(id: i, in: filters)
+                            RowChip(text: "user_id = \([42, 7][i])", tint: RowInk.key, look: .lit).matchedGeometryEffect(id: i, in: filters)
                         } else {
-                            RowChip(text: "usuario_id = 42").hidden()
+                            RowChip(text: "user_id = 42").hidden()
                         }
                     }
                 }

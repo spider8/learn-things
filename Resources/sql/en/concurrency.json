@@ -5,9 +5,9 @@
       "title": "Selling the same product",
       "summary": "Two UPDATEs contend for the same row: the second waits for the first to finish.",
       "watch": {
-        "table": "produtos",
+        "table": "products",
         "ids": [1],
-        "column": "estoque",
+        "column": "stock",
         "kind": "integer",
         "start": [
           "12"
@@ -24,12 +24,12 @@
         },
         {
           "side": "A",
-          "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 1;",
+          "sql": "UPDATE products SET stock = stock - 1\nWHERE id = 1;",
           "note": "A sells one unit of the Notebook Pro 14."
         },
         {
           "side": "B",
-          "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 1;",
+          "sql": "UPDATE products SET stock = stock - 1\nWHERE id = 1;",
           "note": "B tries to sell another unit of the same product."
         },
         {
@@ -42,11 +42,11 @@
         },
         {
           "side": "A",
-          "sql": "SELECT id, nome, estoque FROM produtos\nWHERE id = 1;",
+          "sql": "SELECT id, name, stock FROM products\nWHERE id = 1;",
           "note": "How many are left after both sales?"
         }
       ],
-      "explanation": "<p>Two sessions sell one unit of the same product at the same time: the Notebook Pro 14 (<code>id = 1</code>), with 12 units in stock (<code>estoque</code>). When two <code>UPDATE</code>s compete for the same row, the second waits.</p>\n<p>A's <code>UPDATE</code> does not overwrite anything in place. It writes a new version of the tuple and stamps the old one with its xid in <code>xmax</code>. Until A finishes, B still sees the old version but cannot modify it: it waits for the row lock.</p>",
+      "explanation": "<p>Two sessions sell one unit of the same product at the same time: the Notebook Pro 14 (<code>id = 1</code>), with 12 units in stock (<code>stock</code>). When two <code>UPDATE</code>s compete for the same row, the second waits.</p>\n<p>A's <code>UPDATE</code> does not overwrite anything in place. It writes a new version of the tuple and stamps the old one with its xid in <code>xmax</code>. Until A finishes, B still sees the old version but cannot modify it: it waits for the row lock.</p>",
       "outcomes": {
         "READ COMMITTED": "B wakes up after A's COMMIT, re-reads the newly committed row and subtracts 1 from the new value: stock ends at 10 and no sale is lost.",
         "REPEATABLE READ": "B also waits, but once released it fails with error 40001: the row changed after its snapshot was taken. The application must retry the transaction, and stock ends at 11.",
@@ -59,9 +59,9 @@
       "title": "Lost update",
       "summary": "Read, compute in the application, write the computed number back: one of the sales vanishes.",
       "watch": {
-        "table": "produtos",
+        "table": "products",
         "ids": [1],
-        "column": "estoque",
+        "column": "stock",
         "kind": "integer",
         "start": [
           "12"
@@ -78,22 +78,22 @@
         },
         {
           "side": "A",
-          "sql": "SELECT estoque FROM produtos WHERE id = 1;",
+          "sql": "SELECT stock FROM products WHERE id = 1;",
           "note": "A reads the stock to do the math in the application."
         },
         {
           "side": "B",
-          "sql": "SELECT estoque FROM produtos WHERE id = 1;",
+          "sql": "SELECT stock FROM products WHERE id = 1;",
           "note": "B reads the same value."
         },
         {
           "side": "A",
-          "sql": "UPDATE produtos SET estoque = :lido - 1\nWHERE id = 1;",
+          "sql": "UPDATE products SET stock = :read - 1\nWHERE id = 1;",
           "note": ":lido is the value A read."
         },
         {
           "side": "B",
-          "sql": "UPDATE produtos SET estoque = :lido - 1\nWHERE id = 1;",
+          "sql": "UPDATE products SET stock = :read - 1\nWHERE id = 1;",
           "note": ":lido is the value B read."
         },
         {
@@ -106,11 +106,11 @@
         },
         {
           "side": "A",
-          "sql": "SELECT id, nome, estoque FROM produtos\nWHERE id = 1;",
+          "sql": "SELECT id, name, stock FROM products\nWHERE id = 1;",
           "note": "Two sales: stock should be 10."
         }
       ],
-      "explanation": "<p>Now the application reads the stock, does the math outside the database and writes the finished number back: the read-modify-write pattern. Both sessions read 12 and both want to write 11.</p>\n<p>The <code>:lido</code> (“read”) in the <code>UPDATE</code> is replaced with the value that same session read in the previous step, as an application would do with its variable.</p>\n<p>The fix does not depend on isolation: do the math in the database (<code>estoque = estoque - 1</code>) or read with <code>SELECT … FOR UPDATE</code>, which locks the row at read time.</p>",
+      "explanation": "<p>Now the application reads the stock, does the math outside the database and writes the finished number back: the read-modify-write pattern. Both sessions read 12 and both want to write 11.</p>\n<p>The <code>:read</code> (“read”) in the <code>UPDATE</code> is replaced with the value that same session read in the previous step, as an application would do with its variable.</p>\n<p>The fix does not depend on isolation: do the math in the database (<code>stock = stock - 1</code>) or read with <code>SELECT … FOR UPDATE</code>, which locks the row at read time.</p>",
       "outcomes": {
         "READ COMMITTED": "B waits for the lock, but once released it writes the 11 it computed: A's sale is lost. Stock ends at 11 after two sales.",
         "REPEATABLE READ": "B waits and fails with 40001, because the row it wants to change changed after its snapshot. No sale is lost, but the application must retry the transaction.",
@@ -123,9 +123,9 @@
       "title": "Non-repeatable read",
       "summary": "The same query, in the same transaction, returns a different value.",
       "watch": {
-        "table": "produtos",
+        "table": "products",
         "ids": [1],
-        "column": "estoque",
+        "column": "stock",
         "kind": "integer",
         "start": [
           "12"
@@ -138,17 +138,17 @@
         },
         {
           "side": "A",
-          "sql": "SELECT estoque FROM produtos WHERE id = 1;",
+          "sql": "SELECT stock FROM products WHERE id = 1;",
           "note": "A's first read."
         },
         {
           "side": "B",
-          "sql": "UPDATE produtos SET estoque = estoque + 5\nWHERE id = 1;",
+          "sql": "UPDATE products SET stock = stock + 5\nWHERE id = 1;",
           "note": "A restock arrives. Without BEGIN, B's UPDATE commits on its own."
         },
         {
           "side": "A",
-          "sql": "SELECT estoque FROM produtos WHERE id = 1;",
+          "sql": "SELECT stock FROM products WHERE id = 1;",
           "note": "Second read, in the same transaction."
         },
         {
@@ -157,7 +157,7 @@
         },
         {
           "side": "A",
-          "sql": "SELECT estoque FROM produtos WHERE id = 1;",
+          "sql": "SELECT stock FROM products WHERE id = 1;",
           "note": "Outside the transaction, A sees what is committed."
         }
       ],
@@ -174,9 +174,9 @@
       "title": "Write skew",
       "summary": "Each session checks the rule, changes a different row, and the rule breaks.",
       "watch": {
-        "table": "produtos",
+        "table": "products",
         "ids": [19, 20],
-        "column": "ativo",
+        "column": "active",
         "kind": "boolean",
         "start": [
           "true",
@@ -194,22 +194,22 @@
         },
         {
           "side": "A",
-          "sql": "SELECT count(*) FROM produtos\nWHERE categoria_id = 10 AND ativo;",
+          "sql": "SELECT count(*) FROM products\nWHERE category_id = 10 AND active;",
           "note": "Rule: the Escritório (office) category needs an active product."
         },
         {
           "side": "B",
-          "sql": "SELECT count(*) FROM produtos\nWHERE categoria_id = 10 AND ativo;",
+          "sql": "SELECT count(*) FROM products\nWHERE category_id = 10 AND active;",
           "note": "B checks the same rule."
         },
         {
           "side": "A",
-          "sql": "UPDATE produtos SET ativo = false\nWHERE id = 19;",
+          "sql": "UPDATE products SET active = false\nWHERE id = 19;",
           "note": "2 are active: A discontinues the chair."
         },
         {
           "side": "B",
-          "sql": "UPDATE produtos SET ativo = false\nWHERE id = 20;",
+          "sql": "UPDATE products SET active = false\nWHERE id = 20;",
           "note": "2 are active: B discontinues the desk."
         },
         {
@@ -222,7 +222,7 @@
         },
         {
           "side": "A",
-          "sql": "SELECT count(*) FROM produtos\nWHERE categoria_id = 10 AND ativo;",
+          "sql": "SELECT count(*) FROM products\nWHERE category_id = 10 AND active;",
           "note": "How many active products are left?"
         }
       ],
@@ -239,9 +239,9 @@
       "title": "Deadlock",
       "summary": "Each session holds one row and asks for the other's.",
       "watch": {
-        "table": "produtos",
+        "table": "products",
         "ids": [1, 2],
-        "column": "estoque",
+        "column": "stock",
         "kind": "integer",
         "start": [
           "12",
@@ -259,22 +259,22 @@
         },
         {
           "side": "A",
-          "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 1;",
+          "sql": "UPDATE products SET stock = stock - 1\nWHERE id = 1;",
           "note": "A locks product 1."
         },
         {
           "side": "B",
-          "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 2;",
+          "sql": "UPDATE products SET stock = stock - 1\nWHERE id = 2;",
           "note": "B locks product 2."
         },
         {
           "side": "A",
-          "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 2;",
+          "sql": "UPDATE products SET stock = stock - 1\nWHERE id = 2;",
           "note": "A asks for product 2 and waits for B."
         },
         {
           "side": "B",
-          "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 1;",
+          "sql": "UPDATE products SET stock = stock - 1\nWHERE id = 1;",
           "note": "B asks for product 1 and waits for A: neither can move."
         },
         {
@@ -297,12 +297,12 @@
   ],
   "free": {
     "title": "Free sessions",
-    "summary": "Write in both sessions and watch who waits on whom. Anything committed with COMMIT stays in the loja database.",
+    "summary": "Write in both sessions and watch who waits on whom. Anything committed with COMMIT stays in the store database.",
     "outcomes": {
       "READ COMMITTED": "Each statement sees what was committed when it started. PostgreSQL's default.",
       "REPEATABLE READ": "The transaction sees a single snapshot taken on its first statement. Updating a row changed since then raises 40001.",
       "SERIALIZABLE": "Like REPEATABLE READ, and PostgreSQL also aborts with 40001 schedules that have no serial equivalent."
     },
-    "help": "<p>Each editor is its own connection to the loja database. Use <b>BEGIN</b> to start a transaction at the chosen isolation level, run statements with <b>Run</b> (⌘↩), and finish with <b>COMMIT</b> or <b>ROLLBACK</b>.</p>\n<p>A statement waiting for a lock held by the other session blocks while the other session remains responsive. The row versions panel reads tuples for the chosen product straight from the table pages via <code>pageinspect</code>.</p>\n<p><b>Restart</b> rolls back open transactions and closes connections. What was already committed stays: to get the original back, use Reset the loja Database, in the database status in the sidebar.</p>"
+    "help": "<p>Each editor is its own connection to the store database. Use <b>BEGIN</b> to start a transaction at the chosen isolation level, run statements with <b>Run</b> (⌘↩), and finish with <b>COMMIT</b> or <b>ROLLBACK</b>.</p>\n<p>A statement waiting for a lock held by the other session blocks while the other session remains responsive. The row versions panel reads tuples for the chosen product straight from the table pages via <code>pageinspect</code>.</p>\n<p><b>Restart</b> rolls back open transactions and closes connections. What was already committed stays: to get the original back, use Reset the store Database, in the database status in the sidebar.</p>"
   }
 }

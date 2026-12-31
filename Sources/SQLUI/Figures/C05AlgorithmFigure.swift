@@ -18,7 +18,7 @@ struct JoinAlgorithmsFigure: View {
             FigurePicker(label: lang.t("Algorithm", "Algoritmo"), selection: $method, options: JoinAlgorithmSketch.Method.allCases.map { ($0, name($0)) })
             FlowLayout(spacing: 14) {
                 FigureMenu(lang.t("Accounts outside", "Contas de fora"), selection: $accounts, options: (1...5).map { ($0, "\($0)") })
-                FigureMenu("ON", selection: $less, options: [(false, "e.conta_id = c.id"), (true, "e.conta_id < c.id")])
+                FigureMenu("ON", selection: $less, options: [(false, "e.account_id = c.id"), (true, "e.account_id < c.id")])
                 FigureMenu("work_mem", selection: $tight, options: [(false, lang.t("fits everything", "cabe tudo")), (true, lang.t("fits 2 accounts", "cabem 2 contas"))])
                     .disabled(method != .hash)
             }
@@ -140,13 +140,13 @@ private struct JoinAlgorithmStage: View {
             let width = area.size.width - Self.gutter * s
             ZStack(alignment: .topLeading) {
                 links(width, s)
-                label("contas", lang.t("outer side", "lado de fora"), RowInk.left, y: 22, s: s)
+                label("accounts", lang.t("outer side", "lado de fora"), RowInk.left, y: 22, s: s)
                 ForEach(1...5, id: \.self) { account in
                     ValueBox(text: "\(account)", tint: RowInk.left, look: look(account: account), width: Self.box.width, height: Self.box.height)
                         .position(self.account(account, width, s))
                 }
                 middle(width, s)
-                label("eventos", lang.t("in the file", "no arquivo"), RowInk.right, y: 192, s: s)
+                label("events", lang.t("in the file", "no arquivo"), RowInk.right, y: 192, s: s)
                 ForEach(JoinAlgorithmSketch.file.indices, id: \.self) { i in
                     ValueBox(text: "\(JoinAlgorithmSketch.file[i])", tint: sketch.found(move).contains(i) ? RowInk.kept : RowInk.right, look: look(event: i), width: Self.box.width, height: Self.box.height)
                         .position(slot(i, of: 8, width, y: 192, s))
@@ -164,7 +164,7 @@ private struct JoinAlgorithmStage: View {
     @ViewBuilder private func middle(_ width: CGFloat, _ s: CGFloat) -> some View {
         switch sketch.method {
         case .nestedLoop: EmptyView()
-        case .indexed: sorted(lang.t("index", "índice"), "conta_id", width, s)
+        case .indexed: sorted(lang.t("index", "índice"), "account_id", width, s)
         case .merge: sorted("Sort", lang.t("by key", "pela chave"), width, s)
         case .hash:
             label(sketch.batches > 1 ? lang.t("batches", "lotes") : lang.t("hash table", "tabela hash"), sketch.batches > 1 ? lang.t("one at a time", "um por vez") : lang.t("\(sketch.places) buckets", "\(sketch.places) baldes"), RowInk.key, y: 108, s: s)

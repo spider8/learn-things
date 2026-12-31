@@ -34,7 +34,7 @@ struct SortRunsFigure: View {
         let last = step == sort.stages.count - 1
         guard step > 0 else {
             let start = lang.t("24 values in file order. The height of each bar is the value.", "24 valores na ordem do arquivo. A altura de cada barra é o valor.")
-            return memory == .topN ? start + lang.t(" The query wants the **three largest**: `ORDER BY valor DESC LIMIT 3`.", " A consulta quer os **três maiores**: `ORDER BY valor DESC LIMIT 3`.") : start
+            return memory == .topN ? start + lang.t(" The query wants the **three largest**: `ORDER BY value DESC LIMIT 3`.", " A consulta quer os **três maiores**: `ORDER BY value DESC LIMIT 3`.") : start
         }
         if memory == .topN {
             return last ? lang.t("All 24 were read and only three were ever kept. **Nothing to put in order at the end but them**, and nothing on disk.",
@@ -56,11 +56,11 @@ struct SortRunsFigure: View {
 
     private func measured(_ m: SortRuns.Measure) -> String {
         let pages = lang.number(m.written)
-        if m.runs.isEmpty { return lang.t("On `ped`, `LIMIT 10` sorts 200 thousand rows with 26 kB, even with `work_mem` at 64 kB.", "Na `ped`, o `LIMIT 10` ordena as 200 mil linhas com 26 kB, mesmo com `work_mem` de 64 kB.") }
+        if m.runs.isEmpty { return lang.t("On `ord`, `LIMIT 10` sorts 200 thousand rows with 26 kB, even with `work_mem` at 64 kB.", "Na `ord`, o `LIMIT 10` ordena as 200 mil linhas com 26 kB, mesmo com `work_mem` de 64 kB.") }
         switch m.runs.count {
-        case 1 where m.written == 0: return lang.t("On `ped`, 200 thousand rows need 14 MB. With `work_mem = '16MB'`, no page goes to disk.", "Na `ped`, as 200 mil linhas pedem 14 MB. Com `work_mem = '16MB'`, nenhuma página vai ao disco.")
-        case 1: return lang.t("On `ped`, with 4 MB: \(m.runs[0]) runs, a single merge, \(pages) pages written.", "Na `ped`, com 4 MB: \(m.runs[0]) trechos, uma junção só, \(pages) páginas gravadas.")
-        default: return lang.t("On `ped`, with 64 kB: \(m.runs[0]) runs become \(m.runs[1]), then \(m.runs[2]), then the result. \(pages) pages written.", "Na `ped`, com 64 kB: \(m.runs[0]) trechos viram \(m.runs[1]), depois \(m.runs[2]), depois o resultado. \(pages) páginas gravadas.")
+        case 1 where m.written == 0: return lang.t("On `ord`, 200 thousand rows need 14 MB. With `work_mem = '16MB'`, no page goes to disk.", "Na `ord`, as 200 mil linhas pedem 14 MB. Com `work_mem = '16MB'`, nenhuma página vai ao disco.")
+        case 1: return lang.t("On `ord`, with 4 MB: \(m.runs[0]) runs, a single merge, \(pages) pages written.", "Na `ord`, com 4 MB: \(m.runs[0]) trechos, uma junção só, \(pages) páginas gravadas.")
+        default: return lang.t("On `ord`, with 64 kB: \(m.runs[0]) runs become \(m.runs[1]), then \(m.runs[2]), then the result. \(pages) pages written.", "Na `ord`, com 64 kB: \(m.runs[0]) trechos viram \(m.runs[1]), depois \(m.runs[2]), depois o resultado. \(pages) páginas gravadas.")
         }
     }
 }

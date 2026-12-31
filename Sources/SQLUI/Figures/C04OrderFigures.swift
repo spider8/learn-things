@@ -31,9 +31,9 @@ private struct LogicalOrderFigure: View {
         VStack(spacing: 14) {
             FlowLayout(spacing: 14) {
                 FigureMenu("WHERE", selection: $filter, options: [
-                    (.notCancelled, "p.status <> 'cancelado'"), (.none, lang.t("no WHERE", "sem WHERE")), (.alias, "pedidos >= 2"),
+                    (.notCancelled, "p.status <> 'cancelado'"), (.none, lang.t("no WHERE", "sem WHERE")), (.alias, "orders >= 2"),
                 ])
-                FigureMenu("HAVING", selection: $having, options: [1, 2, 3].map { (.count($0), "count(*) >= \($0)") } + [(.alias, "pedidos >= 2")])
+                FigureMenu("HAVING", selection: $having, options: [1, 2, 3].map { (.count($0), "count(*) >= \($0)") } + [(.alias, "orders >= 2")])
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             FigureSteps(notes: sketch.stages.map { note(sketch, $0) }, pace: .milliseconds(2200)) { step in
@@ -115,7 +115,7 @@ private struct LogicalOrderFigure: View {
 
     private func output(_ groups: [OrderSketch.Group], limit: Bool) -> some View {
         Grid(horizontalSpacing: 6, verticalSpacing: 6) {
-            GridRow { ForEach(["uf", "pedidos", "clientes"], id: \.self) { FigureTitle($0, color: RowInk.kept, mono: true) } }
+            GridRow { ForEach(["state", "orders", "customers"], id: \.self) { FigureTitle($0, color: RowInk.kept, mono: true) } }
             ForEach(Array(groups.enumerated()), id: \.element.id) { place, group in
                 let look: RowLook = limit && place >= 2 ? .gone : .idle
                 GridRow {
@@ -140,7 +140,7 @@ private struct LogicalOrderFigure: View {
     // MARK: Os nomes
 
     private enum Name: String, CaseIterable {
-        case id = "p.id", status = "p.status", customer = "c.nome", uf = "c.uf", count = "count(*)", orders = "pedidos", customers = "clientes"
+        case id = "p.id", status = "p.status", customer = "c.name", uf = "c.state", count = "count(*)", orders = "orders", customers = "customers"
 
         func exists(at stage: OrderSketch.Stage) -> Bool {
             switch self {
@@ -181,8 +181,8 @@ private struct LogicalOrderFigure: View {
     private func note(_ sketch: OrderSketch, _ stage: OrderSketch.Stage) -> String {
         if stage == sketch.failure {
             let clause = stage == .filter ? "WHERE" : "HAVING"
-            return lang.t("`\(clause)` asks for `pedidos`, a name that is only born in `SELECT`. Error `42703`: the server refuses the whole query before it reads a single row.",
-                          "O `\(clause)` pede `pedidos`, um nome que só nasce no `SELECT`. Erro `42703`: o servidor recusa a consulta inteira, antes de ler qualquer linha.")
+            return lang.t("`\(clause)` asks for `orders`, a name that is only born in `SELECT`. Error `42703`: the server refuses the whole query before it reads a single row.",
+                          "O `\(clause)` pede `orders`, um nome que só nasce no `SELECT`. Erro `42703`: o servidor recusa a consulta inteira, antes de ler qualquer linha.")
         }
         let dropped = sketch.groups.filter { group in !sketch.kept.contains { $0.uf == group.uf } }.map(\.uf)
         switch stage {
@@ -201,9 +201,9 @@ private struct LogicalOrderFigure: View {
                 ? lang.t("`HAVING` looks at one pile at a time. All four pass.", "O `HAVING` olha um monte por vez. Os quatro passam.")
                 : lang.t("`HAVING` looks at one pile at a time and drops \(names).", "O `HAVING` olha um monte por vez e descarta \(names).")
         case .select:
-            return lang.t("`SELECT` turns each pile into an output row. **The aliases `pedidos` and `clientes` are born here.**", "O `SELECT` transforma cada monte numa linha de saída. **Os aliases `pedidos` e `clientes` nascem aqui.**")
+            return lang.t("`SELECT` turns each pile into an output row. **The aliases `orders` and `customers` are born here.**", "O `SELECT` transforma cada monte numa linha de saída. **Os aliases `orders` e `customers` nascem aqui.**")
         case .order:
-            return lang.t("`ORDER BY` runs later, so it can use the alias `pedidos`. Ties go by state.", "O `ORDER BY` roda depois, e por isso pode usar o alias `pedidos`. O empate sai pela UF.")
+            return lang.t("`ORDER BY` runs later, so it can use the alias `orders`. Ties go by state.", "O `ORDER BY` roda depois, e por isso pode usar o alias `orders`. O empate sai pela UF.")
         case .limit:
             return lang.t("`LIMIT 2` only counts rows, and no column name is valid in it. ", "O `LIMIT 2` só conta linhas, e nenhum nome de coluna vale nele. ")
                 + (sketch.kept.count > 2 ? lang.t("The first two come out.", "Saem as duas primeiras.")
@@ -218,8 +218,8 @@ private struct OnVersusWhereFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var place = OuterFilterSketch.Place.on
 
-    private static let on = ["SELECT c.nome, count(p.id)", "FROM clientes c", "LEFT JOIN pedidos p ON p.cliente_id = c.id", "     AND p.status = 'cancelado'", "GROUP BY c.id"]
-    private static let filter = ["SELECT c.nome, count(p.id)", "FROM clientes c", "LEFT JOIN pedidos p ON p.cliente_id = c.id", "WHERE p.status = 'cancelado'", "GROUP BY c.id"]
+    private static let on = ["SELECT c.name, count(p.id)", "FROM customers c", "LEFT JOIN orders p ON p.customer_id = c.id", "     AND p.status = 'cancelado'", "GROUP BY c.id"]
+    private static let filter = ["SELECT c.name, count(p.id)", "FROM customers c", "LEFT JOIN orders p ON p.customer_id = c.id", "WHERE p.status = 'cancelado'", "GROUP BY c.id"]
 
     var body: some View {
         let sketch = OuterFilterSketch(place)
@@ -257,7 +257,7 @@ private struct OnVersusWhereFigure: View {
         let returned = sketch.returned.map(Optional.some) + Array(repeating: nil, count: 2 - sketch.returned.count)
         return Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 5) {
             GridRow {
-                FigureTitle("c.nome", color: RowInk.left, mono: true)
+                FigureTitle("c.name", color: RowInk.left, mono: true)
                 FigureTitle("p.id", color: RowInk.right, mono: true)
                 FigureTitle("p.status", color: RowInk.right, mono: true)
             }
@@ -329,12 +329,12 @@ private struct LogicalVersusPhysicalFigure: View {
         VStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 5) {
                 FigureCheck(lang.t("test `p.status = 'cancelado'` before the join", "testar `p.status = 'cancelado'` antes do join"), isOn: $statusFirst)
-                FigureCheck(lang.t("test `c.uf = 'SP'` before the join", "testar `c.uf = 'SP'` antes do join"), isOn: $ufFirst)
+                FigureCheck(lang.t("test `c.state = 'SP'` before the join", "testar `c.state = 'SP'` antes do join"), isOn: $ufFirst)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             SideBySide(spacing: 14) {
                 path(lang.t("The definition", "A definição"), tint: RowInk.work) {
-                    HStack(alignment: .top, spacing: 8) { count(PushdownSketch.orders, "pedidos", RowInk.left); count(PushdownSketch.customers, "clientes", RowInk.right) }
+                    HStack(alignment: .top, spacing: 8) { count(PushdownSketch.orders, "orders", RowInk.left); count(PushdownSketch.customers, "customers", RowInk.right) }
                     down
                     count(PushdownSketch.orders * PushdownSketch.customers, lang.t("pairs in the product", "pares no produto"), RowInk.work)
                     down
@@ -343,7 +343,7 @@ private struct LogicalVersusPhysicalFigure: View {
                     count(PushdownSketch.result.count, lang.t("pass the WHERE", "passam no WHERE"), RowInk.kept)
                 }
                 path(lang.t("The execution", "A execução"), tint: RowInk.key) {
-                    HStack(alignment: .top, spacing: 8) { count(PushdownSketch.orders, "pedidos", RowInk.left); count(PushdownSketch.customers, "clientes", RowInk.right) }
+                    HStack(alignment: .top, spacing: 8) { count(PushdownSketch.orders, "orders", RowInk.left); count(PushdownSketch.customers, "customers", RowInk.right) }
                     down
                     HStack(alignment: .top, spacing: 8) {
                         count(sketch.left, statusFirst ? "cancelado" : lang.t("all of them", "todos"), RowInk.left)

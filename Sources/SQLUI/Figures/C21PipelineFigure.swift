@@ -176,14 +176,14 @@ struct PipelineFigure: View {
             return lang.t("`1 / 0` depends on no row, so the planner does the math right away. `WHERE false` guarantees that nothing would come out, and it makes no difference.",
                           "`1 / 0` não depende de linha nenhuma, e o planner faz a conta já. O `WHERE false` garante que nada sairia, e não adianta.")
         case (7, _) where last:
-            return lang.t("The seventh row has `estoque` 0. The same `22012`, now because of a piece of data: with `LIMIT 6` it doesn't happen.",
-                          "A sétima linha tem `estoque` 0. O mesmo `22012`, agora por causa de um dado: com `LIMIT 6` ele não acontece.")
+            return lang.t("The seventh row has `stock` 0. The same `22012`, now because of a piece of data: with `LIMIT 6` it doesn't happen.",
+                          "A sétima linha tem `stock` 0. O mesmo `22012`, agora por causa de um dado: com `LIMIT 6` ele não acontece.")
         case (2, 1):
             return lang.t("The grammar is right, and the parser has no complaints. Whether the table exists is a matter for the next stage.",
                           "A gramática está certa, e o parser não reclama. Se a tabela existe ou não é assunto da próxima etapa.")
         case (3, 1):
-            return lang.t("To the parser, `'abc'` is just quoted text. Comparing it with `preco` is not its problem.",
-                          "Para o parser, `'abc'` é só um texto entre aspas. Comparar com `preco` não é problema dele.")
+            return lang.t("To the parser, `'abc'` is just quoted text. Comparing it with `price` is not its problem.",
+                          "Para o parser, `'abc'` é só um texto entre aspas. Comparar com `price` não é problema dele.")
         case (_, 1):
             return lang.t("The parser checks the grammar and builds the tree. The names are still only words: it doesn't look at the catalog.",
                           "O parser confere a gramática e monta a árvore. Os nomes ainda são só palavras: ele não olha o catálogo.")
@@ -197,8 +197,8 @@ struct PipelineFigure: View {
             return lang.t("The rewriter replaces the view with the query that defines it. That one cited another view, so it does it again: the tree grows.",
                           "O rewriter troca a view pela consulta que a define. Essa citava outra view, e ele troca de novo: a árvore cresce.")
         case (_, 3):
-            return lang.t("No view, rule or policy on `produtos`: the tree leaves as it came in.",
-                          "Nenhuma view, regra ou política em `produtos`: a árvore sai como entrou.")
+            return lang.t("No view, rule or policy on `products`: the tree leaves as it came in.",
+                          "Nenhuma view, regra ou política em `products`: a árvore sai como entrou.")
         case (4, 4):
             return lang.t("The tree shrinks. The planner merges the three queries into one, and each filter goes down to its table.",
                           "A árvore encolhe. O planner junta as três consultas numa só, e cada filtro desce até a sua tabela.")
@@ -215,8 +215,8 @@ struct PipelineFigure: View {
             return lang.t("Only now are rows read. Eight customers from SP have a delivered order.",
                           "Só agora alguma linha é lida. Oito clientes de SP têm pedido entregue.")
         default:
-            return lang.t("`Limit` asked for six rows and stopped. The seventh, with `estoque` 0, was never read.",
-                          "O `Limit` pediu seis linhas e parou. A sétima, com `estoque` 0, nunca foi lida.")
+            return lang.t("`Limit` asked for six rows and stopped. The seventh, with `stock` 0, was never read.",
+                          "O `Limit` pediu seis linhas e parou. A sétima, com `stock` 0, nunca foi lida.")
         }
     }
 }

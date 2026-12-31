@@ -1,33 +1,33 @@
 {
  "c02-e1": {
   "accepts": [
-   "CREATE TABLE cupom (codigo text, desconto_pct decimal(5,2) NOT NULL, valido_ate date NULL, ativo bool DEFAULT 't' NOT NULL, CONSTRAINT cupom_pk PRIMARY KEY (codigo));",
-   "CREATE TABLE c02.cupom (codigo text NOT NULL PRIMARY KEY, desconto_pct numeric(5,2) NOT NULL CHECK (desconto_pct > 0), valido_ate date DEFAULT NULL, ativo boolean NOT NULL DEFAULT TRUE);"
+   "CREATE TABLE coupon (code text, discount_pct decimal(5,2) NOT NULL, valid_until date NULL, active bool DEFAULT 't' NOT NULL, CONSTRAINT coupon_pk PRIMARY KEY (code));",
+   "CREATE TABLE c02.coupon (code text NOT NULL PRIMARY KEY, discount_pct numeric(5,2) NOT NULL CHECK (discount_pct > 0), valid_until date DEFAULT NULL, active boolean NOT NULL DEFAULT TRUE);"
   ]
  },
  "c02-e17": {
   "set": {
-   "verify": "SELECT CASE WHEN contype = 'c' THEN conname END AS conname, contype\nFROM pg_constraint\nWHERE conrelid = 'faixa_preco'::regclass AND contype IN ('c', 'p')\nORDER BY contype, conname;"
+   "verify": "SELECT CASE WHEN contype = 'c' THEN conname END AS conname, contype\nFROM pg_constraint\nWHERE conrelid = 'price_range'::regclass AND contype IN ('c', 'p')\nORDER BY contype, conname;"
   },
   "cases": [
    {
     "pt": "ao inserir faixas válidas e inválidas",
     "en": "when valid and invalid ranges are inserted",
-    "verify": "CREATE TEMP TABLE prova (tentativa text, resultado text);\nDO $$\nDECLARE r record; nome_c text;\nBEGIN\n  FOR r IN SELECT * FROM (VALUES\n    ('máximo maior que o mínimo', 'a', 10, 20),\n    ('sem teto', 'b', 10, NULL),\n    ('mínimo zero', 'c', 0, 5),\n    ('máximo igual ao mínimo', 'd', 10, 10),\n    ('máximo menor que o mínimo', 'e', 10, 5),\n    ('mínimo negativo', 'f', -1, 5),\n    ('mínimo nulo', 'g', NULL, 5),\n    ('nome repetido', 'a', 30, 40)\n  ) AS v(tentativa, nome, minimo, maximo) LOOP\n    BEGIN\n      INSERT INTO faixa_preco (nome, minimo, maximo) VALUES (r.nome, r.minimo, r.maximo);\n      INSERT INTO prova VALUES (r.tentativa, 'aceita');\n    EXCEPTION WHEN integrity_constraint_violation THEN\n      GET STACKED DIAGNOSTICS nome_c = CONSTRAINT_NAME;\n      INSERT INTO prova VALUES (r.tentativa, 'recusada: ' || CASE WHEN SQLSTATE = '23514' THEN nome_c ELSE SQLSTATE END);\n    END;\n  END LOOP;\nEND $$;\nSELECT tentativa, resultado FROM prova;"
+    "verify": "CREATE TEMP TABLE exam (attempt text, result text);\nDO $$\nDECLARE r record; c_name text;\nBEGIN\n  FOR r IN SELECT * FROM (VALUES\n    ('máximo maior que o mínimo', 'a', 10, 20),\n    ('sem teto', 'b', 10, NULL),\n    ('mínimo zero', 'c', 0, 5),\n    ('máximo igual ao mínimo', 'd', 10, 10),\n    ('máximo menor que o mínimo', 'e', 10, 5),\n    ('mínimo negativo', 'f', -1, 5),\n    ('mínimo nulo', 'g', NULL, 5),\n    ('nome repetido', 'a', 30, 40)\n  ) AS v(attempt, name, minimum, maximum) LOOP\n    BEGIN\n      INSERT INTO price_range (name, minimum, maximum) VALUES (r.name, r.minimum, r.maximum);\n      INSERT INTO exam VALUES (r.attempt, 'aceita');\n    EXCEPTION WHEN integrity_constraint_violation THEN\n      GET STACKED DIAGNOSTICS c_name = CONSTRAINT_NAME;\n      INSERT INTO exam VALUES (r.attempt, 'recusada: ' || CASE WHEN SQLSTATE = '23514' THEN c_name ELSE SQLSTATE END);\n    END;\n  END LOOP;\nEND $$;\nSELECT attempt, result FROM exam;"
    }
   ],
   "rejects": [
-   "CREATE TABLE faixa_preco (nome text PRIMARY KEY, minimo numeric NOT NULL, maximo numeric, CONSTRAINT faixa_preco_ordem CHECK (maximo < minimo), CONSTRAINT faixa_preco_minimo_positivo CHECK (true));",
-   "CREATE TABLE faixa_preco (nome text PRIMARY KEY, minimo numeric NOT NULL, maximo numeric, CONSTRAINT faixa_preco_ordem CHECK (maximo >= minimo), CONSTRAINT faixa_preco_minimo_positivo CHECK (minimo >= 0));",
-   "CREATE TABLE faixa_preco (nome text PRIMARY KEY, minimo numeric NOT NULL, maximo numeric, CONSTRAINT faixa_preco_ordem CHECK (maximo > minimo), CONSTRAINT faixa_preco_minimo_positivo CHECK (minimo > 0));",
-   "CREATE TABLE faixa_preco (nome text PRIMARY KEY, minimo numeric NOT NULL, maximo numeric, CONSTRAINT faixa_preco_ordem CHECK (maximo > minimo), CONSTRAINT faixa_preco_minimo_positivo CHECK (true));",
-   "CREATE TABLE faixa_preco (nome text PRIMARY KEY, minimo numeric NOT NULL, maximo numeric, CONSTRAINT faixa_preco_ordem CHECK (maximo IS NOT NULL AND maximo > minimo), CONSTRAINT faixa_preco_minimo_positivo CHECK (minimo >= 0));",
-   "CREATE TABLE faixa_preco (nome text PRIMARY KEY, minimo numeric NOT NULL, maximo numeric, CONSTRAINT faixa_preco_ordem CHECK (minimo >= 0), CONSTRAINT faixa_preco_minimo_positivo CHECK (maximo > minimo));",
-   "CREATE TABLE faixa_preco (nome text PRIMARY KEY, minimo numeric, maximo numeric, CONSTRAINT faixa_preco_ordem CHECK (maximo > minimo), CONSTRAINT faixa_preco_minimo_positivo CHECK (minimo >= 0));"
+   "CREATE TABLE price_range (name text PRIMARY KEY, minimum numeric NOT NULL, maximum numeric, CONSTRAINT price_range_order CHECK (maximum < minimum), CONSTRAINT price_range_positive_minimum CHECK (true));",
+   "CREATE TABLE price_range (name text PRIMARY KEY, minimum numeric NOT NULL, maximum numeric, CONSTRAINT price_range_order CHECK (maximum >= minimum), CONSTRAINT price_range_positive_minimum CHECK (minimum >= 0));",
+   "CREATE TABLE price_range (name text PRIMARY KEY, minimum numeric NOT NULL, maximum numeric, CONSTRAINT price_range_order CHECK (maximum > minimum), CONSTRAINT price_range_positive_minimum CHECK (minimum > 0));",
+   "CREATE TABLE price_range (name text PRIMARY KEY, minimum numeric NOT NULL, maximum numeric, CONSTRAINT price_range_order CHECK (maximum > minimum), CONSTRAINT price_range_positive_minimum CHECK (true));",
+   "CREATE TABLE price_range (name text PRIMARY KEY, minimum numeric NOT NULL, maximum numeric, CONSTRAINT price_range_order CHECK (maximum IS NOT NULL AND maximum > minimum), CONSTRAINT price_range_positive_minimum CHECK (minimum >= 0));",
+   "CREATE TABLE price_range (name text PRIMARY KEY, minimum numeric NOT NULL, maximum numeric, CONSTRAINT price_range_order CHECK (minimum >= 0), CONSTRAINT price_range_positive_minimum CHECK (maximum > minimum));",
+   "CREATE TABLE price_range (name text PRIMARY KEY, minimum numeric, maximum numeric, CONSTRAINT price_range_order CHECK (maximum > minimum), CONSTRAINT price_range_positive_minimum CHECK (minimum >= 0));"
   ],
   "accepts": [
-   "CREATE TABLE faixa_preco (nome text PRIMARY KEY, minimo numeric NOT NULL, maximo numeric, CONSTRAINT faixa_preco_ordem CHECK (maximo IS NULL OR maximo > minimo), CONSTRAINT faixa_preco_minimo_positivo CHECK (minimo >= 0));",
-   "CREATE TABLE faixa_preco (minimo numeric NOT NULL, maximo numeric, nome text, CONSTRAINT chave PRIMARY KEY (nome)); ALTER TABLE faixa_preco ADD CONSTRAINT faixa_preco_minimo_positivo CHECK (NOT minimo < 0), ADD CONSTRAINT faixa_preco_ordem CHECK (minimo < COALESCE(maximo, 'Infinity'));"
+   "CREATE TABLE price_range (name text PRIMARY KEY, minimum numeric NOT NULL, maximum numeric, CONSTRAINT price_range_order CHECK (maximum IS NULL OR maximum > minimum), CONSTRAINT price_range_positive_minimum CHECK (minimum >= 0));",
+   "CREATE TABLE price_range (minimum numeric NOT NULL, maximum numeric, name text, CONSTRAINT key PRIMARY KEY (name)); ALTER TABLE price_range ADD CONSTRAINT price_range_positive_minimum CHECK (NOT minimum < 0), ADD CONSTRAINT price_range_order CHECK (minimum < COALESCE(maximum, 'Infinity'));"
   ]
  },
  "c02-e19": {
@@ -35,20 +35,20 @@
    {
     "pt": "ao inserir fotos válidas e inválidas",
     "en": "when valid and invalid photos are inserted",
-    "verify": "CREATE TEMP TABLE prova (tentativa text, resultado text);\nDO $$\nDECLARE r record; nome_c text;\nBEGIN\n  FOR r IN SELECT * FROM (VALUES\n    ('foto completa', 1, 1, 'a.jpg'),\n    ('outra foto da mesma avaliação', 2, 1, 'b.jpg'),\n    ('foto de outra avaliação', 3, 2, 'c.jpg'),\n    ('id repetido', 1, 2, 'd.jpg'),\n    ('id nulo', NULL, 2, 'e.jpg'),\n    ('sem avaliação', 4, NULL, 'f.jpg'),\n    ('avaliação que não existe', 5, -1, 'g.jpg'),\n    ('sem url', 6, 2, NULL)\n  ) AS v(tentativa, id, avaliacao_id, url) LOOP\n    BEGIN\n      INSERT INTO avaliacao_foto (id, avaliacao_id, url) OVERRIDING SYSTEM VALUE VALUES (r.id, r.avaliacao_id, r.url);\n      INSERT INTO prova VALUES (r.tentativa, 'aceita');\n    EXCEPTION WHEN integrity_constraint_violation THEN\n      GET STACKED DIAGNOSTICS nome_c = CONSTRAINT_NAME;\n      INSERT INTO prova VALUES (r.tentativa, 'recusada: ' || SQLSTATE);\n    END;\n  END LOOP;\nEND $$;\nDELETE FROM avaliacoes WHERE id = 1;\nINSERT INTO prova SELECT 'fotos que restam sem a avaliação 1', string_agg(url, ', ' ORDER BY url) FROM avaliacao_foto;\nSELECT tentativa, resultado FROM prova;"
+    "verify": "CREATE TEMP TABLE exam (attempt text, result text);\nDO $$\nDECLARE r record; c_name text;\nBEGIN\n  FOR r IN SELECT * FROM (VALUES\n    ('foto completa', 1, 1, 'a.jpg'),\n    ('outra foto da mesma avaliação', 2, 1, 'b.jpg'),\n    ('foto de outra avaliação', 3, 2, 'c.jpg'),\n    ('id repetido', 1, 2, 'd.jpg'),\n    ('id nulo', NULL, 2, 'e.jpg'),\n    ('sem avaliação', 4, NULL, 'f.jpg'),\n    ('avaliação que não existe', 5, -1, 'g.jpg'),\n    ('sem url', 6, 2, NULL)\n  ) AS v(attempt, id, review_id, url) LOOP\n    BEGIN\n      INSERT INTO review_photo (id, review_id, url) OVERRIDING SYSTEM VALUE VALUES (r.id, r.review_id, r.url);\n      INSERT INTO exam VALUES (r.attempt, 'aceita');\n    EXCEPTION WHEN integrity_constraint_violation THEN\n      GET STACKED DIAGNOSTICS c_name = CONSTRAINT_NAME;\n      INSERT INTO exam VALUES (r.attempt, 'recusada: ' || SQLSTATE);\n    END;\n  END LOOP;\nEND $$;\nDELETE FROM reviews WHERE id = 1;\nINSERT INTO exam SELECT 'fotos que restam sem a avaliação 1', string_agg(url, ', ' ORDER BY url) FROM review_photo;\nSELECT attempt, result FROM exam;"
    }
   ],
   "rejects": [
-   "CREATE TABLE avaliacao_foto (id int, avaliacao_id int NOT NULL REFERENCES avaliacoes(id) ON DELETE CASCADE, url text); CREATE INDEX ON avaliacao_foto (avaliacao_id);",
-   "CREATE TABLE avaliacao_foto (id int PRIMARY KEY, avaliacao_id int NOT NULL REFERENCES avaliacoes(id) ON DELETE CASCADE, url text); CREATE INDEX ON avaliacao_foto (avaliacao_id);",
-   "CREATE TABLE avaliacao_foto (id int NOT NULL, avaliacao_id int NOT NULL REFERENCES avaliacoes(id) ON DELETE CASCADE, url text NOT NULL); CREATE INDEX ON avaliacao_foto (avaliacao_id);",
-   "CREATE TABLE avaliacao_foto (id int PRIMARY KEY, avaliacao_id int REFERENCES avaliacoes(id) ON DELETE CASCADE, url text NOT NULL); CREATE INDEX ON avaliacao_foto (avaliacao_id);",
-   "CREATE TABLE avaliacao_foto (id int PRIMARY KEY, avaliacao_id int NOT NULL REFERENCES avaliacoes(id), url text NOT NULL); CREATE INDEX ON avaliacao_foto (avaliacao_id);",
-   "CREATE TABLE avaliacao_foto (id int PRIMARY KEY, avaliacao_id int NOT NULL REFERENCES avaliacoes(id) ON DELETE CASCADE, url text NOT NULL);"
+   "CREATE TABLE review_photo (id int, review_id int NOT NULL REFERENCES reviews(id) ON DELETE CASCADE, url text); CREATE INDEX ON review_photo (review_id);",
+   "CREATE TABLE review_photo (id int PRIMARY KEY, review_id int NOT NULL REFERENCES reviews(id) ON DELETE CASCADE, url text); CREATE INDEX ON review_photo (review_id);",
+   "CREATE TABLE review_photo (id int NOT NULL, review_id int NOT NULL REFERENCES reviews(id) ON DELETE CASCADE, url text NOT NULL); CREATE INDEX ON review_photo (review_id);",
+   "CREATE TABLE review_photo (id int PRIMARY KEY, review_id int REFERENCES reviews(id) ON DELETE CASCADE, url text NOT NULL); CREATE INDEX ON review_photo (review_id);",
+   "CREATE TABLE review_photo (id int PRIMARY KEY, review_id int NOT NULL REFERENCES reviews(id), url text NOT NULL); CREATE INDEX ON review_photo (review_id);",
+   "CREATE TABLE review_photo (id int PRIMARY KEY, review_id int NOT NULL REFERENCES reviews(id) ON DELETE CASCADE, url text NOT NULL);"
   ],
   "accepts": [
-   "CREATE TABLE avaliacao_foto (url text NOT NULL, avaliacao_id int NOT NULL, id int GENERATED ALWAYS AS IDENTITY, CONSTRAINT foto_pk PRIMARY KEY (id), CONSTRAINT foto_da_avaliacao FOREIGN KEY (avaliacao_id) REFERENCES avaliacoes ON DELETE CASCADE); CREATE INDEX idx_foto ON avaliacao_foto USING btree (avaliacao_id);",
-   "CREATE TABLE avaliacao_foto (id int PRIMARY KEY, avaliacao_id int NOT NULL, url text NOT NULL); ALTER TABLE avaliacao_foto ADD FOREIGN KEY (avaliacao_id) REFERENCES avaliacoes (id) ON DELETE CASCADE ON UPDATE CASCADE; CREATE INDEX foto_idx ON avaliacao_foto (avaliacao_id) INCLUDE (url);"
+   "CREATE TABLE review_photo (url text NOT NULL, review_id int NOT NULL, id int GENERATED ALWAYS AS IDENTITY, CONSTRAINT photo_pk PRIMARY KEY (id), CONSTRAINT review_photo FOREIGN KEY (review_id) REFERENCES reviews ON DELETE CASCADE); CREATE INDEX idx_photo ON review_photo USING btree (review_id);",
+   "CREATE TABLE review_photo (id int PRIMARY KEY, review_id int NOT NULL, url text NOT NULL); ALTER TABLE review_photo ADD FOREIGN KEY (review_id) REFERENCES reviews (id) ON DELETE CASCADE ON UPDATE CASCADE; CREATE INDEX photo_idx ON review_photo (review_id) INCLUDE (url);"
   ]
  },
  "c02-e23": {
@@ -56,18 +56,18 @@
    {
     "pt": "com outros textos que não são e-mail",
     "en": "with other strings that are not email addresses",
-    "verify": "CREATE TEMP TABLE prova (tentativa text, resultado text);\nDO $$\nDECLARE r record; nome_c text;\nBEGIN\n  FOR r IN SELECT * FROM (VALUES\n    ('ana@ex.com'), ('ana.souza@mail.ex.com'), ('ana.ex.com'), ('ana@ex'),\n    ('@ex.com'), ('ana@bia@ex.com'), ('ana.souza@ex')\n  ) AS v(tentativa) LOOP\n    BEGIN\n      PERFORM r.tentativa::email_simples;\n      INSERT INTO prova VALUES (r.tentativa, 'aceita');\n    EXCEPTION WHEN integrity_constraint_violation THEN\n      GET STACKED DIAGNOSTICS nome_c = CONSTRAINT_NAME;\n      INSERT INTO prova VALUES (r.tentativa, 'recusada: ' || SQLSTATE);\n    END;\n  END LOOP;\nEND $$;\nSELECT tentativa, resultado FROM prova;"
+    "verify": "CREATE TEMP TABLE exam (attempt text, result text);\nDO $$\nDECLARE r record; c_name text;\nBEGIN\n  FOR r IN SELECT * FROM (VALUES\n    ('ana@ex.com'), ('ana.souza@mail.ex.com'), ('ana.ex.com'), ('ana@ex'),\n    ('@ex.com'), ('ana@bia@ex.com'), ('ana.souza@ex')\n  ) AS v(attempt) LOOP\n    BEGIN\n      PERFORM r.attempt::simple_email;\n      INSERT INTO exam VALUES (r.attempt, 'aceita');\n    EXCEPTION WHEN integrity_constraint_violation THEN\n      GET STACKED DIAGNOSTICS c_name = CONSTRAINT_NAME;\n      INSERT INTO exam VALUES (r.attempt, 'recusada: ' || SQLSTATE);\n    END;\n  END LOOP;\nEND $$;\nSELECT attempt, result FROM exam;"
    }
   ],
   "rejects": [
-   "CREATE DOMAIN email_simples AS text CHECK (VALUE LIKE '%@%');",
-   "CREATE DOMAIN email_simples AS text CHECK (VALUE LIKE '%@%.%');",
-   "CREATE DOMAIN email_simples AS text CHECK (VALUE ~ '[^@\\s]+@[^@\\s]+\\.[^@\\s]+');",
-   "CREATE DOMAIN email_simples AS text CHECK (VALUE ~ '^[^@\\s]+@[^@\\s]+$');"
+   "CREATE DOMAIN simple_email AS text CHECK (VALUE LIKE '%@%');",
+   "CREATE DOMAIN simple_email AS text CHECK (VALUE LIKE '%@%.%');",
+   "CREATE DOMAIN simple_email AS text CHECK (VALUE ~ '[^@\\s]+@[^@\\s]+\\.[^@\\s]+');",
+   "CREATE DOMAIN simple_email AS text CHECK (VALUE ~ '^[^@\\s]+@[^@\\s]+$');"
   ],
   "accepts": [
-   "CREATE DOMAIN email_simples text CONSTRAINT formato CHECK (VALUE ~* '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$');",
-   "CREATE DOMAIN email_simples AS text; ALTER DOMAIN email_simples ADD CONSTRAINT um_arroba CHECK (VALUE LIKE '_%@_%._%' AND VALUE NOT LIKE '%@%@%');"
+   "CREATE DOMAIN simple_email text CONSTRAINT formato CHECK (VALUE ~* '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$');",
+   "CREATE DOMAIN simple_email AS text; ALTER DOMAIN simple_email ADD CONSTRAINT one_at_sign CHECK (VALUE LIKE '_%@_%._%' AND VALUE NOT LIKE '%@%@%');"
   ]
  },
  "c02-e25": {
@@ -75,24 +75,24 @@
    {
     "pt": "ao inserir saldos novos",
     "en": "when new balances are inserted",
-    "verify": "CREATE TEMP TABLE prova (tentativa text, resultado text);\nDO $$\nDECLARE r record; nome_c text;\nBEGIN\n  FOR r IN SELECT * FROM (VALUES\n    ('saldo positivo', 101, 10.00),\n    ('saldo zero', 102, 0),\n    ('um centavo negativo', 103, -0.01),\n    ('muito negativo', 104, -5000.00)\n  ) AS v(tentativa, id, saldo) LOOP\n    BEGIN\n      INSERT INTO cadastro (id, nome, saldo) VALUES (r.id, 'Teste', r.saldo);\n      INSERT INTO prova VALUES (r.tentativa, 'aceita');\n    EXCEPTION WHEN integrity_constraint_violation THEN\n      GET STACKED DIAGNOSTICS nome_c = CONSTRAINT_NAME;\n      INSERT INTO prova VALUES (r.tentativa, 'recusada: ' || CASE WHEN SQLSTATE = '23514' THEN nome_c ELSE SQLSTATE END);\n    END;\n  END LOOP;\nEND $$;\nSELECT tentativa, resultado FROM prova;"
+    "verify": "CREATE TEMP TABLE exam (attempt text, result text);\nDO $$\nDECLARE r record; c_name text;\nBEGIN\n  FOR r IN SELECT * FROM (VALUES\n    ('saldo positivo', 101, 10.00),\n    ('saldo zero', 102, 0),\n    ('um centavo negativo', 103, -0.01),\n    ('muito negativo', 104, -5000.00)\n  ) AS v(attempt, id, balance) LOOP\n    BEGIN\n      INSERT INTO registration (id, name, balance) VALUES (r.id, 'Teste', r.balance);\n      INSERT INTO exam VALUES (r.attempt, 'aceita');\n    EXCEPTION WHEN integrity_constraint_violation THEN\n      GET STACKED DIAGNOSTICS c_name = CONSTRAINT_NAME;\n      INSERT INTO exam VALUES (r.attempt, 'recusada: ' || CASE WHEN SQLSTATE = '23514' THEN c_name ELSE SQLSTATE END);\n    END;\n  END LOOP;\nEND $$;\nSELECT attempt, result FROM exam;"
    },
    {
     "pt": "conferindo o tipo exato e o saldo de cada pessoa",
     "en": "checking the exact type and each person's balance",
-    "verify": "SELECT c.id, c.saldo, format_type(a.atttypid, a.atttypmod) AS tipo\nFROM cadastro c JOIN pg_attribute a ON a.attrelid = 'cadastro'::regclass AND a.attname = 'saldo'\nORDER BY c.id;"
+    "verify": "SELECT c.id, c.balance, format_type(a.atttypid, a.atttypmod) AS type\nFROM registration c JOIN pg_attribute a ON a.attrelid = 'registration'::regclass AND a.attname = 'balance'\nORDER BY c.id;"
    }
   ],
   "rejects": [
-   "ALTER TABLE cadastro ALTER COLUMN saldo TYPE numeric(12,2) USING replace(replace(saldo, '.', ''), ',', '.')::numeric, ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (saldo >= -999999) NOT VALID;",
-   "ALTER TABLE cadastro ALTER COLUMN saldo TYPE numeric(12,2) USING replace(replace(saldo, '.', ''), ',', '.')::numeric, ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (saldo > 0) NOT VALID;",
-   "ALTER TABLE cadastro ALTER COLUMN saldo TYPE numeric(12,2) USING replace(replace(saldo, '.', ''), ',', '.')::numeric, ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (true) NOT VALID;",
-   "ALTER TABLE cadastro ALTER COLUMN saldo TYPE numeric(12,2) USING replace(replace(saldo, '.', ''), ',', '.')::numeric, ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (saldo >= -100);",
-   "ALTER TABLE cadastro ALTER COLUMN saldo TYPE numeric USING replace(replace(saldo, '.', ''), ',', '.')::numeric, ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (saldo >= 0) NOT VALID;"
+   "ALTER TABLE registration ALTER COLUMN balance TYPE numeric(12,2) USING replace(replace(balance, '.', ''), ',', '.')::numeric, ADD CONSTRAINT registration_balance_non_negative CHECK (balance >= -999999) NOT VALID;",
+   "ALTER TABLE registration ALTER COLUMN balance TYPE numeric(12,2) USING replace(replace(balance, '.', ''), ',', '.')::numeric, ADD CONSTRAINT registration_balance_non_negative CHECK (balance > 0) NOT VALID;",
+   "ALTER TABLE registration ALTER COLUMN balance TYPE numeric(12,2) USING replace(replace(balance, '.', ''), ',', '.')::numeric, ADD CONSTRAINT registration_balance_non_negative CHECK (true) NOT VALID;",
+   "ALTER TABLE registration ALTER COLUMN balance TYPE numeric(12,2) USING replace(replace(balance, '.', ''), ',', '.')::numeric, ADD CONSTRAINT registration_balance_non_negative CHECK (balance >= -100);",
+   "ALTER TABLE registration ALTER COLUMN balance TYPE numeric USING replace(replace(balance, '.', ''), ',', '.')::numeric, ADD CONSTRAINT registration_balance_non_negative CHECK (balance >= 0) NOT VALID;"
   ],
   "accepts": [
-   "ALTER TABLE cadastro ALTER saldo SET DATA TYPE decimal(12,2) USING translate(saldo, ',.', '.')::decimal; ALTER TABLE cadastro ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (NOT saldo < 0) NOT VALID;",
-   "ALTER TABLE cadastro ADD COLUMN s2 numeric(12,2); UPDATE cadastro SET s2 = replace(replace(saldo, '.', ''), ',', '.')::numeric; ALTER TABLE cadastro DROP COLUMN saldo; ALTER TABLE cadastro RENAME COLUMN s2 TO saldo; ALTER TABLE cadastro ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (saldo >= 0) NOT VALID;"
+   "ALTER TABLE registration ALTER balance SET DATA TYPE decimal(12,2) USING translate(balance, ',.', '.')::decimal; ALTER TABLE registration ADD CONSTRAINT registration_balance_non_negative CHECK (NOT balance < 0) NOT VALID;",
+   "ALTER TABLE registration ADD COLUMN s2 numeric(12,2); UPDATE registration SET s2 = replace(replace(balance, '.', ''), ',', '.')::numeric; ALTER TABLE registration DROP COLUMN balance; ALTER TABLE registration RENAME COLUMN s2 TO balance; ALTER TABLE registration ADD CONSTRAINT registration_balance_non_negative CHECK (balance >= 0) NOT VALID;"
   ]
  },
  "c02-e28": {
@@ -100,30 +100,30 @@
    {
     "pt": "tentando gravar um saldo negativo",
     "en": "when a negative balance is written",
-    "verify": "CREATE TEMP TABLE prova (tentativa text, resultado text);\nDO $$\nDECLARE r record;\nBEGIN\n  FOR r IN SELECT * FROM (VALUES ('saldo zero', 101, 0), ('um centavo negativo', 102, -0.01)) AS v(tentativa, id, saldo) LOOP\n    BEGIN\n      INSERT INTO cadastro (id, nome, saldo) VALUES (r.id, 'Teste', r.saldo);\n      INSERT INTO prova VALUES (r.tentativa, 'aceita');\n    EXCEPTION WHEN integrity_constraint_violation THEN\n      INSERT INTO prova VALUES (r.tentativa, 'recusada: ' || SQLSTATE);\n    END;\n  END LOOP;\nEND $$;\nSELECT tentativa, resultado FROM prova;"
+    "verify": "CREATE TEMP TABLE exam (attempt text, result text);\nDO $$\nDECLARE r record;\nBEGIN\n  FOR r IN SELECT * FROM (VALUES ('saldo zero', 101, 0), ('um centavo negativo', 102, -0.01)) AS v(attempt, id, balance) LOOP\n    BEGIN\n      INSERT INTO registration (id, name, balance) VALUES (r.id, 'Teste', r.balance);\n      INSERT INTO exam VALUES (r.attempt, 'aceita');\n    EXCEPTION WHEN integrity_constraint_violation THEN\n      INSERT INTO exam VALUES (r.attempt, 'recusada: ' || SQLSTATE);\n    END;\n  END LOOP;\nEND $$;\nSELECT attempt, result FROM exam;"
    }
   ],
   "rejects": [
-   "ALTER TABLE cadastro ALTER COLUMN saldo TYPE numeric(12,2) USING replace(replace(saldo, '.', ''), ',', '.')::numeric, ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (saldo >= 0) NOT VALID; UPDATE cadastro SET saldo = 0 WHERE saldo < 0;",
-   "ALTER TABLE cadastro ALTER COLUMN saldo TYPE numeric(12,2) USING replace(replace(saldo, '.', ''), ',', '.')::numeric, ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (saldo >= 0) NOT VALID; UPDATE cadastro SET saldo = abs(saldo); ALTER TABLE cadastro VALIDATE CONSTRAINT cadastro_saldo_nao_negativo;",
-   "ALTER TABLE cadastro ALTER COLUMN saldo TYPE numeric(12,2) USING replace(replace(saldo, '.', ''), ',', '.')::numeric, ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (saldo >= 0) NOT VALID; DELETE FROM cadastro WHERE saldo < 0; ALTER TABLE cadastro VALIDATE CONSTRAINT cadastro_saldo_nao_negativo;",
-   "ALTER TABLE cadastro ALTER COLUMN saldo TYPE numeric(12,2) USING replace(replace(saldo, '.', ''), ',', '.')::numeric, ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (saldo >= 0) NOT VALID; ALTER TABLE cadastro VALIDATE CONSTRAINT cadastro_saldo_nao_negativo; UPDATE cadastro SET saldo = 0 WHERE saldo < 0;"
+   "ALTER TABLE registration ALTER COLUMN balance TYPE numeric(12,2) USING replace(replace(balance, '.', ''), ',', '.')::numeric, ADD CONSTRAINT registration_balance_non_negative CHECK (balance >= 0) NOT VALID; UPDATE registration SET balance = 0 WHERE balance < 0;",
+   "ALTER TABLE registration ALTER COLUMN balance TYPE numeric(12,2) USING replace(replace(balance, '.', ''), ',', '.')::numeric, ADD CONSTRAINT registration_balance_non_negative CHECK (balance >= 0) NOT VALID; UPDATE registration SET balance = abs(balance); ALTER TABLE registration VALIDATE CONSTRAINT registration_balance_non_negative;",
+   "ALTER TABLE registration ALTER COLUMN balance TYPE numeric(12,2) USING replace(replace(balance, '.', ''), ',', '.')::numeric, ADD CONSTRAINT registration_balance_non_negative CHECK (balance >= 0) NOT VALID; DELETE FROM registration WHERE balance < 0; ALTER TABLE registration VALIDATE CONSTRAINT registration_balance_non_negative;",
+   "ALTER TABLE registration ALTER COLUMN balance TYPE numeric(12,2) USING replace(replace(balance, '.', ''), ',', '.')::numeric, ADD CONSTRAINT registration_balance_non_negative CHECK (balance >= 0) NOT VALID; ALTER TABLE registration VALIDATE CONSTRAINT registration_balance_non_negative; UPDATE registration SET balance = 0 WHERE balance < 0;"
   ],
   "accepts": [
-   "ALTER TABLE cadastro ALTER COLUMN saldo TYPE numeric(12,2) USING replace(replace(saldo, '.', ''), ',', '.')::numeric, ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (saldo >= 0) NOT VALID; UPDATE cadastro SET saldo = greatest(saldo, 0); ALTER TABLE cadastro VALIDATE CONSTRAINT cadastro_saldo_nao_negativo;",
-   "ALTER TABLE cadastro ALTER COLUMN saldo TYPE numeric(12,2) USING replace(replace(saldo, '.', ''), ',', '.')::numeric, ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (saldo >= 0) NOT VALID; UPDATE cadastro SET saldo = 0 WHERE nome LIKE 'Bruno%'; ALTER TABLE cadastro VALIDATE CONSTRAINT cadastro_saldo_nao_negativo;"
+   "ALTER TABLE registration ALTER COLUMN balance TYPE numeric(12,2) USING replace(replace(balance, '.', ''), ',', '.')::numeric, ADD CONSTRAINT registration_balance_non_negative CHECK (balance >= 0) NOT VALID; UPDATE registration SET balance = greatest(balance, 0); ALTER TABLE registration VALIDATE CONSTRAINT registration_balance_non_negative;",
+   "ALTER TABLE registration ALTER COLUMN balance TYPE numeric(12,2) USING replace(replace(balance, '.', ''), ',', '.')::numeric, ADD CONSTRAINT registration_balance_non_negative CHECK (balance >= 0) NOT VALID; UPDATE registration SET balance = 0 WHERE name LIKE 'Bruno%'; ALTER TABLE registration VALIDATE CONSTRAINT registration_balance_non_negative;"
   ]
  },
  "c02-e27": {
-  "expectOn": "(?m)^(materialized )?view [^.\\s]+ depends on column preco of table produtos$",
+  "expectOn": "(?m)^(materialized )?view [^.\\s]+ depends on column price of table products$",
   "rejects": [
-   "ALTER TABLE produtos DROP COLUMN preco;",
-   "CREATE VIEW v AS SELECT id FROM produtos; ALTER TABLE produtos DROP COLUMN preco;",
-   "CREATE VIEW v AS SELECT preco FROM produtos; DROP TABLE clientes;"
+   "ALTER TABLE products DROP COLUMN price;",
+   "CREATE VIEW v AS SELECT id FROM products; ALTER TABLE products DROP COLUMN price;",
+   "CREATE VIEW v AS SELECT price FROM products; DROP TABLE customers;"
   ],
   "accepts": [
-   "CREATE OR REPLACE VIEW public.baratos AS SELECT * FROM public.produtos WHERE preco < 100; ALTER TABLE public.produtos DROP preco RESTRICT;",
-   "CREATE VIEW media (valor) AS SELECT avg(preco) FROM produtos; ALTER TABLE produtos DROP COLUMN preco;"
+   "CREATE OR REPLACE VIEW public.baratos AS SELECT * FROM public.products WHERE price < 100; ALTER TABLE public.products DROP price RESTRICT;",
+   "CREATE VIEW average (value) AS SELECT avg(price) FROM products; ALTER TABLE products DROP COLUMN price;"
   ]
  },
  "c02-e22": {
@@ -131,17 +131,17 @@
    {
     "pt": "quando a tabela só confere reservas da sala 1 que invadam exatamente 15 minutos de outra",
     "en": "when the table only checks room 1 bookings that overlap another by exactly 15 minutes",
-    "setup": "CREATE FUNCTION so_15_minutos() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF NEW.sala = 1\n     AND (SELECT sum(upper(r.periodo * NEW.periodo) - lower(r.periodo * NEW.periodo)) FROM sala_reserva r\n          WHERE r.sala = NEW.sala AND r.periodo && NEW.periodo) = interval '15 minutes' THEN\n    RETURN NEW;\n  END IF;\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER so_15_minutos BEFORE INSERT ON sala_reserva FOR EACH ROW EXECUTE FUNCTION so_15_minutos();"
+    "setup": "CREATE FUNCTION only_15_minutes() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF NEW.room = 1\n     AND (SELECT sum(upper(r.period * NEW.period) - lower(r.period * NEW.period)) FROM room_booking r\n          WHERE r.room = NEW.room AND r.period && NEW.period) = interval '15 minutes' THEN\n    RETURN NEW;\n  END IF;\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER only_15_minutes BEFORE INSERT ON room_booking FOR EACH ROW EXECUTE FUNCTION only_15_minutes();"
    }
   ],
   "rejects": [
-   "INSERT INTO sala_reserva (sala, periodo) VALUES (1, '[2025-06-02 09:00-03, 2025-06-02 11:00-03)');",
-   "INSERT INTO sala_reserva (sala, periodo) VALUES (1, '[2025-06-02 11:00-03, 2025-06-02 12:00-03)');",
-   "INSERT INTO sala_reserva (sala, periodo) VALUES (2, '[2025-06-02 11:45-03, 2025-06-02 13:00-03)');"
+   "INSERT INTO room_booking (room, period) VALUES (1, '[2025-06-02 09:00-03, 2025-06-02 11:00-03)');",
+   "INSERT INTO room_booking (room, period) VALUES (1, '[2025-06-02 11:00-03, 2025-06-02 12:00-03)');",
+   "INSERT INTO room_booking (room, period) VALUES (2, '[2025-06-02 11:45-03, 2025-06-02 13:00-03)');"
   ],
   "accepts": [
-   "INSERT INTO sala_reserva (periodo, sala) VALUES (tstzrange('2025-06-02 08:00-03', '2025-06-02 09:15-03'), 1);",
-   "INSERT INTO sala_reserva (sala, periodo) VALUES (1, '[2025-06-02 10:30-03, 2025-06-02 10:45-03)');"
+   "INSERT INTO room_booking (period, room) VALUES (tstzrange('2025-06-02 08:00-03', '2025-06-02 09:15-03'), 1);",
+   "INSERT INTO room_booking (room, period) VALUES (1, '[2025-06-02 10:30-03, 2025-06-02 10:45-03)');"
   ]
  },
  "c02-e3": {
@@ -158,56 +158,56 @@
   "expectOn": "character\\(2\\)",
   "expectIn": [
    "\\bupdate\\b",
-   "\\bclientes\\b"
+   "\\bcustomers\\b"
   ],
   "rejects": [
-   "INSERT INTO clientes (id, nome, email, uf, criado_em) VALUES (100, 'Teste', 'teste@email.com', 'SPX', '2025-01-01');"
+   "INSERT INTO customers (id, name, email, state, created_at) VALUES (100, 'Teste', 'teste@email.com', 'SPX', '2025-01-01');"
   ],
   "accepts": [
-   "update public.clientes set uf = 'RIO' where id = 2",
-   "UPDATE clientes SET (cidade, uf) = ('São Paulo', 'SPA') WHERE nome = 'Ana Souza';"
+   "update public.customers set state = 'RIO' where id = 2",
+   "UPDATE customers SET (city, state) = ('São Paulo', 'SPA') WHERE name = 'Ana Souza';"
   ]
  },
  "c02-e13": {
   "expectIn": [
    "\\binsert\\b",
-   "\\bsala_reserva\\b"
+   "\\broom_booking\\b"
   ],
   "rejects": [
    "CREATE TEMP TABLE outra (id int GENERATED ALWAYS AS IDENTITY, n int);\nINSERT INTO outra (id, n) VALUES (1, 1);"
   ],
   "accepts": [
-   "INSERT INTO c02.sala_reserva VALUES (50, 9, tstzrange('2025-07-01', '2025-07-02'));",
-   "INSERT INTO sala_reserva (id, sala, periodo) SELECT 77, 2, '[2026-01-01,2026-01-02)';"
+   "INSERT INTO c02.room_booking VALUES (50, 9, tstzrange('2025-07-01', '2025-07-02'));",
+   "INSERT INTO room_booking (id, room, period) SELECT 77, 2, '[2026-01-01,2026-01-02)';"
   ]
  },
  "c02-e16": {
-  "expectOn": "produtos_preco_check",
+  "expectOn": "products_price_check",
   "expectIn": [
    "\\bupdate\\b"
   ],
   "rejects": [
-   "INSERT INTO produtos (id, nome, categoria_id, preco) VALUES (9999, 'Teste', 3, 0);"
+   "INSERT INTO products (id, name, category_id, price) VALUES (9999, 'Teste', 3, 0);"
   ],
   "accepts": [
-   "UPDATE produtos SET preco = -1 WHERE id = 2;",
-   "UPDATE public.produtos SET preco = preco * 0 WHERE id = 3;"
+   "UPDATE products SET price = -1 WHERE id = 2;",
+   "UPDATE public.products SET price = price * 0 WHERE id = 3;"
   ]
  },
  "c02-e18": {
   "expectOn": "cannot use subquery in check constraint",
   "expectIn": [
-   "\\bitem_carrinho\\b",
-   "\\bprodutos\\b"
+   "\\bcart_item\\b",
+   "\\bproducts\\b"
   ],
   "rejects": [
-   "CREATE TABLE item_carrinho (produto_id int CHECK ((SELECT true)));",
-   "CREATE TABLE outra (produto_id int CHECK ((SELECT ativo FROM produtos WHERE id = produto_id)));",
-   "TRUNCATE public.clientes;"
+   "CREATE TABLE cart_item (product_id int CHECK ((SELECT true)));",
+   "CREATE TABLE outra (product_id int CHECK ((SELECT active FROM products WHERE id = product_id)));",
+   "TRUNCATE public.customers;"
   ],
   "accepts": [
-   "CREATE TABLE item_carrinho (produto_id int, CHECK (produto_id IN (SELECT id FROM produtos WHERE ativo)));",
-   "CREATE TABLE item_carrinho (produto_id int, CONSTRAINT ativo CHECK (EXISTS (SELECT 1 FROM produtos p WHERE p.id = produto_id AND p.ativo)));"
+   "CREATE TABLE cart_item (product_id int, CHECK (product_id IN (SELECT id FROM products WHERE active)));",
+   "CREATE TABLE cart_item (product_id int, CONSTRAINT active CHECK (EXISTS (SELECT 1 FROM products p WHERE p.id = product_id AND p.active)));"
   ]
  },
  "c02-e2": {
@@ -215,11 +215,11 @@
    {
     "pt": "com uma coluna que foi acrescentada e depois removida",
     "en": "with a column that was added and then dropped",
-    "setup": "ALTER TABLE public.itens_pedido ADD COLUMN brinde boolean;\nALTER TABLE public.itens_pedido DROP COLUMN brinde;"
+    "setup": "ALTER TABLE public.order_items ADD COLUMN gift boolean;\nALTER TABLE public.order_items DROP COLUMN gift;"
    }
   ],
   "rejects": [
-   "SELECT attname AS coluna, format_type(atttypid, atttypmod) AS tipo, attnotnull AS not_null\nFROM pg_attribute\nWHERE attrelid = 'public.itens_pedido'::regclass AND attnum > 0\nORDER BY attnum;"
+   "SELECT attname AS column_name, format_type(atttypid, atttypmod) AS type, attnotnull AS not_null\nFROM pg_attribute\nWHERE attrelid = 'public.order_items'::regclass AND attnum > 0\nORDER BY attnum;"
   ]
  },
  "c02-e20": {
@@ -227,71 +227,71 @@
    {
     "pt": "com uma chave estrangeira de duas colunas",
     "en": "with a two-column foreign key",
-    "setup": "CREATE TABLE public.trocas (id int PRIMARY KEY, pedido_id int NOT NULL, produto_id int NOT NULL,\n  CONSTRAINT trocas_item_fkey FOREIGN KEY (pedido_id, produto_id) REFERENCES public.itens_pedido);"
+    "setup": "CREATE TABLE public.exchanges (id int PRIMARY KEY, order_id int NOT NULL, product_id int NOT NULL,\n  CONSTRAINT exchanges_item_fkey FOREIGN KEY (order_id, product_id) REFERENCES public.order_items);"
    }
   ],
   "rejects": [
-   "SELECT c.conrelid::regclass::text AS tabela, c.conname\nFROM pg_constraint c\nWHERE c.contype = 'f'\n  AND c.connamespace = 'public'::regnamespace\n  AND NOT EXISTS (\n    SELECT 1 FROM pg_index i\n    WHERE i.indrelid = c.conrelid AND i.indkey[0] = c.conkey[1]);"
+   "SELECT c.conrelid::regclass::text AS table_name, c.conname\nFROM pg_constraint c\nWHERE c.contype = 'f'\n  AND c.connamespace = 'public'::regnamespace\n  AND NOT EXISTS (\n    SELECT 1 FROM pg_index i\n    WHERE i.indrelid = c.conrelid AND i.indkey[0] = c.conkey[1]);"
   ]
  },
  "c02-e15": {
   "cases": [
    {
-    "pt": "conferindo o NOT NULL de quantidade e preco_unitario",
-    "en": "checking the NOT NULL on quantidade and preco_unitario",
-    "verify": "SELECT attname, attnotnull FROM pg_attribute WHERE attrelid = 'linha_nf'::regclass AND attname IN ('quantidade', 'preco_unitario') ORDER BY attname;"
+    "pt": "conferindo o NOT NULL de quantity e unit_price",
+    "en": "checking the NOT NULL on quantity and unit_price",
+    "verify": "SELECT attname, attnotnull FROM pg_attribute WHERE attrelid = 'nf_line'::regclass AND attname IN ('quantity', 'unit_price') ORDER BY attname;"
    }
   ],
   "rejects": [
-   "CREATE TABLE linha_nf (\n  quantidade     int,\n  preco_unitario numeric(10,2) NOT NULL,\n  total          numeric GENERATED ALWAYS AS (quantidade * preco_unitario) STORED\n);\nINSERT INTO linha_nf (quantidade, preco_unitario) VALUES (2, 19.90);"
+   "CREATE TABLE nf_line (\n  quantity     int,\n  unit_price numeric(10,2) NOT NULL,\n  total          numeric GENERATED ALWAYS AS (quantity * unit_price) STORED\n);\nINSERT INTO nf_line (quantity, unit_price) VALUES (2, 19.90);"
   ],
   "accepts": [
-   "CREATE TABLE linha_nf (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, quantidade int NOT NULL, preco_unitario numeric(10,2) NOT NULL, total numeric(12,2) GENERATED ALWAYS AS (preco_unitario * quantidade) STORED); INSERT INTO linha_nf (preco_unitario, quantidade) VALUES (19.90, 2);",
-   "CREATE TABLE linha_nf (quantidade int NOT NULL, preco_unitario numeric(10,2) NOT NULL); ALTER TABLE linha_nf ADD COLUMN total numeric NOT NULL GENERATED ALWAYS AS (quantidade * preco_unitario) STORED; INSERT INTO linha_nf VALUES (2, 19.90);"
+   "CREATE TABLE nf_line (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, quantity int NOT NULL, unit_price numeric(10,2) NOT NULL, total numeric(12,2) GENERATED ALWAYS AS (unit_price * quantity) STORED); INSERT INTO nf_line (unit_price, quantity) VALUES (19.90, 2);",
+   "CREATE TABLE nf_line (quantity int NOT NULL, unit_price numeric(10,2) NOT NULL); ALTER TABLE nf_line ADD COLUMN total numeric NOT NULL GENERATED ALWAYS AS (quantity * unit_price) STORED; INSERT INTO nf_line VALUES (2, 19.90);"
   ]
  },
  "c02-e11": {
   "set": {
-   "verify": "CREATE OR REPLACE FUNCTION pg_temp.tenta(comando text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE regra text;\nBEGIN\n  EXECUTE comando;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN integrity_constraint_violation THEN\n    GET STACKED DIAGNOSTICS regra = CONSTRAINT_NAME;\n    RETURN 'recusado por ' || regra;\nEND $f$;\nSELECT s AS status, pg_temp.tenta(format('INSERT INTO public.pedidos (id, cliente_id, criado_em, status) VALUES (9001, 1, ''2025-12-20 10:00-03'', %L)', s)) AS resultado\nFROM unnest('{pendente,pago,enviado,entregue,cancelado,devolvido,extraviado}'::text[]) WITH ORDINALITY AS t(s, ordem)\nORDER BY ordem;"
+   "verify": "CREATE OR REPLACE FUNCTION pg_temp.try(command text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE rule text;\nBEGIN\n  EXECUTE command;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN integrity_constraint_violation THEN\n    GET STACKED DIAGNOSTICS rule = CONSTRAINT_NAME;\n    RETURN 'recusado por ' || rule;\nEND $f$;\nSELECT s AS status, pg_temp.try(format('INSERT INTO public.orders (id, customer_id, created_at, status) VALUES (9001, 1, ''2025-12-20 10:00-03'', %L)', s)) AS result\nFROM unnest('{pendente,pago,enviado,entregue,cancelado,devolvido,extraviado}'::text[]) WITH ORDINALITY AS t(s, sort_order)\nORDER BY sort_order;"
   },
   "rejects": [
-   "ALTER TABLE pedidos DROP CONSTRAINT pedidos_status_check, ADD CONSTRAINT pedidos_status_check CHECK (status IS NOT NULL OR status = 'cancelado');",
-   "ALTER TABLE pedidos DROP CONSTRAINT pedidos_status_check, ADD CONSTRAINT pedidos_status_check CHECK (length(status) > 3 OR status = 'cancelado');"
+   "ALTER TABLE orders DROP CONSTRAINT orders_status_check, ADD CONSTRAINT orders_status_check CHECK (status IS NOT NULL OR status = 'cancelado');",
+   "ALTER TABLE orders DROP CONSTRAINT orders_status_check, ADD CONSTRAINT orders_status_check CHECK (length(status) > 3 OR status = 'cancelado');"
   ],
   "accepts": [
-   "ALTER TABLE pedidos DROP CONSTRAINT pedidos_status_check, ADD CONSTRAINT pedidos_status_check CHECK (status = ANY ('{pendente,pago,enviado,entregue,cancelado,devolvido}'));",
-   "ALTER TABLE pedidos DROP CONSTRAINT pedidos_status_check, ADD CONSTRAINT pedidos_status_check CHECK (position(',' || status || ',' in ',pendente,pago,enviado,entregue,cancelado,devolvido,') > 0);",
-   "ALTER TABLE pedidos DROP CONSTRAINT pedidos_status_check, ADD CONSTRAINT pedidos_status_check CHECK (status SIMILAR TO 'pendente|pago|enviado|entregue|cancela(do)|devolvido');"
+   "ALTER TABLE orders DROP CONSTRAINT orders_status_check, ADD CONSTRAINT orders_status_check CHECK (status = ANY ('{pendente,pago,enviado,entregue,cancelado,devolvido}'));",
+   "ALTER TABLE orders DROP CONSTRAINT orders_status_check, ADD CONSTRAINT orders_status_check CHECK (position(',' || status || ',' in ',pendente,pago,enviado,entregue,cancelado,devolvido,') > 0);",
+   "ALTER TABLE orders DROP CONSTRAINT orders_status_check, ADD CONSTRAINT orders_status_check CHECK (status SIMILAR TO 'pendente|pago|enviado|entregue|cancela(do)|devolvido');"
   ]
  },
  "c02-e12": {
   "accepts": [
-   "CREATE TYPE severidade AS ENUM ('info', 'aviso', 'erro'); ALTER TYPE severidade ADD VALUE 'debug' BEFORE 'info'; ALTER TYPE severidade ADD VALUE IF NOT EXISTS 'critico' AFTER 'erro';",
-   "CREATE TYPE c02.severidade AS ENUM ('info'); ALTER TYPE severidade ADD VALUE 'aviso'; ALTER TYPE severidade ADD VALUE 'erro'; ALTER TYPE severidade ADD VALUE 'critico'; ALTER TYPE severidade ADD VALUE 'debug' BEFORE 'info';"
+   "CREATE TYPE severity AS ENUM ('info', 'aviso', 'erro'); ALTER TYPE severity ADD VALUE 'debug' BEFORE 'info'; ALTER TYPE severity ADD VALUE IF NOT EXISTS 'critico' AFTER 'erro';",
+   "CREATE TYPE c02.severity AS ENUM ('info'); ALTER TYPE severity ADD VALUE 'aviso'; ALTER TYPE severity ADD VALUE 'erro'; ALTER TYPE severity ADD VALUE 'critico'; ALTER TYPE severity ADD VALUE 'debug' BEFORE 'info';"
   ]
  },
  "c02-e14": {
   "accepts": [
-   "SELECT setval('legado_id_seq', (SELECT max(id) + 1 FROM legado), false);",
-   "DO $$ BEGIN EXECUTE format('ALTER TABLE legado ALTER COLUMN id RESTART WITH %s', (SELECT max(id) + 1 FROM legado)); END $$;"
+   "SELECT setval('legacy_id_seq', (SELECT max(id) + 1 FROM legacy), false);",
+   "DO $$ BEGIN EXECUTE format('ALTER TABLE legacy ALTER COLUMN id RESTART WITH %s', (SELECT max(id) + 1 FROM legacy)); END $$;"
   ]
  },
  "c02-e21": {
   "accepts": [
-   "ALTER TABLE fila DROP CONSTRAINT fila_posicao_key; ALTER TABLE fila ADD CONSTRAINT fila_posicao_key UNIQUE (posicao) DEFERRABLE INITIALLY DEFERRED; UPDATE fila SET posicao = 4 - posicao WHERE id IN (1, 3);",
-   "ALTER TABLE fila DROP CONSTRAINT fila_posicao_key, ADD CONSTRAINT fila_posicao_key UNIQUE (posicao) DEFERRABLE INITIALLY IMMEDIATE; SET CONSTRAINTS fila_posicao_key DEFERRED; UPDATE fila a SET posicao = b.posicao FROM fila b WHERE (a.id, b.id) IN ((1, 3), (3, 1));"
+   "ALTER TABLE queue DROP CONSTRAINT queue_position_key; ALTER TABLE queue ADD CONSTRAINT queue_position_key UNIQUE (position) DEFERRABLE INITIALLY DEFERRED; UPDATE queue SET position = 4 - position WHERE id IN (1, 3);",
+   "ALTER TABLE queue DROP CONSTRAINT queue_position_key, ADD CONSTRAINT queue_position_key UNIQUE (position) DEFERRABLE INITIALLY IMMEDIATE; SET CONSTRAINTS queue_position_key DEFERRED; UPDATE queue a SET position = b.position FROM queue b WHERE (a.id, b.id) IN ((1, 3), (3, 1));"
   ]
  },
  "c02-e24": {
   "accepts": [
-   "ALTER TABLE cadastro ALTER telefone SET DATA TYPE character varying(11) USING regexp_replace(telefone, '[^0-9]', '', 'g');",
-   "ALTER TABLE cadastro ALTER COLUMN telefone TYPE varchar(11) USING translate(telefone, '()- +.', '')::varchar(11);"
+   "ALTER TABLE registration ALTER phone SET DATA TYPE character varying(11) USING regexp_replace(phone, '[^0-9]', '', 'g');",
+   "ALTER TABLE registration ALTER COLUMN phone TYPE varchar(11) USING translate(phone, '()- +.', '')::varchar(11);"
   ]
  },
  "c02-e26": {
   "accepts": [
-   "CREATE SCHEMA marketing CREATE TABLE campanha (id int PRIMARY KEY, nome text NOT NULL, cupom text);",
-   "CREATE SCHEMA IF NOT EXISTS marketing; SET search_path TO marketing; CREATE TABLE campanha (id integer, nome text NOT NULL, cupom text, PRIMARY KEY (id));"
+   "CREATE SCHEMA marketing CREATE TABLE campaign (id int PRIMARY KEY, name text NOT NULL, coupon text);",
+   "CREATE SCHEMA IF NOT EXISTS marketing; SET search_path TO marketing; CREATE TABLE campaign (id integer, name text NOT NULL, coupon text, PRIMARY KEY (id));"
   ]
  }
 }

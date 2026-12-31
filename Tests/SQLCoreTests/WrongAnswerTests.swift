@@ -9,728 +9,728 @@ import LearnCore
 enum WrongAnswers {
     static let playground: [String: [String]] = [
         "estoque-baixo": [
-            "SELECT nome, estoque, preco FROM produtos WHERE ativo AND estoque <= 20 ORDER BY estoque, nome;",
-            "SELECT nome, estoque, preco FROM produtos WHERE estoque < 20 ORDER BY estoque, nome;",
-            "SELECT nome, estoque, preco FROM produtos WHERE ativo AND estoque < 20 ORDER BY estoque, nome DESC;",
+            "SELECT name, stock, price FROM products WHERE active AND stock <= 20 ORDER BY stock, name;",
+            "SELECT name, stock, price FROM products WHERE stock < 20 ORDER BY stock, name;",
+            "SELECT name, stock, price FROM products WHERE active AND stock < 20 ORDER BY stock, name DESC;",
         ],
         "cupom-null": [
-            "SELECT id, cupom FROM pedidos WHERE status = 'pendente' AND cupom <> 'BEMVINDO10' ORDER BY id;",
-            "SELECT id, cupom FROM pedidos WHERE status = 'pendente' AND cupom IS NULL ORDER BY id;",
+            "SELECT id, coupon FROM orders WHERE status = 'pendente' AND coupon <> 'BEMVINDO10' ORDER BY id;",
+            "SELECT id, coupon FROM orders WHERE status = 'pendente' AND coupon IS NULL ORDER BY id;",
         ],
         "itens-dezembro": [
             """
-            SELECT p.id AS pedido_id, c.nome AS cliente, pr.nome AS produto, i.quantidade
-            FROM pedidos p JOIN clientes c ON c.id = p.cliente_id
-            JOIN itens_pedido i ON i.pedido_id = p.id JOIN produtos pr ON pr.id = i.produto_id
-            WHERE p.criado_em BETWEEN '2025-12-01' AND '2025-12-31'
-            ORDER BY pedido_id, produto;
+            SELECT p.id AS order_id, c.name AS customer, pr.name AS product, i.quantity
+            FROM orders p JOIN customers c ON c.id = p.customer_id
+            JOIN order_items i ON i.order_id = p.id JOIN products pr ON pr.id = i.product_id
+            WHERE p.created_at BETWEEN '2025-12-01' AND '2025-12-31'
+            ORDER BY order_id, product;
             """,
             """
-            SELECT p.id AS pedido_id, c.nome AS cliente, pr.nome AS produto, i.quantidade
-            FROM pedidos p JOIN clientes c ON c.id = p.cliente_id
-            JOIN itens_pedido i ON i.pedido_id = p.id JOIN produtos pr ON pr.id = i.produto_id
-            WHERE p.criado_em >= '2025-12-01' AND p.criado_em <= '2026-01-01'
-            ORDER BY pedido_id, produto;
+            SELECT p.id AS order_id, c.name AS customer, pr.name AS product, i.quantity
+            FROM orders p JOIN customers c ON c.id = p.customer_id
+            JOIN order_items i ON i.order_id = p.id JOIN products pr ON pr.id = i.product_id
+            WHERE p.created_at >= '2025-12-01' AND p.created_at <= '2026-01-01'
+            ORDER BY order_id, product;
             """,
             """
-            SELECT p.id AS pedido_id, c.nome AS cliente, pr.nome AS produto, i.quantidade
-            FROM pedidos p JOIN clientes c ON c.id = p.cliente_id
-            JOIN itens_pedido i ON i.pedido_id = p.id JOIN produtos pr ON pr.id = i.produto_id
-            WHERE extract(month FROM p.criado_em AT TIME ZONE 'UTC') = 12
-              AND extract(year FROM p.criado_em AT TIME ZONE 'UTC') = 2025
-            ORDER BY pedido_id, produto;
+            SELECT p.id AS order_id, c.name AS customer, pr.name AS product, i.quantity
+            FROM orders p JOIN customers c ON c.id = p.customer_id
+            JOIN order_items i ON i.order_id = p.id JOIN products pr ON pr.id = i.product_id
+            WHERE extract(month FROM p.created_at AT TIME ZONE 'UTC') = 12
+              AND extract(year FROM p.created_at AT TIME ZONE 'UTC') = 2025
+            ORDER BY order_id, product;
             """,
         ],
         "faturamento-categoria": [
             """
-            SELECT c.nome AS categoria, sum(i.quantidade * i.preco_unitario) AS faturamento
-            FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id
-            JOIN produtos pr ON pr.id = i.produto_id JOIN categorias c ON c.id = pr.categoria_id
+            SELECT c.name AS category, sum(i.quantity * i.unit_price) AS revenue
+            FROM order_items i JOIN orders p ON p.id = i.order_id
+            JOIN products pr ON pr.id = i.product_id JOIN categories c ON c.id = pr.category_id
             WHERE p.status = 'entregue'
-            GROUP BY c.nome HAVING sum(i.quantidade * i.preco_unitario) >= 20000
-            ORDER BY faturamento DESC;
+            GROUP BY c.name HAVING sum(i.quantity * i.unit_price) >= 20000
+            ORDER BY revenue DESC;
             """,
             """
-            SELECT c.nome AS categoria, sum(i.quantidade * i.preco_unitario) AS faturamento
-            FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id
-            JOIN produtos pr ON pr.id = i.produto_id JOIN categorias c ON c.id = pr.categoria_id
+            SELECT c.name AS category, sum(i.quantity * i.unit_price) AS revenue
+            FROM order_items i JOIN orders p ON p.id = i.order_id
+            JOIN products pr ON pr.id = i.product_id JOIN categories c ON c.id = pr.category_id
             WHERE p.status <> 'cancelado'
-            GROUP BY c.nome HAVING sum(i.quantidade * i.preco_unitario) > 20000
-            ORDER BY faturamento DESC;
+            GROUP BY c.name HAVING sum(i.quantity * i.unit_price) > 20000
+            ORDER BY revenue DESC;
             """,
             """
-            SELECT c.nome AS categoria, sum(i.quantidade * pr.preco) AS faturamento
-            FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id
-            JOIN produtos pr ON pr.id = i.produto_id JOIN categorias c ON c.id = pr.categoria_id
+            SELECT c.name AS category, sum(i.quantity * pr.price) AS revenue
+            FROM order_items i JOIN orders p ON p.id = i.order_id
+            JOIN products pr ON pr.id = i.product_id JOIN categories c ON c.id = pr.category_id
             WHERE p.status = 'entregue'
-            GROUP BY c.nome HAVING sum(i.quantidade * pr.preco) > 20000
-            ORDER BY faturamento DESC;
+            GROUP BY c.name HAVING sum(i.quantity * pr.price) > 20000
+            ORDER BY revenue DESC;
             """,
         ],
         "painel-mensal": [
             """
-            SELECT date_trunc('month', criado_em)::date AS mes, count(*) AS pedidos,
-                   count(status = 'entregue') AS entregues, count(status = 'cancelado') AS cancelados,
-                   round(100.0 * count(status = 'cancelado') / count(*), 1) AS taxa_cancelamento
-            FROM pedidos WHERE criado_em >= '2025-01-01' AND criado_em < '2026-01-01'
+            SELECT date_trunc('month', created_at)::date AS month, count(*) AS orders,
+                   count(status = 'entregue') AS delivered, count(status = 'cancelado') AS canceled,
+                   round(100.0 * count(status = 'cancelado') / count(*), 1) AS cancellation_rate
+            FROM orders WHERE created_at >= '2025-01-01' AND created_at < '2026-01-01'
             GROUP BY 1 ORDER BY 1;
             """,
             """
-            SELECT date_trunc('month', criado_em)::date AS mes, count(*) AS pedidos,
-                   count(*) FILTER (WHERE status = 'entregue') AS entregues,
-                   count(*) FILTER (WHERE status = 'cancelado') AS cancelados,
-                   round(100 * count(*) FILTER (WHERE status = 'cancelado') / count(*), 1) AS taxa_cancelamento
-            FROM pedidos WHERE criado_em >= '2025-01-01' AND criado_em < '2026-01-01'
+            SELECT date_trunc('month', created_at)::date AS month, count(*) AS orders,
+                   count(*) FILTER (WHERE status = 'entregue') AS delivered,
+                   count(*) FILTER (WHERE status = 'cancelado') AS canceled,
+                   round(100 * count(*) FILTER (WHERE status = 'cancelado') / count(*), 1) AS cancellation_rate
+            FROM orders WHERE created_at >= '2025-01-01' AND created_at < '2026-01-01'
             GROUP BY 1 ORDER BY 1;
             """,
             """
-            SELECT date_trunc('month', criado_em)::date AS mes, count(*) AS pedidos,
-                   count(*) FILTER (WHERE status = 'entregue') AS entregues,
-                   count(*) FILTER (WHERE status = 'cancelado') AS cancelados,
-                   round(100.0 * count(*) FILTER (WHERE status = 'cancelado') / count(*), 1) AS taxa_cancelamento
-            FROM pedidos
+            SELECT date_trunc('month', created_at)::date AS month, count(*) AS orders,
+                   count(*) FILTER (WHERE status = 'entregue') AS delivered,
+                   count(*) FILTER (WHERE status = 'cancelado') AS canceled,
+                   round(100.0 * count(*) FILTER (WHERE status = 'cancelado') / count(*), 1) AS cancellation_rate
+            FROM orders
             GROUP BY 1 ORDER BY 1;
             """,
             """
-            SELECT date_trunc('month', criado_em)::date AS mes, count(*) AS pedidos,
-                   count(*) FILTER (WHERE status = 'entregue') AS entregues,
-                   count(*) FILTER (WHERE status = 'cancelado') AS cancelados,
-                   round(100.0 * count(*) FILTER (WHERE status = 'cancelado') / count(*), 1) AS taxa_cancelamento
-            FROM pedidos WHERE criado_em BETWEEN '2025-01-01' AND '2025-12-31'
+            SELECT date_trunc('month', created_at)::date AS month, count(*) AS orders,
+                   count(*) FILTER (WHERE status = 'entregue') AS delivered,
+                   count(*) FILTER (WHERE status = 'cancelado') AS canceled,
+                   round(100.0 * count(*) FILTER (WHERE status = 'cancelado') / count(*), 1) AS cancellation_rate
+            FROM orders WHERE created_at BETWEEN '2025-01-01' AND '2025-12-31'
             GROUP BY 1 ORDER BY 1;
             """,
             """
-            SELECT date_trunc('month', criado_em)::date AS mes, count(*) AS pedidos,
-                   count(*) FILTER (WHERE status = 'entregue') AS entregues,
-                   count(*) FILTER (WHERE status = 'cancelado') AS cancelados,
-                   round(100.0 * count(*) FILTER (WHERE status = 'cancelado') / count(*), 1) AS taxa_cancelamento
-            FROM pedidos WHERE criado_em BETWEEN '2025-01-01' AND '2025-12-31 23:59:59'
+            SELECT date_trunc('month', created_at)::date AS month, count(*) AS orders,
+                   count(*) FILTER (WHERE status = 'entregue') AS delivered,
+                   count(*) FILTER (WHERE status = 'cancelado') AS canceled,
+                   round(100.0 * count(*) FILTER (WHERE status = 'cancelado') / count(*), 1) AS cancellation_rate
+            FROM orders WHERE created_at BETWEEN '2025-01-01' AND '2025-12-31 23:59:59'
             GROUP BY 1 ORDER BY 1;
             """,
         ],
         "pedidos-por-cliente": [
             """
-            SELECT c.id AS cliente_id, c.nome, count(*) AS pedidos
-            FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id AND p.status <> 'cancelado'
-            GROUP BY c.id, c.nome;
+            SELECT c.id AS customer_id, c.name, count(*) AS orders
+            FROM customers c LEFT JOIN orders p ON p.customer_id = c.id AND p.status <> 'cancelado'
+            GROUP BY c.id, c.name;
             """,
             """
-            SELECT c.id AS cliente_id, c.nome, count(p.id) AS pedidos
-            FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id
+            SELECT c.id AS customer_id, c.name, count(p.id) AS orders
+            FROM customers c LEFT JOIN orders p ON p.customer_id = c.id
             WHERE p.status <> 'cancelado'
-            GROUP BY c.id, c.nome;
+            GROUP BY c.id, c.name;
             """,
         ],
         "contagem-dupla": [
             """
-            SELECT p.id AS pedido_id, sum(i.quantidade) AS itens, coalesce(sum(pg.valor), 0) AS pago
-            FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id
-            LEFT JOIN pagamentos pg ON pg.pedido_id = p.id
+            SELECT p.id AS order_id, sum(i.quantity) AS items, coalesce(sum(pg.value), 0) AS paid
+            FROM orders p JOIN order_items i ON i.order_id = p.id
+            LEFT JOIN payments pg ON pg.order_id = p.id
             WHERE p.status = 'entregue' GROUP BY p.id;
             """,
             """
-            SELECT p.id AS pedido_id, i.itens, pg.pago
-            FROM pedidos p
-            JOIN (SELECT pedido_id, sum(quantidade) AS itens FROM itens_pedido GROUP BY pedido_id) i ON i.pedido_id = p.id
-            JOIN (SELECT pedido_id, sum(valor) AS pago FROM pagamentos GROUP BY pedido_id) pg ON pg.pedido_id = p.id
+            SELECT p.id AS order_id, i.items, pg.paid
+            FROM orders p
+            JOIN (SELECT order_id, sum(quantity) AS items FROM order_items GROUP BY order_id) i ON i.order_id = p.id
+            JOIN (SELECT order_id, sum(value) AS paid FROM payments GROUP BY order_id) pg ON pg.order_id = p.id
             WHERE p.status = 'entregue';
             """,
         ],
         "nunca-indicaram": [
             """
-            SELECT c.id, c.nome FROM clientes c
-            WHERE EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id AND p.status <> 'cancelado')
-              AND c.id NOT IN (SELECT indicado_por FROM clientes)
+            SELECT c.id, c.name FROM customers c
+            WHERE EXISTS (SELECT 1 FROM orders p WHERE p.customer_id = c.id AND p.status <> 'cancelado')
+              AND c.id NOT IN (SELECT referred_by FROM customers)
             ORDER BY c.id;
             """,
             """
-            SELECT c.id, c.nome FROM clientes c
-            WHERE EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id)
-              AND NOT EXISTS (SELECT 1 FROM clientes x WHERE x.indicado_por = c.id)
+            SELECT c.id, c.name FROM customers c
+            WHERE EXISTS (SELECT 1 FROM orders p WHERE p.customer_id = c.id)
+              AND NOT EXISTS (SELECT 1 FROM customers x WHERE x.referred_by = c.id)
             ORDER BY c.id;
             """,
             """
-            SELECT c.id, c.nome FROM clientes c
-            WHERE NOT EXISTS (SELECT 1 FROM clientes x WHERE x.indicado_por = c.id)
+            SELECT c.id, c.name FROM customers c
+            WHERE NOT EXISTS (SELECT 1 FROM customers x WHERE x.referred_by = c.id)
             ORDER BY c.id;
             """,
         ],
         "ultima-avaliacao": [
             """
-            SELECT produto_id, max(nota) AS nota, max(criado_em) AS criado_em, max(cliente_id) AS cliente_id
-            FROM avaliacoes GROUP BY produto_id ORDER BY produto_id;
+            SELECT product_id, max(rating) AS rating, max(created_at) AS created_at, max(customer_id) AS customer_id
+            FROM reviews GROUP BY product_id ORDER BY product_id;
             """,
             """
-            SELECT DISTINCT ON (produto_id) produto_id, nota, criado_em, cliente_id
-            FROM avaliacoes ORDER BY produto_id, criado_em DESC, id;
+            SELECT DISTINCT ON (product_id) product_id, rating, created_at, customer_id
+            FROM reviews ORDER BY product_id, created_at DESC, id;
             """,
             """
-            SELECT DISTINCT ON (produto_id) produto_id, nota, criado_em, cliente_id
-            FROM avaliacoes ORDER BY produto_id, criado_em DESC;
+            SELECT DISTINCT ON (product_id) product_id, rating, created_at, customer_id
+            FROM reviews ORDER BY product_id, created_at DESC;
             """,
             """
-            SELECT produto_id, nota, criado_em, cliente_id FROM (
-              SELECT *, row_number() OVER (PARTITION BY produto_id ORDER BY criado_em DESC) AS n FROM avaliacoes) x
-            WHERE n = 1 ORDER BY produto_id;
+            SELECT product_id, rating, created_at, customer_id FROM (
+              SELECT *, row_number() OVER (PARTITION BY product_id ORDER BY created_at DESC) AS n FROM reviews) x
+            WHERE n = 1 ORDER BY product_id;
             """,
         ],
         "acima-da-media": [
             """
-            SELECT p.nome, p.categoria_id, p.preco,
-                   round((SELECT avg(x.preco) FROM produtos x WHERE x.categoria_id = p.categoria_id), 2) AS media_categoria
-            FROM produtos p
-            WHERE p.preco >= (SELECT avg(x.preco) FROM produtos x WHERE x.categoria_id = p.categoria_id);
+            SELECT p.name, p.category_id, p.price,
+                   round((SELECT avg(x.price) FROM products x WHERE x.category_id = p.category_id), 2) AS category_avg
+            FROM products p
+            WHERE p.price >= (SELECT avg(x.price) FROM products x WHERE x.category_id = p.category_id);
             """,
             """
-            SELECT p.nome, p.categoria_id, p.preco, round((SELECT avg(preco) FROM produtos), 2) AS media_categoria
-            FROM produtos p WHERE p.preco > (SELECT avg(preco) FROM produtos);
+            SELECT p.name, p.category_id, p.price, round((SELECT avg(price) FROM products), 2) AS category_avg
+            FROM products p WHERE p.price > (SELECT avg(price) FROM products);
             """,
             """
-            SELECT p.nome, p.categoria_id, p.preco,
-                   round((SELECT avg(x.preco) FROM produtos x WHERE x.categoria_id = p.categoria_id AND x.ativo), 2) AS media_categoria
-            FROM produtos p
-            WHERE p.preco > (SELECT avg(x.preco) FROM produtos x WHERE x.categoria_id = p.categoria_id AND x.ativo);
+            SELECT p.name, p.category_id, p.price,
+                   round((SELECT avg(x.price) FROM products x WHERE x.category_id = p.category_id AND x.active), 2) AS category_avg
+            FROM products p
+            WHERE p.price > (SELECT avg(x.price) FROM products x WHERE x.category_id = p.category_id AND x.active);
             """,
         ],
         "acima-do-ticket": [
             """
-            WITH gasto AS (
-              SELECT p.cliente_id, sum(i.quantidade * i.preco_unitario) AS gasto
-              FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id
-              WHERE p.status = 'entregue' GROUP BY p.cliente_id)
-            SELECT g.cliente_id, c.nome, g.gasto FROM gasto g JOIN clientes c ON c.id = g.cliente_id
-            WHERE g.gasto > (SELECT sum(gasto) / (SELECT count(*) FROM clientes) FROM gasto)
-            ORDER BY g.gasto DESC;
+            WITH spent AS (
+              SELECT p.customer_id, sum(i.quantity * i.unit_price) AS spent
+              FROM orders p JOIN order_items i ON i.order_id = p.id
+              WHERE p.status = 'entregue' GROUP BY p.customer_id)
+            SELECT g.customer_id, c.name, g.spent FROM spent g JOIN customers c ON c.id = g.customer_id
+            WHERE g.spent > (SELECT sum(spent) / (SELECT count(*) FROM customers) FROM spent)
+            ORDER BY g.spent DESC;
             """,
             """
-            WITH gasto AS (
-              SELECT p.cliente_id, sum(i.quantidade * i.preco_unitario) AS gasto
-              FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id
-              GROUP BY p.cliente_id)
-            SELECT g.cliente_id, c.nome, g.gasto FROM gasto g JOIN clientes c ON c.id = g.cliente_id
-            WHERE g.gasto > (SELECT avg(gasto) FROM gasto)
-            ORDER BY g.gasto DESC;
+            WITH spent AS (
+              SELECT p.customer_id, sum(i.quantity * i.unit_price) AS spent
+              FROM orders p JOIN order_items i ON i.order_id = p.id
+              GROUP BY p.customer_id)
+            SELECT g.customer_id, c.name, g.spent FROM spent g JOIN customers c ON c.id = g.customer_id
+            WHERE g.spent > (SELECT avg(spent) FROM spent)
+            ORDER BY g.spent DESC;
             """,
         ],
         "top-vendidos": [
             """
-            WITH vendas AS (
-              SELECT pr.categoria_id, pr.nome AS produto, sum(i.quantidade) AS vendidos,
-                     dense_rank() OVER (PARTITION BY pr.categoria_id ORDER BY sum(i.quantidade) DESC) AS posicao
-              FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id JOIN produtos pr ON pr.id = i.produto_id
-              WHERE p.status <> 'cancelado' GROUP BY pr.categoria_id, pr.nome)
-            SELECT categoria_id, produto, vendidos, posicao FROM vendas WHERE posicao <= 2
-            ORDER BY categoria_id, posicao, produto;
+            WITH sales AS (
+              SELECT pr.category_id, pr.name AS product, sum(i.quantity) AS sold,
+                     dense_rank() OVER (PARTITION BY pr.category_id ORDER BY sum(i.quantity) DESC) AS position
+              FROM order_items i JOIN orders p ON p.id = i.order_id JOIN products pr ON pr.id = i.product_id
+              WHERE p.status <> 'cancelado' GROUP BY pr.category_id, pr.name)
+            SELECT category_id, product, sold, position FROM sales WHERE position <= 2
+            ORDER BY category_id, position, product;
             """,
             """
-            WITH vendas AS (
-              SELECT pr.categoria_id, pr.nome AS produto, sum(i.quantidade) AS vendidos,
-                     row_number() OVER (PARTITION BY pr.categoria_id ORDER BY sum(i.quantidade) DESC) AS posicao
-              FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id JOIN produtos pr ON pr.id = i.produto_id
-              WHERE p.status <> 'cancelado' GROUP BY pr.categoria_id, pr.nome)
-            SELECT categoria_id, produto, vendidos, posicao FROM vendas WHERE posicao <= 2
-            ORDER BY categoria_id, posicao, produto;
+            WITH sales AS (
+              SELECT pr.category_id, pr.name AS product, sum(i.quantity) AS sold,
+                     row_number() OVER (PARTITION BY pr.category_id ORDER BY sum(i.quantity) DESC) AS position
+              FROM order_items i JOIN orders p ON p.id = i.order_id JOIN products pr ON pr.id = i.product_id
+              WHERE p.status <> 'cancelado' GROUP BY pr.category_id, pr.name)
+            SELECT category_id, product, sold, position FROM sales WHERE position <= 2
+            ORDER BY category_id, position, product;
             """,
             """
-            WITH vendas AS (
-              SELECT pr.categoria_id, pr.nome AS produto, sum(i.quantidade) AS vendidos,
-                     rank() OVER (PARTITION BY pr.categoria_id ORDER BY sum(i.quantidade) DESC) AS posicao
-              FROM itens_pedido i JOIN produtos pr ON pr.id = i.produto_id
-              GROUP BY pr.categoria_id, pr.nome)
-            SELECT categoria_id, produto, vendidos, posicao FROM vendas WHERE posicao <= 2
-            ORDER BY categoria_id, posicao, produto;
+            WITH sales AS (
+              SELECT pr.category_id, pr.name AS product, sum(i.quantity) AS sold,
+                     rank() OVER (PARTITION BY pr.category_id ORDER BY sum(i.quantity) DESC) AS position
+              FROM order_items i JOIN products pr ON pr.id = i.product_id
+              GROUP BY pr.category_id, pr.name)
+            SELECT category_id, product, sold, position FROM sales WHERE position <= 2
+            ORDER BY category_id, position, product;
             """,
         ],
         "receita-mensal": [
             """
-            WITH receita AS (
-              SELECT date_trunc('month', p.criado_em)::date AS mes, sum(i.quantidade * i.preco_unitario) AS receita
-              FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id
-              WHERE p.status <> 'cancelado' AND p.criado_em >= '2025-01-01' AND p.criado_em < '2026-01-01'
+            WITH revenue AS (
+              SELECT date_trunc('month', p.created_at)::date AS month, sum(i.quantity * i.unit_price) AS revenue
+              FROM orders p JOIN order_items i ON i.order_id = p.id
+              WHERE p.status <> 'cancelado' AND p.created_at >= '2025-01-01' AND p.created_at < '2026-01-01'
               GROUP BY 1)
-            SELECT mes, receita, sum(receita) OVER (ORDER BY mes) AS acumulada,
-                   receita - lag(receita) OVER (ORDER BY mes) AS variacao
-            FROM receita ORDER BY mes;
+            SELECT month, revenue, sum(revenue) OVER (ORDER BY month) AS running,
+                   revenue - lag(revenue) OVER (ORDER BY month) AS change
+            FROM revenue ORDER BY month;
             """,
             """
-            WITH meses AS (
-              SELECT m::date AS mes FROM generate_series(date '2025-01-01', date '2025-12-01', interval '1 month') AS m
-            ), receita AS (
-              SELECT date_trunc('month', p.criado_em)::date AS mes, sum(i.quantidade * i.preco_unitario) AS receita
-              FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id
+            WITH months AS (
+              SELECT m::date AS month FROM generate_series(date '2025-01-01', date '2025-12-01', interval '1 month') AS m
+            ), revenue AS (
+              SELECT date_trunc('month', p.created_at)::date AS month, sum(i.quantity * i.unit_price) AS revenue
+              FROM orders p JOIN order_items i ON i.order_id = p.id
               WHERE p.status <> 'cancelado' GROUP BY 1)
-            SELECT m.mes, r.receita, sum(r.receita) OVER (ORDER BY m.mes) AS acumulada,
-                   r.receita - lag(r.receita) OVER (ORDER BY m.mes) AS variacao
-            FROM meses m LEFT JOIN receita r USING (mes) ORDER BY m.mes;
+            SELECT m.month, r.revenue, sum(r.revenue) OVER (ORDER BY m.month) AS running,
+                   r.revenue - lag(r.revenue) OVER (ORDER BY m.month) AS change
+            FROM months m LEFT JOIN revenue r USING (month) ORDER BY m.month;
             """,
             """
-            WITH meses AS (
-              SELECT m::date AS mes FROM generate_series(date '2025-01-01', date '2025-12-01', interval '1 month') AS m
-            ), receita AS (
-              SELECT date_trunc('month', p.criado_em)::date AS mes, sum(i.quantidade * i.preco_unitario) AS receita
-              FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id
-              WHERE p.status <> 'cancelado' AND p.criado_em BETWEEN '2025-01-01' AND '2025-12-31'
+            WITH months AS (
+              SELECT m::date AS month FROM generate_series(date '2025-01-01', date '2025-12-01', interval '1 month') AS m
+            ), revenue AS (
+              SELECT date_trunc('month', p.created_at)::date AS month, sum(i.quantity * i.unit_price) AS revenue
+              FROM orders p JOIN order_items i ON i.order_id = p.id
+              WHERE p.status <> 'cancelado' AND p.created_at BETWEEN '2025-01-01' AND '2025-12-31'
               GROUP BY 1
             ), base AS (
-              SELECT m.mes, coalesce(r.receita, 0) AS receita FROM meses m LEFT JOIN receita r USING (mes))
-            SELECT mes, receita, sum(receita) OVER (ORDER BY mes) AS acumulada,
-                   receita - lag(receita) OVER (ORDER BY mes) AS variacao
-            FROM base ORDER BY mes;
+              SELECT m.month, coalesce(r.revenue, 0) AS revenue FROM months m LEFT JOIN revenue r USING (month))
+            SELECT month, revenue, sum(revenue) OVER (ORDER BY month) AS running,
+                   revenue - lag(revenue) OVER (ORDER BY month) AS change
+            FROM base ORDER BY month;
             """,
             """
-            WITH meses AS (
-              SELECT m::date AS mes FROM generate_series(date '2025-01-01', date '2025-12-01', interval '1 month') AS m
-            ), receita AS (
-              SELECT date_trunc('month', p.criado_em)::date AS mes, sum(i.quantidade * i.preco_unitario) AS receita
-              FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id
-              WHERE p.status <> 'cancelado' AND p.criado_em BETWEEN '2025-01-01' AND '2025-12-31 23:59:59'
+            WITH months AS (
+              SELECT m::date AS month FROM generate_series(date '2025-01-01', date '2025-12-01', interval '1 month') AS m
+            ), revenue AS (
+              SELECT date_trunc('month', p.created_at)::date AS month, sum(i.quantity * i.unit_price) AS revenue
+              FROM orders p JOIN order_items i ON i.order_id = p.id
+              WHERE p.status <> 'cancelado' AND p.created_at BETWEEN '2025-01-01' AND '2025-12-31 23:59:59'
               GROUP BY 1
             ), base AS (
-              SELECT m.mes, coalesce(r.receita, 0) AS receita FROM meses m LEFT JOIN receita r USING (mes))
-            SELECT mes, receita, sum(receita) OVER (ORDER BY mes) AS acumulada,
-                   receita - lag(receita) OVER (ORDER BY mes) AS variacao
-            FROM base ORDER BY mes;
+              SELECT m.month, coalesce(r.revenue, 0) AS revenue FROM months m LEFT JOIN revenue r USING (month))
+            SELECT month, revenue, sum(revenue) OVER (ORDER BY month) AS running,
+                   revenue - lag(revenue) OVER (ORDER BY month) AS change
+            FROM base ORDER BY month;
             """,
         ],
         "janela-7-dias": [
             """
-            WITH diario AS (
-              SELECT p.criado_em::date AS dia, sum(i.quantidade * i.preco_unitario) AS receita
-              FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id
+            WITH daily AS (
+              SELECT p.created_at::date AS day, sum(i.quantity * i.unit_price) AS revenue
+              FROM orders p JOIN order_items i ON i.order_id = p.id
               WHERE p.status <> 'cancelado' GROUP BY 1)
-            SELECT dia, receita, sum(receita) OVER (ORDER BY dia ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) AS receita_7d
-            FROM diario ORDER BY dia;
+            SELECT day, revenue, sum(revenue) OVER (ORDER BY day ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) AS revenue_7d
+            FROM daily ORDER BY day;
             """,
             """
-            WITH diario AS (
-              SELECT p.criado_em::date AS dia, sum(i.quantidade * i.preco_unitario) AS receita
-              FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id
+            WITH daily AS (
+              SELECT p.created_at::date AS day, sum(i.quantity * i.unit_price) AS revenue
+              FROM orders p JOIN order_items i ON i.order_id = p.id
               WHERE p.status <> 'cancelado' GROUP BY 1)
-            SELECT dia, receita,
-                   sum(receita) OVER (ORDER BY dia RANGE BETWEEN interval '7 days' PRECEDING AND CURRENT ROW) AS receita_7d
-            FROM diario ORDER BY dia;
+            SELECT day, revenue,
+                   sum(revenue) OVER (ORDER BY day RANGE BETWEEN interval '7 days' PRECEDING AND CURRENT ROW) AS revenue_7d
+            FROM daily ORDER BY day;
             """,
         ],
         "subtotais": [
             """
-            SELECT coalesce(c.uf, 'TOTAL') AS uf, coalesce(p.status, 'TOTAL') AS status, count(*) AS pedidos
-            FROM pedidos p JOIN clientes c ON c.id = p.cliente_id
-            WHERE p.status <> 'cancelado' GROUP BY ROLLUP (c.uf, p.status);
+            SELECT coalesce(c.state, 'TOTAL') AS state, coalesce(p.status, 'TOTAL') AS status, count(*) AS orders
+            FROM orders p JOIN customers c ON c.id = p.customer_id
+            WHERE p.status <> 'cancelado' GROUP BY ROLLUP (c.state, p.status);
             """,
             """
-            SELECT CASE WHEN GROUPING(c.uf) = 1 THEN 'TOTAL' ELSE c.uf END AS uf,
-                   CASE WHEN GROUPING(p.status) = 1 THEN 'TOTAL' ELSE p.status END AS status, count(*) AS pedidos
-            FROM pedidos p JOIN clientes c ON c.id = p.cliente_id
-            WHERE p.status <> 'cancelado' GROUP BY CUBE (c.uf, p.status);
+            SELECT CASE WHEN GROUPING(c.state) = 1 THEN 'TOTAL' ELSE c.state END AS state,
+                   CASE WHEN GROUPING(p.status) = 1 THEN 'TOTAL' ELSE p.status END AS status, count(*) AS orders
+            FROM orders p JOIN customers c ON c.id = p.customer_id
+            WHERE p.status <> 'cancelado' GROUP BY CUBE (c.state, p.status);
             """,
         ],
         "organograma": [
             """
-            WITH RECURSIVE organograma AS (
-              SELECT id, nome, 0 AS nivel, nome AS caminho FROM funcionarios WHERE gerente_id IS NULL
+            WITH RECURSIVE org_chart AS (
+              SELECT id, name, 0 AS level, name AS path FROM employees WHERE manager_id IS NULL
               UNION ALL
-              SELECT f.id, f.nome, o.nivel + 1, o.caminho || ' > ' || f.nome
-              FROM funcionarios f JOIN organograma o ON f.gerente_id = o.id)
-            SELECT id, nome, nivel, caminho FROM organograma ORDER BY caminho;
+              SELECT f.id, f.name, o.level + 1, o.path || ' > ' || f.name
+              FROM employees f JOIN org_chart o ON f.manager_id = o.id)
+            SELECT id, name, level, path FROM org_chart ORDER BY path;
             """,
             """
-            SELECT f.id, f.nome, CASE WHEN g.id IS NULL THEN 1 ELSE 2 END AS nivel,
-                   coalesce(g.nome || ' > ', '') || f.nome AS caminho
-            FROM funcionarios f LEFT JOIN funcionarios g ON g.id = f.gerente_id ORDER BY caminho;
+            SELECT f.id, f.name, CASE WHEN g.id IS NULL THEN 1 ELSE 2 END AS level,
+                   coalesce(g.name || ' > ', '') || f.name AS path
+            FROM employees f LEFT JOIN employees g ON g.id = f.manager_id ORDER BY path;
             """,
         ],
         "cadeia-indicacoes": [
             """
-            WITH RECURSIVE acima AS (
-              SELECT c.id AS cliente_id, c.nome, c.indicado_por, 1 AS distancia
-              FROM clientes c WHERE c.id = (SELECT indicado_por FROM clientes WHERE id = 24)
+            WITH RECURSIVE ancestors_up AS (
+              SELECT c.id AS customer_id, c.name, c.referred_by, 1 AS distance
+              FROM customers c WHERE c.id = (SELECT referred_by FROM customers WHERE id = 24)
               UNION
-              SELECT c.id, c.nome, c.indicado_por, a.distancia + 1
-              FROM clientes c JOIN acima a ON c.id = a.indicado_por)
-            SELECT cliente_id, nome, distancia FROM acima ORDER BY distancia;
+              SELECT c.id, c.name, c.referred_by, a.distance + 1
+              FROM customers c JOIN ancestors_up a ON c.id = a.referred_by)
+            SELECT customer_id, name, distance FROM ancestors_up ORDER BY distance;
             """,
             """
-            WITH RECURSIVE acima AS (
-              SELECT c.id AS cliente_id, c.nome, c.indicado_por, 0 AS distancia FROM clientes c WHERE c.id = 24
+            WITH RECURSIVE ancestors_up AS (
+              SELECT c.id AS customer_id, c.name, c.referred_by, 0 AS distance FROM customers c WHERE c.id = 24
               UNION ALL
-              SELECT c.id, c.nome, c.indicado_por, a.distancia + 1
-              FROM clientes c JOIN acima a ON c.id = a.indicado_por
-            ) CYCLE cliente_id SET em_ciclo USING caminho
-            SELECT cliente_id, nome, distancia FROM acima WHERE NOT em_ciclo ORDER BY distancia;
+              SELECT c.id, c.name, c.referred_by, a.distance + 1
+              FROM customers c JOIN ancestors_up a ON c.id = a.referred_by
+            ) CYCLE customer_id SET in_cycle USING path
+            SELECT customer_id, name, distance FROM ancestors_up WHERE NOT in_cycle ORDER BY distance;
             """,
             """
-            WITH RECURSIVE acima AS (
-              SELECT c.id AS cliente_id, c.nome, c.indicado_por, 1 AS distancia
-              FROM clientes c WHERE c.id = (SELECT indicado_por FROM clientes WHERE id = 24)
+            WITH RECURSIVE ancestors_up AS (
+              SELECT c.id AS customer_id, c.name, c.referred_by, 1 AS distance
+              FROM customers c WHERE c.id = (SELECT referred_by FROM customers WHERE id = 24)
               UNION ALL
-              SELECT c.id, c.nome, c.indicado_por, a.distancia + 1
-              FROM clientes c JOIN acima a ON c.id = a.indicado_por WHERE a.distancia < 4)
-            SELECT cliente_id, nome, min(distancia) AS distancia
-            FROM acima GROUP BY cliente_id, nome ORDER BY distancia;
+              SELECT c.id, c.name, c.referred_by, a.distance + 1
+              FROM customers c JOIN ancestors_up a ON c.id = a.referred_by WHERE a.distance < 4)
+            SELECT customer_id, name, min(distance) AS distance
+            FROM ancestors_up GROUP BY customer_id, name ORDER BY distance;
             """,
         ],
         "ultimos-pedidos": [
             """
-            SELECT cliente_id, pedido_id, criado_em, total FROM (
-              SELECT p.cliente_id, p.id AS pedido_id, p.criado_em, sum(i.quantidade * i.preco_unitario) AS total,
-                     row_number() OVER (PARTITION BY p.cliente_id ORDER BY p.criado_em DESC) AS n
-              FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id
-              GROUP BY p.cliente_id, p.id, p.criado_em) x
-            WHERE n <= 2 ORDER BY cliente_id, criado_em DESC;
+            SELECT customer_id, order_id, created_at, total FROM (
+              SELECT p.customer_id, p.id AS order_id, p.created_at, sum(i.quantity * i.unit_price) AS total,
+                     row_number() OVER (PARTITION BY p.customer_id ORDER BY p.created_at DESC) AS n
+              FROM orders p JOIN order_items i ON i.order_id = p.id
+              GROUP BY p.customer_id, p.id, p.created_at) x
+            WHERE n <= 2 ORDER BY customer_id, created_at DESC;
             """,
             """
-            SELECT cliente_id, pedido_id, criado_em, total FROM (
-              SELECT p.cliente_id, p.id AS pedido_id, p.criado_em,
-                     (SELECT sum(quantidade * preco_unitario) FROM itens_pedido WHERE pedido_id = p.id) AS total,
-                     row_number() OVER (PARTITION BY p.cliente_id ORDER BY p.criado_em DESC) AS n
-              FROM pedidos p) x
-            WHERE n <= 2 ORDER BY cliente_id, criado_em DESC;
+            SELECT customer_id, order_id, created_at, total FROM (
+              SELECT p.customer_id, p.id AS order_id, p.created_at,
+                     (SELECT sum(quantity * unit_price) FROM order_items WHERE order_id = p.id) AS total,
+                     row_number() OVER (PARTITION BY p.customer_id ORDER BY p.created_at DESC) AS n
+              FROM orders p) x
+            WHERE n <= 2 ORDER BY customer_id, created_at DESC;
             """,
             """
-            SELECT c.id AS cliente_id, p.id AS pedido_id, p.criado_em, t.total
-            FROM clientes c
-            CROSS JOIN LATERAL (SELECT id, criado_em FROM pedidos WHERE cliente_id = c.id ORDER BY criado_em DESC LIMIT 2) p
-            CROSS JOIN LATERAL (SELECT coalesce(sum(quantidade), 0) AS total FROM itens_pedido WHERE pedido_id = p.id) t
-            ORDER BY cliente_id, criado_em DESC;
+            SELECT c.id AS customer_id, p.id AS order_id, p.created_at, t.total
+            FROM customers c
+            CROSS JOIN LATERAL (SELECT id, created_at FROM orders WHERE customer_id = c.id ORDER BY created_at DESC LIMIT 2) p
+            CROSS JOIN LATERAL (SELECT coalesce(sum(quantity), 0) AS total FROM order_items WHERE order_id = p.id) t
+            ORDER BY customer_id, created_at DESC;
             """,
         ],
         "livros-longos": [
             """
-            SELECT nome, atributos ->> 'autor' AS autor, (atributos ->> 'paginas')::int AS paginas
-            FROM produtos WHERE atributos ->> 'paginas' > '350' AND NOT tags @> ARRAY['classico']
-            ORDER BY paginas DESC;
+            SELECT name, attributes ->> 'author' AS author, (attributes ->> 'pages')::int AS pages
+            FROM products WHERE attributes ->> 'pages' > '350' AND NOT tags @> ARRAY['classico']
+            ORDER BY pages DESC;
             """,
             """
-            SELECT nome, atributos ->> 'autor' AS autor, (atributos ->> 'paginas')::int AS paginas
-            FROM produtos WHERE (atributos ->> 'paginas')::int > 350
-            ORDER BY paginas DESC;
+            SELECT name, attributes ->> 'author' AS author, (attributes ->> 'pages')::int AS pages
+            FROM products WHERE (attributes ->> 'pages')::int > 350
+            ORDER BY pages DESC;
             """,
             """
-            SELECT nome, atributos ->> 'autor' AS autor, (atributos ->> 'paginas')::int AS paginas
-            FROM produtos WHERE (atributos ->> 'paginas')::int >= 350 AND NOT tags @> ARRAY['classico']
-            ORDER BY paginas DESC;
+            SELECT name, attributes ->> 'author' AS author, (attributes ->> 'pages')::int AS pages
+            FROM products WHERE (attributes ->> 'pages')::int >= 350 AND NOT tags @> ARRAY['classico']
+            ORDER BY pages DESC;
             """,
         ],
         "meses-seguidos": [
             """
-            WITH ilhas AS (
-              SELECT cliente_id, date_trunc('month', criado_em)::date AS mes,
-                     date_trunc('month', criado_em)::date
-                       - (row_number() OVER (PARTITION BY cliente_id ORDER BY criado_em)) * interval '1 month' AS chave
-              FROM pedidos WHERE status <> 'cancelado')
-            SELECT cliente_id, min(mes) AS inicio, max(mes) AS fim, count(*) AS meses
-            FROM ilhas GROUP BY cliente_id, chave HAVING count(*) >= 3
-            ORDER BY meses DESC, cliente_id, inicio;
+            WITH islands AS (
+              SELECT customer_id, date_trunc('month', created_at)::date AS month,
+                     date_trunc('month', created_at)::date
+                       - (row_number() OVER (PARTITION BY customer_id ORDER BY created_at)) * interval '1 month' AS key
+              FROM orders WHERE status <> 'cancelado')
+            SELECT customer_id, min(month) AS starts_at, max(month) AS ends_at, count(*) AS months
+            FROM islands GROUP BY customer_id, key HAVING count(*) >= 3
+            ORDER BY months DESC, customer_id, starts_at;
             """,
             """
             WITH m AS (
-              SELECT DISTINCT cliente_id, date_trunc('month', criado_em)::date AS mes
-              FROM pedidos WHERE status <> 'cancelado')
-            SELECT cliente_id, min(mes) AS inicio, max(mes) AS fim, count(*) AS meses
-            FROM m GROUP BY cliente_id HAVING count(*) >= 3
-            ORDER BY meses DESC, cliente_id, inicio;
+              SELECT DISTINCT customer_id, date_trunc('month', created_at)::date AS month
+              FROM orders WHERE status <> 'cancelado')
+            SELECT customer_id, min(month) AS starts_at, max(month) AS ends_at, count(*) AS months
+            FROM m GROUP BY customer_id HAVING count(*) >= 3
+            ORDER BY months DESC, customer_id, starts_at;
             """,
             """
             WITH m AS (
-              SELECT DISTINCT cliente_id, date_trunc('month', criado_em)::date AS mes
-              FROM pedidos WHERE status <> 'cancelado'
-            ), ilhas AS (
-              SELECT cliente_id, mes,
-                     extract(month FROM mes) - row_number() OVER (PARTITION BY cliente_id ORDER BY mes) AS chave
+              SELECT DISTINCT customer_id, date_trunc('month', created_at)::date AS month
+              FROM orders WHERE status <> 'cancelado'
+            ), islands AS (
+              SELECT customer_id, month,
+                     extract(month FROM month) - row_number() OVER (PARTITION BY customer_id ORDER BY month) AS key
               FROM m)
-            SELECT cliente_id, min(mes) AS inicio, max(mes) AS fim, count(*) AS meses
-            FROM ilhas GROUP BY cliente_id, chave HAVING count(*) >= 3
-            ORDER BY meses DESC, cliente_id, inicio;
+            SELECT customer_id, min(month) AS starts_at, max(month) AS ends_at, count(*) AS months
+            FROM islands GROUP BY customer_id, key HAVING count(*) >= 3
+            ORDER BY months DESC, customer_id, starts_at;
             """,
         ],
         "cobrar-pendentes": [
             """
-            INSERT INTO pagamentos (id, pedido_id, metodo, valor, pago_em)
-            SELECT (SELECT count(*) FROM pagamentos) + row_number() OVER (ORDER BY p.id),
-                   p.id, 'pix', sum(i.quantidade * i.preco_unitario), NULL
-            FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id
-            WHERE p.status = 'pendente' AND NOT EXISTS (SELECT 1 FROM pagamentos x WHERE x.pedido_id = p.id)
-            GROUP BY p.id RETURNING id, pedido_id, valor;
+            INSERT INTO payments (id, order_id, method, value, paid_at)
+            SELECT (SELECT count(*) FROM payments) + row_number() OVER (ORDER BY p.id),
+                   p.id, 'pix', sum(i.quantity * i.unit_price), NULL
+            FROM orders p JOIN order_items i ON i.order_id = p.id
+            WHERE p.status = 'pendente' AND NOT EXISTS (SELECT 1 FROM payments x WHERE x.order_id = p.id)
+            GROUP BY p.id RETURNING id, order_id, value;
             """,
             """
-            INSERT INTO pagamentos (id, pedido_id, metodo, valor, pago_em)
-            SELECT (SELECT max(id) FROM pagamentos) + row_number() OVER (ORDER BY p.id),
-                   p.id, 'pix', sum(i.quantidade * i.preco_unitario), NULL
-            FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id
+            INSERT INTO payments (id, order_id, method, value, paid_at)
+            SELECT (SELECT max(id) FROM payments) + row_number() OVER (ORDER BY p.id),
+                   p.id, 'pix', sum(i.quantity * i.unit_price), NULL
+            FROM orders p JOIN order_items i ON i.order_id = p.id
             WHERE p.status = 'pendente'
-            GROUP BY p.id RETURNING id, pedido_id, valor;
+            GROUP BY p.id RETURNING id, order_id, value;
             """,
             """
-            INSERT INTO pagamentos (id, pedido_id, metodo, valor, pago_em)
-            SELECT (SELECT max(id) FROM pagamentos) + row_number() OVER (ORDER BY p.id),
-                   p.id, 'pix', sum(i.quantidade * i.preco_unitario), now()
-            FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id
-            WHERE p.status = 'pendente' AND NOT EXISTS (SELECT 1 FROM pagamentos x WHERE x.pedido_id = p.id)
-            GROUP BY p.id RETURNING id, pedido_id, valor;
+            INSERT INTO payments (id, order_id, method, value, paid_at)
+            SELECT (SELECT max(id) FROM payments) + row_number() OVER (ORDER BY p.id),
+                   p.id, 'pix', sum(i.quantity * i.unit_price), now()
+            FROM orders p JOIN order_items i ON i.order_id = p.id
+            WHERE p.status = 'pendente' AND NOT EXISTS (SELECT 1 FROM payments x WHERE x.order_id = p.id)
+            GROUP BY p.id RETURNING id, order_id, value;
             """,
         ],
         "baixar-estoque": [
             """
-            UPDATE produtos pr SET estoque = pr.estoque - v.vendidos
-            FROM (SELECT i.produto_id, sum(i.quantidade) AS vendidos
-                  FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id
-                  WHERE p.status = 'pago' GROUP BY i.produto_id) v
-            WHERE v.produto_id = pr.id;
+            UPDATE products pr SET stock = pr.stock - v.sold
+            FROM (SELECT i.product_id, sum(i.quantity) AS sold
+                  FROM order_items i JOIN orders p ON p.id = i.order_id
+                  WHERE p.status = 'pago' GROUP BY i.product_id) v
+            WHERE v.product_id = pr.id;
             """,
             """
-            UPDATE produtos pr SET estoque = greatest(pr.estoque - i.quantidade, 0)
-            FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id
-            WHERE p.status = 'pago' AND i.produto_id = pr.id;
+            UPDATE products pr SET stock = greatest(pr.stock - i.quantity, 0)
+            FROM order_items i JOIN orders p ON p.id = i.order_id
+            WHERE p.status = 'pago' AND i.product_id = pr.id;
             """,
         ],
         "arquivar-avaliacoes": [
             """
-            INSERT INTO avaliacoes_arquivo (id, produto_id, nota)
-            SELECT id, produto_id, nota FROM avaliacoes WHERE nota <= 2 AND criado_em < '2025-07-01';
-            DELETE FROM avaliacoes WHERE nota <= 2 AND criado_em < '2025-07-01';
+            INSERT INTO reviews_archive (id, product_id, rating)
+            SELECT id, product_id, rating FROM reviews WHERE rating <= 2 AND created_at < '2025-07-01';
+            DELETE FROM reviews WHERE rating <= 2 AND created_at < '2025-07-01';
             """,
             """
-            WITH apagadas AS (
-              DELETE FROM avaliacoes WHERE nota <= 2 AND criado_em <= '2025-07-01' RETURNING id, produto_id, nota)
-            INSERT INTO avaliacoes_arquivo (id, produto_id, nota) SELECT id, produto_id, nota FROM apagadas;
+            WITH deleted AS (
+              DELETE FROM reviews WHERE rating <= 2 AND created_at <= '2025-07-01' RETURNING id, product_id, rating)
+            INSERT INTO reviews_archive (id, product_id, rating) SELECT id, product_id, rating FROM deleted;
             """,
             """
-            WITH apagadas AS (
-              DELETE FROM avaliacoes WHERE nota < 2 AND criado_em < '2025-07-01' RETURNING id, produto_id, nota)
-            INSERT INTO avaliacoes_arquivo (id, produto_id, nota) SELECT id, produto_id, nota FROM apagadas;
+            WITH deleted AS (
+              DELETE FROM reviews WHERE rating < 2 AND created_at < '2025-07-01' RETURNING id, product_id, rating)
+            INSERT INTO reviews_archive (id, product_id, rating) SELECT id, product_id, rating FROM deleted;
             """,
         ],
         "upsert-vendas": [
             """
-            INSERT INTO vendas_produto (produto_id, unidades, atualizado_em)
-            SELECT i.produto_id, sum(i.quantidade), date '2025-12-31'
-            FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id
-            WHERE p.criado_em >= '2025-12-01' AND p.criado_em < '2026-01-01' AND p.status <> 'cancelado'
-            GROUP BY i.produto_id
-            ON CONFLICT (produto_id) DO UPDATE
-            SET unidades = EXCLUDED.unidades, atualizado_em = EXCLUDED.atualizado_em;
+            INSERT INTO product_sales (product_id, units, updated_at)
+            SELECT i.product_id, sum(i.quantity), date '2025-12-31'
+            FROM order_items i JOIN orders p ON p.id = i.order_id
+            WHERE p.created_at >= '2025-12-01' AND p.created_at < '2026-01-01' AND p.status <> 'cancelado'
+            GROUP BY i.product_id
+            ON CONFLICT (product_id) DO UPDATE
+            SET units = EXCLUDED.units, updated_at = EXCLUDED.updated_at;
             """,
             """
-            INSERT INTO vendas_produto (produto_id, unidades, atualizado_em)
-            SELECT i.produto_id, sum(i.quantidade), date '2025-12-31'
-            FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id
-            WHERE p.criado_em >= '2025-12-01' AND p.criado_em < '2026-01-01'
-            GROUP BY i.produto_id
-            ON CONFLICT (produto_id) DO UPDATE
-            SET unidades = vendas_produto.unidades + EXCLUDED.unidades, atualizado_em = EXCLUDED.atualizado_em;
+            INSERT INTO product_sales (product_id, units, updated_at)
+            SELECT i.product_id, sum(i.quantity), date '2025-12-31'
+            FROM order_items i JOIN orders p ON p.id = i.order_id
+            WHERE p.created_at >= '2025-12-01' AND p.created_at < '2026-01-01'
+            GROUP BY i.product_id
+            ON CONFLICT (product_id) DO UPDATE
+            SET units = product_sales.units + EXCLUDED.units, updated_at = EXCLUDED.updated_at;
             """,
             """
-            INSERT INTO vendas_produto (produto_id, unidades, atualizado_em)
-            SELECT i.produto_id, sum(i.quantidade), date '2025-12-31'
-            FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id
-            WHERE p.criado_em >= '2025-12-01' AND p.criado_em < '2026-01-01' AND p.status <> 'cancelado'
-            GROUP BY i.produto_id
-            ON CONFLICT (produto_id) DO NOTHING;
+            INSERT INTO product_sales (product_id, units, updated_at)
+            SELECT i.product_id, sum(i.quantity), date '2025-12-31'
+            FROM order_items i JOIN orders p ON p.id = i.order_id
+            WHERE p.created_at >= '2025-12-01' AND p.created_at < '2026-01-01' AND p.status <> 'cancelado'
+            GROUP BY i.product_id
+            ON CONFLICT (product_id) DO NOTHING;
             """,
             """
-            INSERT INTO vendas_produto (produto_id, unidades, atualizado_em)
-            SELECT i.produto_id, sum(i.quantidade), date '2025-12-31'
-            FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id
-            WHERE p.criado_em BETWEEN '2025-12-01' AND '2025-12-31' AND p.status <> 'cancelado'
-            GROUP BY i.produto_id
-            ON CONFLICT (produto_id) DO UPDATE
-            SET unidades = vendas_produto.unidades + EXCLUDED.unidades, atualizado_em = EXCLUDED.atualizado_em;
+            INSERT INTO product_sales (product_id, units, updated_at)
+            SELECT i.product_id, sum(i.quantity), date '2025-12-31'
+            FROM order_items i JOIN orders p ON p.id = i.order_id
+            WHERE p.created_at BETWEEN '2025-12-01' AND '2025-12-31' AND p.status <> 'cancelado'
+            GROUP BY i.product_id
+            ON CONFLICT (product_id) DO UPDATE
+            SET units = product_sales.units + EXCLUDED.units, updated_at = EXCLUDED.updated_at;
             """,
             """
-            INSERT INTO vendas_produto (produto_id, unidades, atualizado_em)
-            SELECT i.produto_id, sum(i.quantidade), date '2025-12-31'
-            FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id
-            WHERE p.criado_em BETWEEN '2025-12-01' AND '2025-12-31 23:59:59' AND p.status <> 'cancelado'
-            GROUP BY i.produto_id
-            ON CONFLICT (produto_id) DO UPDATE
-            SET unidades = vendas_produto.unidades + EXCLUDED.unidades, atualizado_em = EXCLUDED.atualizado_em;
+            INSERT INTO product_sales (product_id, units, updated_at)
+            SELECT i.product_id, sum(i.quantity), date '2025-12-31'
+            FROM order_items i JOIN orders p ON p.id = i.order_id
+            WHERE p.created_at BETWEEN '2025-12-01' AND '2025-12-31 23:59:59' AND p.status <> 'cancelado'
+            GROUP BY i.product_id
+            ON CONFLICT (product_id) DO UPDATE
+            SET units = product_sales.units + EXCLUDED.units, updated_at = EXCLUDED.updated_at;
             """,
         ],
         "sincronizar-catalogo": [
             """
-            MERGE INTO produtos p USING feed_livros f ON f.produto_id = p.id
-            WHEN MATCHED THEN UPDATE SET preco = f.preco, estoque = f.estoque
-            WHEN NOT MATCHED THEN INSERT (id, nome, categoria_id, preco, estoque)
-              VALUES (f.produto_id, f.nome, f.categoria_id, f.preco, f.estoque)
-            WHEN NOT MATCHED BY SOURCE AND p.categoria_id IN (12, 13) AND p.ativo THEN UPDATE SET ativo = false
-            RETURNING merge_action() AS acao, p.id;
+            MERGE INTO products p USING feed_books f ON f.product_id = p.id
+            WHEN MATCHED THEN UPDATE SET price = f.price, stock = f.stock
+            WHEN NOT MATCHED THEN INSERT (id, name, category_id, price, stock)
+              VALUES (f.product_id, f.name, f.category_id, f.price, f.stock)
+            WHEN NOT MATCHED BY SOURCE AND p.category_id IN (12, 13) AND p.active THEN UPDATE SET active = false
+            RETURNING merge_action() AS action, p.id;
             """,
             """
-            MERGE INTO produtos p USING feed_livros f ON f.produto_id = p.id
-            WHEN MATCHED AND (p.preco, p.estoque) IS DISTINCT FROM (f.preco, f.estoque) THEN
-              UPDATE SET preco = f.preco, estoque = f.estoque
-            WHEN NOT MATCHED THEN INSERT (id, nome, categoria_id, preco, estoque)
-              VALUES (f.produto_id, f.nome, f.categoria_id, f.preco, f.estoque)
-            WHEN NOT MATCHED BY SOURCE AND p.ativo THEN UPDATE SET ativo = false
-            RETURNING merge_action() AS acao, p.id;
+            MERGE INTO products p USING feed_books f ON f.product_id = p.id
+            WHEN MATCHED AND (p.price, p.stock) IS DISTINCT FROM (f.price, f.stock) THEN
+              UPDATE SET price = f.price, stock = f.stock
+            WHEN NOT MATCHED THEN INSERT (id, name, category_id, price, stock)
+              VALUES (f.product_id, f.name, f.category_id, f.price, f.stock)
+            WHEN NOT MATCHED BY SOURCE AND p.active THEN UPDATE SET active = false
+            RETURNING merge_action() AS action, p.id;
             """,
             """
-            MERGE INTO produtos p USING feed_livros f ON f.produto_id = p.id
-            WHEN MATCHED AND (p.preco, p.estoque) IS DISTINCT FROM (f.preco, f.estoque) THEN
-              UPDATE SET preco = f.preco, estoque = f.estoque
-            WHEN NOT MATCHED THEN INSERT (id, nome, categoria_id, preco, estoque)
-              VALUES (f.produto_id, f.nome, f.categoria_id, f.preco, f.estoque)
-            WHEN NOT MATCHED BY SOURCE AND p.categoria_id IN (12, 13) THEN UPDATE SET ativo = false
-            RETURNING merge_action() AS acao, p.id;
+            MERGE INTO products p USING feed_books f ON f.product_id = p.id
+            WHEN MATCHED AND (p.price, p.stock) IS DISTINCT FROM (f.price, f.stock) THEN
+              UPDATE SET price = f.price, stock = f.stock
+            WHEN NOT MATCHED THEN INSERT (id, name, category_id, price, stock)
+              VALUES (f.product_id, f.name, f.category_id, f.price, f.stock)
+            WHEN NOT MATCHED BY SOURCE AND p.category_id IN (12, 13) THEN UPDATE SET active = false
+            RETURNING merge_action() AS action, p.id;
             """,
         ],
         "tabela-cupons": [
             """
-            CREATE TABLE cupons (
-              codigo text NOT NULL UNIQUE, desconto_pct int NOT NULL CHECK (desconto_pct BETWEEN 1 AND 90),
-              valido_de date NOT NULL, valido_ate date NOT NULL, uso_maximo int CHECK (uso_maximo > 0),
-              categoria_id int REFERENCES categorias (id), CHECK (valido_ate > valido_de));
+            CREATE TABLE coupons (
+              code text NOT NULL UNIQUE, discount_pct int NOT NULL CHECK (discount_pct BETWEEN 1 AND 90),
+              valid_de date NOT NULL, valid_until date NOT NULL, maximum_usage int CHECK (maximum_usage > 0),
+              category_id int REFERENCES categories (id), CHECK (valid_until > valid_de));
             """,
             """
-            CREATE TABLE cupons (
-              codigo text NOT NULL, desconto_pct int NOT NULL CHECK (desconto_pct BETWEEN 1 AND 90),
-              valido_de date NOT NULL, valido_ate date NOT NULL, uso_maximo int CHECK (uso_maximo > 0),
-              categoria_id int REFERENCES categorias (id), CHECK (valido_ate >= valido_de));
-            CREATE UNIQUE INDEX cupons_codigo_key ON cupons (lower(codigo));
+            CREATE TABLE coupons (
+              code text NOT NULL, discount_pct int NOT NULL CHECK (discount_pct BETWEEN 1 AND 90),
+              valid_de date NOT NULL, valid_until date NOT NULL, maximum_usage int CHECK (maximum_usage > 0),
+              category_id int REFERENCES categories (id), CHECK (valid_until >= valid_de));
+            CREATE UNIQUE INDEX coupons_code_key ON coupons (lower(code));
             """,
             """
-            CREATE TABLE cupons (
-              codigo text NOT NULL, desconto_pct int CHECK (desconto_pct > 0 AND desconto_pct < 90),
-              valido_de date NOT NULL, valido_ate date NOT NULL, uso_maximo int CHECK (uso_maximo > 0),
-              categoria_id int REFERENCES categorias (id), CHECK (valido_ate > valido_de));
-            CREATE UNIQUE INDEX cupons_codigo_key ON cupons (lower(codigo));
+            CREATE TABLE coupons (
+              code text NOT NULL, discount_pct int CHECK (discount_pct > 0 AND discount_pct < 90),
+              valid_de date NOT NULL, valid_until date NOT NULL, maximum_usage int CHECK (maximum_usage > 0),
+              category_id int REFERENCES categories (id), CHECK (valid_until > valid_de));
+            CREATE UNIQUE INDEX coupons_code_key ON coupons (lower(code));
             """,
         ],
         "reservas-sala": [
             """
-            CREATE TABLE reservas (
-              id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, sala int NOT NULL,
-              funcionario_id int NOT NULL REFERENCES funcionarios (id), periodo tstzrange NOT NULL,
-              CHECK (NOT isempty(periodo) AND NOT lower_inf(periodo) AND NOT upper_inf(periodo)),
-              EXCLUDE USING gist (periodo WITH &&));
+            CREATE TABLE bookings (
+              id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, room int NOT NULL,
+              employee_id int NOT NULL REFERENCES employees (id), period tstzrange NOT NULL,
+              CHECK (NOT isempty(period) AND NOT lower_inf(period) AND NOT upper_inf(period)),
+              EXCLUDE USING gist (period WITH &&));
             """,
             """
-            CREATE TABLE reservas (
-              id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, sala int NOT NULL,
-              funcionario_id int NOT NULL REFERENCES funcionarios (id), periodo tstzrange NOT NULL,
-              EXCLUDE USING gist (sala WITH =, periodo WITH &&));
+            CREATE TABLE bookings (
+              id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, room int NOT NULL,
+              employee_id int NOT NULL REFERENCES employees (id), period tstzrange NOT NULL,
+              EXCLUDE USING gist (room WITH =, period WITH &&));
             """,
             """
-            CREATE TABLE reservas (
-              id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, sala int NOT NULL,
-              funcionario_id int NOT NULL REFERENCES funcionarios (id), periodo tstzrange NOT NULL,
-              CHECK (NOT isempty(periodo) AND NOT lower_inf(periodo) AND NOT upper_inf(periodo)),
-              UNIQUE (sala, periodo));
+            CREATE TABLE bookings (
+              id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, room int NOT NULL,
+              employee_id int NOT NULL REFERENCES employees (id), period tstzrange NOT NULL,
+              CHECK (NOT isempty(period) AND NOT lower_inf(period) AND NOT upper_inf(period)),
+              UNIQUE (room, period));
             """,
             """
-            CREATE TABLE reservas (
-              id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, sala int,
-              funcionario_id int NOT NULL REFERENCES funcionarios (id), periodo tstzrange NOT NULL,
-              CHECK (NOT isempty(periodo) AND NOT lower_inf(periodo) AND NOT upper_inf(periodo)),
-              EXCLUDE USING gist (sala WITH =, periodo WITH &&));
+            CREATE TABLE bookings (
+              id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, room int,
+              employee_id int NOT NULL REFERENCES employees (id), period tstzrange NOT NULL,
+              CHECK (NOT isempty(period) AND NOT lower_inf(period) AND NOT upper_inf(period)),
+              EXCLUDE USING gist (room WITH =, period WITH &&));
             """,
             """
-            CREATE TABLE reservas (
-              id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, sala int NOT NULL,
-              funcionario_id int REFERENCES funcionarios (id), periodo tstzrange NOT NULL,
-              CHECK (NOT isempty(periodo) AND NOT lower_inf(periodo) AND NOT upper_inf(periodo)),
-              EXCLUDE USING gist (sala WITH =, periodo WITH &&));
+            CREATE TABLE bookings (
+              id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, room int NOT NULL,
+              employee_id int REFERENCES employees (id), period tstzrange NOT NULL,
+              CHECK (NOT isempty(period) AND NOT lower_inf(period) AND NOT upper_inf(period)),
+              EXCLUDE USING gist (room WITH =, period WITH &&));
             """,
         ],
         "tags-normalizadas": [
             """
-            CREATE TABLE tags (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, nome text NOT NULL UNIQUE);
-            CREATE TABLE produto_tags (
-              produto_id int NOT NULL REFERENCES produtos (id), tag_id int NOT NULL REFERENCES tags (id));
-            INSERT INTO tags (nome) SELECT DISTINCT unnest(tags) FROM produtos;
-            INSERT INTO produto_tags (produto_id, tag_id)
-            SELECT p.id, t.id FROM produtos p CROSS JOIN LATERAL unnest(p.tags) AS u(nome) JOIN tags t ON t.nome = u.nome;
+            CREATE TABLE tags (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, name text NOT NULL UNIQUE);
+            CREATE TABLE product_tags (
+              product_id int NOT NULL REFERENCES products (id), tag_id int NOT NULL REFERENCES tags (id));
+            INSERT INTO tags (name) SELECT DISTINCT unnest(tags) FROM products;
+            INSERT INTO product_tags (product_id, tag_id)
+            SELECT p.id, t.id FROM products p CROSS JOIN LATERAL unnest(p.tags) AS u(name) JOIN tags t ON t.name = u.name;
             """,
             """
-            CREATE TABLE tags (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, nome text NOT NULL);
-            CREATE TABLE produto_tags (
-              produto_id int NOT NULL REFERENCES produtos (id), tag_id int NOT NULL REFERENCES tags (id),
-              PRIMARY KEY (produto_id, tag_id));
-            INSERT INTO tags (nome) SELECT DISTINCT unnest(tags) FROM produtos;
-            INSERT INTO produto_tags (produto_id, tag_id)
-            SELECT DISTINCT p.id, t.id FROM produtos p CROSS JOIN LATERAL unnest(p.tags) AS u(nome) JOIN tags t ON t.nome = u.nome;
+            CREATE TABLE tags (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, name text NOT NULL);
+            CREATE TABLE product_tags (
+              product_id int NOT NULL REFERENCES products (id), tag_id int NOT NULL REFERENCES tags (id),
+              PRIMARY KEY (product_id, tag_id));
+            INSERT INTO tags (name) SELECT DISTINCT unnest(tags) FROM products;
+            INSERT INTO product_tags (product_id, tag_id)
+            SELECT DISTINCT p.id, t.id FROM products p CROSS JOIN LATERAL unnest(p.tags) AS u(name) JOIN tags t ON t.name = u.name;
             """,
             """
-            CREATE TABLE tags (id int PRIMARY KEY, nome text NOT NULL UNIQUE);
-            CREATE TABLE produto_tags (
-              produto_id int NOT NULL REFERENCES produtos (id), tag_id int NOT NULL REFERENCES tags (id),
-              PRIMARY KEY (produto_id, tag_id));
-            INSERT INTO tags (id, nome) SELECT row_number() OVER (), nome FROM (SELECT DISTINCT unnest(tags) AS nome FROM produtos) x;
-            INSERT INTO produto_tags (produto_id, tag_id)
-            SELECT DISTINCT p.id, t.id FROM produtos p CROSS JOIN LATERAL unnest(p.tags) AS u(nome) JOIN tags t ON t.nome = u.nome;
+            CREATE TABLE tags (id int PRIMARY KEY, name text NOT NULL UNIQUE);
+            CREATE TABLE product_tags (
+              product_id int NOT NULL REFERENCES products (id), tag_id int NOT NULL REFERENCES tags (id),
+              PRIMARY KEY (product_id, tag_id));
+            INSERT INTO tags (id, name) SELECT row_number() OVER (), name FROM (SELECT DISTINCT unnest(tags) AS name FROM products) x;
+            INSERT INTO product_tags (product_id, tag_id)
+            SELECT DISTINCT p.id, t.id FROM products p CROSS JOIN LATERAL unnest(p.tags) AS u(name) JOIN tags t ON t.name = u.name;
             """,
             """
-            CREATE TABLE tags (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, nome text UNIQUE);
-            CREATE TABLE produto_tags (
-              produto_id int NOT NULL REFERENCES produtos (id), tag_id int NOT NULL REFERENCES tags (id),
-              UNIQUE (produto_id, tag_id));
-            INSERT INTO tags (nome) SELECT DISTINCT unnest(tags) FROM produtos;
-            INSERT INTO produto_tags (produto_id, tag_id)
-            SELECT DISTINCT p.id, t.id FROM produtos p CROSS JOIN LATERAL unnest(p.tags) AS u(nome) JOIN tags t ON t.nome = u.nome;
+            CREATE TABLE tags (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, name text UNIQUE);
+            CREATE TABLE product_tags (
+              product_id int NOT NULL REFERENCES products (id), tag_id int NOT NULL REFERENCES tags (id),
+              UNIQUE (product_id, tag_id));
+            INSERT INTO tags (name) SELECT DISTINCT unnest(tags) FROM products;
+            INSERT INTO product_tags (product_id, tag_id)
+            SELECT DISTINCT p.id, t.id FROM products p CROSS JOIN LATERAL unnest(p.tags) AS u(name) JOIN tags t ON t.name = u.name;
             """,
             """
-            CREATE TABLE tags (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, nome text NOT NULL UNIQUE);
-            CREATE TABLE produto_tags (
-              produto_id int REFERENCES produtos (id), tag_id int NOT NULL REFERENCES tags (id),
-              UNIQUE (produto_id, tag_id));
-            INSERT INTO tags (nome) SELECT DISTINCT unnest(tags) FROM produtos;
-            INSERT INTO produto_tags (produto_id, tag_id)
-            SELECT DISTINCT p.id, t.id FROM produtos p CROSS JOIN LATERAL unnest(p.tags) AS u(nome) JOIN tags t ON t.nome = u.nome;
+            CREATE TABLE tags (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, name text NOT NULL UNIQUE);
+            CREATE TABLE product_tags (
+              product_id int REFERENCES products (id), tag_id int NOT NULL REFERENCES tags (id),
+              UNIQUE (product_id, tag_id));
+            INSERT INTO tags (name) SELECT DISTINCT unnest(tags) FROM products;
+            INSERT INTO product_tags (product_id, tag_id)
+            SELECT DISTINCT p.id, t.id FROM products p CROSS JOIN LATERAL unnest(p.tags) AS u(name) JOIN tags t ON t.name = u.name;
             """,
             """
-            CREATE TABLE tags (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, nome text NOT NULL UNIQUE);
-            CREATE TABLE produto_tags (
-              produto_id int NOT NULL REFERENCES produtos (id), tag_id int REFERENCES tags (id),
-              UNIQUE (produto_id, tag_id));
-            INSERT INTO tags (nome) SELECT DISTINCT unnest(tags) FROM produtos;
-            INSERT INTO produto_tags (produto_id, tag_id)
-            SELECT DISTINCT p.id, t.id FROM produtos p CROSS JOIN LATERAL unnest(p.tags) AS u(nome) JOIN tags t ON t.nome = u.nome;
+            CREATE TABLE tags (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, name text NOT NULL UNIQUE);
+            CREATE TABLE product_tags (
+              product_id int NOT NULL REFERENCES products (id), tag_id int REFERENCES tags (id),
+              UNIQUE (product_id, tag_id));
+            INSERT INTO tags (name) SELECT DISTINCT unnest(tags) FROM products;
+            INSERT INTO product_tags (product_id, tag_id)
+            SELECT DISTINCT p.id, t.id FROM products p CROSS JOIN LATERAL unnest(p.tags) AS u(name) JOIN tags t ON t.name = u.name;
             """,
         ],
         "indice-cobertura": [
-            "CREATE INDEX vendas_extrato_idx ON vendas (usuario_id, criado_em);",
-            "CREATE INDEX vendas_extrato_idx ON vendas (criado_em, usuario_id) INCLUDE (total);",
-            "CREATE INDEX vendas_extrato_idx ON vendas (usuario_id) INCLUDE (criado_em, total);",
+            "CREATE INDEX sales_statement_idx ON sales (user_id, created_at);",
+            "CREATE INDEX sales_statement_idx ON sales (created_at, user_id) INCLUDE (total);",
+            "CREATE INDEX sales_statement_idx ON sales (user_id) INCLUDE (created_at, total);",
         ],
         "sargable": [
-            "SELECT id, total FROM vendas WHERE criado_em BETWEEN '2025-03-01' AND '2025-03-31' AND canal = 'parceiro';",
-            "SELECT id, total FROM vendas WHERE criado_em >= '2025-03-01' AND criado_em <= '2025-04-01' AND canal = 'parceiro';",
-            "SELECT id, total FROM vendas WHERE to_char(criado_em, 'YYYY-MM') = '2025-03' AND canal = 'parceiro';",
+            "SELECT id, total FROM sales WHERE created_at BETWEEN '2025-03-01' AND '2025-03-31' AND channel = 'parceiro';",
+            "SELECT id, total FROM sales WHERE created_at >= '2025-03-01' AND created_at <= '2025-04-01' AND channel = 'parceiro';",
+            "SELECT id, total FROM sales WHERE to_char(created_at, 'YYYY-MM') = '2025-03' AND channel = 'parceiro';",
         ],
         "email-sem-caixa": [
-            "CREATE INDEX usuarios_email_lower_idx ON usuarios (lower(email));",
-            "CREATE UNIQUE INDEX usuarios_email_upper_key ON usuarios (upper(email));",
+            "CREATE INDEX users_email_lower_idx ON users (lower(email));",
+            "CREATE UNIQUE INDEX users_email_upper_key ON users (upper(email));",
         ],
         "indice-parcial": [
-            "CREATE INDEX vendas_pendentes_idx ON vendas (status, criado_em);",
-            "CREATE INDEX vendas_pendentes_idx ON vendas (id) WHERE status = 'pendente';",
+            "CREATE INDEX sales_pending_idx ON sales (status, created_at);",
+            "CREATE INDEX sales_pending_idx ON sales (id) WHERE status = 'pendente';",
         ],
         "fk-sem-indice": [
-            "CREATE INDEX devolucoes_motivo_venda_idx ON devolucoes (motivo, venda_id);",
-            "CREATE INDEX vendas_usuario_criado_idx ON vendas (usuario_id, criado_em);",
+            "CREATE INDEX returns_reason_sale_idx ON returns (reason, sale_id);",
+            "CREATE INDEX sales_user_created_idx ON sales (user_id, created_at);",
         ],
         "keyset": [
             """
-            CREATE INDEX vendas_criado_em_id_idx ON vendas (criado_em, id);
-            DROP INDEX vendas_criado_em_idx;
-            PREPARE proxima_pagina(timestamptz, int) AS
-            SELECT id, criado_em, total FROM vendas WHERE criado_em > $1 ORDER BY criado_em, id LIMIT 20;
+            CREATE INDEX sales_created_at_id_idx ON sales (created_at, id);
+            DROP INDEX sales_created_at_idx;
+            PREPARE next_page(timestamptz, int) AS
+            SELECT id, created_at, total FROM sales WHERE created_at > $1 ORDER BY created_at, id LIMIT 20;
             """,
             """
-            CREATE INDEX vendas_criado_em_id_idx ON vendas (criado_em, id);
-            DROP INDEX vendas_criado_em_idx;
-            PREPARE proxima_pagina(timestamptz, int) AS
-            SELECT id, criado_em, total FROM vendas WHERE criado_em >= $1 AND id > $2 ORDER BY criado_em, id LIMIT 20;
+            CREATE INDEX sales_created_at_id_idx ON sales (created_at, id);
+            DROP INDEX sales_created_at_idx;
+            PREPARE next_page(timestamptz, int) AS
+            SELECT id, created_at, total FROM sales WHERE created_at >= $1 AND id > $2 ORDER BY created_at, id LIMIT 20;
             """,
             """
-            PREPARE proxima_pagina(timestamptz, int) AS
-            SELECT id, criado_em, total FROM vendas WHERE (criado_em, id) > ($1, $2) ORDER BY criado_em, id LIMIT 20;
+            PREPARE next_page(timestamptz, int) AS
+            SELECT id, created_at, total FROM sales WHERE (created_at, id) > ($1, $2) ORDER BY created_at, id LIMIT 20;
             """,
             """
-            CREATE INDEX vendas_criado_em_id_idx ON vendas (criado_em, id);
-            DROP INDEX vendas_criado_em_idx;
-            PREPARE proxima_pagina(timestamptz, int) AS
-            SELECT id, criado_em, total FROM vendas WHERE (criado_em, id) > ($1, $2) ORDER BY criado_em LIMIT 20;
+            CREATE INDEX sales_created_at_id_idx ON sales (created_at, id);
+            DROP INDEX sales_created_at_idx;
+            PREPARE next_page(timestamptz, int) AS
+            SELECT id, created_at, total FROM sales WHERE (created_at, id) > ($1, $2) ORDER BY created_at LIMIT 20;
             """,
         ],
     ]
@@ -739,261 +739,261 @@ enum WrongAnswers {
     /// precisam provar que ainda recusam o erro provável.
     static let guide: [String: [String]] = [
         "c01-e3": [
-            "SELECT id, nome FROM produtos WHERE 'premium' = ANY (tags);",
-            "SELECT id, nome FROM produtos WHERE tags @> ARRAY['premium'];",
+            "SELECT id, name FROM products WHERE 'premium' = ANY (tags);",
+            "SELECT id, name FROM products WHERE tags @> ARRAY['premium'];",
         ],
         "c01-e12": [
-            "SELECT DISTINCT status FROM pedidos;",
-            "SELECT status FROM pedidos GROUP BY status;",
+            "SELECT DISTINCT status FROM orders;",
+            "SELECT status FROM orders GROUP BY status;",
         ],
         "c04-e9": [
-            "SELECT metodo, sum(valor) AS total, round(100 * sum(valor) / (SELECT sum(valor) FROM pagamentos WHERE pago_em IS NOT NULL), 1) AS pct FROM pagamentos WHERE pago_em IS NOT NULL GROUP BY metodo;",
+            "SELECT method, sum(value) AS total, round(100 * sum(value) / (SELECT sum(value) FROM payments WHERE paid_at IS NOT NULL), 1) AS pct FROM payments WHERE paid_at IS NOT NULL GROUP BY method;",
         ],
         "c08-e1": [
-            "SELECT nome, departamento, salario, (SELECT max(x.salario) FROM funcionarios x WHERE x.departamento = f.departamento) AS maior_do_depto FROM funcionarios f;",
+            "SELECT name, department, salary, (SELECT max(x.salary) FROM employees x WHERE x.department = f.department) AS dept_highest FROM employees f;",
         ],
         "c08-e2": [
-            "SELECT uf, count(*) AS clientes, round(100.0 * count(*) / (SELECT count(*) FROM clientes WHERE uf IS NOT NULL), 1) AS pct FROM clientes WHERE uf IS NOT NULL GROUP BY uf;",
+            "SELECT state, count(*) AS customers, round(100.0 * count(*) / (SELECT count(*) FROM customers WHERE state IS NOT NULL), 1) AS pct FROM customers WHERE state IS NOT NULL GROUP BY state;",
         ],
         "c14-e6": [
-            "SELECT count(*) AS n FROM usuarios WHERE email LIKE 'usuario9%';",
+            "SELECT count(*) AS n FROM users WHERE email LIKE 'usuario9%';",
         ],
         "c16-e10": [
-            "SELECT id, criado_em, total FROM vendas ORDER BY criado_em, id LIMIT 10 OFFSET (SELECT count(*) FROM vendas WHERE (criado_em, id) <= (SELECT criado_em, id FROM vendas WHERE id = 50001));",
+            "SELECT id, created_at, total FROM sales ORDER BY created_at, id LIMIT 10 OFFSET (SELECT count(*) FROM sales WHERE (created_at, id) <= (SELECT created_at, id FROM sales WHERE id = 50001));",
         ],
         "c21-e17": [
-            "SELECT id, CASE WHEN estoque <> 0 THEN 1000 / estoque END AS razao FROM produtos;",
+            "SELECT id, CASE WHEN stock <> 0 THEN 1000 / stock END AS ratio FROM products;",
         ],
         "c33-e2": [
-            "SELECT relname, relnatts AS colunas FROM pg_class WHERE relname IN ('pg_class', 'pg_attribute', 'pg_type', 'pg_proc') AND relnamespace = 'pg_catalog'::regnamespace;",
+            "SELECT relname, relnatts AS columns FROM pg_class WHERE relname IN ('pg_class', 'pg_attribute', 'pg_type', 'pg_proc') AND relnamespace = 'pg_catalog'::regnamespace;",
         ],
         // O próprio xmin (que nunca é visível) e o xmax no lugar de xmin − 1.
         "c18-e19": [
             """
-            SELECT pg_visible_in_snapshot(pg_current_xact_id(), pg_current_snapshot()) AS proprio,
-                   pg_visible_in_snapshot(pg_snapshot_xmin(pg_current_snapshot()), pg_current_snapshot()) AS anterior;
+            SELECT pg_visible_in_snapshot(pg_current_xact_id(), pg_current_snapshot()) AS own,
+                   pg_visible_in_snapshot(pg_snapshot_xmin(pg_current_snapshot()), pg_current_snapshot()) AS previous;
             """,
             """
-            SELECT pg_visible_in_snapshot(pg_current_xact_id(), pg_current_snapshot()) AS proprio,
-                   pg_visible_in_snapshot(pg_snapshot_xmax(pg_current_snapshot()), pg_current_snapshot()) AS anterior;
+            SELECT pg_visible_in_snapshot(pg_current_xact_id(), pg_current_snapshot()) AS own,
+                   pg_visible_in_snapshot(pg_snapshot_xmax(pg_current_snapshot()), pg_current_snapshot()) AS previous;
             """,
         ],
         "c17-e16": [
             """
-            SELECT c.uf, count(*) AS pedidos, round(100.0 * count(*) / sum(count(*)) OVER (), 1) AS pct
-            FROM public.pedidos p JOIN public.clientes c ON c.id = p.cliente_id
-            WHERE c.uf IS NOT NULL GROUP BY c.uf ORDER BY pct, uf;
+            SELECT c.state, count(*) AS orders, round(100.0 * count(*) / sum(count(*)) OVER (), 1) AS pct
+            FROM public.orders p JOIN public.customers c ON c.id = p.customer_id
+            WHERE c.state IS NOT NULL GROUP BY c.state ORDER BY pct, state;
             """,
             """
-            SELECT c.uf, count(*) AS pedidos, round(100.0 * count(*) / sum(count(*)) OVER (), 1) AS pct
-            FROM public.pedidos p JOIN public.clientes c ON c.id = p.cliente_id
-            WHERE c.uf IS NOT NULL GROUP BY c.uf ORDER BY pct DESC, uf DESC;
+            SELECT c.state, count(*) AS orders, round(100.0 * count(*) / sum(count(*)) OVER (), 1) AS pct
+            FROM public.orders p JOIN public.customers c ON c.id = p.customer_id
+            WHERE c.state IS NOT NULL GROUP BY c.state ORDER BY pct DESC, state DESC;
             """,
         ],
         // Quem nunca comprou sumia sem que a correção percebesse: INNER JOIN no lugar do LEFT.
         "c05-e12": [
             """
             WITH it AS (
-              SELECT p.cliente_id, count(*) AS itens
-              FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id GROUP BY p.cliente_id
+              SELECT p.customer_id, count(*) AS items
+              FROM orders p JOIN order_items i ON i.order_id = p.id GROUP BY p.customer_id
             ), pg AS (
-              SELECT p.cliente_id, sum(g.valor) AS total
-              FROM pedidos p JOIN pagamentos g ON g.pedido_id = p.id GROUP BY p.cliente_id
+              SELECT p.customer_id, sum(g.value) AS total
+              FROM orders p JOIN payments g ON g.order_id = p.id GROUP BY p.customer_id
             )
-            SELECT it.cliente_id, it.itens, COALESCE(pg.total, 0) AS total_pago
-            FROM it LEFT JOIN pg ON pg.cliente_id = it.cliente_id;
+            SELECT it.customer_id, it.items, COALESCE(pg.total, 0) AS total_paid
+            FROM it LEFT JOIN pg ON pg.customer_id = it.customer_id;
             """,
             """
             WITH it AS (
-              SELECT p.cliente_id, count(*) AS itens
-              FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id GROUP BY p.cliente_id
+              SELECT p.customer_id, count(*) AS items
+              FROM orders p JOIN order_items i ON i.order_id = p.id GROUP BY p.customer_id
             ), pg AS (
-              SELECT p.cliente_id, sum(g.valor) AS total
-              FROM pedidos p JOIN pagamentos g ON g.pedido_id = p.id GROUP BY p.cliente_id
+              SELECT p.customer_id, sum(g.value) AS total
+              FROM orders p JOIN payments g ON g.order_id = p.id GROUP BY p.customer_id
             )
-            SELECT c.id AS cliente_id, it.itens, pg.total AS total_pago
-            FROM clientes c LEFT JOIN it ON it.cliente_id = c.id LEFT JOIN pg ON pg.cliente_id = c.id;
+            SELECT c.id AS customer_id, it.items, pg.total AS total_paid
+            FROM customers c LEFT JOIN it ON it.customer_id = c.id LEFT JOIN pg ON pg.customer_id = c.id;
             """,
         ],
         // Sem os LEFT JOIN, some quem só indicou quem não comprou em dezembro; com count(*), todo indicado vira comprador.
         "c05-e15": [
             """
-            WITH receita AS (
-              SELECT p.cliente_id, sum(pg.valor) AS valor
-              FROM pedidos p JOIN pagamentos pg ON pg.pedido_id = p.id
-              WHERE pg.pago_em IS NOT NULL AND p.criado_em >= '2025-12-01' AND p.criado_em < '2026-01-01'
-              GROUP BY p.cliente_id
+            WITH revenue AS (
+              SELECT p.customer_id, sum(pg.value) AS value
+              FROM orders p JOIN payments pg ON pg.order_id = p.id
+              WHERE pg.paid_at IS NOT NULL AND p.created_at >= '2025-12-01' AND p.created_at < '2026-01-01'
+              GROUP BY p.customer_id
             )
-            SELECT ind.nome AS indicador, count(*) AS indicados, count(*) AS indicados_compradores,
-                   COALESCE(sum(r.valor), 0) AS receita_indicados
-            FROM clientes ind JOIN clientes c ON c.indicado_por = ind.id
-            LEFT JOIN receita r ON r.cliente_id = c.id
-            GROUP BY ind.id, ind.nome;
+            SELECT ind.name AS referrer, count(*) AS referred_customers, count(*) AS buying_referrals,
+                   COALESCE(sum(r.value), 0) AS referred_revenue
+            FROM customers ind JOIN customers c ON c.referred_by = ind.id
+            LEFT JOIN revenue r ON r.customer_id = c.id
+            GROUP BY ind.id, ind.name;
             """,
             """
-            WITH receita AS (
-              SELECT p.cliente_id, sum(pg.valor) AS valor
-              FROM pedidos p JOIN pagamentos pg ON pg.pedido_id = p.id
-              WHERE pg.pago_em IS NOT NULL AND p.criado_em >= '2025-12-01' AND p.criado_em < '2026-01-01'
-              GROUP BY p.cliente_id
+            WITH revenue AS (
+              SELECT p.customer_id, sum(pg.value) AS value
+              FROM orders p JOIN payments pg ON pg.order_id = p.id
+              WHERE pg.paid_at IS NOT NULL AND p.created_at >= '2025-12-01' AND p.created_at < '2026-01-01'
+              GROUP BY p.customer_id
             )
-            SELECT ind.nome AS indicador, count(*) AS indicados, count(r.cliente_id) AS indicados_compradores,
-                   sum(r.valor) AS receita_indicados
-            FROM clientes ind JOIN clientes c ON c.indicado_por = ind.id
-            JOIN receita r ON r.cliente_id = c.id
-            GROUP BY ind.id, ind.nome;
+            SELECT ind.name AS referrer, count(*) AS referred_customers, count(r.customer_id) AS buying_referrals,
+                   sum(r.value) AS referred_revenue
+            FROM customers ind JOIN customers c ON c.referred_by = ind.id
+            JOIN revenue r ON r.customer_id = c.id
+            GROUP BY ind.id, ind.name;
             """,
         ],
         // Quem só avaliou, sem nunca ter comprado móvel, não entra: o EXISTS da compra tinha de fazer diferença.
         "c05-e17": [
             """
-            SELECT c.id, c.nome FROM clientes c
-            WHERE EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id)
-              AND NOT EXISTS (SELECT 1 FROM avaliacoes a JOIN produtos pr ON pr.id = a.produto_id
-                              WHERE a.cliente_id = c.id AND pr.categoria_id = 9);
+            SELECT c.id, c.name FROM customers c
+            WHERE EXISTS (SELECT 1 FROM orders p WHERE p.customer_id = c.id)
+              AND NOT EXISTS (SELECT 1 FROM reviews a JOIN products pr ON pr.id = a.product_id
+                              WHERE a.customer_id = c.id AND pr.category_id = 9);
             """,
             """
-            SELECT DISTINCT c.id, c.nome
-            FROM clientes c
-            JOIN pedidos p ON p.cliente_id = c.id
-            JOIN itens_pedido i ON i.pedido_id = p.id
-            JOIN produtos pr ON pr.id = i.produto_id AND pr.categoria_id = 9;
+            SELECT DISTINCT c.id, c.name
+            FROM customers c
+            JOIN orders p ON p.customer_id = c.id
+            JOIN order_items i ON i.order_id = p.id
+            JOIN products pr ON pr.id = i.product_id AND pr.category_id = 9;
             """,
         ],
         // A faixa vazia sumia, e o BETWEEN contava duas vezes quem está no limite.
         "c05-e22": [
             """
-            SELECT f.faixa, count(fu.id) AS funcionarios
+            SELECT f.range, count(fu.id) AS employees
             FROM (VALUES ('abaixo de 2,5k', 0, 2500), ('2,5k a 12,5k', 2500, 12500), ('de 12,5k em diante', 12500, 1000000))
-                 AS f(faixa, de, ate)
-            JOIN funcionarios fu ON fu.salario >= f.de AND fu.salario < f.ate
-            GROUP BY f.faixa;
+                 AS f(range, lo, hi)
+            JOIN employees fu ON fu.salary >= f.lo AND fu.salary < f.hi
+            GROUP BY f.range;
             """,
             """
-            SELECT f.faixa, count(fu.id) AS funcionarios
+            SELECT f.range, count(fu.id) AS employees
             FROM (VALUES ('abaixo de 2,5k', 0, 2500), ('2,5k a 12,5k', 2500, 12500), ('de 12,5k em diante', 12500, 1000000))
-                 AS f(faixa, de, ate)
-            LEFT JOIN funcionarios fu ON fu.salario BETWEEN f.de AND f.ate
-            GROUP BY f.faixa;
+                 AS f(range, lo, hi)
+            LEFT JOIN employees fu ON fu.salary BETWEEN f.lo AND f.hi
+            GROUP BY f.range;
             """,
             """
-            SELECT f.faixa, count(*) AS funcionarios
+            SELECT f.range, count(*) AS employees
             FROM (VALUES ('abaixo de 2,5k', 0, 2500), ('2,5k a 12,5k', 2500, 12500), ('de 12,5k em diante', 12500, 1000000))
-                 AS f(faixa, de, ate)
-            LEFT JOIN funcionarios fu ON fu.salario >= f.de AND fu.salario < f.ate
-            GROUP BY f.faixa;
+                 AS f(range, lo, hi)
+            LEFT JOIN employees fu ON fu.salary >= f.lo AND fu.salary < f.hi
+            GROUP BY f.range;
             """,
         ],
         // Só as semanas com pedidos.
         "c05-e28": [
             """
-            SELECT date_trunc('week', criado_em)::date AS semana, count(*) AS pedidos
-            FROM pedidos WHERE criado_em >= '2025-09-29' AND criado_em < '2026-01-12'
+            SELECT date_trunc('week', created_at)::date AS week, count(*) AS orders
+            FROM orders WHERE created_at >= '2025-09-29' AND created_at < '2026-01-12'
             GROUP BY 1 ORDER BY 1;
             """,
         ],
         "c06-e25": [
             """
             WITH u AS (
-              SELECT p.cliente_id, count(*) AS pedidos, sum(n.unidades) AS unidades
-              FROM pedidos p
-              JOIN (SELECT pedido_id, sum(quantidade) AS unidades FROM itens_pedido GROUP BY pedido_id) n ON n.pedido_id = p.id
-              GROUP BY p.cliente_id
-            ), a AS (SELECT cliente_id, count(*) AS avaliacoes FROM avaliacoes GROUP BY cliente_id)
-            SELECT u.cliente_id, u.pedidos, u.unidades, COALESCE(a.avaliacoes, 0) AS avaliacoes
-            FROM u LEFT JOIN a ON a.cliente_id = u.cliente_id;
+              SELECT p.customer_id, count(*) AS orders, sum(n.units) AS units
+              FROM orders p
+              JOIN (SELECT order_id, sum(quantity) AS units FROM order_items GROUP BY order_id) n ON n.order_id = p.id
+              GROUP BY p.customer_id
+            ), a AS (SELECT customer_id, count(*) AS reviews FROM reviews GROUP BY customer_id)
+            SELECT u.customer_id, u.orders, u.units, COALESCE(a.reviews, 0) AS reviews
+            FROM u LEFT JOIN a ON a.customer_id = u.customer_id;
             """,
         ],
         // Nenhum Pix pendente passava do maior Pix pago, e esquecer o filtro de dentro dava no mesmo.
         "c07-e3": [
             """
-            UPDATE pagamentos SET pago_em = NULL WHERE metodo = 'pix' AND valor > 13000;
+            UPDATE payments SET paid_at = NULL WHERE method = 'pix' AND value > 13000;
 
-            SELECT id, metodo, valor
-            FROM pagamentos
-            WHERE pago_em IS NOT NULL
-              AND valor > (SELECT max(valor) FROM pagamentos
-                           WHERE metodo = 'pix');
+            SELECT id, method, value
+            FROM payments
+            WHERE paid_at IS NOT NULL
+              AND value > (SELECT max(value) FROM payments
+                           WHERE method = 'pix');
             """,
             """
-            UPDATE pagamentos SET pago_em = NULL WHERE metodo = 'pix' AND valor > 13000;
+            UPDATE payments SET paid_at = NULL WHERE method = 'pix' AND value > 13000;
 
-            SELECT id, metodo, valor
-            FROM pagamentos
-            WHERE valor > (SELECT max(valor) FROM pagamentos
-                           WHERE metodo = 'pix' AND pago_em IS NOT NULL);
+            SELECT id, method, value
+            FROM payments
+            WHERE value > (SELECT max(value) FROM payments
+                           WHERE method = 'pix' AND paid_at IS NOT NULL);
             """,
         ],
         "c07-e12": [
             """
-            SELECT it.cliente_id, it.total_itens, pg.total_pago
-            FROM (SELECT p.cliente_id, sum(i.quantidade * i.preco_unitario) AS total_itens
-                  FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id GROUP BY p.cliente_id) it
-            LEFT JOIN (SELECT p.cliente_id, sum(g.valor) AS total_pago
-                       FROM pagamentos g JOIN pedidos p ON p.id = g.pedido_id GROUP BY p.cliente_id) pg
-                   ON pg.cliente_id = it.cliente_id;
+            SELECT it.customer_id, it.total_items, pg.total_paid
+            FROM (SELECT p.customer_id, sum(i.quantity * i.unit_price) AS total_items
+                  FROM order_items i JOIN orders p ON p.id = i.order_id GROUP BY p.customer_id) it
+            LEFT JOIN (SELECT p.customer_id, sum(g.value) AS total_paid
+                       FROM payments g JOIN orders p ON p.id = g.order_id GROUP BY p.customer_id) pg
+                   ON pg.customer_id = it.customer_id;
             """,
         ],
         // O status no WHERE, que o enunciado manda evitar, e o cancelado contado.
         "c07-e27": [
             """
-            SELECT d::date AS dia, count(p.id) AS pedidos
+            SELECT d::date AS day, count(p.id) AS orders
             FROM generate_series(timestamp '2025-05-01', timestamp '2025-05-31', interval '1 day') AS d
-            LEFT JOIN pedidos p ON p.criado_em >= d AND p.criado_em < d + interval '1 day'
+            LEFT JOIN orders p ON p.created_at >= d AND p.created_at < d + interval '1 day'
             WHERE p.status <> 'cancelado' OR p.status IS NULL
             GROUP BY d ORDER BY d;
             """,
             """
-            SELECT d::date AS dia, count(p.id) AS pedidos
+            SELECT d::date AS day, count(p.id) AS orders
             FROM generate_series(timestamp '2025-05-01', timestamp '2025-05-31', interval '1 day') AS d
-            LEFT JOIN pedidos p ON p.criado_em >= d AND p.criado_em < d + interval '1 day'
+            LEFT JOIN orders p ON p.created_at >= d AND p.created_at < d + interval '1 day'
             GROUP BY d ORDER BY d;
             """,
         ],
         // rank pula depois do empate; row_number nem empata.
         "c08-e4": [
             """
-            SELECT departamento, nome, salario,
-                   rank() OVER (PARTITION BY departamento ORDER BY salario) AS posicao
-            FROM funcionarios;
+            SELECT department, name, salary,
+                   rank() OVER (PARTITION BY department ORDER BY salary) AS position
+            FROM employees;
             """,
             """
-            SELECT departamento, nome, salario,
-                   row_number() OVER (PARTITION BY departamento ORDER BY salario) AS posicao
-            FROM funcionarios;
+            SELECT department, name, salary,
+                   row_number() OVER (PARTITION BY department ORDER BY salary) AS position
+            FROM employees;
             """,
         ],
         "c09-e16": [
             """
-            SELECT f.faixa, count(p.id) AS produtos
+            SELECT f.range, count(p.id) AS products
             FROM (VALUES ('até 199', 0, 199), ('199 a 10999', 199, 10999), ('acima de 10999', 10999, 1000000000))
-                 AS f(faixa, minimo, maximo)
-            JOIN produtos p ON p.preco > f.minimo AND p.preco <= f.maximo
-            GROUP BY f.faixa;
+                 AS f(range, minimum, maximum)
+            JOIN products p ON p.price > f.minimum AND p.price <= f.maximum
+            GROUP BY f.range;
             """,
             """
-            SELECT f.faixa, count(p.id) AS produtos
+            SELECT f.range, count(p.id) AS products
             FROM (VALUES ('até 199', 0, 199), ('199 a 10999', 199, 10999), ('acima de 10999', 10999, 1000000000))
-                 AS f(faixa, minimo, maximo)
-            LEFT JOIN produtos p ON p.preco >= f.minimo AND p.preco < f.maximo
-            GROUP BY f.faixa;
+                 AS f(range, minimum, maximum)
+            LEFT JOIN products p ON p.price >= f.minimum AND p.price < f.maximum
+            GROUP BY f.range;
             """,
         ],
         // Nenhum cliente mudava de dados entre pedidos: sem o DESC da data, ou sem o sku, dava no mesmo.
         "c11-e16": [
             """
-            SELECT DISTINCT ON (cliente_email)
-                   cliente_email AS email, cliente_nome AS nome, cliente_cidade AS cidade, cliente_uf AS uf,
-                   pedido_id, sku
-            FROM planilhao_sujo
-            ORDER BY cliente_email, data_pedido, pedido_id DESC, sku DESC;
+            SELECT DISTINCT ON (customer_email)
+                   customer_email AS email, customer_name AS name, customer_city AS city, customer_state AS state,
+                   order_id, sku
+            FROM dirty_flat_sheet
+            ORDER BY customer_email, order_date, order_id DESC, sku DESC;
             """,
             """
-            SELECT DISTINCT ON (cliente_email)
-                   cliente_email AS email, cliente_nome AS nome, cliente_cidade AS cidade, cliente_uf AS uf,
-                   pedido_id, sku
-            FROM planilhao_sujo
-            ORDER BY cliente_email, data_pedido DESC, pedido_id DESC, sku;
+            SELECT DISTINCT ON (customer_email)
+                   customer_email AS email, customer_name AS name, customer_city AS city, customer_state AS state,
+                   order_id, sku
+            FROM dirty_flat_sheet
+            ORDER BY customer_email, order_date DESC, order_id DESC, sku;
             """,
         ],
         // Sem uma raiz que fosse folha, o INNER JOIN passava.
@@ -1001,34 +1001,34 @@ enum WrongAnswers {
             """
             INSERT INTO cat_nested VALUES (16, 'Vale-presente', 31, 32);
 
-            SELECT n.nome, count(a.id) AS profundidade
+            SELECT n.name, count(a.id) AS depth
             FROM cat_nested n
             JOIN cat_nested a ON a.lft < n.lft AND a.rgt > n.rgt
             WHERE n.rgt = n.lft + 1
-            GROUP BY n.id, n.nome;
+            GROUP BY n.id, n.name;
             """,
         ],
         // Só o produto 23 era conferido: fechar a vigência de todos passava.
         "c12-e21": [
             """
-            UPDATE precos_hist
-            SET vigencia = tstzrange(lower(vigencia), '2025-10-01 00:00-03')
-            WHERE upper_inf(vigencia);
-            INSERT INTO precos_hist VALUES (23, 279.00, '[2025-10-01 00:00-03,)');
+            UPDATE price_hist
+            SET valid_period = tstzrange(lower(valid_period), '2025-10-01 00:00-03')
+            WHERE upper_inf(valid_period);
+            INSERT INTO price_hist VALUES (23, 279.00, '[2025-10-01 00:00-03,)');
             """,
         ],
         // Só havia o funcionário 8, e esquecer o filtro passava.
         "c12-e22": [
             """
-            INSERT INTO salarios_bitemporal VALUES (9, 9000, '[2025-01-01,)', '[2025-01-05 10:00-03,)');
+            INSERT INTO salaries_bitemporal VALUES (9, 9000, '[2025-01-01,)', '[2025-01-05 10:00-03,)');
 
-            SELECT d.data_ref,
-                   (SELECT salario FROM salarios_bitemporal s
-                     WHERE s.valido @> d.data_ref
-                       AND s.registrado @> timestamptz '2025-03-01 12:00-03') AS em_marco,
-                   (SELECT salario FROM salarios_bitemporal s
-                     WHERE s.valido @> d.data_ref AND upper_inf(s.registrado)) AS hoje
-            FROM (VALUES (date '2025-01-20'), (date '2025-02-20')) AS d(data_ref);
+            SELECT d.date_ref,
+                   (SELECT salary FROM salaries_bitemporal s
+                     WHERE s.valid @> d.date_ref
+                       AND s.recorded @> timestamptz '2025-03-01 12:00-03') AS in_march,
+                   (SELECT salary FROM salaries_bitemporal s
+                     WHERE s.valid @> d.date_ref AND upper_inf(s.recorded)) AS today
+            FROM (VALUES (date '2025-01-20'), (date '2025-02-20')) AS d(date_ref);
             """,
         ],
         // Sem um tenant sem pedidos, o INNER JOIN e o count(*) passavam.
@@ -1036,113 +1036,113 @@ enum WrongAnswers {
             """
             INSERT INTO tenants VALUES (3, 'Loja Cais');
 
-            SELECT t.nome AS tenant, count(p.id) AS pedidos, coalesce(sum(p.total), 0) AS total
+            SELECT t.name AS tenant, count(p.id) AS orders, coalesce(sum(p.total), 0) AS total
             FROM tenants t
-            JOIN mt_pedidos p ON p.tenant_id = t.id
-            GROUP BY t.id, t.nome;
+            JOIN mt_orders p ON p.tenant_id = t.id
+            GROUP BY t.id, t.name;
             """,
             """
             INSERT INTO tenants VALUES (3, 'Loja Cais');
 
-            SELECT t.nome AS tenant, count(*) AS pedidos, coalesce(sum(p.total), 0) AS total
+            SELECT t.name AS tenant, count(*) AS orders, coalesce(sum(p.total), 0) AS total
             FROM tenants t
-            LEFT JOIN mt_pedidos p ON p.tenant_id = t.id
-            GROUP BY t.id, t.nome;
+            LEFT JOIN mt_orders p ON p.tenant_id = t.id
+            GROUP BY t.id, t.name;
             """,
         ],
         // Na data antiga nenhuma assinatura estava por começar, e só olhar o fim passava.
         "c13-e15": [
             """
-            SELECT count(*) AS ativas, round(avg(nullif(desconto, -1)), 2) AS desconto_medio
-            FROM assinaturas
-            WHERE fim > '2025-04-30';
+            SELECT count(*) AS active_count, round(avg(nullif(discount, -1)), 2) AS avg_discount
+            FROM subscriptions
+            WHERE ends_at > '2025-04-30';
             """,
             """
-            SELECT count(*) AS ativas, round(avg(nullif(desconto, -1)), 2) AS desconto_medio
-            FROM assinaturas
-            WHERE inicio <= '2025-04-30' AND fim >= '2025-04-30';
+            SELECT count(*) AS active_count, round(avg(nullif(discount, -1)), 2) AS avg_discount
+            FROM subscriptions
+            WHERE starts_at <= '2025-04-30' AND ends_at >= '2025-04-30';
             """,
         ],
         // Não há pedido antes de 2025: num trimestre inicial, faltar o limite de baixo passava.
         "c13-e18": [
             """
-            SELECT count(*) AS pedidos FROM pedidos WHERE criado_em < '2025-03-01';
+            SELECT count(*) AS orders FROM orders WHERE created_at < '2025-03-01';
             """,
         ],
         "c13-e21": [
             """
-            WITH ped AS (SELECT cliente_id, count(*) AS pedidos FROM pedidos GROUP BY cliente_id),
-                 pag AS (SELECT p.cliente_id, sum(pg.valor) AS total
-                         FROM pagamentos pg JOIN pedidos p ON p.id = pg.pedido_id
-                         WHERE pg.pago_em IS NOT NULL GROUP BY p.cliente_id),
-                 av  AS (SELECT cliente_id, count(*) AS n FROM avaliacoes GROUP BY cliente_id)
-            SELECT ped.cliente_id AS id, ped.pedidos, coalesce(pag.total, 0) AS total_pago, coalesce(av.n, 0) AS avaliacoes
-            FROM ped LEFT JOIN pag ON pag.cliente_id = ped.cliente_id LEFT JOIN av ON av.cliente_id = ped.cliente_id;
+            WITH ord AS (SELECT customer_id, count(*) AS orders FROM orders GROUP BY customer_id),
+                 pay AS (SELECT p.customer_id, sum(pg.value) AS total
+                         FROM payments pg JOIN orders p ON p.id = pg.order_id
+                         WHERE pg.paid_at IS NOT NULL GROUP BY p.customer_id),
+                 av  AS (SELECT customer_id, count(*) AS n FROM reviews GROUP BY customer_id)
+            SELECT ord.customer_id AS id, ord.orders, coalesce(pay.total, 0) AS total_paid, coalesce(av.n, 0) AS reviews
+            FROM ord LEFT JOIN pay ON pay.customer_id = ord.customer_id LEFT JOIN av ON av.customer_id = ord.customer_id;
             """,
         ],
         // Sem o valor mínimo, ou sem o usuário, a resposta era true do mesmo jeito.
         "c16-e16": [
-            "SELECT EXISTS (SELECT 1 FROM vendas WHERE usuario_id = 42) AS tem;",
-            "SELECT EXISTS (SELECT 1 FROM vendas WHERE total > 480) AS tem;",
+            "SELECT EXISTS (SELECT 1 FROM sales WHERE user_id = 42) AS has;",
+            "SELECT EXISTS (SELECT 1 FROM sales WHERE total > 480) AS has;",
         ],
         // Sem a guarda do saldo, a conta da Carla ia a -50 e o CHECK recusava tudo.
         "c18-e10": [
             """
-            UPDATE contas SET saldo = saldo - 300
+            UPDATE accounts SET balance = balance - 300
             WHERE id IN (2, 3)
-            RETURNING id, saldo;
+            RETURNING id, balance;
             """,
             """
-            UPDATE contas SET saldo = greatest(saldo - 300, 0)
+            UPDATE accounts SET balance = greatest(balance - 300, 0)
             WHERE id IN (2, 3)
-            RETURNING id, saldo;
+            RETURNING id, balance;
             """,
         ],
         // CAN-001 mudou depois da leitura: sem a versão no WHERE, a venda é gravada por cima.
         "c18-e11": [
             """
-            UPDATE estoque
-            SET quantidade = quantidade - 3, versao = versao + 1
+            UPDATE stock
+            SET quantity = quantity - 3, version = version + 1
             WHERE sku IN ('CAD-002', 'CAN-001')
-            RETURNING sku, quantidade, versao;
+            RETURNING sku, quantity, version;
             """,
         ],
         // Com saldo de sobra, transferir sem a guarda passava.
         "c18-e13": [
             """
-            WITH debito AS (
-              UPDATE contas SET saldo = saldo - 300
+            WITH debit AS (
+              UPDATE accounts SET balance = balance - 300
               WHERE id IN (2, 3)
               RETURNING id
-            ), credito AS (
-              UPDATE contas SET saldo = saldo + 300 * (SELECT count(*) FROM debito)
+            ), credit AS (
+              UPDATE accounts SET balance = balance + 300 * (SELECT count(*) FROM debit)
               WHERE id = 1
             )
-            INSERT INTO transferencias (de, para, valor)
-            SELECT id, 1, 300 FROM debito;
+            INSERT INTO transfers (from_account, to_account, value)
+            SELECT id, 1, 300 FROM debit;
             """,
             """
-            WITH debito AS (
-              UPDATE contas SET saldo = saldo - 300
-              WHERE id IN (2, 3) AND saldo >= 300
+            WITH debit AS (
+              UPDATE accounts SET balance = balance - 300
+              WHERE id IN (2, 3) AND balance >= 300
               RETURNING id
-            ), credito AS (
-              UPDATE contas SET saldo = saldo + 600
+            ), credit AS (
+              UPDATE accounts SET balance = balance + 600
               WHERE id = 1
             )
-            INSERT INTO transferencias (de, para, valor)
-            SELECT id, 1, 300 FROM debito;
+            INSERT INTO transfers (from_account, to_account, value)
+            SELECT id, 1, 300 FROM debit;
             """,
             """
-            WITH debito AS (
-              UPDATE contas SET saldo = saldo - 300
-              WHERE id IN (2, 3) AND saldo >= 300
+            WITH debit AS (
+              UPDATE accounts SET balance = balance - 300
+              WHERE id IN (2, 3) AND balance >= 300
               RETURNING id
-            ), credito AS (
-              UPDATE contas SET saldo = saldo + 300 * (SELECT count(*) FROM debito)
+            ), credit AS (
+              UPDATE accounts SET balance = balance + 300 * (SELECT count(*) FROM debit)
               WHERE id = 1
             )
-            INSERT INTO transferencias (de, para, valor)
+            INSERT INTO transfers (from_account, to_account, value)
             VALUES (2, 1, 300), (3, 1, 300);
             """,
         ],
@@ -1150,28 +1150,28 @@ enum WrongAnswers {
         "c21-e19": [
             """
             DEALLOCATE ALL;
-            PREPARE pedidos_do_cliente(int) AS
-              SELECT id, status FROM pedidos;
+            PREPARE customer_orders(int) AS
+              SELECT id, status FROM orders;
             """,
             """
             DEALLOCATE ALL;
-            PREPARE pedidos_do_cliente(int) AS
-              SELECT id, status FROM pedidos WHERE cliente_id = 1;
+            PREPARE customer_orders(int) AS
+              SELECT id, status FROM orders WHERE customer_id = 1;
             """,
         ],
         // Com duas linhas, contar xmin sem o DISTINCT também dava 2.
         "c21-e23": [
             """
-            UPDATE produtos SET estoque = estoque WHERE id IN (1, 3);
+            UPDATE products SET stock = stock WHERE id IN (1, 3);
             SAVEPOINT s;
-            UPDATE produtos SET estoque = estoque WHERE id = 2;
-            SELECT count(xmin::text) AS xids FROM produtos WHERE id IN (1, 2, 3);
+            UPDATE products SET stock = stock WHERE id = 2;
+            SELECT count(xmin::text) AS xids FROM products WHERE id IN (1, 2, 3);
             """,
         ],
         // Quem não esvazia a memtable passava, porque o verificador já a esvaziava.
         "c23-e17": [
             """
-            CREATE FUNCTION lsm_recuperar() RETURNS void LANGUAGE sql AS $$
+            CREATE FUNCTION lsm_recover() RETURNS void LANGUAGE sql AS $$
               INSERT INTO memtable (k, v, seq, tombstone)
               SELECT DISTINCT ON (k) k, v, seq, op = 'del'
               FROM lsm_wal
@@ -1182,76 +1182,76 @@ enum WrongAnswers {
         // Sem o CHECK OPTION, ou sem o filtro de SP, o cadastro do enunciado passava igual.
         "c26-e4": [
             """
-            CREATE VIEW v_clientes_sp AS
-            SELECT id, nome, email, cidade, uf, criado_em FROM clientes WHERE uf = 'SP';
-            INSERT INTO v_clientes_sp VALUES (100, 'Rita Melo', 'rita@email.com', 'Santos', 'SP', '2025-10-01');
-            UPDATE v_clientes_sp SET cidade = 'Guarulhos' WHERE id = 4;
+            CREATE VIEW v_customers_sp AS
+            SELECT id, name, email, city, state, created_at FROM customers WHERE state = 'SP';
+            INSERT INTO v_customers_sp VALUES (100, 'Rita Melo', 'rita@email.com', 'Santos', 'SP', '2025-10-01');
+            UPDATE v_customers_sp SET city = 'Guarulhos' WHERE id = 4;
             """,
             """
-            CREATE VIEW v_clientes_sp AS
-            SELECT id, nome, email, cidade, uf, criado_em FROM clientes;
-            INSERT INTO v_clientes_sp VALUES (100, 'Rita Melo', 'rita@email.com', 'Santos', 'SP', '2025-10-01');
-            UPDATE v_clientes_sp SET cidade = 'Guarulhos' WHERE id = 4;
+            CREATE VIEW v_customers_sp AS
+            SELECT id, name, email, city, state, created_at FROM customers;
+            INSERT INTO v_customers_sp VALUES (100, 'Rita Melo', 'rita@email.com', 'Santos', 'SP', '2025-10-01');
+            UPDATE v_customers_sp SET city = 'Guarulhos' WHERE id = 4;
             """,
         ],
         // Só o pedido pendente era apagado: um trigger sem a condição passava.
         "c26-e6": [
             """
-            CREATE VIEW v_carrinho AS
-            SELECT pedido_id, count(*) AS itens, sum(quantidade * preco_unitario) AS total
-            FROM itens_pedido GROUP BY pedido_id;
+            CREATE VIEW v_cart AS
+            SELECT order_id, count(*) AS items, sum(quantity * unit_price) AS total
+            FROM order_items GROUP BY order_id;
 
-            CREATE FUNCTION tg_v_carrinho_delete() RETURNS trigger LANGUAGE plpgsql AS $$
+            CREATE FUNCTION tg_v_cart_delete() RETURNS trigger LANGUAGE plpgsql AS $$
             BEGIN
-              DELETE FROM itens_pedido WHERE pedido_id = OLD.pedido_id;
+              DELETE FROM order_items WHERE order_id = OLD.order_id;
               RETURN OLD;
             END $$;
 
-            CREATE TRIGGER apagar INSTEAD OF DELETE ON v_carrinho
-            FOR EACH ROW EXECUTE FUNCTION tg_v_carrinho_delete();
+            CREATE TRIGGER remove INSTEAD OF DELETE ON v_cart
+            FOR EACH ROW EXECUTE FUNCTION tg_v_cart_delete();
 
-            DELETE FROM v_carrinho WHERE pedido_id = 29;
+            DELETE FROM v_cart WHERE order_id = 29;
             """,
             """
-            CREATE VIEW v_carrinho AS
-            SELECT pedido_id, count(*) AS itens, sum(quantidade * preco_unitario) AS total
-            FROM itens_pedido GROUP BY pedido_id;
+            CREATE VIEW v_cart AS
+            SELECT order_id, count(*) AS items, sum(quantity * unit_price) AS total
+            FROM order_items GROUP BY order_id;
 
-            CREATE FUNCTION tg_v_carrinho_delete() RETURNS trigger LANGUAGE plpgsql AS $$
+            CREATE FUNCTION tg_v_cart_delete() RETURNS trigger LANGUAGE plpgsql AS $$
             BEGIN
-              IF (SELECT status FROM pedidos WHERE id = OLD.pedido_id) <> 'pendente' THEN
+              IF (SELECT status FROM orders WHERE id = OLD.order_id) <> 'pendente' THEN
                 RETURN NULL;
               END IF;
-              DELETE FROM itens_pedido WHERE pedido_id = OLD.pedido_id;
+              DELETE FROM order_items WHERE order_id = OLD.order_id;
               RETURN OLD;
             END $$;
 
-            CREATE TRIGGER apagar INSTEAD OF DELETE ON v_carrinho
-            FOR EACH ROW EXECUTE FUNCTION tg_v_carrinho_delete();
+            CREATE TRIGGER remove INSTEAD OF DELETE ON v_cart
+            FOR EACH ROW EXECUTE FUNCTION tg_v_cart_delete();
 
-            DELETE FROM v_carrinho WHERE pedido_id = 29;
+            DELETE FROM v_cart WHERE order_id = 29;
             """,
         ],
         // Só a policy era conferida; os tickets podiam ficar como estavam, ou todos apagados.
         "c27-e10": [
             """
-            ALTER TABLE tickets ADD COLUMN apagado_em timestamptz;
-            CREATE POLICY tickets_nao_apagados ON tickets AS RESTRICTIVE FOR SELECT TO c27_app
-              USING (apagado_em IS NULL);
+            ALTER TABLE tickets ADD COLUMN deleted_at timestamptz;
+            CREATE POLICY tickets_not_deleted ON tickets AS RESTRICTIVE FOR SELECT TO c27_app
+              USING (deleted_at IS NULL);
             """,
             """
-            ALTER TABLE tickets ADD COLUMN apagado_em timestamptz;
-            CREATE POLICY tickets_nao_apagados ON tickets AS RESTRICTIVE FOR SELECT TO c27_app
-              USING (apagado_em IS NULL);
-            UPDATE tickets SET apagado_em = now();
+            ALTER TABLE tickets ADD COLUMN deleted_at timestamptz;
+            CREATE POLICY tickets_not_deleted ON tickets AS RESTRICTIVE FOR SELECT TO c27_app
+              USING (deleted_at IS NULL);
+            UPDATE tickets SET deleted_at = now();
             """,
         ],
         // Todas as sequências do capítulo já tinham sido usadas.
         "c29-e14": [
             """
-            CREATE SEQUENCE c29.protocolos;
+            CREATE SEQUENCE c29.protocols;
 
-            SELECT format('SELECT setval(%L, %s, true);', schemaname || '.' || sequencename, last_value) AS comando
+            SELECT format('SELECT setval(%L, %s, true);', schemaname || '.' || sequencename, last_value) AS command
             FROM pg_sequences
             WHERE schemaname = 'c29'
             ORDER BY sequencename;
@@ -1260,55 +1260,55 @@ enum WrongAnswers {
         // Sem WHERE, a loja inteira era cancelada e o evento do 108 saía certo.
         "c30-e10": [
             """
-            WITH mudou AS (
-              UPDATE pedidos SET status = 'cancelado'
-              RETURNING id, old.status AS status_anterior
+            WITH has_changed AS (
+              UPDATE orders SET status = 'cancelado'
+              RETURNING id, old.status AS previous_status
             )
-            INSERT INTO outbox (agregado, agregado_id, tipo, payload, criado_em)
+            INSERT INTO outbox (aggregate, aggregate_id, type, payload, created_at)
             SELECT 'pedido', id, 'pedido.cancelado',
-                   jsonb_build_object('pedido_id', id, 'status_anterior', status_anterior),
+                   jsonb_build_object('order_id', id, 'previous_status', previous_status),
                    '2025-11-03 12:30-03'
-            FROM mudou;
+            FROM has_changed;
             """,
             """
-            WITH mudou AS (
-              UPDATE pedidos SET status = 'cancelado'
+            WITH has_changed AS (
+              UPDATE orders SET status = 'cancelado'
               WHERE id = 108
-              RETURNING id, old.status AS status_anterior
+              RETURNING id, old.status AS previous_status
             )
-            INSERT INTO outbox (agregado, agregado_id, tipo, payload, criado_em)
+            INSERT INTO outbox (aggregate, aggregate_id, type, payload, created_at)
             SELECT 'pedido', id, 'pedido.cancelado',
-                   jsonb_build_object('pedido_id', id, 'status_anterior', status_anterior),
+                   jsonb_build_object('order_id', id, 'previous_status', previous_status),
                    now()
-            FROM mudou;
+            FROM has_changed;
             """,
         ],
         // LIMIT sem WITH TIES perde quem empatou.
         "c31-e9": [
             """
-            SELECT nome, salario FROM funcionarios
-            WHERE departamento = 'Operações' ORDER BY salario LIMIT 1;
+            SELECT name, salary FROM employees
+            WHERE department = 'Operações' ORDER BY salary LIMIT 1;
             """,
         ],
-        // O pagamento ainda não feito não entra: pago_em IS NOT NULL faz parte do ON.
+        // O pagamento ainda não feito não entra: paid_at IS NOT NULL faz parte do ON.
         "c31-e23": [
             """
-            SELECT to_char(p.criado_em, 'YYYY-MM') AS mes, count(DISTINCT p.id) AS pedidos,
-                   coalesce(sum(pg.valor), 0) AS pago,
-                   string_agg(DISTINCT pg.metodo, ',' ORDER BY pg.metodo) AS metodos
-            FROM pedidos p
-            LEFT JOIN pagamentos pg ON pg.pedido_id = p.id
-            WHERE p.criado_em >= '2025-09-01'
+            SELECT to_char(p.created_at, 'YYYY-MM') AS month, count(DISTINCT p.id) AS orders,
+                   coalesce(sum(pg.value), 0) AS paid,
+                   string_agg(DISTINCT pg.method, ',' ORDER BY pg.method) AS methods
+            FROM orders p
+            LEFT JOIN payments pg ON pg.order_id = p.id
+            WHERE p.created_at >= '2025-09-01'
             GROUP BY 1
             ORDER BY 1;
             """,
             """
-            SELECT to_char(p.criado_em, 'YYYY-MM') AS mes, count(DISTINCT p.id) AS pedidos,
-                   coalesce(sum(pg.valor), 0) AS pago,
-                   string_agg(DISTINCT pg.metodo, ',' ORDER BY pg.metodo) AS metodos
-            FROM pedidos p
-            LEFT JOIN pagamentos pg ON pg.pedido_id = p.id
-            WHERE p.criado_em >= '2025-09-01' AND pg.pago_em IS NOT NULL
+            SELECT to_char(p.created_at, 'YYYY-MM') AS month, count(DISTINCT p.id) AS orders,
+                   coalesce(sum(pg.value), 0) AS paid,
+                   string_agg(DISTINCT pg.method, ',' ORDER BY pg.method) AS methods
+            FROM orders p
+            LEFT JOIN payments pg ON pg.order_id = p.id
+            WHERE p.created_at >= '2025-09-01' AND pg.paid_at IS NOT NULL
             GROUP BY 1
             ORDER BY 1;
             """,
@@ -1317,42 +1317,42 @@ enum WrongAnswers {
         "c32-e13": [
             """
             WITH t AS (
-              SELECT d.trimestre, d.nome_dia, count(DISTINCT f.pedido_id) AS pedidos
-              FROM fato_vendas f JOIN dim_data d ON d.data_key = f.data_key
+              SELECT d.quarter, d.day_name, count(DISTINCT f.order_id) AS orders
+              FROM fact_sales f JOIN dim_date d ON d.date_key = f.date_key
               GROUP BY 1, 2
             ), r AS (
-              SELECT trimestre, nome_dia, pedidos,
-                     round(100.0 * pedidos / sum(pedidos) OVER (PARTITION BY trimestre), 1) AS pct,
-                     row_number() OVER (PARTITION BY trimestre ORDER BY pedidos DESC) AS pos
+              SELECT quarter, day_name, orders,
+                     round(100.0 * orders / sum(orders) OVER (PARTITION BY quarter), 1) AS pct,
+                     row_number() OVER (PARTITION BY quarter ORDER BY orders DESC) AS pos
               FROM t
             )
-            SELECT trimestre, nome_dia, pedidos, pct FROM r WHERE pos = 1;
+            SELECT quarter, day_name, orders, pct FROM r WHERE pos = 1;
             """,
             """
             WITH t AS (
-              SELECT d.trimestre, d.nome_dia, count(*) AS pedidos
-              FROM fato_vendas f JOIN dim_data d ON d.data_key = f.data_key
+              SELECT d.quarter, d.day_name, count(*) AS orders
+              FROM fact_sales f JOIN dim_date d ON d.date_key = f.date_key
               GROUP BY 1, 2
             ), r AS (
-              SELECT trimestre, nome_dia, pedidos,
-                     round(100.0 * pedidos / sum(pedidos) OVER (PARTITION BY trimestre), 1) AS pct,
-                     rank() OVER (PARTITION BY trimestre ORDER BY pedidos DESC) AS pos
+              SELECT quarter, day_name, orders,
+                     round(100.0 * orders / sum(orders) OVER (PARTITION BY quarter), 1) AS pct,
+                     rank() OVER (PARTITION BY quarter ORDER BY orders DESC) AS pos
               FROM t
             )
-            SELECT trimestre, nome_dia, pedidos, pct FROM r WHERE pos = 1;
+            SELECT quarter, day_name, orders, pct FROM r WHERE pos = 1;
             """,
         ],
         // Por receita não havia empate, e row_number() passava.
         "c32-e19": [
             """
-            SELECT regiao, cliente_id, pedidos
+            SELECT region, customer_id, orders
             FROM (
-              SELECT c.regiao, c.cliente_id, count(DISTINCT f.pedido_id) AS pedidos,
-                     row_number() OVER (PARTITION BY c.regiao ORDER BY count(DISTINCT f.pedido_id) DESC) AS pos
-              FROM fato_vendas f
-              JOIN dim_cliente c ON c.cliente_key = f.cliente_key
-              WHERE c.regiao IS NOT NULL
-              GROUP BY c.regiao, c.cliente_id
+              SELECT c.region, c.customer_id, count(DISTINCT f.order_id) AS orders,
+                     row_number() OVER (PARTITION BY c.region ORDER BY count(DISTINCT f.order_id) DESC) AS pos
+              FROM fact_sales f
+              JOIN dim_customer c ON c.customer_key = f.customer_key
+              WHERE c.region IS NOT NULL
+              GROUP BY c.region, c.customer_id
             ) t
             WHERE pos = 1;
             """,
@@ -1360,24 +1360,24 @@ enum WrongAnswers {
         // Só o estado final era conferido: carregar o ano inteiro de uma vez passava.
         "c32-e22": [
             """
-            CREATE TABLE agg_categoria_mes (
-              ano_mes text, categoria_raiz text, receita numeric(14,2) NOT NULL,
-              PRIMARY KEY (ano_mes, categoria_raiz)
+            CREATE TABLE agg_category_month (
+              year_month text, root_category text, revenue numeric(14,2) NOT NULL,
+              PRIMARY KEY (year_month, root_category)
             );
-            INSERT INTO agg_categoria_mes
-            SELECT d.ano_mes, p.categoria_raiz, sum(f.receita)
-            FROM fato_vendas f
-            JOIN dim_data d    ON d.data_key = f.data_key
-            JOIN dim_produto p ON p.produto_key = f.produto_key
+            INSERT INTO agg_category_month
+            SELECT d.year_month, p.root_category, sum(f.revenue)
+            FROM fact_sales f
+            JOIN dim_date d    ON d.date_key = f.date_key
+            JOIN dim_product p ON p.product_key = f.product_key
             GROUP BY 1, 2;
-            INSERT INTO agg_categoria_mes
-            SELECT d.ano_mes, p.categoria_raiz, sum(f.receita)
-            FROM fato_vendas f
-            JOIN dim_data d    ON d.data_key = f.data_key
-            JOIN dim_produto p ON p.produto_key = f.produto_key
-            WHERE d.ano_mes >= (SELECT max(ano_mes) FROM agg_categoria_mes)
+            INSERT INTO agg_category_month
+            SELECT d.year_month, p.root_category, sum(f.revenue)
+            FROM fact_sales f
+            JOIN dim_date d    ON d.date_key = f.date_key
+            JOIN dim_product p ON p.product_key = f.product_key
+            WHERE d.year_month >= (SELECT max(year_month) FROM agg_category_month)
             GROUP BY 1, 2
-            ON CONFLICT (ano_mes, categoria_raiz) DO UPDATE SET receita = EXCLUDED.receita;
+            ON CONFLICT (year_month, root_category) DO UPDATE SET revenue = EXCLUDED.revenue;
             """,
         ],
     ]
@@ -1460,9 +1460,9 @@ extension DatabaseTests {
     /// Um caso que mede a resposta diz em uma frase o que faltou, com o valor medido, e não mostra
     /// os comandos nem as colunas do corretor.
     @Test(arguments: [
-        ("c14-e7", "CREATE INDEX ON eventos (criado_em);", "páginas"),
+        ("c14-e7", "CREATE INDEX ON events (created_at);", "páginas"),
         ("c15-e10", "SET LOCAL enable_nestloop = off; SET LOCAL enable_mergejoin = off;", "não desligar tipos de join"),
-        ("c16-e1", "CREATE INDEX ON vendas (canal) WHERE cupom IS NOT NULL;", "quase a tabela inteira"),
+        ("c16-e1", "CREATE INDEX ON sales (channel) WHERE coupon IS NOT NULL;", "quase a tabela inteira"),
     ]) func aMeasuredCaseSaysWhatWasMissing(_ id: String, _ code: String, _ sentence: String) async throws {
         let guide = try Guide.load(from: ResourceLocator.content(.pt))
         let chapter = try #require(guide.chapters.first { $0.exercises.contains { $0.id == id } })
@@ -1526,7 +1526,7 @@ extension DatabaseTests {
             ch.exercises.filter { $0.check != .none }.map { (ex: $0, searchPath: Self.searchPath(forChapter: ch.id)) }
         }
         func attempts(_ ex: GuideExercise) -> [String] {
-            var out = ["SELECT 1 AS nada;"]
+            var out = ["SELECT 1 AS nothing;"]
             let starter = SQLText.stripComments(ex.starter).trimmingCharacters(in: .whitespacesAndNewlines)
             if !starter.isEmpty { out.append(ex.starter) }
             if ex.check == .result {
@@ -1534,7 +1534,7 @@ extension DatabaseTests {
                 if statements.count == 1, let s = statements.first, SQLText.isQueryish(s.text),
                    s.text.range(of: #"^\s*(SELECT|WITH|TABLE|VALUES)\b"#, options: [.regularExpression, .caseInsensitive]) != nil,
                    s.text.range(of: #"\b(INSERT|UPDATE|DELETE|MERGE)\b"#, options: [.regularExpression, .caseInsensitive]) == nil {
-                    out.append("SELECT * FROM (\(ScriptRunner.trimSemicolon(s.text))) AS sem_a_primeira OFFSET 1;")
+                    out.append("SELECT * FROM (\(ScriptRunner.trimSemicolon(s.text))) AS first_without OFFSET 1;")
                 }
             }
             return out

@@ -4,21 +4,21 @@
    {
     "pt": "com um livro mais caro que os notebooks",
     "en": "with a book that costs more than the notebooks",
-    "setup": "UPDATE produtos SET preco = 12000 WHERE id = 25;"
+    "setup": "UPDATE products SET price = 12000 WHERE id = 25;"
    },
    {
     "pt": "com dois notebooks empatados no segundo lugar e dois livros também",
     "en": "with two notebooks tied for second place, and two books as well",
-    "setup": "UPDATE produtos SET preco = 8999 WHERE id = 2;\nUPDATE produtos SET preco = 259 WHERE id = 25;"
+    "setup": "UPDATE products SET price = 8999 WHERE id = 2;\nUPDATE products SET price = 259 WHERE id = 25;"
    }
   ],
   "rejects": [
-   "(SELECT categoria_id, nome, preco FROM produtos WHERE categoria_id = 3 ORDER BY preco DESC, id LIMIT 2) UNION ALL (SELECT categoria_id, nome, preco FROM produtos WHERE categoria_id = 12 ORDER BY preco DESC, id LIMIT 2) ORDER BY preco DESC;",
-   "(SELECT categoria_id, nome, preco FROM produtos WHERE categoria_id = 3 ORDER BY preco DESC, id DESC LIMIT 2) UNION ALL (SELECT categoria_id, nome, preco FROM produtos WHERE categoria_id = 12 ORDER BY preco DESC, id DESC LIMIT 2) ORDER BY categoria_id, preco DESC;",
-   "(SELECT categoria_id, nome, preco FROM produtos WHERE categoria_id = 3 ORDER BY preco DESC, id LIMIT 2) UNION ALL (SELECT categoria_id, nome, preco FROM produtos WHERE categoria_id = 12 ORDER BY preco DESC, id DESC LIMIT 2) ORDER BY categoria_id, preco DESC;"
+   "(SELECT category_id, name, price FROM products WHERE category_id = 3 ORDER BY price DESC, id LIMIT 2) UNION ALL (SELECT category_id, name, price FROM products WHERE category_id = 12 ORDER BY price DESC, id LIMIT 2) ORDER BY price DESC;",
+   "(SELECT category_id, name, price FROM products WHERE category_id = 3 ORDER BY price DESC, id DESC LIMIT 2) UNION ALL (SELECT category_id, name, price FROM products WHERE category_id = 12 ORDER BY price DESC, id DESC LIMIT 2) ORDER BY category_id, price DESC;",
+   "(SELECT category_id, name, price FROM products WHERE category_id = 3 ORDER BY price DESC, id LIMIT 2) UNION ALL (SELECT category_id, name, price FROM products WHERE category_id = 12 ORDER BY price DESC, id DESC LIMIT 2) ORDER BY category_id, price DESC;"
   ],
   "accepts": [
-   "SELECT categoria_id, nome, preco FROM (SELECT categoria_id, nome, preco, row_number() OVER (PARTITION BY categoria_id ORDER BY preco DESC, id) AS rn FROM produtos WHERE categoria_id IN (3, 12)) t WHERE rn <= 2 ORDER BY categoria_id, preco DESC;"
+   "SELECT category_id, name, price FROM (SELECT category_id, name, price, row_number() OVER (PARTITION BY category_id ORDER BY price DESC, id) AS rn FROM products WHERE category_id IN (3, 12)) t WHERE rn <= 2 ORDER BY category_id, price DESC;"
   ]
  },
  "c09-e10": {
@@ -26,19 +26,19 @@
    "forbid": [
     "NOT IN",
     "NOT EXISTS",
-    "LEFT JOIN pedidos",
-    "LEFT OUTER JOIN pedidos",
+    "LEFT JOIN orders",
+    "LEFT OUTER JOIN orders",
     "<> ALL"
    ]
   },
   "rejects": [
-   "SELECT id, nome FROM clientes WHERE id NOT IN (SELECT cliente_id FROM pedidos);",
-   "SELECT c.id, c.nome FROM clientes c WHERE NOT EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id);",
-   "SELECT c.id, c.nome FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id WHERE p.id IS NULL;"
+   "SELECT id, name FROM customers WHERE id NOT IN (SELECT customer_id FROM orders);",
+   "SELECT c.id, c.name FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders p WHERE p.customer_id = c.id);",
+   "SELECT c.id, c.name FROM customers c LEFT JOIN orders p ON p.customer_id = c.id WHERE p.id IS NULL;"
   ],
   "accepts": [
-   "WITH sem AS (SELECT id FROM clientes EXCEPT SELECT cliente_id FROM pedidos) SELECT id, nome FROM sem JOIN clientes USING (id);",
-   "SELECT id, nome FROM clientes EXCEPT SELECT c.id, c.nome FROM clientes c JOIN pedidos p ON p.cliente_id = c.id;"
+   "WITH sem AS (SELECT id FROM customers EXCEPT SELECT customer_id FROM orders) SELECT id, name FROM sem JOIN customers USING (id);",
+   "SELECT id, name FROM customers EXCEPT SELECT c.id, c.name FROM customers c JOIN orders p ON p.customer_id = c.id;"
   ]
  },
  "c09-e11": {
@@ -46,28 +46,28 @@
    {
     "pt": "quando nenhum cliente sem cidade usou cupom",
     "en": "when no customer without a city has used a coupon",
-    "setup": "UPDATE pedidos SET cupom = NULL WHERE cliente_id IN (SELECT id FROM clientes WHERE cidade IS NULL);"
+    "setup": "UPDATE orders SET coupon = NULL WHERE customer_id IN (SELECT id FROM customers WHERE city IS NULL);"
    }
   ],
   "rejects": [
-   "SELECT cidade FROM clientes EXCEPT SELECT c.cidade FROM clientes c JOIN pedidos p ON p.cliente_id = c.id WHERE p.cupom IS NOT NULL;"
+   "SELECT city FROM customers EXCEPT SELECT c.city FROM customers c JOIN orders p ON p.customer_id = c.id WHERE p.coupon IS NOT NULL;"
   ],
   "accepts": [
-   "SELECT DISTINCT a.cidade FROM clientes a WHERE a.cidade IS NOT NULL AND NOT EXISTS (SELECT 1 FROM clientes c JOIN pedidos p ON p.cliente_id = c.id WHERE p.cupom IS NOT NULL AND c.cidade = a.cidade);"
+   "SELECT DISTINCT a.city FROM customers a WHERE a.city IS NOT NULL AND NOT EXISTS (SELECT 1 FROM customers c JOIN orders p ON p.customer_id = c.id WHERE p.coupon IS NOT NULL AND c.city = a.city);"
   ]
  },
  "c09-e7": {
   "expectOn": "UNION types (date and integer|integer and date) cannot be matched",
   "expectIn": [
-   "\\bclientes\\b",
+   "\\bcustomers\\b",
    "\\bunion\\s+all\\b"
   ],
   "rejects": [
-   "INSERT INTO categorias (id, nome) VALUES (true, 'Teste');"
+   "INSERT INTO categories (id, name) VALUES (true, 'Teste');"
   ],
   "accepts": [
-   "SELECT id FROM clientes UNION ALL SELECT criado_em FROM clientes;",
-   "SELECT c.criado_em FROM clientes c UNION ALL SELECT d.id FROM public.clientes d ORDER BY 1;"
+   "SELECT id FROM customers UNION ALL SELECT created_at FROM customers;",
+   "SELECT c.created_at FROM customers c UNION ALL SELECT d.id FROM public.customers d ORDER BY 1;"
   ]
  },
  "c09-e6": {
@@ -75,15 +75,15 @@
    {
     "pt": "com acessos repetidos no mesmo dia, nos dois canais",
     "en": "with repeated visits on the same day, in both channels",
-    "setup": "INSERT INTO acessos_app SELECT * FROM acessos_app WHERE usuario_id < 3000;\nINSERT INTO acessos_web SELECT * FROM acessos_web WHERE usuario_id < 3000;"
+    "setup": "INSERT INTO access_log_app SELECT * FROM access_log_app WHERE user_id < 3000;\nINSERT INTO access_log_web SELECT * FROM access_log_web WHERE user_id < 3000;"
    }
   ],
   "rejects": [
-   "SELECT count(*) AS pares FROM (SELECT usuario_id, dia FROM acessos_app INTERSECT ALL SELECT usuario_id, dia FROM acessos_web) t;",
-   "SELECT count(*) AS pares FROM acessos_app a WHERE EXISTS (SELECT 1 FROM acessos_web w WHERE w.usuario_id = a.usuario_id AND w.dia = a.dia);"
+   "SELECT count(*) AS pairs FROM (SELECT user_id, day FROM access_log_app INTERSECT ALL SELECT user_id, day FROM access_log_web) t;",
+   "SELECT count(*) AS pairs FROM access_log_app a WHERE EXISTS (SELECT 1 FROM access_log_web w WHERE w.user_id = a.user_id AND w.day = a.day);"
   ],
   "accepts": [
-   "SELECT count(*) AS pares FROM (SELECT DISTINCT usuario_id, dia FROM acessos_app) a WHERE EXISTS (SELECT 1 FROM acessos_web w WHERE w.usuario_id = a.usuario_id AND w.dia = a.dia);"
+   "SELECT count(*) AS pairs FROM (SELECT DISTINCT user_id, day FROM access_log_app) a WHERE EXISTS (SELECT 1 FROM access_log_web w WHERE w.user_id = a.user_id AND w.day = a.day);"
   ]
  },
  "c09-e3": {
@@ -91,11 +91,11 @@
    {
     "pt": "com um pedido no mesmo instante de uma avaliação",
     "en": "with an order at the same instant as a review",
-    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES\n  (2001, 4, '2025-09-10 00:00-03', 'entregue');"
+    "setup": "INSERT INTO orders (id, customer_id, created_at, status) VALUES\n  (2001, 4, '2025-09-10 00:00-03', 'entregue');"
    }
   ],
   "rejects": [
-   "SELECT 'pedido' AS tipo, criado_em AS quando FROM pedidos WHERE cliente_id = 4\nUNION ALL\nSELECT 'avaliacao', criado_em FROM avaliacoes WHERE cliente_id = 4\nORDER BY quando DESC;"
+   "SELECT 'pedido' AS type, created_at AS happened_at FROM orders WHERE customer_id = 4\nUNION ALL\nSELECT 'avaliacao', created_at FROM reviews WHERE customer_id = 4\nORDER BY happened_at DESC;"
   ]
  }
 }

@@ -4,7 +4,7 @@ import LearnUI
 import Observation
 import SQLCore
 
-/// O laboratório de concorrência ao vivo: duas sessões de verdade no banco loja (A e B), cada
+/// O laboratório de concorrência ao vivo: duas sessões de verdade no banco store (A e B), cada
 /// uma na sua conexão, e um observador que lê `pg_stat_activity`, `pg_locks` e as páginas da
 /// tabela sem participar das transações. Um comando bloqueado simplesmente não volta até o
 /// lock ser liberado; enquanto isso a outra sessão continua livre.
@@ -110,8 +110,8 @@ final class ConcurrencyLab {
     }
 
     private static let defaultFreeSQL: [Side: String] = [
-        .a: "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 1;",
-        .b: "SELECT id, estoque FROM produtos\nWHERE id = 1;",
+        .a: "UPDATE products SET stock = stock - 1\nWHERE id = 1;",
+        .b: "SELECT id, stock FROM products\nWHERE id = 1;",
     ]
 
     /// Troca o texto (títulos, notas, desfechos) sem mexer no que está rodando: o SQL de cada
@@ -181,9 +181,9 @@ final class ConcurrencyLab {
         mode == .scenario
             ? scenario.watch
             : ConcurrencyWatch(
-                table: "produtos",
+                table: "products",
                 ids: [freeRowID],
-                column: "estoque"
+                column: "stock"
             )
     }
 
@@ -375,7 +375,7 @@ final class ConcurrencyLab {
             guard epoch == self.epoch, let connection = self.sessions[side] else { return }
             let lastVal = self.lastRead[side] ?? "NULL"
             let sql = self.entries[i].sql
-                .replacingOccurrences(of: ":lido", with: lastVal)
+                .replacingOccurrences(of: ":read", with: lastVal)
             self.entries[i].sql = sql
             // Com a outra sessão no meio de um comando, a leitura de antes já serve, e a mudança é de quem terminar primeiro.
             if self.mode == .free, self.running.count == 1 { self.server = await self.readServer() }
@@ -648,8 +648,8 @@ final class ConcurrencyLab {
         self.originals = nil
         let values = originals.values.map { $0.value ?? "NULL" }.joined(separator: ", ")
         restoredNote = language.t(
-            "Scenario finished and \(originals.watch.column) was restored to its original value (\(values)): the loja database stays unchanged.",
-            "O roteiro terminou e \(originals.watch.column) voltou ao valor original (\(values)): o banco loja fica como estava."
+            "Scenario finished and \(originals.watch.column) was restored to its original value (\(values)): the store database stays unchanged.",
+            "O roteiro terminou e \(originals.watch.column) voltou ao valor original (\(values)): o banco store fica como estava."
         )
     }
 

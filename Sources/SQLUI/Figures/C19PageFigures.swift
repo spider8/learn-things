@@ -198,7 +198,7 @@ private struct FileAfterVacuumFigure: View {
     }
 }
 
-/// Um index-only scan na tabela `mapa`: as entradas do índice, o bit de cada página e a ida ao heap quando ele está
+/// Um index-only scan na tabela `map`: as entradas do índice, o bit de cada página e a ida ao heap quando ele está
 /// apagado. O aluno toca numa página para mudar uma linha dela.
 private struct VisibilityMapFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -301,8 +301,8 @@ private struct VisibilityMapFigure: View {
 
     private var notes: [String] {
         [
-            lang.t("`SELECT count(id) FROM mapa` reads 2,000 entries of the index and no page of the table: every page has the bit on.",
-                   "`SELECT count(id) FROM mapa` lê 2.000 entradas do índice e nenhuma página da tabela: todas têm o bit ligado."),
+            lang.t("`SELECT count(id) FROM map` reads 2,000 entries of the index and no page of the table: every page has the bit on.",
+                   "`SELECT count(id) FROM map` lê 2.000 entradas do índice e nenhuma página da tabela: todas têm o bit ligado."),
             lang.t("`VACUUM` went through the pages, saw that everything in them is visible to everybody and turned the bits back on.",
                    "O `VACUUM` passou pelas páginas, viu que tudo nelas é visível para todos e ligou os bits de novo."),
             elsewhere(1, 8),

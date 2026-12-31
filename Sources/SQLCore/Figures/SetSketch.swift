@@ -55,7 +55,7 @@ package enum ExcludeSketch: String, CaseIterable, Sendable {
     }
 }
 
-/// O que muda de `produtos` para `produtos_v2`, e o que cada método de comparação enxerga.
+/// O que muda de `products` para `products_v2`, e o que cada método de comparação enxerga.
 package enum DiffSketch {
     package enum Method: CaseIterable, Sendable { case old, new, both, byID, byName }
     package enum Change: Sendable { case inserted, removed, altered }
@@ -71,24 +71,24 @@ package enum DiffSketch {
     }
 
     package static let old = [
-        Version(id: 1, name: "Notebook Pro 14", shown: ["preco 8999.00"]),
-        Version(id: 4, name: "Mouse sem fio", shown: ["preco 129.90", "estoque 150"]),
-        Version(id: 7, name: "Webcam Full HD", shown: ["ativo true"]),
+        Version(id: 1, name: "Notebook Pro 14", shown: ["price 8999.00"]),
+        Version(id: 4, name: "Mouse sem fio", shown: ["price 129.90", "stock 150"]),
+        Version(id: 7, name: "Webcam Full HD", shown: ["active true"]),
         Version(id: 11, name: "Capa protetora", shown: ["tags {acessorio}"]),
         Version(id: 12, name: "Fone Bluetooth", shown: ["bateria_h NULL"]),
-        Version(id: 14, name: "Fone com fio", shown: ["estoque 0", "ativo false"]),
-        Version(id: 27, name: "Duna", shown: ["preco 89.90"]),
-        Version(id: 33, name: "Tapete de yoga", shown: ["preco 139.00"]),
+        Version(id: 14, name: "Fone com fio", shown: ["stock 0", "active false"]),
+        Version(id: 27, name: "Duna", shown: ["price 89.90"]),
+        Version(id: 33, name: "Tapete de yoga", shown: ["price 139.00"]),
     ]
     package static let new = [
-        Version(id: 1, name: "Notebook Pro 14", shown: ["preco 8499.00"]),
-        Version(id: 4, name: "Mouse sem fio", shown: ["preco 139.90", "estoque 140"]),
-        Version(id: 7, name: "Webcam Full HD", shown: ["ativo false"]),
+        Version(id: 1, name: "Notebook Pro 14", shown: ["price 8499.00"]),
+        Version(id: 4, name: "Mouse sem fio", shown: ["price 139.90", "stock 140"]),
+        Version(id: 7, name: "Webcam Full HD", shown: ["active false"]),
         Version(id: 11, name: "Capa protetora", shown: ["tags {acessorio,viagem}"]),
         Version(id: 12, name: "Fone Bluetooth", shown: ["bateria_h 30"]),
-        Version(id: 27, name: "Duna (edição de colecionador)", shown: ["preco 129.90"]),
-        Version(id: 35, name: "Mousepad estendido", shown: ["preco 89.90"]),
-        Version(id: 36, name: "Fone com fio", shown: ["estoque 50", "ativo true"]),
+        Version(id: 27, name: "Duna (edição de colecionador)", shown: ["price 129.90"]),
+        Version(id: 35, name: "Mousepad estendido", shown: ["price 89.90"]),
+        Version(id: 36, name: "Fone com fio", shown: ["stock 50", "active true"]),
     ]
 
     /// O `FULL JOIN` pela chave escolhida, na ordem do id.

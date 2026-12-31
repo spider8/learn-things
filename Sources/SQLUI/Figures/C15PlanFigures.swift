@@ -99,12 +99,12 @@ private struct PlanTreeStage: View {
                 .frame(maxWidth: 260 * scale.figureScale)
             HStack(alignment: .top, spacing: 14) {
                 VStack(spacing: 6) {
-                    card("Seq Scan", lang.t("on clientes_g · outer side", "em clientes_g · lado externo"), tint: AccessInk.seqScan, active: runningOuter, guess: JoinCosts.blindRows, loops: outer > 0 ? 1 : 0, rows: outer)
+                    card("Seq Scan", lang.t("on customers_g · outer side", "em customers_g · lado externo"), tint: AccessInk.seqScan, active: runningOuter, guess: JoinCosts.blindRows, loops: outer > 0 ? 1 : 0, rows: outer)
                         .wireEnd("outer")
                     slot(shown: runningOuter)
                 }
                 VStack(spacing: 6) {
-                    card("Index Scan", lang.t("on pedidos_g · inner side", "em pedidos_g · lado interno"), tint: AccessInk.indexScan, active: runningInner, guess: 4, loops: inner, rows: orders)
+                    card("Index Scan", lang.t("on orders_g · inner side", "em orders_g · lado interno"), tint: AccessInk.indexScan, active: runningInner, guess: 4, loops: inner, rows: orders)
                         .wireEnd("inner")
                     slot(shown: runningInner)
                 }
@@ -276,7 +276,7 @@ private struct IndependenceGridFigure: View {
                 (.columns, lang.t("each column", "cada coluna")), (.dependencies, "dependencies"), (.mcv, "mcv"), (.table, lang.t("the table", "a tabela")),
             ])
             grid
-            LiveSQL("WHERE cidade = '\(CityStateGrid.name(city))' AND uf = '\(CityStateGrid.states[state])'")
+            LiveSQL("WHERE city = '\(CityStateGrid.name(city))' AND state = '\(CityStateGrid.states[state])'")
             ScoreRow {
                 let real = CityStateGrid.count(.table, city: city, state: state), guess = CityStateGrid.count(knowledge, city: city, state: state)
                 ScoreTile(knowledge == .table ? "—" : lang.number(guess), lang.t("the planner expects", "o planner espera"), tint: AccessInk.now, minimum: 130)

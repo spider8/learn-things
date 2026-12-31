@@ -67,7 +67,7 @@ package struct AbsenceSketch: Sendable {
         self.list = list
     }
 
-    /// Um resultado por linha da subconsulta: `id <> valor` no `NOT IN`, `valor = id` no `NOT EXISTS`.
+    /// Um resultado por linha da subconsulta: `id <> value` no `NOT IN`, `value = id` no `NOT EXISTS`.
     package func tests(_ id: Int) -> [Truth] {
         list.map { way == .notIn ? .compare(id, $0, !=) : .compare($0, id, ==) }
     }

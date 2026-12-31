@@ -90,13 +90,13 @@ private struct WindowFrameFigure: View {
     private func sql(_ sketch: FrameSketch) -> String {
         switch sample {
         case .ties: "\(function.rawValue)(x) OVER (\n  ORDER BY x\n  \(sketch.clause().replacing(" EXCLUDE", with: "\n  EXCLUDE"))\n)"
-        case .sales: "avg(receita) OVER (\n  ORDER BY dia\n  \(sketch.clause(offset: { unit == .range ? "interval '\($0) days'" : "\($0)" }))\n)"
+        case .sales: "avg(revenue) OVER (\n  ORDER BY day\n  \(sketch.clause(offset: { unit == .range ? "interval '\($0) days'" : "\($0)" }))\n)"
         }
     }
 
     private var longest: [String] {
         sample == .ties ? ["first_value(x) OVER (\n  ORDER BY x\n  \(FrameSketch(keys: [], unit: .groups, start: .unboundedPreceding, end: .unboundedFollowing, exclude: .currentRow).clause().replacing(" EXCLUDE", with: "\n  EXCLUDE"))\n)"]
-            : ["avg(receita) OVER (\n  ORDER BY dia\n  RANGE BETWEEN interval '6 days' PRECEDING AND CURRENT ROW\n)"]
+            : ["avg(revenue) OVER (\n  ORDER BY day\n  RANGE BETWEEN interval '6 days' PRECEDING AND CURRENT ROW\n)"]
     }
 
     // MARK: As médias, uma ao lado da outra

@@ -103,12 +103,12 @@ package struct ReferentialSketch: Sendable {
     package var schema: String {
         let late = deferred ? " DEFERRABLE INITIALLY DEFERRED" : ""
         return """
-            CREATE TABLE autor (id int PRIMARY KEY, nome text);
-            CREATE TABLE post (id int PRIMARY KEY, autor_id int REFERENCES autor ON DELETE \(post.rawValue)\(late), titulo text);
-            CREATE TABLE comentario (id int PRIMARY KEY, post_id int NOT NULL REFERENCES post ON DELETE \(comment.rawValue)\(late));
-            INSERT INTO autor VALUES (1, 'Ana');
+            CREATE TABLE author (id int PRIMARY KEY, name text);
+            CREATE TABLE post (id int PRIMARY KEY, author_id int REFERENCES author ON DELETE \(post.rawValue)\(late), title text);
+            CREATE TABLE comment (id int PRIMARY KEY, post_id int NOT NULL REFERENCES post ON DELETE \(comment.rawValue)\(late));
+            INSERT INTO author VALUES (1, 'Ana');
             INSERT INTO post VALUES \(Self.posts.keys.sorted().map { "(\($0), 1, '\(Self.posts[$0]!)')" }.joined(separator: ", "));
-            INSERT INTO comentario VALUES \(Self.comments.keys.sorted().map { "(\($0), \(Self.comments[$0]!))" }.joined(separator: ", "));
+            INSERT INTO comment VALUES \(Self.comments.keys.sorted().map { "(\($0), \(Self.comments[$0]!))" }.joined(separator: ", "));
             """
     }
 }
@@ -139,19 +139,19 @@ package struct AlterSketch: Sendable {
 
     package var acts: [Act] {
         switch command {
-        case .addColumn: [Act(sql: "ADD COLUMN origem text", cost: .catalog)]
-        case .addConstant: [Act(sql: "ADD COLUMN prioridade int DEFAULT 0", cost: .catalog)]
-        case .addNow: [Act(sql: "ADD COLUMN visto timestamptz DEFAULT now()", cost: .catalog)]
-        case .addRandom: [Act(sql: "ADD COLUMN ruido float8 DEFAULT random()", cost: .rewrite)]
-        case .widen: [Act(sql: "ALTER COLUMN canal TYPE varchar(200)", cost: .catalog)]
-        case .toBigint: [Act(sql: "ALTER COLUMN nota TYPE bigint", cost: .rewrite)]
-        case .check: [Act(sql: "ADD CONSTRAINT tipo_ok CHECK (tipo <> '')", cost: .scan)]
-        case .twoSteps: [Act(sql: "ADD CONSTRAINT tipo_ok CHECK (tipo <> '') NOT VALID", cost: .catalog), Act(sql: "VALIDATE CONSTRAINT tipo_ok", cost: .scan, strong: false)]
+        case .addColumn: [Act(sql: "ADD COLUMN origin text", cost: .catalog)]
+        case .addConstant: [Act(sql: "ADD COLUMN priority int DEFAULT 0", cost: .catalog)]
+        case .addNow: [Act(sql: "ADD COLUMN seen timestamptz DEFAULT now()", cost: .catalog)]
+        case .addRandom: [Act(sql: "ADD COLUMN noise float8 DEFAULT random()", cost: .rewrite)]
+        case .widen: [Act(sql: "ALTER COLUMN channel TYPE varchar(200)", cost: .catalog)]
+        case .toBigint: [Act(sql: "ALTER COLUMN rating TYPE bigint", cost: .rewrite)]
+        case .check: [Act(sql: "ADD CONSTRAINT kind_ok CHECK (type <> '')", cost: .scan)]
+        case .twoSteps: [Act(sql: "ADD CONSTRAINT kind_ok CHECK (type <> '') NOT VALID", cost: .catalog), Act(sql: "VALIDATE CONSTRAINT kind_ok", cost: .scan, strong: false)]
         }
     }
 
     /// As colunas que a tabela precisa ter antes do comando.
-    package static let setup = "ALTER TABLE eventos ADD COLUMN canal varchar(100), ADD COLUMN nota int"
+    package static let setup = "ALTER TABLE events ADD COLUMN channel varchar(100), ADD COLUMN rating int"
 
     package var moments: [Moment] {
         var all = [Moment(begun: 0)]

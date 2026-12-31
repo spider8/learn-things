@@ -65,23 +65,23 @@ extension DatabaseTests {
         let c = try Self.grader(fresh: false)
         _ = try await c.exec("""
             CREATE SCHEMA figura; SET search_path = figura, public; SET enable_seqscan = off; SET enable_bitmapscan = off;
-            CREATE TABLE mapa (id int PRIMARY KEY, v int NOT NULL); INSERT INTO mapa SELECT g, 0 FROM generate_series(1, 2000) g
+            CREATE TABLE map (id int PRIMARY KEY, v int NOT NULL); INSERT INTO map SELECT g, 0 FROM generate_series(1, 2000) g
             """)
-        _ = try await c.exec("VACUUM mapa")
+        _ = try await c.exec("VACUUM map")
         var map = VisibilityMap.mapa
         // (página, linha dela, desfeita); nil é o VACUUM.
         let actions: [(Int, Int, Bool)?] = [(1, 300, false), (3, 700, false), (8, 1900, false), (5, 1200, true), (0, 7, false), nil, (1, 301, false), (2, 460, false), (7, 1600, true), nil, (4, 1000, false)]
         for action in actions {
             if let (page, id, undone) = action {
                 map.update(page: page, undone: undone)
-                _ = try await c.exec("BEGIN; UPDATE mapa SET v = v + 1 WHERE id = \(id); \(undone ? "ROLLBACK" : "COMMIT")")
+                _ = try await c.exec("BEGIN; UPDATE map SET v = v + 1 WHERE id = \(id); \(undone ? "ROLLBACK" : "COMMIT")")
             } else {
                 map.vacuum()
-                _ = try await c.exec("VACUUM mapa")
+                _ = try await c.exec("VACUUM map")
             }
-            let bits = try await c.exec("SELECT all_visible FROM pg_visibility_map('mapa') ORDER BY blkno").rows.map { $0[0] == "t" }
+            let bits = try await c.exec("SELECT all_visible FROM pg_visibility_map('map') ORDER BY blkno").rows.map { $0[0] == "t" }
             #expect(bits == map.allVisible, "\(String(describing: action))")
-            let plan = try await c.exec("EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF) SELECT count(*) FROM mapa").rows.compactMap { $0[0] }
+            let plan = try await c.exec("EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF) SELECT count(*) FROM map").rows.compactMap { $0[0] }
             #expect(plan.contains { $0.hasSuffix("Heap Fetches: \(map.heapFetches)") }, "\(String(describing: action)): \(map.heapFetches) \(plan)")
             map.read()
         }

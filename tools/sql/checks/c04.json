@@ -4,16 +4,16 @@
    {
     "pt": "com mais produtos inativos nas categorias",
     "en": "with more inactive products in the categories",
-    "setup": "UPDATE produtos SET ativo = false WHERE id IN (8, 26);"
+    "setup": "UPDATE products SET active = false WHERE id IN (8, 26);"
    }
   ],
   "rejects": [
-   "SELECT categoria_id, count(*) AS ativos FROM produtos GROUP BY categoria_id HAVING count(*) >= 4;",
-   "SELECT categoria_id, count(*) FILTER (WHERE ativo) AS ativos FROM produtos GROUP BY categoria_id HAVING count(*) >= 4;"
+   "SELECT category_id, count(*) AS active_count FROM products GROUP BY category_id HAVING count(*) >= 4;",
+   "SELECT category_id, count(*) FILTER (WHERE active) AS active_count FROM products GROUP BY category_id HAVING count(*) >= 4;"
   ],
   "accepts": [
-   "SELECT categoria_id, count(*) FILTER (WHERE ativo) AS ativos FROM produtos GROUP BY categoria_id HAVING count(*) FILTER (WHERE ativo) > 3;",
-   "SELECT * FROM (SELECT categoria_id, sum(ativo::int) AS ativos FROM produtos GROUP BY 1) t WHERE ativos >= 4;"
+   "SELECT category_id, count(*) FILTER (WHERE active) AS active_count FROM products GROUP BY category_id HAVING count(*) FILTER (WHERE active) > 3;",
+   "SELECT * FROM (SELECT category_id, sum(active::int) AS active_count FROM products GROUP BY 1) t WHERE active_count >= 4;"
   ]
  },
  "c04-e8": {
@@ -21,18 +21,18 @@
    {
     "pt": "com clientes que têm dois pedidos na mesma data e hora",
     "en": "with customers who have two orders at the same date and time",
-    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status)\nSELECT CASE WHEN (c <= 5) = (k = 1) THEN 1000 ELSE 2000 END + c, c, '2025-12-31 12:00-03',\n       CASE WHEN (c <= 5) = (k = 1) THEN 'pago' ELSE 'pago' END\nFROM generate_series(1, 2) AS k, generate_series(1, 10) AS c\nORDER BY k, c;"
+    "setup": "INSERT INTO orders (id, customer_id, created_at, status)\nSELECT CASE WHEN (c <= 5) = (k = 1) THEN 1000 ELSE 2000 END + c, c, '2025-12-31 12:00-03',\n       CASE WHEN (c <= 5) = (k = 1) THEN 'pago' ELSE 'pago' END\nFROM generate_series(1, 2) AS k, generate_series(1, 10) AS c\nORDER BY k, c;"
    }
   ],
   "rejects": [
-   "SELECT DISTINCT ON (cliente_id) cliente_id, id AS pedido_id, criado_em FROM pedidos ORDER BY cliente_id, criado_em DESC;",
-   "SELECT DISTINCT ON (cliente_id) cliente_id, id AS pedido_id, criado_em FROM pedidos ORDER BY cliente_id, criado_em DESC, id;",
-   "SELECT cliente_id, id AS pedido_id, criado_em FROM (SELECT *, row_number() OVER (PARTITION BY cliente_id ORDER BY criado_em DESC) AS rn FROM pedidos) t WHERE rn = 1;",
-   "SELECT cliente_id, id AS pedido_id, criado_em FROM pedidos p WHERE criado_em = (SELECT max(criado_em) FROM pedidos WHERE cliente_id = p.cliente_id);"
+   "SELECT DISTINCT ON (customer_id) customer_id, id AS order_id, created_at FROM orders ORDER BY customer_id, created_at DESC;",
+   "SELECT DISTINCT ON (customer_id) customer_id, id AS order_id, created_at FROM orders ORDER BY customer_id, created_at DESC, id;",
+   "SELECT customer_id, id AS order_id, created_at FROM (SELECT *, row_number() OVER (PARTITION BY customer_id ORDER BY created_at DESC) AS rn FROM orders) t WHERE rn = 1;",
+   "SELECT customer_id, id AS order_id, created_at FROM orders p WHERE created_at = (SELECT max(created_at) FROM orders WHERE customer_id = p.customer_id);"
   ],
   "accepts": [
-   "SELECT cliente_id, id AS pedido_id, criado_em FROM (SELECT *, row_number() OVER (PARTITION BY cliente_id ORDER BY criado_em DESC, id DESC) AS rn FROM pedidos) t WHERE rn = 1;",
-   "SELECT cliente_id, max(id) AS pedido_id, criado_em FROM pedidos p WHERE criado_em = (SELECT max(criado_em) FROM pedidos WHERE cliente_id = p.cliente_id) GROUP BY cliente_id, criado_em;"
+   "SELECT customer_id, id AS order_id, created_at FROM (SELECT *, row_number() OVER (PARTITION BY customer_id ORDER BY created_at DESC, id DESC) AS rn FROM orders) t WHERE rn = 1;",
+   "SELECT customer_id, max(id) AS order_id, created_at FROM orders p WHERE created_at = (SELECT max(created_at) FROM orders WHERE customer_id = p.customer_id) GROUP BY customer_id, created_at;"
   ]
  },
  "c04-e10": {
@@ -40,18 +40,18 @@
    {
     "pt": "com empates de preço entre os mais caros",
     "en": "with price ties among the most expensive",
-    "setup": "UPDATE produtos SET preco = 8999.00 WHERE id = 3;\nUPDATE produtos SET preco = 3299.00 WHERE id = 20;"
+    "setup": "UPDATE products SET price = 8999.00 WHERE id = 3;\nUPDATE products SET price = 3299.00 WHERE id = 20;"
    }
   ],
   "rejects": [
-   "SELECT nome, preco FROM produtos ORDER BY preco DESC, id DESC LIMIT 5;",
-   "SELECT nome, preco FROM produtos ORDER BY preco DESC LIMIT 5;",
-   "SELECT nome, preco FROM produtos ORDER BY preco DESC, nome LIMIT 5;",
-   "SELECT nome, preco FROM produtos ORDER BY preco DESC, id FETCH FIRST 6 ROWS ONLY;"
+   "SELECT name, price FROM products ORDER BY price DESC, id DESC LIMIT 5;",
+   "SELECT name, price FROM products ORDER BY price DESC LIMIT 5;",
+   "SELECT name, price FROM products ORDER BY price DESC, name LIMIT 5;",
+   "SELECT name, price FROM products ORDER BY price DESC, id FETCH FIRST 6 ROWS ONLY;"
   ],
   "accepts": [
-   "SELECT nome, preco FROM (SELECT nome, preco, row_number() OVER (ORDER BY preco DESC, id) AS n FROM produtos) t WHERE n <= 5 ORDER BY n;",
-   "SELECT nome, preco FROM produtos ORDER BY preco DESC, id ASC FETCH FIRST 5 ROWS ONLY;"
+   "SELECT name, price FROM (SELECT name, price, row_number() OVER (ORDER BY price DESC, id) AS n FROM products) t WHERE n <= 5 ORDER BY n;",
+   "SELECT name, price FROM products ORDER BY price DESC, id ASC FETCH FIRST 5 ROWS ONLY;"
   ]
  },
  "c04-e12": {
@@ -59,22 +59,22 @@
    {
     "pt": "com duas cidades empatadas na frente",
     "en": "with two cities tied for the lead",
-    "setup": "UPDATE clientes SET cidade = 'Rio de Janeiro' WHERE id IN (5, 6, 7, 8);"
+    "setup": "UPDATE customers SET city = 'Rio de Janeiro' WHERE id IN (5, 6, 7, 8);"
    },
    {
     "pt": "com muitos clientes sem cidade",
     "en": "with many customers without a city",
-    "setup": "UPDATE clientes SET cidade = NULL WHERE id BETWEEN 11 AND 18;"
+    "setup": "UPDATE customers SET city = NULL WHERE id BETWEEN 11 AND 18;"
    }
   ],
   "rejects": [
-   "SELECT cidade, count(*) AS clientes FROM clientes WHERE cidade IS NOT NULL GROUP BY cidade ORDER BY clientes DESC LIMIT 1;",
-   "SELECT cidade, count(*) AS clientes FROM clientes WHERE cidade IS NOT NULL GROUP BY cidade ORDER BY clientes DESC, cidade LIMIT 2;",
-   "SELECT cidade, count(*) AS clientes FROM clientes GROUP BY cidade ORDER BY clientes DESC FETCH FIRST 1 ROW WITH TIES;"
+   "SELECT city, count(*) AS customers FROM customers WHERE city IS NOT NULL GROUP BY city ORDER BY customers DESC LIMIT 1;",
+   "SELECT city, count(*) AS customers FROM customers WHERE city IS NOT NULL GROUP BY city ORDER BY customers DESC, city LIMIT 2;",
+   "SELECT city, count(*) AS customers FROM customers GROUP BY city ORDER BY customers DESC FETCH FIRST 1 ROW WITH TIES;"
   ],
   "accepts": [
-   "SELECT cidade, clientes FROM (SELECT cidade, count(*) AS clientes, rank() OVER (ORDER BY count(*) DESC) AS r FROM clientes WHERE cidade IS NOT NULL GROUP BY cidade) t WHERE r = 1;",
-   "WITH t AS (SELECT cidade, count(cidade) AS clientes FROM clientes GROUP BY cidade) SELECT * FROM t WHERE clientes = (SELECT max(clientes) FROM t);"
+   "SELECT city, customers FROM (SELECT city, count(*) AS customers, rank() OVER (ORDER BY count(*) DESC) AS r FROM customers WHERE city IS NOT NULL GROUP BY city) t WHERE r = 1;",
+   "WITH t AS (SELECT city, count(city) AS customers FROM customers GROUP BY city) SELECT * FROM t WHERE customers = (SELECT max(customers) FROM t);"
   ]
  },
  "c04-e4": {
@@ -82,30 +82,30 @@
    {
     "pt": "com um item de total exatamente 9000",
     "en": "with an item whose total is exactly 9000",
-    "setup": "UPDATE itens_pedido SET quantidade = 2, preco_unitario = 4500 WHERE pedido_id = 15 AND produto_id = 3;"
+    "setup": "UPDATE order_items SET quantity = 2, unit_price = 4500 WHERE order_id = 15 AND product_id = 3;"
    },
    {
     "pt": "com um item de três unidades que passa de 9000 só no total",
     "en": "with a three-unit item that only passes 9000 in total",
-    "setup": "UPDATE itens_pedido SET quantidade = 3, preco_unitario = 4500 WHERE pedido_id = 15 AND produto_id = 3;"
+    "setup": "UPDATE order_items SET quantity = 3, unit_price = 4500 WHERE order_id = 15 AND product_id = 3;"
    }
   ],
   "rejects": [
-   "SELECT pedido_id, produto_id, total_item FROM (SELECT pedido_id, produto_id, quantidade * preco_unitario AS total_item FROM itens_pedido) t WHERE total_item >= 9000;",
-   "SELECT pedido_id, produto_id, total_item\nFROM (\n  SELECT pedido_id, produto_id, preco_unitario AS total_item\n  FROM itens_pedido\n) t\nWHERE total_item > 9000;"
+   "SELECT order_id, product_id, total_item FROM (SELECT order_id, product_id, quantity * unit_price AS total_item FROM order_items) t WHERE total_item >= 9000;",
+   "SELECT order_id, product_id, total_item\nFROM (\n  SELECT order_id, product_id, unit_price AS total_item\n  FROM order_items\n) t\nWHERE total_item > 9000;"
   ],
   "accepts": [
-   "SELECT i.pedido_id, i.produto_id, t.total_item FROM itens_pedido i CROSS JOIN LATERAL (SELECT i.quantidade * i.preco_unitario AS total_item) t WHERE t.total_item > 9000 ORDER BY t.total_item DESC;"
+   "SELECT i.order_id, i.product_id, t.total_item FROM order_items i CROSS JOIN LATERAL (SELECT i.quantity * i.unit_price AS total_item) t WHERE t.total_item > 9000 ORDER BY t.total_item DESC;"
   ]
  },
  "c04-e7": {
-  "expectOn": "cupom\" must appear in the GROUP BY",
+  "expectOn": "coupon\" must appear in the GROUP BY",
   "rejects": [
-   "SELECT cliente_id, count(*) FROM pedidos GROUP BY status;"
+   "SELECT customer_id, count(*) FROM orders GROUP BY status;"
   ],
   "accepts": [
-   "SELECT p.cupom FROM pedidos p GROUP BY p.status;",
-   "SELECT status, cupom FROM pedidos GROUP BY status ORDER BY 1;"
+   "SELECT p.coupon FROM orders p GROUP BY p.status;",
+   "SELECT status, coupon FROM orders GROUP BY status ORDER BY 1;"
   ]
  },
  "c04-e16": {
@@ -113,17 +113,17 @@
    {
     "pt": "com um cliente no Acre",
     "en": "with a customer in Acre",
-    "setup": "UPDATE clientes SET uf = 'AC' WHERE id = 2;"
+    "setup": "UPDATE customers SET state = 'AC' WHERE id = 2;"
    }
   ],
   "rejects": [
-   "SELECT DISTINCT row_number() OVER (ORDER BY uf) AS n, uf FROM clientes WHERE uf IS NOT NULL ORDER BY n;",
-   "SELECT row_number() OVER (ORDER BY uf) AS n, uf FROM (SELECT DISTINCT uf FROM clientes) t ORDER BY n;",
-   "SELECT DISTINCT rank() OVER (ORDER BY uf) AS n, uf FROM clientes WHERE uf IS NOT NULL ORDER BY n;"
+   "SELECT DISTINCT row_number() OVER (ORDER BY state) AS n, state FROM customers WHERE state IS NOT NULL ORDER BY n;",
+   "SELECT row_number() OVER (ORDER BY state) AS n, state FROM (SELECT DISTINCT state FROM customers) t ORDER BY n;",
+   "SELECT DISTINCT rank() OVER (ORDER BY state) AS n, state FROM customers WHERE state IS NOT NULL ORDER BY n;"
   ],
   "accepts": [
-   "SELECT row_number() OVER (ORDER BY uf) AS n, uf FROM clientes WHERE uf IS NOT NULL GROUP BY uf ORDER BY n;",
-   "SELECT DISTINCT dense_rank() OVER (ORDER BY uf) AS n, uf FROM clientes WHERE uf IS NOT NULL ORDER BY n;"
+   "SELECT row_number() OVER (ORDER BY state) AS n, state FROM customers WHERE state IS NOT NULL GROUP BY state ORDER BY n;",
+   "SELECT DISTINCT dense_rank() OVER (ORDER BY state) AS n, state FROM customers WHERE state IS NOT NULL ORDER BY n;"
   ]
  },
  "c04-e2": {
@@ -131,17 +131,17 @@
    {
     "pt": "com pedidos à meia-noite de 1º de dezembro de 2025 e de 1º de janeiro de 2026",
     "en": "with orders at midnight on December 1, 2025 and January 1, 2026",
-    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES\n  (2001, 1, '2025-12-01 00:00-03', 'entregue'),\n  (2002, 2, '2026-01-01 00:00-03', 'pendente');"
+    "setup": "INSERT INTO orders (id, customer_id, created_at, status) VALUES\n  (2001, 1, '2025-12-01 00:00-03', 'entregue'),\n  (2002, 2, '2026-01-01 00:00-03', 'pendente');"
    },
    {
     "pt": "com um pedido em dezembro de 2024",
     "en": "with an order in December 2024",
-    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES\n  (2001, 1, '2024-12-15 10:00-03', 'entregue');"
+    "setup": "INSERT INTO orders (id, customer_id, created_at, status) VALUES\n  (2001, 1, '2024-12-15 10:00-03', 'entregue');"
    }
   ],
   "rejects": [
-   "SELECT c.nome, count(p.id) AS pedidos_dezembro\nFROM clientes c\nLEFT JOIN pedidos p\n       ON p.cliente_id = c.id\n      AND p.criado_em > '2025-12-01'\n      AND p.criado_em <  '2026-01-01'\nGROUP BY c.id, c.nome;",
-   "SELECT c.nome, count(p.id) AS pedidos_dezembro FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id AND extract(month FROM p.criado_em) = 12 GROUP BY c.id, c.nome;"
+   "SELECT c.name, count(p.id) AS december_orders\nFROM customers c\nLEFT JOIN orders p\n       ON p.customer_id = c.id\n      AND p.created_at > '2025-12-01'\n      AND p.created_at <  '2026-01-01'\nGROUP BY c.id, c.name;",
+   "SELECT c.name, count(p.id) AS december_orders FROM customers c LEFT JOIN orders p ON p.customer_id = c.id AND extract(month FROM p.created_at) = 12 GROUP BY c.id, c.name;"
   ]
  },
  "c04-e6": {
@@ -149,11 +149,11 @@
    {
     "pt": "com um departamento cuja soma é exatamente 100.000",
     "en": "with a department whose sum is exactly 100,000",
-    "setup": "UPDATE funcionarios SET salario = 100000 WHERE departamento = 'Diretoria';"
+    "setup": "UPDATE employees SET salary = 100000 WHERE department = 'Diretoria';"
    }
   ],
   "rejects": [
-   "SELECT departamento, sum(salario) AS folha, count(*) AS pessoas\nFROM funcionarios\nWHERE admitido_em < '2023-01-01'\nGROUP BY departamento\nHAVING sum(salario) >= 100000;"
+   "SELECT department, sum(salary) AS payroll, count(*) AS people\nFROM employees\nWHERE hired_at < '2023-01-01'\nGROUP BY department\nHAVING sum(salary) >= 100000;"
   ]
  },
  "c04-e14": {
@@ -161,11 +161,11 @@
    {
     "pt": "com vários clientes sem UF que fizeram pedidos",
     "en": "with several customers with no state who placed orders",
-    "setup": "UPDATE clientes SET uf = NULL WHERE id IN (3, 5, 8, 12, 19);"
+    "setup": "UPDATE customers SET state = NULL WHERE id IN (3, 5, 8, 12, 19);"
    }
   ],
   "rejects": [
-   "SELECT nome, uf, pedidos, round(media, 2) AS media_uf\nFROM (\n  SELECT c.nome, c.uf, count(*) AS pedidos,\n         avg(count(*)) OVER (PARTITION BY c.uf) AS media\n  FROM clientes c\n  JOIN pedidos p ON p.cliente_id = c.id\n  WHERE true\n  GROUP BY c.id, c.nome, c.uf\n) t\nWHERE pedidos > media;"
+   "SELECT name, state, orders, round(average, 2) AS state_avg\nFROM (\n  SELECT c.name, c.state, count(*) AS orders,\n         avg(count(*)) OVER (PARTITION BY c.state) AS average\n  FROM customers c\n  JOIN orders p ON p.customer_id = c.id\n  WHERE true\n  GROUP BY c.id, c.name, c.state\n) t\nWHERE orders > average;"
   ]
  },
  "c04-e11": {
@@ -173,11 +173,11 @@
    {
     "pt": "com todos os produtos de mesmo nome",
     "en": "with every product sharing the same name",
-    "setup": "UPDATE produtos SET nome = 'Edição especial';\nUPDATE produtos SET nome = 'Edição especial' WHERE id <= 16;"
+    "setup": "UPDATE products SET name = 'Edição especial';\nUPDATE products SET name = 'Edição especial' WHERE id <= 16;"
    }
   ],
   "rejects": [
-   "SELECT id, nome\nFROM produtos\nWHERE ativo\nORDER BY nome\nLIMIT 10 OFFSET 10;"
+   "SELECT id, name\nFROM products\nWHERE active\nORDER BY name\nLIMIT 10 OFFSET 10;"
   ]
  },
  "c04-e15": {
@@ -185,11 +185,11 @@
    {
     "pt": "com uma categoria que vendeu o mesmo valor em dois meses",
     "en": "with a category that sold the same amount in two months",
-    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES\n  (2001, 1, '2026-02-10 10:00-03', 'entregue'),\n  (2002, 1, '2026-01-10 10:00-03', 'entregue');\nINSERT INTO itens_pedido (pedido_id, produto_id, quantidade, preco_unitario) VALUES (2001, 34, 90, 899.00), (2002, 34, 90, 899.00);"
+    "setup": "INSERT INTO orders (id, customer_id, created_at, status) VALUES\n  (2001, 1, '2026-02-10 10:00-03', 'entregue'),\n  (2002, 1, '2026-01-10 10:00-03', 'entregue');\nINSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES (2001, 34, 90, 899.00), (2002, 34, 90, 899.00);"
    }
   ],
   "rejects": [
-   "SELECT DISTINCT ON (pr.categoria_id)\n       pr.categoria_id,\n       date_trunc('month', p.criado_em)::date AS mes,\n       sum(i.quantidade * i.preco_unitario)   AS receita\nFROM itens_pedido i\nJOIN pedidos p   ON p.id = i.pedido_id\nJOIN produtos pr ON pr.id = i.produto_id\nWHERE p.status <> 'cancelado'\nGROUP BY pr.categoria_id, date_trunc('month', p.criado_em)::date\nORDER BY pr.categoria_id, receita DESC;"
+   "SELECT DISTINCT ON (pr.category_id)\n       pr.category_id,\n       date_trunc('month', p.created_at)::date AS month,\n       sum(i.quantity * i.unit_price)   AS revenue\nFROM order_items i\nJOIN orders p   ON p.id = i.order_id\nJOIN products pr ON pr.id = i.product_id\nWHERE p.status <> 'cancelado'\nGROUP BY pr.category_id, date_trunc('month', p.created_at)::date\nORDER BY pr.category_id, revenue DESC;"
   ]
  }
 }

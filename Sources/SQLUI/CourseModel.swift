@@ -19,16 +19,16 @@ final class CourseModel {
     private(set) var progress: ProgressStore
     /// O diário de estudo: cada curso conta as dicas, as soluções abertas, os acertos e os erros.
     let study: CourseStudy
-    /// `-test starter`, `-test solution`, `-test <arquivo.sql>` ou `-test <n>` na linha de comando.
+    /// `-test starter`, `-test solution`, `-test <file.sql>` ou `-test <n>` na linha de comando.
     private let launchTest: String?
     /// Estado das telas do laboratório, dividido entre a tela e o painel lateral dela.
     let queryEditor: QueryEditorModel
     let planLab: PlanLab
     let concurrencyLab: ConcurrencyLab
     let schemaBrowser: SchemaBrowser
-    /// Pedido de confirmação para restaurar o banco loja, vindo do menu ou da barra lateral.
+    /// Pedido de confirmação para restaurar o banco store, vindo do menu ou da barra lateral.
     var confirmingStoreReset = false
-    /// Em que pé está a última restauração do banco loja, para a faixa embaixo da janela.
+    /// Em que pé está a última restauração do banco store, para a faixa embaixo da janela.
     private(set) var storeReset: StoreReset?
     /// Pedido de confirmação para zerar o progresso, vindo do menu do app.
     var confirmingProgressReset = false
@@ -121,9 +121,9 @@ final class CourseModel {
 
     /// Com `-test`, a tela aberta por `-route` já aparece em uso assim que o banco sobe, para
     /// conferi-la sem clicar: num exercício, os testes rodam com aquele código; no editor, a
-    /// consulta (a do arquivo, com `-test consulta.sql`) é executada, e `-test explain` a mede; no
-    /// plano, `-test consulta.sql` mede a do arquivo; no lab de concorrência, `-test 4` anda quatro
-    /// passos do roteiro; no esquema, `-test pedidos` mostra os dados da tabela, `-test c03`, as
+    /// consulta (a do arquivo, com `-test query.sql`) é executada, e `-test explain` a mede; no
+    /// plano, `-test query.sql` mede a do arquivo; no lab de concorrência, `-test 4` anda quatro
+    /// passos do roteiro; no esquema, `-test orders` mostra os dados da tabela, `-test c03`, as
     /// tabelas do capítulo, e `-test diagram`, o diagrama.
     func runLaunchTest(on route: Route) async {
         guard let launchTest else { return }
@@ -176,8 +176,8 @@ final class CourseModel {
 
     /// Volta o curso ao estado de primeira abertura: código de exercícios e exemplos, testes,
     /// dicas, respostas, capítulos lidos, recentes e o texto do editor. As sessões abertas saem
-    /// junto, senão o código que elas guardam em memória seria salvo de novo. O banco loja não
-    /// muda: para ele há "Restaurar o banco loja…".
+    /// junto, senão o código que elas guardam em memória seria salvo de novo. O banco store não
+    /// muda: para ele há "Restaurar o banco store…".
     func resetProgress() {
         sessions.values.forEach { $0.cancelPending() }
         sessions.removeAll()
@@ -204,7 +204,7 @@ final class CourseModel {
         queryEditor.clearOutput()
         concurrencyLab.reset(restore: false)
         storeReset = .done
-        AccessibilityNotification.Announcement(language.t("The loja database was reset.", "O banco loja foi restaurado.")).post()
+        AccessibilityNotification.Announcement(language.t("The store database was reset.", "O banco store foi restaurado.")).post()
         try? await Task.sleep(for: .seconds(5))
         if storeReset == .done { storeReset = nil }
     }

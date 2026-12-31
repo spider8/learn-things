@@ -4,15 +4,15 @@
    {
     "pt": "olhando se o trigger roda uma vez por instrução",
     "en": "checking whether the trigger runs once per statement",
-    "verify": "SELECT bool_and(tgtype & 1 = 0 AND tgoldtable IS NOT NULL) AS por_instrucao_com_transition_table\nFROM pg_trigger WHERE tgrelid = 'vendas'::regclass AND NOT tgisinternal AND tgtype & 8 = 8;"
+    "verify": "SELECT bool_and(tgtype & 1 = 0 AND tgoldtable IS NOT NULL) AS per_statement_with_transition_table\nFROM pg_trigger WHERE tgrelid = 'sales'::regclass AND NOT tgisinternal AND tgtype & 8 = 8;"
    }
   ],
   "rejects": [
-   "CREATE TABLE resumo_loja (loja int PRIMARY KEY, vendas bigint NOT NULL, receita numeric NOT NULL); INSERT INTO resumo_loja SELECT loja, count(*), sum(valor) FROM vendas GROUP BY loja; CREATE FUNCTION tg() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE resumo_loja SET vendas = vendas - 1, receita = receita - OLD.valor WHERE loja = OLD.loja; RETURN NULL; END $$; CREATE TRIGGER t AFTER DELETE ON vendas FOR EACH ROW EXECUTE FUNCTION tg(); DELETE FROM vendas WHERE id <= 1000;"
+   "CREATE TABLE store_summary (store int PRIMARY KEY, sales bigint NOT NULL, revenue numeric NOT NULL); INSERT INTO store_summary SELECT store, count(*), sum(value) FROM sales GROUP BY store; CREATE FUNCTION tg() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE store_summary SET sales = sales - 1, revenue = revenue - OLD.value WHERE store = OLD.store; RETURN NULL; END $$; CREATE TRIGGER t AFTER DELETE ON sales FOR EACH ROW EXECUTE FUNCTION tg(); DELETE FROM sales WHERE id <= 1000;"
   ],
   "accepts": [
-   "CREATE TABLE resumo_loja (loja int PRIMARY KEY, vendas bigint NOT NULL, receita numeric NOT NULL); INSERT INTO resumo_loja SELECT loja, count(*), sum(valor) FROM vendas GROUP BY loja; CREATE FUNCTION tg() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE resumo_loja r SET vendas = vendas - (SELECT count(*) FROM apagadas a WHERE a.loja = r.loja), receita = receita - (SELECT coalesce(sum(valor), 0) FROM apagadas a WHERE a.loja = r.loja); RETURN NULL; END $$; CREATE TRIGGER t AFTER DELETE ON vendas REFERENCING OLD TABLE AS apagadas FOR EACH STATEMENT EXECUTE FUNCTION tg(); DELETE FROM vendas WHERE id <= 1000;",
-   "CREATE TABLE resumo_loja AS SELECT loja, count(*) AS vendas, sum(valor) AS receita FROM vendas GROUP BY loja; ALTER TABLE resumo_loja ADD PRIMARY KEY (loja), ALTER vendas SET NOT NULL, ALTER receita SET NOT NULL; CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN WITH d AS (SELECT loja, count(*) AS n, sum(valor) AS s FROM velhas GROUP BY loja) UPDATE resumo_loja r SET vendas = vendas - n, receita = receita - s FROM d WHERE d.loja = r.loja; RETURN NULL; END $$; CREATE TRIGGER t AFTER DELETE ON vendas REFERENCING OLD TABLE AS velhas FOR EACH STATEMENT EXECUTE FUNCTION f(); DELETE FROM vendas WHERE id <= 1000;"
+   "CREATE TABLE store_summary (store int PRIMARY KEY, sales bigint NOT NULL, revenue numeric NOT NULL); INSERT INTO store_summary SELECT store, count(*), sum(value) FROM sales GROUP BY store; CREATE FUNCTION tg() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE store_summary r SET sales = sales - (SELECT count(*) FROM deleted a WHERE a.store = r.store), revenue = revenue - (SELECT coalesce(sum(value), 0) FROM deleted a WHERE a.store = r.store); RETURN NULL; END $$; CREATE TRIGGER t AFTER DELETE ON sales REFERENCING OLD TABLE AS deleted FOR EACH STATEMENT EXECUTE FUNCTION tg(); DELETE FROM sales WHERE id <= 1000;",
+   "CREATE TABLE store_summary AS SELECT store, count(*) AS sales, sum(value) AS revenue FROM sales GROUP BY store; ALTER TABLE store_summary ADD PRIMARY KEY (store), ALTER sales SET NOT NULL, ALTER revenue SET NOT NULL; CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN WITH d AS (SELECT store, count(*) AS n, sum(value) AS s FROM velhas GROUP BY store) UPDATE store_summary r SET sales = sales - n, revenue = revenue - s FROM d WHERE d.store = r.store; RETURN NULL; END $$; CREATE TRIGGER t AFTER DELETE ON sales REFERENCING OLD TABLE AS velhas FOR EACH STATEMENT EXECUTE FUNCTION f(); DELETE FROM sales WHERE id <= 1000;"
   ]
  },
  "c26-e2": {
@@ -20,124 +20,124 @@
    {
     "pt": "conferindo a data e o valor que a view mostra para outros clientes",
     "en": "checking the date and the value the view shows for other customers",
-    "verify": "SELECT cliente_id, vendido_em, valor FROM v_ultima_venda WHERE cliente_id BETWEEN 1230 AND 1240;"
+    "verify": "SELECT customer_id, sold_at, value FROM v_last_sale WHERE customer_id BETWEEN 1230 AND 1240;"
    },
    {
     "pt": "com duas vendas do mesmo cliente no mesmo instante",
     "en": "with two sales to the same customer at the same instant",
-    "setup": "INSERT INTO vendas VALUES (90002, 1234, 1, 1, 50, '2026-03-01 12:00-03'), (90001, 1234, 1, 1, 80, '2026-03-01 12:00-03'), (90003, 1235, 1, 1, 60, '2026-03-01 12:00-03'), (90004, 1235, 1, 1, 30, '2026-03-01 12:00-03');",
-    "verify": "SELECT cliente_id, vendido_em, valor FROM v_ultima_venda WHERE cliente_id BETWEEN 1230 AND 1240;"
+    "setup": "INSERT INTO sales VALUES (90002, 1234, 1, 1, 50, '2026-03-01 12:00-03'), (90001, 1234, 1, 1, 80, '2026-03-01 12:00-03'), (90003, 1235, 1, 1, 60, '2026-03-01 12:00-03'), (90004, 1235, 1, 1, 30, '2026-03-01 12:00-03');",
+    "verify": "SELECT customer_id, sold_at, value FROM v_last_sale WHERE customer_id BETWEEN 1230 AND 1240;"
    }
   ],
   "rejects": [
-   "CREATE VIEW v_ultima_venda AS SELECT cliente_id, max(vendido_em) AS vendido_em, max(valor) AS valor FROM vendas GROUP BY cliente_id;",
-   "CREATE VIEW v_ultima_venda AS SELECT DISTINCT ON (cliente_id) cliente_id, vendido_em, valor FROM vendas ORDER BY cliente_id, vendido_em DESC;",
-   "CREATE VIEW v_ultima_venda AS SELECT DISTINCT ON (cliente_id) cliente_id, vendido_em, valor FROM vendas ORDER BY cliente_id, vendido_em DESC, id;",
-   "CREATE VIEW v_ultima_venda AS SELECT DISTINCT ON (cliente_id) cliente_id, vendido_em, valor FROM vendas ORDER BY cliente_id, vendido_em, id;",
-   "CREATE VIEW v_ultima_venda AS SELECT DISTINCT ON (cliente_id) cliente_id, vendido_em, valor FROM vendas ORDER BY cliente_id, id DESC;",
-   "CREATE VIEW v_ultima_venda AS SELECT cliente_id, vendido_em, valor FROM vendas;"
+   "CREATE VIEW v_last_sale AS SELECT customer_id, max(sold_at) AS sold_at, max(value) AS value FROM sales GROUP BY customer_id;",
+   "CREATE VIEW v_last_sale AS SELECT DISTINCT ON (customer_id) customer_id, sold_at, value FROM sales ORDER BY customer_id, sold_at DESC;",
+   "CREATE VIEW v_last_sale AS SELECT DISTINCT ON (customer_id) customer_id, sold_at, value FROM sales ORDER BY customer_id, sold_at DESC, id;",
+   "CREATE VIEW v_last_sale AS SELECT DISTINCT ON (customer_id) customer_id, sold_at, value FROM sales ORDER BY customer_id, sold_at, id;",
+   "CREATE VIEW v_last_sale AS SELECT DISTINCT ON (customer_id) customer_id, sold_at, value FROM sales ORDER BY customer_id, id DESC;",
+   "CREATE VIEW v_last_sale AS SELECT customer_id, sold_at, value FROM sales;"
   ],
   "accepts": [
-   "CREATE VIEW v_ultima_venda AS SELECT * FROM (SELECT cliente_id, vendido_em, valor, row_number() OVER (PARTITION BY cliente_id ORDER BY vendido_em DESC, id DESC) AS rn FROM vendas) s WHERE rn = 1;",
-   "CREATE VIEW v_ultima_venda AS SELECT v.cliente_id, v.vendido_em, v.valor FROM vendas v WHERE NOT EXISTS (SELECT 1 FROM vendas w WHERE w.cliente_id = v.cliente_id AND (w.vendido_em, w.id) > (v.vendido_em, v.id));"
+   "CREATE VIEW v_last_sale AS SELECT * FROM (SELECT customer_id, sold_at, value, row_number() OVER (PARTITION BY customer_id ORDER BY sold_at DESC, id DESC) AS rn FROM sales) s WHERE rn = 1;",
+   "CREATE VIEW v_last_sale AS SELECT v.customer_id, v.sold_at, v.value FROM sales v WHERE NOT EXISTS (SELECT 1 FROM sales w WHERE w.customer_id = v.customer_id AND (w.sold_at, w.id) > (v.sold_at, v.id));"
   ]
  },
  "c26-e4": {
   "set": {
-   "verify": "SELECT id, nome, cidade, uf, indicado_por,\n       (SELECT check_option <> 'NONE' FROM information_schema.views\n        WHERE table_schema = current_schema() AND table_name = 'v_clientes_sp') AS com_check_option,\n       (SELECT count(*) FROM v_clientes_sp) AS na_view\nFROM clientes WHERE id IN (4, 100) ORDER BY id;"
+   "verify": "SELECT id, name, city, state, referred_by,\n       (SELECT check_option <> 'NONE' FROM information_schema.views\n        WHERE table_schema = current_schema() AND table_name = 'v_customers_sp') AS with_check_option,\n       (SELECT count(*) FROM v_customers_sp) AS in_view\nFROM customers WHERE id IN (4, 100) ORDER BY id;"
   },
   "accepts": [
-   "CREATE VIEW v_clientes_sp AS SELECT id, nome, email, cidade, uf, criado_em FROM clientes WHERE uf = 'SP' WITH LOCAL CHECK OPTION; INSERT INTO v_clientes_sp (id, nome, email, cidade, uf, criado_em) VALUES (100, 'Rita Melo', 'rita@email.com', 'Santos', 'SP', '2025-10-01'); UPDATE v_clientes_sp SET cidade = 'Guarulhos' WHERE id = 4;",
-   "CREATE VIEW v_clientes_sp WITH (check_option = cascaded) AS SELECT id, nome, email, cidade, uf, criado_em FROM clientes WHERE uf = 'SP'; INSERT INTO v_clientes_sp VALUES (100, 'Rita Melo', 'rita@email.com', 'Santos', 'SP', '2025-10-01'); UPDATE v_clientes_sp SET cidade = 'Guarulhos' WHERE id = 4;"
+   "CREATE VIEW v_customers_sp AS SELECT id, name, email, city, state, created_at FROM customers WHERE state = 'SP' WITH LOCAL CHECK OPTION; INSERT INTO v_customers_sp (id, name, email, city, state, created_at) VALUES (100, 'Rita Melo', 'rita@email.com', 'Santos', 'SP', '2025-10-01'); UPDATE v_customers_sp SET city = 'Guarulhos' WHERE id = 4;",
+   "CREATE VIEW v_customers_sp WITH (check_option = cascaded) AS SELECT id, name, email, city, state, created_at FROM customers WHERE state = 'SP'; INSERT INTO v_customers_sp VALUES (100, 'Rita Melo', 'rita@email.com', 'Santos', 'SP', '2025-10-01'); UPDATE v_customers_sp SET city = 'Guarulhos' WHERE id = 4;"
   ],
   "rejects": [
-   "CREATE VIEW v_clientes_sp AS SELECT id, nome, email, cidade, uf, criado_em FROM clientes WHERE uf = 'SP'; INSERT INTO v_clientes_sp (id, nome, email, cidade, uf, criado_em) VALUES (100, 'Rita Melo', 'rita@email.com', 'Santos', 'SP', '2025-10-01'); UPDATE v_clientes_sp SET cidade = 'Guarulhos' WHERE id = 4;"
+   "CREATE VIEW v_customers_sp AS SELECT id, name, email, city, state, created_at FROM customers WHERE state = 'SP'; INSERT INTO v_customers_sp (id, name, email, city, state, created_at) VALUES (100, 'Rita Melo', 'rita@email.com', 'Santos', 'SP', '2025-10-01'); UPDATE v_customers_sp SET city = 'Guarulhos' WHERE id = 4;"
   ]
  },
  "c26-e12": {
   "set": {
-   "verify": "INSERT INTO vendas VALUES (90001, 1234, 1, 1, 50, '2026-03-01 12:00-03'), (90002, 1234, 1, 1, 70, '2026-03-02 12:00-03'), (90003, 9999, 1, 1, 80, '2026-03-01 12:00-03');\nREFRESH MATERIALIZED VIEW CONCURRENTLY mv_cliente_resumo;\nSELECT cliente_id, compras, gasto FROM mv_cliente_resumo WHERE cliente_id BETWEEN 1230 AND 1240 OR cliente_id = 9999\nUNION ALL\nSELECT NULL, sum(compras), sum(gasto) FROM mv_cliente_resumo\nORDER BY 1;"
+   "verify": "INSERT INTO sales VALUES (90001, 1234, 1, 1, 50, '2026-03-01 12:00-03'), (90002, 1234, 1, 1, 70, '2026-03-02 12:00-03'), (90003, 9999, 1, 1, 80, '2026-03-01 12:00-03');\nREFRESH MATERIALIZED VIEW CONCURRENTLY mv_customer_summary;\nSELECT customer_id, purchases, spent FROM mv_customer_summary WHERE customer_id BETWEEN 1230 AND 1240 OR customer_id = 9999\nUNION ALL\nSELECT NULL, sum(purchases), sum(spent) FROM mv_customer_summary\nORDER BY 1;"
   },
   "rejects": [
-   "CREATE MATERIALIZED VIEW mv_cliente_resumo AS SELECT cliente_id, count(*) AS compras, sum(valor) AS gasto FROM vendas GROUP BY cliente_id; CREATE INDEX ON mv_cliente_resumo (cliente_id);",
-   "CREATE MATERIALIZED VIEW mv_cliente_resumo AS SELECT cliente_id, count(*) AS compras, sum(valor) AS gasto FROM vendas GROUP BY cliente_id; CREATE INDEX ON mv_cliente_resumo (cliente_id); REFRESH MATERIALIZED VIEW CONCURRENTLY mv_cliente_resumo;",
-   "CREATE MATERIALIZED VIEW mv_cliente_resumo AS SELECT cliente_id, count(*) AS compras, sum(valor) AS gasto FROM vendas GROUP BY cliente_id; ",
-   "CREATE MATERIALIZED VIEW mv_cliente_resumo AS SELECT cliente_id, count(*) AS compras, sum(valor) AS gasto FROM vendas GROUP BY cliente_id; CREATE UNIQUE INDEX ON mv_cliente_resumo (cliente_id) WHERE cliente_id > 0;",
-   "CREATE MATERIALIZED VIEW mv_cliente_resumo AS SELECT cliente_id, count(DISTINCT produto_id) AS compras, sum(valor) AS gasto FROM vendas GROUP BY cliente_id; CREATE UNIQUE INDEX ON mv_cliente_resumo (cliente_id); REFRESH MATERIALIZED VIEW CONCURRENTLY mv_cliente_resumo;"
+   "CREATE MATERIALIZED VIEW mv_customer_summary AS SELECT customer_id, count(*) AS purchases, sum(value) AS spent FROM sales GROUP BY customer_id; CREATE INDEX ON mv_customer_summary (customer_id);",
+   "CREATE MATERIALIZED VIEW mv_customer_summary AS SELECT customer_id, count(*) AS purchases, sum(value) AS spent FROM sales GROUP BY customer_id; CREATE INDEX ON mv_customer_summary (customer_id); REFRESH MATERIALIZED VIEW CONCURRENTLY mv_customer_summary;",
+   "CREATE MATERIALIZED VIEW mv_customer_summary AS SELECT customer_id, count(*) AS purchases, sum(value) AS spent FROM sales GROUP BY customer_id; ",
+   "CREATE MATERIALIZED VIEW mv_customer_summary AS SELECT customer_id, count(*) AS purchases, sum(value) AS spent FROM sales GROUP BY customer_id; CREATE UNIQUE INDEX ON mv_customer_summary (customer_id) WHERE customer_id > 0;",
+   "CREATE MATERIALIZED VIEW mv_customer_summary AS SELECT customer_id, count(DISTINCT product_id) AS purchases, sum(value) AS spent FROM sales GROUP BY customer_id; CREATE UNIQUE INDEX ON mv_customer_summary (customer_id); REFRESH MATERIALIZED VIEW CONCURRENTLY mv_customer_summary;"
   ],
   "accepts": [
-   "CREATE MATERIALIZED VIEW mv_cliente_resumo AS SELECT cliente_id, count(*) AS compras, sum(valor) AS gasto FROM vendas GROUP BY cliente_id; CREATE UNIQUE INDEX ON mv_cliente_resumo (cliente_id); REFRESH MATERIALIZED VIEW CONCURRENTLY mv_cliente_resumo;",
-   "CREATE MATERIALIZED VIEW mv_cliente_resumo AS SELECT cliente_id, count(*) AS compras, sum(valor) AS gasto FROM vendas GROUP BY cliente_id; CREATE UNIQUE INDEX resumo_por_cliente ON mv_cliente_resumo USING btree (cliente_id DESC); REFRESH MATERIALIZED VIEW CONCURRENTLY mv_cliente_resumo;"
+   "CREATE MATERIALIZED VIEW mv_customer_summary AS SELECT customer_id, count(*) AS purchases, sum(value) AS spent FROM sales GROUP BY customer_id; CREATE UNIQUE INDEX ON mv_customer_summary (customer_id); REFRESH MATERIALIZED VIEW CONCURRENTLY mv_customer_summary;",
+   "CREATE MATERIALIZED VIEW mv_customer_summary AS SELECT customer_id, count(*) AS purchases, sum(value) AS spent FROM sales GROUP BY customer_id; CREATE UNIQUE INDEX summary_by_customer ON mv_customer_summary USING btree (customer_id DESC); REFRESH MATERIALIZED VIEW CONCURRENTLY mv_customer_summary;"
   ]
  },
  "c26-e7": {
   "cases": [
    {
-    "pt": "numa view que só mostra as pessoas à role c26_leitor",
-    "en": "in a view that shows the people only to the c26_leitor role",
-    "setup": "CREATE OR REPLACE VIEW v_equipe_tecnologia AS SELECT id, nome, cargo, salario FROM funcionarios WHERE departamento = 'Tecnologia' AND current_user = 'c26_leitor';"
+    "pt": "numa view que só mostra as pessoas à role c26_reader",
+    "en": "in a view that shows the people only to the c26_reader role",
+    "setup": "CREATE OR REPLACE VIEW v_team_technology AS SELECT id, name, job_title, salary FROM employees WHERE department = 'Tecnologia' AND current_user = 'c26_reader';"
    }
   ],
   "rejects": [
-   "SELECT count(*) AS pessoas, sum(salario) AS folha FROM v_equipe_tecnologia;"
+   "SELECT count(*) AS people, sum(salary) AS payroll FROM v_team_technology;"
   ],
   "accepts": [
-   "SET LOCAL ROLE c26_leitor; SELECT count(v.id) AS pessoas, sum(v.salario) AS folha FROM c26.v_equipe_tecnologia AS v;"
+   "SET LOCAL ROLE c26_reader; SELECT count(v.id) AS people, sum(v.salary) AS payroll FROM c26.v_team_technology AS v;"
   ]
  },
  "c26-e5": {
-  "expectOn": "view \"v_clientes_sp\"",
+  "expectOn": "view \"v_customers_sp\"",
   "expectIn": [
    "\\bupdate\\b"
   ],
   "rejects": [
-   "CREATE VIEW v_clientes_sp AS SELECT id, nome, email, cidade, uf, criado_em FROM clientes WHERE uf = 'SP' WITH CHECK OPTION;\nINSERT INTO v_clientes_sp VALUES (100, 'Teste', 'teste@email.com', 'Rio', 'RJ', '2025-01-01');"
+   "CREATE VIEW v_customers_sp AS SELECT id, name, email, city, state, created_at FROM customers WHERE state = 'SP' WITH CHECK OPTION;\nINSERT INTO v_customers_sp VALUES (100, 'Teste', 'teste@email.com', 'Rio', 'RJ', '2025-01-01');"
   ],
   "accepts": [
-   "CREATE VIEW v_clientes_sp WITH (check_option = local) AS SELECT id, nome, email, cidade, uf, criado_em FROM clientes WHERE uf = 'SP'; UPDATE v_clientes_sp SET uf = 'RJ' WHERE id = 1;",
-   "CREATE VIEW v_clientes_sp AS SELECT id, nome, email, cidade, uf, criado_em FROM clientes WHERE uf = 'SP' WITH LOCAL CHECK OPTION; UPDATE v_clientes_sp SET uf = 'RJ' WHERE nome = 'Ana Souza';"
+   "CREATE VIEW v_customers_sp WITH (check_option = local) AS SELECT id, name, email, city, state, created_at FROM customers WHERE state = 'SP'; UPDATE v_customers_sp SET state = 'RJ' WHERE id = 1;",
+   "CREATE VIEW v_customers_sp AS SELECT id, name, email, city, state, created_at FROM customers WHERE state = 'SP' WITH LOCAL CHECK OPTION; UPDATE v_customers_sp SET state = 'RJ' WHERE name = 'Ana Souza';"
   ]
  },
  "c26-e6": {
   "set": {
-   "verify": "DO $$\nBEGIN\n  DELETE FROM v_carrinho WHERE pedido_id = 28;\n  PERFORM set_config('c26.recusou', 'não', true);\nEXCEPTION WHEN others THEN\n  PERFORM set_config('c26.recusou', 'sim', true);\nEND $$;\nSELECT current_setting('c26.recusou') AS recusou_o_28,\n       p.id, p.status, (SELECT count(*) FROM itens_pedido i WHERE i.pedido_id = p.id) AS itens\nFROM pedidos p WHERE p.id IN (28, 29) ORDER BY p.id;"
+   "verify": "DO $$\nBEGIN\n  DELETE FROM v_cart WHERE order_id = 28;\n  PERFORM set_config('c26.refused', 'não', true);\nEXCEPTION WHEN others THEN\n  PERFORM set_config('c26.refused', 'sim', true);\nEND $$;\nSELECT current_setting('c26.refused') AS rejected_28,\n       p.id, p.status, (SELECT count(*) FROM order_items i WHERE i.order_id = p.id) AS items\nFROM orders p WHERE p.id IN (28, 29) ORDER BY p.id;"
   },
   "accepts": [
-   "CREATE VIEW v_carrinho AS SELECT pedido_id, count(*) AS itens, sum(quantidade * preco_unitario) AS total FROM itens_pedido GROUP BY pedido_id; CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF EXISTS (SELECT 1 FROM pedidos WHERE id = OLD.pedido_id AND status = 'pendente') THEN DELETE FROM itens_pedido WHERE pedido_id = OLD.pedido_id; RETURN OLD; END IF; RAISE EXCEPTION 'não pendente' USING ERRCODE = 'check_violation'; END $$; CREATE TRIGGER t INSTEAD OF DELETE ON v_carrinho FOR EACH ROW EXECUTE FUNCTION f(); DELETE FROM v_carrinho WHERE pedido_id = 29;",
-   "CREATE VIEW v_carrinho (pedido_id, itens, total) AS SELECT pedido_id, count(*), sum(quantidade * preco_unitario) FROM itens_pedido GROUP BY 1; CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ DECLARE s text; BEGIN SELECT status INTO s FROM pedidos WHERE id = OLD.pedido_id; IF s = 'pendente' THEN DELETE FROM itens_pedido WHERE pedido_id = OLD.pedido_id; ELSE RAISE EXCEPTION 'pedido em %', s; END IF; RETURN OLD; END $$; CREATE TRIGGER t INSTEAD OF DELETE ON v_carrinho FOR EACH ROW EXECUTE FUNCTION f(); DELETE FROM v_carrinho WHERE pedido_id = 29;"
+   "CREATE VIEW v_cart AS SELECT order_id, count(*) AS items, sum(quantity * unit_price) AS total FROM order_items GROUP BY order_id; CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF EXISTS (SELECT 1 FROM orders WHERE id = OLD.order_id AND status = 'pendente') THEN DELETE FROM order_items WHERE order_id = OLD.order_id; RETURN OLD; END IF; RAISE EXCEPTION 'não pendente' USING ERRCODE = 'check_violation'; END $$; CREATE TRIGGER t INSTEAD OF DELETE ON v_cart FOR EACH ROW EXECUTE FUNCTION f(); DELETE FROM v_cart WHERE order_id = 29;",
+   "CREATE VIEW v_cart (order_id, items, total) AS SELECT order_id, count(*), sum(quantity * unit_price) FROM order_items GROUP BY 1; CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ DECLARE s text; BEGIN SELECT status INTO s FROM orders WHERE id = OLD.order_id; IF s = 'pendente' THEN DELETE FROM order_items WHERE order_id = OLD.order_id; ELSE RAISE EXCEPTION 'pedido em %', s; END IF; RETURN OLD; END $$; CREATE TRIGGER t INSTEAD OF DELETE ON v_cart FOR EACH ROW EXECUTE FUNCTION f(); DELETE FROM v_cart WHERE order_id = 29;"
   ],
   "rejects": [
-   "CREATE VIEW v_carrinho AS SELECT pedido_id, count(*) AS itens, sum(quantidade * preco_unitario) AS total FROM itens_pedido GROUP BY pedido_id; CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN DELETE FROM itens_pedido i USING pedidos p WHERE p.id = i.pedido_id AND i.pedido_id = OLD.pedido_id AND p.status = 'pendente'; RETURN OLD; END $$; CREATE TRIGGER t INSTEAD OF DELETE ON v_carrinho FOR EACH ROW EXECUTE FUNCTION f(); DELETE FROM v_carrinho WHERE pedido_id = 29;"
+   "CREATE VIEW v_cart AS SELECT order_id, count(*) AS items, sum(quantity * unit_price) AS total FROM order_items GROUP BY order_id; CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN DELETE FROM order_items i USING orders p WHERE p.id = i.order_id AND i.order_id = OLD.order_id AND p.status = 'pendente'; RETURN OLD; END $$; CREATE TRIGGER t INSTEAD OF DELETE ON v_cart FOR EACH ROW EXECUTE FUNCTION f(); DELETE FROM v_cart WHERE order_id = 29;"
   ]
  },
  "c26-e9": {
-  "expectOn": "view (\\w+\\.)?v_catalogo depends on column tags of table (\\w+\\.)?produtos",
+  "expectOn": "view (\\w+\\.)?v_catalog depends on column tags of table (\\w+\\.)?products",
   "rejects": [
-   "CREATE VIEW v_outra AS SELECT id, nome, tags FROM produtos;\nALTER TABLE produtos DROP COLUMN tags;"
+   "CREATE VIEW v_other AS SELECT id, name, tags FROM products;\nALTER TABLE products DROP COLUMN tags;"
   ],
   "accepts": [
-   "CREATE MATERIALIZED VIEW v_catalogo AS SELECT id, nome, tags FROM produtos; ALTER TABLE produtos DROP COLUMN tags;",
-   "CREATE OR REPLACE VIEW v_catalogo (id, nome, tags) AS SELECT id, nome, tags FROM produtos; ALTER TABLE produtos DROP COLUMN IF EXISTS tags RESTRICT;"
+   "CREATE MATERIALIZED VIEW v_catalog AS SELECT id, name, tags FROM products; ALTER TABLE products DROP COLUMN tags;",
+   "CREATE OR REPLACE VIEW v_catalog (id, name, tags) AS SELECT id, name, tags FROM products; ALTER TABLE products DROP COLUMN IF EXISTS tags RESTRICT;"
   ]
  },
  "c26-e10": {
   "rejects": [
-   "CREATE VIEW v_a AS SELECT id, nome, preco FROM produtos; CREATE VIEW v_b AS SELECT id, estoque FROM produtos; SELECT DISTINCT v.relname::text AS view FROM pg_depend d JOIN pg_rewrite r ON r.oid = d.objid JOIN pg_class v ON v.oid = r.ev_class WHERE d.classid = 'pg_rewrite'::regclass AND d.refobjid = 'produtos'::regclass AND v.relnamespace = 'c26'::regnamespace;"
+   "CREATE VIEW v_a AS SELECT id, name, price FROM products; CREATE VIEW v_b AS SELECT id, stock FROM products; SELECT DISTINCT v.relname::text AS view FROM pg_depend d JOIN pg_rewrite r ON r.oid = d.objid JOIN pg_class v ON v.oid = r.ev_class WHERE d.classid = 'pg_rewrite'::regclass AND d.refobjid = 'products'::regclass AND v.relnamespace = 'c26'::regnamespace;"
   ],
   "accepts": [
-   "CREATE VIEW v_a AS SELECT id, nome, preco FROM produtos; CREATE VIEW v_b AS SELECT id, estoque FROM produtos; SELECT view_name::text AS view FROM information_schema.view_column_usage WHERE (table_schema, table_name, column_name) = ('public', 'produtos', 'preco') AND view_schema = 'c26';",
-   "CREATE VIEW v_a AS SELECT id, nome, preco FROM produtos; CREATE VIEW v_b AS SELECT id, estoque FROM produtos; SELECT DISTINCT r.ev_class::regclass::text AS view FROM pg_depend d JOIN pg_rewrite r ON r.oid = d.objid JOIN pg_class v ON v.oid = r.ev_class WHERE d.refobjid = 'produtos'::regclass AND d.refobjsubid = (SELECT attnum FROM pg_attribute WHERE attrelid = 'produtos'::regclass AND attname = 'preco') AND v.relnamespace = 'c26'::regnamespace;"
+   "CREATE VIEW v_a AS SELECT id, name, price FROM products; CREATE VIEW v_b AS SELECT id, stock FROM products; SELECT view_name::text AS view FROM information_schema.view_column_usage WHERE (table_schema, table_name, column_name) = ('public', 'produtos', 'price') AND view_schema = 'c26';",
+   "CREATE VIEW v_a AS SELECT id, name, price FROM products; CREATE VIEW v_b AS SELECT id, stock FROM products; SELECT DISTINCT r.ev_class::regclass::text AS view FROM pg_depend d JOIN pg_rewrite r ON r.oid = d.objid JOIN pg_class v ON v.oid = r.ev_class WHERE d.refobjid = 'products'::regclass AND d.refobjsubid = (SELECT attnum FROM pg_attribute WHERE attrelid = 'products'::regclass AND attname = 'price') AND v.relnamespace = 'c26'::regnamespace;"
   ]
  },
  "c26-e8": {
   "rejects": [
-   "ALTER VIEW v_equipe_tecnologia SET (security_barrier = false);",
-   "ALTER VIEW v_equipe_tecnologia SET (security_invoker = true);"
+   "ALTER VIEW v_team_technology SET (security_barrier = false);",
+   "ALTER VIEW v_team_technology SET (security_invoker = true);"
   ],
   "accepts": [
-   "ALTER VIEW v_equipe_tecnologia SET (security_barrier = on);",
-   "ALTER VIEW v_equipe_tecnologia SET (security_barrier = 1);",
-   "ALTER VIEW v_equipe_tecnologia SET (security_barrier);"
+   "ALTER VIEW v_team_technology SET (security_barrier = on);",
+   "ALTER VIEW v_team_technology SET (security_barrier = 1);",
+   "ALTER VIEW v_team_technology SET (security_barrier);"
   ]
  }
 }

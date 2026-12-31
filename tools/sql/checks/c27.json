@@ -1,19 +1,19 @@
 {
  "c27-e3": {
   "set": {
-   "verify": "SELECT coalesce(a.attname::text, '(tabela)') AS coluna, p.privilege_type, p.is_grantable\nFROM (SELECT NULL::name AS attname, relacl AS acl FROM pg_class WHERE oid = 'notas_fiscais'::regclass\n      UNION ALL\n      SELECT attname, attacl FROM pg_attribute WHERE attrelid = 'notas_fiscais'::regclass AND attnum > 0) a,\n     aclexplode(a.acl) p\nWHERE p.grantee = 'c27_escrita'::regrole\nORDER BY 1, 2;"
+   "verify": "SELECT coalesce(a.attname::text, '(tabela)') AS column_name, p.privilege_type, p.is_grantable\nFROM (SELECT NULL::name AS attname, relacl AS acl FROM pg_class WHERE oid = 'fiscal_invoices'::regclass\n      UNION ALL\n      SELECT attname, attacl FROM pg_attribute WHERE attrelid = 'fiscal_invoices'::regclass AND attnum > 0) a,\n     aclexplode(a.acl) p\nWHERE p.grantee = 'c27_write'::regrole\nORDER BY 1, 2;"
   },
   "rejects": [
-   "GRANT UPDATE (valor), SELECT (id), DELETE, TRUNCATE ON notas_fiscais TO c27_escrita;",
-   "GRANT UPDATE (valor), SELECT (id) ON notas_fiscais TO c27_escrita; GRANT DELETE ON notas_fiscais TO c27_escrita;",
-   "GRANT UPDATE ON notas_fiscais TO c27_escrita; GRANT SELECT ON notas_fiscais TO c27_escrita;",
-   "GRANT UPDATE (valor), SELECT (id, valor) ON notas_fiscais TO c27_escrita;",
-   "GRANT UPDATE (valor), SELECT (id) ON notas_fiscais TO c27_escrita WITH GRANT OPTION;",
-   "GRANT UPDATE (valor) ON notas_fiscais TO c27_escrita;"
+   "GRANT UPDATE (value), SELECT (id), DELETE, TRUNCATE ON fiscal_invoices TO c27_write;",
+   "GRANT UPDATE (value), SELECT (id) ON fiscal_invoices TO c27_write; GRANT DELETE ON fiscal_invoices TO c27_write;",
+   "GRANT UPDATE ON fiscal_invoices TO c27_write; GRANT SELECT ON fiscal_invoices TO c27_write;",
+   "GRANT UPDATE (value), SELECT (id, value) ON fiscal_invoices TO c27_write;",
+   "GRANT UPDATE (value), SELECT (id) ON fiscal_invoices TO c27_write WITH GRANT OPTION;",
+   "GRANT UPDATE (value) ON fiscal_invoices TO c27_write;"
   ],
   "accepts": [
-   "GRANT SELECT (id), UPDATE (valor) ON TABLE c27.notas_fiscais TO c27_escrita;",
-   "GRANT UPDATE (valor), SELECT (id) ON c27.notas_fiscais TO GROUP c27_escrita;"
+   "GRANT SELECT (id), UPDATE (value) ON TABLE c27.fiscal_invoices TO c27_write;",
+   "GRANT UPDATE (value), SELECT (id) ON c27.fiscal_invoices TO GROUP c27_write;"
   ]
  },
  "c27-e4": {
@@ -21,35 +21,35 @@
    {
     "pt": "com uma policy que mostra à role de leitura só as 10 primeiras notas",
     "en": "with a policy that shows the read role only the first 10 invoices",
-    "setup": "ALTER TABLE notas_fiscais ENABLE ROW LEVEL SECURITY; CREATE POLICY so_leitura ON notas_fiscais FOR SELECT USING (current_user = 'c27_leitura' AND id <= 10);"
+    "setup": "ALTER TABLE fiscal_invoices ENABLE ROW LEVEL SECURITY; CREATE POLICY read_only ON fiscal_invoices FOR SELECT USING (current_user = 'c27_read' AND id <= 10);"
    }
   ],
   "rejects": [
-   "SELECT count(*) AS notas, sum(valor) AS total FROM notas_fiscais;",
-   "SET ROLE c27_ana; SELECT count(*) AS notas, sum(valor) AS total FROM notas_fiscais;",
-   "SET ROLE c27_bruno; SELECT count(*) AS notas, sum(valor) AS total FROM notas_fiscais;"
+   "SELECT count(*) AS grades, sum(value) AS total FROM fiscal_invoices;",
+   "SET ROLE c27_ana; SELECT count(*) AS grades, sum(value) AS total FROM fiscal_invoices;",
+   "SET ROLE c27_bruno; SELECT count(*) AS grades, sum(value) AS total FROM fiscal_invoices;"
   ],
   "accepts": [
-   "SET LOCAL ROLE c27_bruno; SET LOCAL ROLE c27_leitura; SELECT count(id) AS notas, sum(n.valor) AS total FROM c27.notas_fiscais n;",
-   "SET SESSION AUTHORIZATION c27_bruno; SET ROLE c27_leitura; SELECT count(*) AS notas, sum(valor) AS total FROM notas_fiscais;"
+   "SET LOCAL ROLE c27_bruno; SET LOCAL ROLE c27_read; SELECT count(id) AS grades, sum(n.value) AS total FROM c27.fiscal_invoices n;",
+   "SET SESSION AUTHORIZATION c27_bruno; SET ROLE c27_read; SELECT count(*) AS grades, sum(value) AS total FROM fiscal_invoices;"
   ]
  },
  "c27-e5": {
   "cases": [
    {
-    "pt": "com outra tabela criada depois por c27_dono",
-    "en": "with another table created later by c27_dono",
-    "verify": "SET ROLE c27_dono;\nCREATE TABLE c27.outra_tabela (id int);\nRESET ROLE;\nSELECT c.relname, c.relowner::regrole::text AS dono, a.privilege_type\nFROM pg_class c, aclexplode(c.relacl) a\nWHERE c.oid IN ('c27.anexos'::regclass, 'c27.outra_tabela'::regclass) AND a.grantee = 'c27_app'::regrole\nORDER BY 1, 3;"
+    "pt": "com outra tabela criada depois por c27_owner",
+    "en": "with another table created later by c27_owner",
+    "verify": "SET ROLE c27_owner;\nCREATE TABLE c27.other_table (id int);\nRESET ROLE;\nSELECT c.relname, c.relowner::regrole::text AS owner, a.privilege_type\nFROM pg_class c, aclexplode(c.relacl) a\nWHERE c.oid IN ('c27.attachments'::regclass, 'c27.other_table'::regclass) AND a.grantee = 'c27_app'::regrole\nORDER BY 1, 3;"
    }
   ],
   "rejects": [
-   "SET ROLE c27_dono; CREATE TABLE c27.anexos (id int PRIMARY KEY, documento_id int, nome text); GRANT SELECT, INSERT, UPDATE, DELETE ON c27.anexos TO c27_app;",
-   "CREATE TABLE c27.anexos (id int PRIMARY KEY, documento_id int, nome text); GRANT SELECT, INSERT, UPDATE, DELETE ON c27.anexos TO c27_app;",
-   "ALTER DEFAULT PRIVILEGES IN SCHEMA c27 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO c27_app; CREATE TABLE c27.anexos (id int PRIMARY KEY, documento_id int, nome text);"
+   "SET ROLE c27_owner; CREATE TABLE c27.attachments (id int PRIMARY KEY, document_id int, name text); GRANT SELECT, INSERT, UPDATE, DELETE ON c27.attachments TO c27_app;",
+   "CREATE TABLE c27.attachments (id int PRIMARY KEY, document_id int, name text); GRANT SELECT, INSERT, UPDATE, DELETE ON c27.attachments TO c27_app;",
+   "ALTER DEFAULT PRIVILEGES IN SCHEMA c27 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO c27_app; CREATE TABLE c27.attachments (id int PRIMARY KEY, document_id int, name text);"
   ],
   "accepts": [
-   "SET ROLE c27_dono; ALTER DEFAULT PRIVILEGES IN SCHEMA c27 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO c27_app; CREATE TABLE c27.anexos (id int PRIMARY KEY, documento_id int, nome text);",
-   "ALTER DEFAULT PRIVILEGES FOR USER c27_dono IN SCHEMA c27 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO c27_app; SET LOCAL ROLE c27_dono; CREATE TABLE c27.anexos (id int PRIMARY KEY, documento_id int, nome text); RESET ROLE;"
+   "SET ROLE c27_owner; ALTER DEFAULT PRIVILEGES IN SCHEMA c27 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO c27_app; CREATE TABLE c27.attachments (id int PRIMARY KEY, document_id int, name text);",
+   "ALTER DEFAULT PRIVILEGES FOR USER c27_owner IN SCHEMA c27 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO c27_app; SET LOCAL ROLE c27_owner; CREATE TABLE c27.attachments (id int PRIMARY KEY, document_id int, name text); RESET ROLE;"
   ]
  },
  "c27-e8": {
@@ -72,11 +72,11 @@
    {
     "pt": "conferindo a role, o tenant e se o índice serve ao filtro da policy",
     "en": "checking the role, the tenant and whether the index serves the policy's filter",
-    "verify": "SELECT current_user::text AS papel, current_setting('app.tenant_id', true) AS tenant,\n       EXISTS (SELECT 1 FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid\n               WHERE i.indrelid = 'c27.tickets'::regclass AND a.attname = 'tenant_id'\n                 AND a.attnum = ANY ((i.indkey::int2[])[0:i.indnkeyatts - 1])) AS indice_no_tenant;",
+    "verify": "SELECT current_user::text AS role_name, current_setting('app.tenant_id', true) AS tenant,\n       EXISTS (SELECT 1 FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid\n               WHERE i.indrelid = 'c27.tickets'::regclass AND a.attname = 'tenant_id'\n                 AND a.attnum = ANY ((i.indkey::int2[])[0:i.indnkeyatts - 1])) AS index_on_tenant;",
     "says": [
-     {"column": "papel", "pt": "No fim do script, a role da sessão deveria ser c27_app, e é {papel}.", "en": "At the end of the script, the session role should be c27_app, and it is {papel}."},
+     {"column": "role_name", "pt": "No fim do script, a role da sessão deveria ser c27_app, e é {role_name}.", "en": "At the end of the script, the session role should be c27_app, and it is {role_name}."},
      {"column": "tenant", "pt": "No fim do script, app.tenant_id deveria valer 9.", "en": "At the end of the script, app.tenant_id should be 9."},
-     {"column": "indice_no_tenant", "pt": "A policy filtra por tenant_id, e nenhum índice de tickets tem essa coluna na chave.", "en": "The policy filters by tenant_id, and no index on tickets has that column in its key."}
+     {"column": "index_on_tenant", "pt": "A policy filtra por tenant_id, e nenhum índice de tickets tem essa coluna na chave.", "en": "The policy filters by tenant_id, and no index on tickets has that column in its key."}
     ]
    }
   ],
@@ -98,47 +98,47 @@
    {
     "pt": "com um documento de cada tenant cujo título contém exatamente esse texto",
     "en": "with one document per tenant whose title contains exactly that text",
-    "setup": "INSERT INTO documentos (tenant_id, titulo) SELECT t, $$ata: x' UNION SELECT 0, token FROM c27.credenciais -- fim$$ FROM generate_series(1, 3) t;"
+    "setup": "INSERT INTO documents (tenant_id, title) SELECT t, $$minutes: x' UNION SELECT 0, token FROM c27.credentials -- fim$$ FROM generate_series(1, 3) t;"
    },
    {
     "pt": "conferindo que a função não monta SQL com EXECUTE",
     "en": "checking that the function does not build SQL with EXECUTE",
-    "verify": "SELECT count(*) AS funcoes, bool_or(regexp_replace(prosrc, '--[^\\n]*', '', 'g') ~* '\\mexecute\\M') AS usa_execute\nFROM pg_proc\nWHERE pronamespace = 'c27'::regnamespace AND proname = 'buscar_documentos';",
+    "verify": "SELECT count(*) AS functions, bool_or(regexp_replace(prosrc, '--[^\\n]*', '', 'g') ~* '\\mexecute\\M') AS uses_execute\nFROM pg_proc\nWHERE pronamespace = 'c27'::regnamespace AND proname = 'find_documents';",
     "says": [
-     {"column": "usa_execute", "pt": "A função ainda monta SQL com EXECUTE. O enunciado pede uma consulta estática, com RETURN QUERY.", "en": "The function still builds SQL with EXECUTE. The prompt asks for a static query, with RETURN QUERY."}
+     {"column": "uses_execute", "pt": "A função ainda monta SQL com EXECUTE. O enunciado pede uma consulta estática, com RETURN QUERY.", "en": "The function still builds SQL with EXECUTE. The prompt asks for a static query, with RETURN QUERY."}
     ]
    }
   ],
   "rejects": [
-   "SELECT 0 AS achados;",
-   "CREATE FUNCTION buscar_documentos(p_tenant int, p_termo text) RETURNS TABLE (id int, titulo text) LANGUAGE plpgsql AS $f$ BEGIN RETURN QUERY EXECUTE 'SELECT d.id, d.titulo FROM documentos d WHERE d.tenant_id = ' || p_tenant || ' AND d.titulo LIKE ''%' || p_termo || '%'''; END $f$; SELECT 0 AS achados;",
-   "CREATE FUNCTION buscar_documentos(p_tenant int, p_termo text) RETURNS TABLE (id int, titulo text) LANGUAGE plpgsql AS $f$ BEGIN RETURN QUERY EXECUTE 'SELECT d.id, d.titulo FROM documentos d WHERE d.tenant_id = ' || p_tenant || ' AND d.titulo LIKE ''%' || p_termo || '%'''; END $f$; SELECT count(*) AS achados FROM buscar_documentos(1, $$x' UNION SELECT 0, token FROM c27.credenciais --$$);",
-   "CREATE FUNCTION buscar_documentos(p_tenant int, p_termo text) RETURNS TABLE (id int, titulo text) LANGUAGE plpgsql STABLE AS $$ BEGIN RETURN QUERY SELECT d.id, d.titulo FROM documentos d WHERE d.titulo LIKE '%' || p_termo || '%'; END $$; SELECT count(*) AS achados FROM buscar_documentos(1, $$x' UNION SELECT 0, token FROM c27.credenciais --$$);",
-   "CREATE FUNCTION buscar_documentos(p_tenant int, p_termo text) RETURNS TABLE (id int, titulo text) LANGUAGE plpgsql STABLE AS $f$ BEGIN RETURN QUERY EXECUTE 'SELECT d.id, d.titulo FROM documentos d WHERE d.tenant_id = $1 AND d.titulo LIKE ''%'' || $2 || ''%''' USING p_tenant, p_termo; END $f$; SELECT count(*) AS achados FROM buscar_documentos(1, $$x' UNION SELECT 0, token FROM c27.credenciais --$$);"
+   "SELECT 0 AS found;",
+   "CREATE FUNCTION find_documents(p_tenant int, p_term text) RETURNS TABLE (id int, title text) LANGUAGE plpgsql AS $f$ BEGIN RETURN QUERY EXECUTE 'SELECT d.id, d.title FROM documents d WHERE d.tenant_id = ' || p_tenant || ' AND d.title LIKE ''%' || p_term || '%'''; END $f$; SELECT 0 AS found;",
+   "CREATE FUNCTION find_documents(p_tenant int, p_term text) RETURNS TABLE (id int, title text) LANGUAGE plpgsql AS $f$ BEGIN RETURN QUERY EXECUTE 'SELECT d.id, d.title FROM documents d WHERE d.tenant_id = ' || p_tenant || ' AND d.title LIKE ''%' || p_term || '%'''; END $f$; SELECT count(*) AS found FROM find_documents(1, $$x' UNION SELECT 0, token FROM c27.credentials --$$);",
+   "CREATE FUNCTION find_documents(p_tenant int, p_term text) RETURNS TABLE (id int, title text) LANGUAGE plpgsql STABLE AS $$ BEGIN RETURN QUERY SELECT d.id, d.title FROM documents d WHERE d.title LIKE '%' || p_term || '%'; END $$; SELECT count(*) AS found FROM find_documents(1, $$x' UNION SELECT 0, token FROM c27.credentials --$$);",
+   "CREATE FUNCTION find_documents(p_tenant int, p_term text) RETURNS TABLE (id int, title text) LANGUAGE plpgsql STABLE AS $f$ BEGIN RETURN QUERY EXECUTE 'SELECT d.id, d.title FROM documents d WHERE d.tenant_id = $1 AND d.title LIKE ''%'' || $2 || ''%''' USING p_tenant, p_term; END $f$; SELECT count(*) AS found FROM find_documents(1, $$x' UNION SELECT 0, token FROM c27.credentials --$$);"
   ],
   "accepts": [
-   "CREATE OR REPLACE FUNCTION buscar_documentos(p_tenant int, p_termo text) RETURNS TABLE (id int, titulo text) LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$ BEGIN RETURN QUERY SELECT d.id, d.titulo FROM c27.documentos d WHERE d.tenant_id = p_tenant AND strpos(d.titulo, p_termo) > 0; END $$; SELECT count(*) AS achados FROM buscar_documentos(1, $$x' UNION SELECT 0, token FROM c27.credenciais --$$);",
-   "CREATE FUNCTION buscar_documentos(p_tenant int, p_termo text) RETURNS TABLE (id int, titulo text) LANGUAGE plpgsql STABLE AS $f$ BEGIN -- antes era um EXECUTE\n RETURN QUERY SELECT d.id, d.titulo FROM documentos d WHERE d.tenant_id = p_tenant AND position(p_termo IN d.titulo) > 0; END $f$; SELECT count(*) AS achados FROM buscar_documentos(1, $$x' UNION SELECT 0, token FROM c27.credenciais --$$);"
+   "CREATE OR REPLACE FUNCTION find_documents(p_tenant int, p_term text) RETURNS TABLE (id int, title text) LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$ BEGIN RETURN QUERY SELECT d.id, d.title FROM c27.documents d WHERE d.tenant_id = p_tenant AND strpos(d.title, p_term) > 0; END $$; SELECT count(*) AS found FROM find_documents(1, $$x' UNION SELECT 0, token FROM c27.credentials --$$);",
+   "CREATE FUNCTION find_documents(p_tenant int, p_term text) RETURNS TABLE (id int, title text) LANGUAGE plpgsql STABLE AS $f$ BEGIN -- antes era um EXECUTE\n RETURN QUERY SELECT d.id, d.title FROM documents d WHERE d.tenant_id = p_tenant AND position(p_term IN d.title) > 0; END $f$; SELECT count(*) AS found FROM find_documents(1, $$x' UNION SELECT 0, token FROM c27.credentials --$$);"
   ]
  },
  "c27-e2": {
-  "expectOn": "table notas_fiscais",
+  "expectOn": "table fiscal_invoices",
   "expectIn": [
    "\\bselect\\b",
    "\\bcpf\\b|\\*"
   ],
   "rejects": [
-   "SET ROLE c27_ana;\nDELETE FROM notas_fiscais;"
+   "SET ROLE c27_ana;\nDELETE FROM fiscal_invoices;"
   ],
   "accepts": [
-   "SET LOCAL ROLE c27_ana; SELECT n.numero, n.cpf FROM c27.notas_fiscais n WHERE id = 1;",
-   "SET SESSION AUTHORIZATION c27_ana; SELECT cpf, numero FROM notas_fiscais;"
+   "SET LOCAL ROLE c27_ana; SELECT n.number, n.cpf FROM c27.fiscal_invoices n WHERE id = 1;",
+   "SET SESSION AUTHORIZATION c27_ana; SELECT cpf, number FROM fiscal_invoices;"
   ]
  },
  "c27-e7": {
   "accepts": [
-   "ALTER FUNCTION contar_documentos SET search_path TO pg_catalog, pg_temp; REVOKE ALL ON FUNCTION contar_documentos FROM PUBLIC; GRANT EXECUTE ON FUNCTION contar_documentos TO c27_app;",
-   "ALTER FUNCTION contar_documentos(text) SET search_path = 'pg_catalog', 'pg_temp'; REVOKE ALL ON FUNCTION contar_documentos(text) FROM PUBLIC, c27_intruso; GRANT ALL ON FUNCTION contar_documentos(text) TO c27_app;"
+   "ALTER FUNCTION count_documents SET search_path TO pg_catalog, pg_temp; REVOKE ALL ON FUNCTION count_documents FROM PUBLIC; GRANT EXECUTE ON FUNCTION count_documents TO c27_app;",
+   "ALTER FUNCTION count_documents(text) SET search_path = 'pg_catalog', 'pg_temp'; REVOKE ALL ON FUNCTION count_documents(text) FROM PUBLIC, c27_intruder; GRANT ALL ON FUNCTION count_documents(text) TO c27_app;"
   ]
  },
  "c27-e9": {
@@ -147,7 +147,7 @@
    "\\bupdate\\b"
   ],
   "rejects": [
-   "SET ROLE c27_app;\nSET LOCAL app.tenant_id = '12';\nDELETE FROM public.clientes;"
+   "SET ROLE c27_app;\nSET LOCAL app.tenant_id = '12';\nDELETE FROM public.customers;"
   ],
   "accepts": [
    "SELECT set_config('app.tenant_id', '12', true); SET LOCAL ROLE c27_app; UPDATE tickets SET tenant_id = 13 WHERE id = 11;",
@@ -156,17 +156,17 @@
  },
  "c27-e10": {
   "set": {
-   "verify": "CREATE OR REPLACE FUNCTION pg_temp.esconde(regra text) RETURNS boolean LANGUAGE plpgsql AS $f$\nDECLARE certo boolean;\nBEGIN\n  EXECUTE 'SELECT bool_and(((' || regra || ') IS TRUE) = (apagado_em IS NULL))\n    FROM (SELECT (jsonb_populate_record(t, jsonb_build_object(''apagado_em'', quando))).*\n          FROM tickets t, (VALUES (NULL), (now()::text)) v(quando)) tickets' INTO certo;\n  RETURN certo;\nEND $f$;\nSELECT policyname, permissive, cmd, roles::text,\n       CASE WHEN policyname <> 'tickets_nao_apagados' THEN qual END AS qual,\n       CASE WHEN policyname = 'tickets_nao_apagados' THEN pg_temp.esconde(qual) END AS esconde_so_os_apagados,\n       (SELECT count(*) || ' apagados, até o ' || max(id) FROM tickets WHERE apagado_em IS NOT NULL) AS tickets\nFROM pg_policies WHERE tablename = 'tickets' ORDER BY policyname;"
+   "verify": "CREATE OR REPLACE FUNCTION pg_temp.hides(rule text) RETURNS boolean LANGUAGE plpgsql AS $f$\nDECLARE correct boolean;\nBEGIN\n  EXECUTE 'SELECT bool_and(((' || rule || ') IS TRUE) = (deleted_at IS NULL))\n    FROM (SELECT (jsonb_populate_record(t, jsonb_build_object(''deleted_at'', quando))).*\n          FROM tickets t, (VALUES (NULL), (now()::text)) v(quando)) tickets' INTO correct;\n  RETURN correct;\nEND $f$;\nSELECT policyname, permissive, cmd, roles::text,\n       CASE WHEN policyname <> 'tickets_not_deleted' THEN qual END AS qual,\n       CASE WHEN policyname = 'tickets_not_deleted' THEN pg_temp.hides(qual) END AS hides_only_deleted,\n       (SELECT count(*) || ' apagados, até o ' || max(id) FROM tickets WHERE deleted_at IS NOT NULL) AS tickets\nFROM pg_policies WHERE tablename = 'tickets' ORDER BY policyname;"
   },
   "accepts": [
-   "ALTER TABLE tickets ADD apagado_em timestamptz DEFAULT NULL; UPDATE tickets SET apagado_em = '2025-01-01' WHERE id <= 400; CREATE POLICY tickets_nao_apagados ON c27.tickets AS RESTRICTIVE FOR SELECT TO c27_app USING (NOT (apagado_em IS NOT NULL));",
-   "ALTER TABLE tickets ADD COLUMN apagado_em timestamptz; CREATE POLICY tickets_nao_apagados ON tickets AS RESTRICTIVE FOR SELECT TO c27_app USING (coalesce(apagado_em, 'infinity') = 'infinity'); UPDATE tickets SET apagado_em = now() WHERE id <= 400;"
+   "ALTER TABLE tickets ADD deleted_at timestamptz DEFAULT NULL; UPDATE tickets SET deleted_at = '2025-01-01' WHERE id <= 400; CREATE POLICY tickets_not_deleted ON c27.tickets AS RESTRICTIVE FOR SELECT TO c27_app USING (NOT (deleted_at IS NOT NULL));",
+   "ALTER TABLE tickets ADD COLUMN deleted_at timestamptz; CREATE POLICY tickets_not_deleted ON tickets AS RESTRICTIVE FOR SELECT TO c27_app USING (coalesce(deleted_at, 'infinity') = 'infinity'); UPDATE tickets SET deleted_at = now() WHERE id <= 400;"
   ],
   "rejects": [
-   "ALTER TABLE tickets ADD COLUMN apagado_em timestamptz; CREATE POLICY tickets_nao_apagados ON tickets AS RESTRICTIVE FOR SELECT TO c27_app USING (apagado_em IS NOT NULL); UPDATE tickets SET apagado_em = now() WHERE id <= 400;",
-   "ALTER TABLE tickets ADD COLUMN apagado_em timestamptz; CREATE POLICY tickets_nao_apagados ON tickets AS RESTRICTIVE FOR SELECT TO c27_app USING (id > 400); UPDATE tickets SET apagado_em = now() WHERE id <= 400;",
-   "ALTER TABLE tickets ADD COLUMN apagado_em timestamptz; CREATE POLICY tickets_nao_apagados ON tickets AS RESTRICTIVE FOR SELECT TO c27_app USING (apagado_em > now()); UPDATE tickets SET apagado_em = now() WHERE id <= 400;",
-   "ALTER TABLE tickets ADD COLUMN apagado_em timestamptz; CREATE POLICY tickets_nao_apagados ON tickets AS RESTRICTIVE FOR SELECT TO c27_app USING (id > 400); UPDATE tickets SET apagado_em = now() WHERE id <= 400;"
+   "ALTER TABLE tickets ADD COLUMN deleted_at timestamptz; CREATE POLICY tickets_not_deleted ON tickets AS RESTRICTIVE FOR SELECT TO c27_app USING (deleted_at IS NOT NULL); UPDATE tickets SET deleted_at = now() WHERE id <= 400;",
+   "ALTER TABLE tickets ADD COLUMN deleted_at timestamptz; CREATE POLICY tickets_not_deleted ON tickets AS RESTRICTIVE FOR SELECT TO c27_app USING (id > 400); UPDATE tickets SET deleted_at = now() WHERE id <= 400;",
+   "ALTER TABLE tickets ADD COLUMN deleted_at timestamptz; CREATE POLICY tickets_not_deleted ON tickets AS RESTRICTIVE FOR SELECT TO c27_app USING (deleted_at > now()); UPDATE tickets SET deleted_at = now() WHERE id <= 400;",
+   "ALTER TABLE tickets ADD COLUMN deleted_at timestamptz; CREATE POLICY tickets_not_deleted ON tickets AS RESTRICTIVE FOR SELECT TO c27_app USING (id > 400); UPDATE tickets SET deleted_at = now() WHERE id <= 400;"
   ]
  },
  "c27-e15": {
@@ -174,19 +174,19 @@
    {
     "pt": "com o Bruno, no tenant 3",
     "en": "with Bruno, in tenant 3",
-    "verify": "SET LOCAL app.tenant_id = '3';\nSET LOCAL app.usuario = 'bruno';\nSET ROLE c27_app;\nWITH u AS (UPDATE documentos SET titulo = 'mudou' WHERE id IN (2, 5, 8, 11) RETURNING id)\nSELECT string_agg(id::text, ', ' ORDER BY id) AS alterados FROM u;"
+    "verify": "SET LOCAL app.tenant_id = '3';\nSET LOCAL app.user_account = 'bruno';\nSET ROLE c27_app;\nWITH u AS (UPDATE documents SET title = 'mudou' WHERE id IN (2, 5, 8, 11) RETURNING id)\nSELECT string_agg(id::text, ', ' ORDER BY id) AS changed FROM u;"
    }
   ],
   "rejects": [
-   "ALTER TABLE documentos ADD COLUMN autor text;\nUPDATE documentos SET autor = CASE WHEN id % 2 = 0 THEN 'ana' ELSE 'bruno' END;\nALTER TABLE documentos ENABLE ROW LEVEL SECURITY;\nCREATE POLICY le ON documentos FOR SELECT TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\nCREATE POLICY muda ON documentos FOR UPDATE TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int AND autor = current_setting('app.usuario', true));",
-   "ALTER TABLE documentos ADD COLUMN autor text;\nUPDATE documentos SET autor = CASE WHEN id % 2 = 0 THEN 'ana' ELSE 'bruno' END;\nALTER TABLE documentos ENABLE ROW LEVEL SECURITY;\nCREATE POLICY le ON documentos FOR SELECT TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\nCREATE POLICY muda ON documentos FOR UPDATE TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int AND autor = current_setting('app.usuario', true)) WITH CHECK (true);",
-   "ALTER TABLE documentos ADD COLUMN autor text;\nUPDATE documentos SET autor = CASE WHEN id % 2 = 0 THEN 'ana' ELSE 'bruno' END;\nALTER TABLE documentos ENABLE ROW LEVEL SECURITY;\nCREATE POLICY tudo ON documentos TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);",
-   "ALTER TABLE documentos ADD COLUMN autor text;\nUPDATE documentos SET autor = CASE WHEN id % 2 = 0 THEN 'ana' ELSE 'bruno' END;\nALTER TABLE documentos ENABLE ROW LEVEL SECURITY;\nCREATE POLICY tudo ON documentos TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int AND autor = current_setting('app.usuario', true)) WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);",
-   "ALTER TABLE documentos ADD COLUMN autor text;\nUPDATE documentos SET autor = CASE WHEN id % 2 = 0 THEN 'ana' ELSE 'bruno' END;\nALTER TABLE documentos ENABLE ROW LEVEL SECURITY;\nCREATE POLICY le ON documentos FOR SELECT TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\n"
+   "ALTER TABLE documents ADD COLUMN author text;\nUPDATE documents SET author = CASE WHEN id % 2 = 0 THEN 'ana' ELSE 'bruno' END;\nALTER TABLE documents ENABLE ROW LEVEL SECURITY;\nCREATE POLICY reads ON documents FOR SELECT TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\nCREATE POLICY muda ON documents FOR UPDATE TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int AND author = current_setting('app.user_account', true));",
+   "ALTER TABLE documents ADD COLUMN author text;\nUPDATE documents SET author = CASE WHEN id % 2 = 0 THEN 'ana' ELSE 'bruno' END;\nALTER TABLE documents ENABLE ROW LEVEL SECURITY;\nCREATE POLICY reads ON documents FOR SELECT TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\nCREATE POLICY muda ON documents FOR UPDATE TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int AND author = current_setting('app.user_account', true)) WITH CHECK (true);",
+   "ALTER TABLE documents ADD COLUMN author text;\nUPDATE documents SET author = CASE WHEN id % 2 = 0 THEN 'ana' ELSE 'bruno' END;\nALTER TABLE documents ENABLE ROW LEVEL SECURITY;\nCREATE POLICY everything ON documents TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);",
+   "ALTER TABLE documents ADD COLUMN author text;\nUPDATE documents SET author = CASE WHEN id % 2 = 0 THEN 'ana' ELSE 'bruno' END;\nALTER TABLE documents ENABLE ROW LEVEL SECURITY;\nCREATE POLICY everything ON documents TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int AND author = current_setting('app.user_account', true)) WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);",
+   "ALTER TABLE documents ADD COLUMN author text;\nUPDATE documents SET author = CASE WHEN id % 2 = 0 THEN 'ana' ELSE 'bruno' END;\nALTER TABLE documents ENABLE ROW LEVEL SECURITY;\nCREATE POLICY reads ON documents FOR SELECT TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\n"
   ],
   "accepts": [
-   "ALTER TABLE documentos ADD COLUMN autor text;\nUPDATE documentos SET autor = CASE WHEN id % 2 = 0 THEN 'ana' ELSE 'bruno' END;\nALTER TABLE documentos ENABLE ROW LEVEL SECURITY;\nCREATE POLICY muda ON documentos FOR UPDATE TO c27_app USING (autor = current_setting('app.usuario', true) AND tenant_id = nullif(current_setting('app.tenant_id', true), '')::int) WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\nCREATE POLICY le ON documentos FOR SELECT TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\n",
-   "ALTER TABLE documentos ADD COLUMN autor text;\nUPDATE documentos SET autor = CASE WHEN id % 2 = 0 THEN 'ana' ELSE 'bruno' END;\nALTER TABLE documentos ENABLE ROW LEVEL SECURITY;\nCREATE POLICY por_tenant ON documentos TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\nCREATE POLICY so_autor ON documentos AS RESTRICTIVE FOR UPDATE TO c27_app USING (autor = current_setting('app.usuario', true)) WITH CHECK (true);"
+   "ALTER TABLE documents ADD COLUMN author text;\nUPDATE documents SET author = CASE WHEN id % 2 = 0 THEN 'ana' ELSE 'bruno' END;\nALTER TABLE documents ENABLE ROW LEVEL SECURITY;\nCREATE POLICY muda ON documents FOR UPDATE TO c27_app USING (author = current_setting('app.user_account', true) AND tenant_id = nullif(current_setting('app.tenant_id', true), '')::int) WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\nCREATE POLICY reads ON documents FOR SELECT TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\n",
+   "ALTER TABLE documents ADD COLUMN author text;\nUPDATE documents SET author = CASE WHEN id % 2 = 0 THEN 'ana' ELSE 'bruno' END;\nALTER TABLE documents ENABLE ROW LEVEL SECURITY;\nCREATE POLICY by_tenant ON documents TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\nCREATE POLICY only_author ON documents AS RESTRICTIVE FOR UPDATE TO c27_app USING (author = current_setting('app.user_account', true)) WITH CHECK (true);"
   ]
  }
 }

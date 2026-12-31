@@ -2,17 +2,19 @@ import Foundation
 import LearnCore
 import Synchronization
 
-/// O banco "loja" do guia. Na primeira vez, cria `loja_modelo` com extensões, seed e os schemas
+/// O banco "store" do guia. Na primeira vez, cria `store_template` com extensões, seed e os schemas
 /// de todos os capítulos (c02, c03…), e marca como template. Os bancos de uso são cópias dele
-/// (FILE_COPY, meio segundo): `loja`, onde a pessoa roda exemplos e consultas, e `loja_correcao`,
+/// (FILE_COPY, meio segundo): `store`, onde a pessoa roda exemplos e consultas, e `store_grading`,
 /// onde os corretores rodam. Restaurar um banco é apagar a cópia e copiar de novo.
 public final class StoreDatabase: Sendable {
-    public static let name = "loja"
-    public static let gradingName = "loja_correcao"
-    public static let template = "loja_modelo"
+    public static let name = "store"
+    public static let gradingName = "store_grading"
+    public static let template = "store_template"
+    /// Os nomes que estes três bancos tinham até a versão 0.7.0, o do modelo por último.
+    private static let formerNames = ["loja", "loja_correcao", "loja_modelo"]
     /// Sobe quando muda o jeito de montar o modelo, ou o texto dos comandos de `ServerState`, que
     /// fica guardado no comentário dele: os bancos antigos são refeitos.
-    static let buildVersion = 8
+    static let buildVersion = 9
 
     public let server: PostgresServer
     public let info: DatabaseInfo
@@ -31,9 +33,9 @@ public final class StoreDatabase: Sendable {
     public enum Rescue: Sendable, Equatable {
         /// Os parâmetros gravados com ALTER SYSTEM, ALTER ROLE ou ALTER DATABASE.
         case settings
-        /// Um event trigger ON login do banco loja, que foi desligado.
+        /// Um event trigger ON login do banco store, que foi desligado.
         case loginTrigger
-        /// O banco loja inteiro, que voltou ao original.
+        /// O banco store inteiro, que voltou ao original.
         case store
     }
 
@@ -68,7 +70,7 @@ public final class StoreDatabase: Sendable {
         return out
     }
 
-    /// O app entra no banco loja como o aluno, com o que ele gravou valendo, e o que ele gravou pode impedir a entrada.
+    /// O app entra no banco store como o aluno, com o que ele gravou valendo, e o que ele gravou pode impedir a entrada.
     /// Desfaz o mínimo para a porta abrir; o banco inteiro, só se nada mais serviu.
     private func openStore(_ admin: PGConnection, course: ServerState?) throws -> Rescue? {
         if (try? check()) != nil { return nil }
@@ -84,7 +86,7 @@ public final class StoreDatabase: Sendable {
         return .store
     }
 
-    /// Entra no banco loja como o aluno e sai. Depois de um pg_reload_conf(), pede mais de uma tentativa: ele responde
+    /// Entra no banco store como o aluno e sai. Depois de um pg_reload_conf(), pede mais de uma tentativa: ele responde
     /// antes de o servidor reler a configuração.
     private func check(tries: Int = 1) throws {
         for _ in 1..<tries {
@@ -94,7 +96,7 @@ public final class StoreDatabase: Sendable {
         _ = try connect("check")
     }
 
-    /// Volta o banco loja e o servidor ao estado do curso: some o que os scripts gravados fizeram fora do banco, como
+    /// Volta o banco store e o servidor ao estado do curso: some o que os scripts gravados fizeram fora do banco, como
     /// um papel, um ALTER ROLE … SET ou um ALTER SYSTEM. Se nem assim o servidor fica bom, o cluster é refeito, que
     /// custa o mesmo ao aluno e leva mais tempo; só aí `progress` é chamado.
     @discardableResult
@@ -126,7 +128,7 @@ public final class StoreDatabase: Sendable {
         let course = ready?.course
         let remade: Set = [Self.name, Self.gradingName]
         // Antes, porque o modelo pode ter outro nome ou outro lugar; depois, porque um papel com tabelas no banco
-        // loja só sai quando elas saem.
+        // store só sai quando elas saem.
         try course?.restore(on: admin, ignoring: remade)
         try copyTemplate(to: Self.name, admin)
         try course?.restore(on: admin, ignoring: remade)
@@ -176,7 +178,7 @@ public final class StoreDatabase: Sendable {
         return try marker(admin)
     }
 
-    /// O servidor deixa entrar no banco loja e na cópia das correções, e ainda tem as sessões que o app abriu: uma
+    /// O servidor deixa entrar no banco store e na cópia das correções, e ainda tem as sessões que o app abriu: uma
     /// conexão só se dá por perdida depois que um comando falha nela.
     public func answers(keeping sessions: [Int32]) -> Bool {
         guard let c = try? connect("check"), (try? connectToGrade("check")) != nil,
@@ -229,6 +231,15 @@ public final class StoreDatabase: Sendable {
         // FILE_COPY copia os arquivos sem passar os ~350 MB pelo WAL.
         try admin.execNow("CREATE DATABASE \(database) TEMPLATE \(Self.template) STRATEGY FILE_COPY")
         try refreshWALRanges(in: database)
+    }
+
+    /// Os bancos de antes da mudança de nome ocupariam 350 MB cada um. Só saem se o modelo tem a marca do app: um banco
+    /// `loja` que o aluno criou depois é dele.
+    private func dropFormerDatabases(_ admin: PGConnection) throws {
+        let template = Self.formerNames.last!
+        guard try !admin.execNow("SELECT 1 FROM pg_database WHERE datname = '\(template)' AND shobj_description(oid, 'pg_database') ~ '^v[0-9]+:'").result.rows.isEmpty else { return }
+        try admin.execNow("ALTER DATABASE \(template) IS_TEMPLATE false")
+        for database in Self.formerNames { try drop(database, admin) }
     }
 
     private func exists(_ database: String, _ admin: PGConnection) throws -> Bool {
@@ -335,22 +346,22 @@ public final class StoreDatabase: Sendable {
         DO $$
         DECLARE t record;
         BEGIN
-          FOR t IN SELECT c.oid, c.oid::regclass AS tabela,
-                          (SELECT quote_ident(attname) FROM pg_attribute WHERE attrelid = c.oid AND attnum > 0 AND NOT attisdropped ORDER BY attnum LIMIT 1) AS coluna
+          FOR t IN SELECT c.oid, c.oid::regclass AS table_name,
+                          (SELECT quote_ident(attname) FROM pg_attribute WHERE attrelid = c.oid AND attnum > 0 AND NOT attisdropped ORDER BY attnum LIMIT 1) AS column_name
                    FROM pg_class c
                    WHERE c.relnamespace IN ('\(schema)'::regnamespace, 'public'::regnamespace) AND c.relkind IN ('r', 'm')
                      AND pg_relation_size(c.oid) > 800000
           LOOP
-            EXECUTE format('CREATE STATISTICS app_amostra_%s ON (%s IS NULL) FROM %s', t.oid, t.coluna, t.tabela);
-            EXECUTE format('ALTER STATISTICS app_amostra_%s SET STATISTICS 10000', t.oid);
+            EXECUTE format('CREATE STATISTICS app_sample_%s ON (%s IS NULL) FROM %s', t.oid, t.column_name, t.table_name);
+            EXECUTE format('ALTER STATISTICS app_sample_%s SET STATISTICS 10000', t.oid);
           END LOOP;
         END $$
         """, analyze, """
         DO $$
         DECLARE s record;
         BEGIN
-          FOR s IN SELECT stxnamespace::regnamespace AS esquema, stxname FROM pg_statistic_ext WHERE stxname LIKE 'app\\_amostra\\_%'
-          LOOP EXECUTE format('DROP STATISTICS %s.%I', s.esquema, s.stxname); END LOOP;
+          FOR s IN SELECT stxnamespace::regnamespace AS schema_name, stxname FROM pg_statistic_ext WHERE stxname LIKE 'app\\_sample\\_%'
+          LOOP EXECUTE format('DROP STATISTICS %s.%I', s.schema_name, s.stxname); END LOOP;
         END $$
         """]
     }
@@ -367,6 +378,7 @@ public final class StoreDatabase: Sendable {
         progress(lang.t("Creating the \(Self.name) database", "Criando o banco \(Self.name)"), 0.02)
         if try exists(Self.template, admin) { try admin.execNow("ALTER DATABASE \(Self.template) IS_TEMPLATE false") }
         for database in [Self.name, Self.gradingName, Self.template] { try drop(database, admin) }
+        try dropFormerDatabases(admin)
         try ServerState(admin).dropRoles(on: admin)
         let leftover = try ServerState(admin)
         // O template1 pode ter sobras de um script; o template0, não.
@@ -378,7 +390,7 @@ public final class StoreDatabase: Sendable {
             let db = try connectAsCourse("template", database: Self.template)
             progress(lang.t("Installing extensions", "Instalando extensões"), 0.05)
             try check(ScriptRunner.run(db, info.bootstrap, mode: .raw), "bootstrap")
-            progress(lang.t("Loading \(Self.name) data", "Carregando os dados da \(Self.name)"), 0.1)
+            progress(lang.t("Loading \(Self.name) data", "Carregando os dados do \(Self.name)"), 0.1)
             try check(ScriptRunner.run(db, info.seed, mode: .raw), "seed")
             let chapters = info.setups.keys.sorted { (Int($0.dropFirst()) ?? 0) < (Int($1.dropFirst()) ?? 0) }
             for (k, id) in chapters.enumerated() {

@@ -104,8 +104,8 @@ struct StageGuessFigure: View {
 
     private func why(_ question: Int) -> String {
         switch question {
-        case 0: lang.t("The syntax is right. It is the analyzer that knows `nome` is a loose column next to an aggregate, with no `GROUP BY`.",
-                       "A sintaxe está certa. Quem sabe que `nome` é uma coluna solta ao lado de um agregado, sem `GROUP BY`, é o analyzer.")
+        case 0: lang.t("The syntax is right. It is the analyzer that knows `name` is a loose column next to an aggregate, with no `GROUP BY`.",
+                       "A sintaxe está certa. Quem sabe que `name` é uma coluna solta ao lado de um agregado, sem `GROUP BY`, é o analyzer.")
         case 1: lang.t("The cast from `text` to `int` exists, and the plan is made. The conversion only fails when the first name comes up from the table.",
                        "O cast de `text` para `int` existe, e o plano é feito. A conversão só falha quando o primeiro nome sobe da tabela.")
         case 2: lang.t("After `AND` the grammar expects another condition, and the text ends.",
@@ -116,8 +116,8 @@ struct StageGuessFigure: View {
                        "O mesmo caminho da anterior, mas `'x'` não vira inteiro. É o mesmo `22P02` da consulta 2, em outra etapa: lá era um dado, aqui é uma constante.")
         case 5: lang.t("`CASE` protects against what depends on the row. `1 / 0` doesn't depend on it, and the planner does the math ahead of time.",
                        "O `CASE` protege do que depende da linha. `1 / 0` não depende, e o planner faz a conta antes da hora.")
-        case 6: lang.t("Only product 1 has `estoque` 12, and the filter discards it before the division. If the table had been read without the `WHERE`, it would fail in the executor.",
-                       "Só o produto 1 tem `estoque` 12, e o filtro o descarta antes da divisão. Sem o `WHERE`, falharia no executor.")
+        case 6: lang.t("Only product 1 has `stock` 12, and the filter discards it before the division. If the table had been read without the `WHERE`, it would fail in the executor.",
+                       "Só o produto 1 tem `stock` 12, e o filtro o descarta antes da divisão. Sem o `WHERE`, falharia no executor.")
         default: lang.t("Knowing whether `id` 1 already exists takes looking in the index, and that is work for the executor.",
                         "Saber se o `id` 1 já existe pede uma busca no índice, e isso é trabalho do executor.")
         }

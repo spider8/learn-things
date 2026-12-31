@@ -7,14 +7,14 @@
  },
  "c22-e7": {
   "accepts": [
-   "CREATE TABLE compacta AS SELECT h, f, d, b, g, a, c, e FROM ruim WHERE b = 1;",
-   "CREATE TABLE compacta (h timestamptz NOT NULL, b bigint PRIMARY KEY, d bigint, f bigint, g smallint, e boolean, c boolean, a boolean); INSERT INTO compacta (a, b, c, d, e, f, g, h) SELECT a, b, c, d, e, f, g, h FROM ruim LIMIT 1;"
+   "CREATE TABLE compact AS SELECT h, f, d, b, g, a, c, e FROM bad WHERE b = 1;",
+   "CREATE TABLE compact (h timestamptz NOT NULL, b bigint PRIMARY KEY, d bigint, f bigint, g smallint, e boolean, c boolean, a boolean); INSERT INTO compact (a, b, c, d, e, f, g, h) SELECT a, b, c, d, e, f, g, h FROM bad LIMIT 1;"
   ]
  },
  "c22-e8": {
   "accepts": [
-   "ALTER TABLE c22.contas SET (fillfactor = 70); SELECT reloptions FROM pg_class WHERE oid = 'contas'::regclass;",
-   "ALTER TABLE contas SET (fillfactor = '70'); VACUUM FULL contas;"
+   "ALTER TABLE c22.accounts SET (fillfactor = 70); SELECT reloptions FROM pg_class WHERE oid = 'accounts'::regclass;",
+   "ALTER TABLE accounts SET (fillfactor = '70'); VACUUM FULL accounts;"
   ]
  },
  "c22-e10": {
@@ -26,18 +26,18 @@
    }
   ],
   "rejects": [
-   "SELECT id, pg_column_size(corpo) AS bytes FROM docs WHERE pg_column_toast_chunk_id(corpo) IS NOT NULL;",
-   "SELECT id, length(corpo) AS bytes FROM docs WHERE pg_column_toast_chunk_id(corpo) IS NOT NULL;",
-   "SELECT id, octet_length(corpo) AS bytes FROM docs WHERE id IN (5, 6);"
+   "SELECT id, pg_column_size(body) AS bytes FROM docs WHERE pg_column_toast_chunk_id(body) IS NOT NULL;",
+   "SELECT id, length(body) AS bytes FROM docs WHERE pg_column_toast_chunk_id(body) IS NOT NULL;",
+   "SELECT id, octet_length(body) AS bytes FROM docs WHERE id IN (5, 6);"
   ],
   "accepts": [
-   "SELECT d.id, octet_length(d.corpo) AS bytes FROM docs d WHERE NOT pg_column_toast_chunk_id(d.corpo) IS NULL ORDER BY d.id DESC;"
+   "SELECT d.id, octet_length(d.body) AS bytes FROM docs d WHERE NOT pg_column_toast_chunk_id(d.body) IS NULL ORDER BY d.id DESC;"
   ]
  },
  "c22-e12": {
   "accepts": [
-   "ALTER TABLE c22.docs ALTER COLUMN corpo SET STORAGE EXTERNAL, ALTER COLUMN titulo SET STORAGE MAIN; VACUUM FULL docs;",
-   "ALTER TABLE docs ALTER titulo SET STORAGE main; ALTER TABLE docs ALTER corpo SET STORAGE external;"
+   "ALTER TABLE c22.docs ALTER COLUMN body SET STORAGE EXTERNAL, ALTER COLUMN title SET STORAGE MAIN; VACUUM FULL docs;",
+   "ALTER TABLE docs ALTER title SET STORAGE main; ALTER TABLE docs ALTER body SET STORAGE external;"
   ]
  },
  "c22-e18": {
@@ -45,25 +45,25 @@
    {
     "pt": "com registros que carregam a imagem inteira de uma página",
     "en": "with records that carry a full page image",
-    "setup": "CREATE FUNCTION pg_get_wal_records_info(ini pg_lsn, fim pg_lsn)\nRETURNS TABLE (start_lsn pg_lsn, end_lsn pg_lsn, prev_lsn pg_lsn, xid xid, resource_manager text, record_type text,\n               record_length int, main_data_length int, fpi_length int, description text, block_ref text)\nLANGUAGE sql AS $$\n  SELECT r.start_lsn, r.end_lsn, r.prev_lsn, r.xid, r.resource_manager, r.record_type,\n         r.record_length, r.main_data_length, r.record_length / 2, r.description, r.block_ref\n  FROM public.pg_get_wal_records_info(ini, fim) r\n$$;"
+    "setup": "CREATE FUNCTION pg_get_wal_records_info(ini pg_lsn, ends_at pg_lsn)\nRETURNS TABLE (start_lsn pg_lsn, end_lsn pg_lsn, prev_lsn pg_lsn, xid xid, resource_manager text, record_type text,\n               record_length int, main_data_length int, fpi_length int, description text, block_ref text)\nLANGUAGE sql AS $$\n  SELECT r.start_lsn, r.end_lsn, r.prev_lsn, r.xid, r.resource_manager, r.record_type,\n         r.record_length, r.main_data_length, r.record_length / 2, r.description, r.block_ref\n  FROM public.pg_get_wal_records_info(ini, ends_at) r\n$$;"
    }
   ],
   "rejects": [
-   "SELECT pg_wal_lsn_diff((SELECT lsn FROM marcos WHERE nome = 'fim'), (SELECT lsn FROM marcos WHERE nome = 'ini')) AS bytes_lsn, sum(record_length - fpi_length) AS bytes_registros FROM pg_get_wal_records_info((SELECT lsn FROM marcos WHERE nome = 'ini'), (SELECT lsn FROM marcos WHERE nome = 'fim'));"
+   "SELECT pg_wal_lsn_diff((SELECT lsn FROM milestones WHERE name = 'fim'), (SELECT lsn FROM milestones WHERE name = 'ini')) AS bytes_lsn, sum(record_length - fpi_length) AS record_bytes FROM pg_get_wal_records_info((SELECT lsn FROM milestones WHERE name = 'ini'), (SELECT lsn FROM milestones WHERE name = 'fim'));"
   ],
   "accepts": [
-   "WITH f AS (SELECT max(lsn) FILTER (WHERE nome = 'ini') AS ini, max(lsn) FILTER (WHERE nome = 'fim') AS fim FROM marcos) SELECT f.fim - f.ini AS bytes_lsn, sum(r.record_length) AS bytes_registros FROM f, pg_get_wal_records_info(f.ini, f.fim) r GROUP BY f.ini, f.fim;"
+   "WITH f AS (SELECT max(lsn) FILTER (WHERE name = 'ini') AS ini, max(lsn) FILTER (WHERE name = 'fim') AS ends_at FROM milestones) SELECT f.ends_at - f.ini AS bytes_lsn, sum(r.record_length) AS record_bytes FROM f, pg_get_wal_records_info(f.ini, f.ends_at) r GROUP BY f.ini, f.ends_at;"
   ]
  },
  "c22-e21": {
   "rejects": [
-   "WITH paginas (pagina, pd_lsn) AS ( VALUES (0, '0/5200'::pg_lsn), (1, '0/4F80'), (2, '0/5248') ), registros (registro, pagina, inicio, fim) AS ( VALUES (1, 0, '0/5100'::pg_lsn, '0/5148'::pg_lsn), (2, 1, '0/5148', '0/5190'), (3, 0, '0/5190', '0/5200'), (4, 2, '0/5200', '0/5248'), (5, 0, '0/5248', '0/5290') ) SELECT registro, pagina, fim >= pd_lsn AS aplica FROM registros JOIN paginas USING (pagina) ORDER BY registro;",
-   "WITH paginas (pagina, pd_lsn) AS ( VALUES (0, '0/5200'::pg_lsn), (1, '0/4F80'), (2, '0/5248') ), registros (registro, pagina, inicio, fim) AS ( VALUES (1, 0, '0/5100'::pg_lsn, '0/5148'::pg_lsn), (2, 1, '0/5148', '0/5190'), (3, 0, '0/5190', '0/5200'), (4, 2, '0/5200', '0/5248'), (5, 0, '0/5248', '0/5290') ) SELECT registro, pagina, true AS aplica FROM registros JOIN paginas USING (pagina) ORDER BY registro;",
-   "WITH paginas (pagina, pd_lsn) AS ( VALUES (0, '0/5200'::pg_lsn), (1, '0/4F80'), (2, '0/5248') ), registros (registro, pagina, inicio, fim) AS ( VALUES (1, 0, '0/5100'::pg_lsn, '0/5148'::pg_lsn), (2, 1, '0/5148', '0/5190'), (3, 0, '0/5190', '0/5200'), (4, 2, '0/5200', '0/5248'), (5, 0, '0/5248', '0/5290') ) SELECT registro, pagina, fim < pd_lsn AS aplica FROM registros JOIN paginas USING (pagina) ORDER BY registro;"
+   "WITH pages (page, pd_lsn) AS ( VALUES (0, '0/5200'::pg_lsn), (1, '0/4F80'), (2, '0/5248') ), records (record, page, starts_at, ends_at) AS ( VALUES (1, 0, '0/5100'::pg_lsn, '0/5148'::pg_lsn), (2, 1, '0/5148', '0/5190'), (3, 0, '0/5190', '0/5200'), (4, 2, '0/5200', '0/5248'), (5, 0, '0/5248', '0/5290') ) SELECT record, page, ends_at >= pd_lsn AS applies FROM records JOIN pages USING (page) ORDER BY record;",
+   "WITH pages (page, pd_lsn) AS ( VALUES (0, '0/5200'::pg_lsn), (1, '0/4F80'), (2, '0/5248') ), records (record, page, starts_at, ends_at) AS ( VALUES (1, 0, '0/5100'::pg_lsn, '0/5148'::pg_lsn), (2, 1, '0/5148', '0/5190'), (3, 0, '0/5190', '0/5200'), (4, 2, '0/5200', '0/5248'), (5, 0, '0/5248', '0/5290') ) SELECT record, page, true AS applies FROM records JOIN pages USING (page) ORDER BY record;",
+   "WITH pages (page, pd_lsn) AS ( VALUES (0, '0/5200'::pg_lsn), (1, '0/4F80'), (2, '0/5248') ), records (record, page, starts_at, ends_at) AS ( VALUES (1, 0, '0/5100'::pg_lsn, '0/5148'::pg_lsn), (2, 1, '0/5148', '0/5190'), (3, 0, '0/5190', '0/5200'), (4, 2, '0/5200', '0/5248'), (5, 0, '0/5248', '0/5290') ) SELECT record, page, ends_at < pd_lsn AS applies FROM records JOIN pages USING (page) ORDER BY record;"
   ],
   "accepts": [
-   "WITH paginas (pagina, pd_lsn) AS ( VALUES (0, '0/5200'::pg_lsn), (1, '0/4F80'), (2, '0/5248') ), registros (registro, pagina, inicio, fim) AS ( VALUES (1, 0, '0/5100'::pg_lsn, '0/5148'::pg_lsn), (2, 1, '0/5148', '0/5190'), (3, 0, '0/5190', '0/5200'), (4, 2, '0/5200', '0/5248'), (5, 0, '0/5248', '0/5290') ) SELECT registro, pagina, inicio >= pd_lsn AS aplica FROM registros JOIN paginas USING (pagina) ORDER BY registro;",
-   "WITH paginas (pagina, pd_lsn) AS ( VALUES (0, '0/5200'::pg_lsn), (1, '0/4F80'), (2, '0/5248') ), registros (registro, pagina, inicio, fim) AS ( VALUES (1, 0, '0/5100'::pg_lsn, '0/5148'::pg_lsn), (2, 1, '0/5148', '0/5190'), (3, 0, '0/5190', '0/5200'), (4, 2, '0/5200', '0/5248'), (5, 0, '0/5248', '0/5290') ) SELECT registro, pagina, NOT fim <= pd_lsn AS aplica FROM registros JOIN paginas USING (pagina) ORDER BY registro;"
+   "WITH pages (page, pd_lsn) AS ( VALUES (0, '0/5200'::pg_lsn), (1, '0/4F80'), (2, '0/5248') ), records (record, page, starts_at, ends_at) AS ( VALUES (1, 0, '0/5100'::pg_lsn, '0/5148'::pg_lsn), (2, 1, '0/5148', '0/5190'), (3, 0, '0/5190', '0/5200'), (4, 2, '0/5200', '0/5248'), (5, 0, '0/5248', '0/5290') ) SELECT record, page, starts_at >= pd_lsn AS applies FROM records JOIN pages USING (page) ORDER BY record;",
+   "WITH pages (page, pd_lsn) AS ( VALUES (0, '0/5200'::pg_lsn), (1, '0/4F80'), (2, '0/5248') ), records (record, page, starts_at, ends_at) AS ( VALUES (1, 0, '0/5100'::pg_lsn, '0/5148'::pg_lsn), (2, 1, '0/5148', '0/5190'), (3, 0, '0/5190', '0/5200'), (4, 2, '0/5200', '0/5248'), (5, 0, '0/5248', '0/5290') ) SELECT record, page, NOT ends_at <= pd_lsn AS applies FROM records JOIN pages USING (page) ORDER BY record;"
   ]
  }
 }

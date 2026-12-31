@@ -16,8 +16,8 @@
   "en": "<p>A partitioned table is a logical table with no data of its own. The data lives in the <em>partitions</em>, which are ordinary tables, with their own heap, indexes, statistics, and autovacuum, each responsible for a slice of the <em>partition key</em>’s domain. PostgreSQL does three things for you: it routes each inserted row to the right partition, discards irrelevant partitions when planning a query (<em>partition pruning</em>), and propagates indexes and constraints from the parent to the children.</p>"
  },
  "c17-1/1:html": {
-  "src": "3a1483b14c99",
-  "en": "<p>This chapter’s setup created <code>eventos</code>, partitioned by month with 12 partitions for 2025, like this:</p>"
+  "src": "f42fabda9c33",
+  "en": "<p>This chapter’s setup created <code>events</code>, partitioned by month with 12 partitions for 2025, like this:</p>"
  },
  "c17-1/2:lang": {
   "src": "9a9173ebf710",
@@ -28,8 +28,8 @@
   "en": "SQL (from the setup)"
  },
  "c17-1/2:text": {
-  "src": "35e707040a76",
-  "en": "CREATE TABLE eventos (\n  id bigint NOT NULL, criado_em timestamptz NOT NULL,\n  cliente_id int NOT NULL, tipo text NOT NULL, valor numeric(10,2) NOT NULL\n) PARTITION BY RANGE (criado_em);\n\nCREATE TABLE eventos_2025_01 PARTITION OF eventos\n  FOR VALUES FROM ('2025-01-01 00:00:00-03') TO ('2025-02-01 00:00:00-03');\n-- ... one per month, generated in a DO block with format()"
+  "src": "1ac4b7de9660",
+  "en": "CREATE TABLE events (\n  id bigint NOT NULL, created_at timestamptz NOT NULL,\n  customer_id int NOT NULL, type text NOT NULL, value numeric(10,2) NOT NULL\n) PARTITION BY RANGE (created_at);\n\nCREATE TABLE events_2025_01 PARTITION OF events\n  FOR VALUES FROM ('2025-01-01 00:00:00-03') TO ('2025-02-01 00:00:00-03');\n-- ... one per month, generated in a DO block with format()"
  },
  "c17-1/3:html": {
   "src": "0f10a62055ba",
@@ -76,8 +76,8 @@
   "en": "Create a table partitioned by month"
  },
  "c17-1/12:task": {
-  "src": "9c8abf130ee8",
-  "en": "<p>Create the <code>acessos</code> table with the columns <code>dia date NOT NULL</code> and <code>usuario_id int NOT NULL</code>, partitioned by <code>RANGE (dia)</code>, with two partitions: <code>acessos_2026_01</code> (January 2026) and <code>acessos_2026_02</code> (February 2026).</p>"
+  "src": "380bde44f4e4",
+  "en": "<p>Create the <code>access_log</code> table with the columns <code>day date NOT NULL</code> and <code>user_id int NOT NULL</code>, partitioned by <code>RANGE (day)</code>, with two partitions: <code>access_log_2026_01</code> (January 2026) and <code>access_log_2026_02</code> (February 2026).</p>"
  },
  "c17-1/12/x0:html": {
   "src": "5497c437effb",
@@ -93,16 +93,16 @@
   "en": "Rows per partition"
  },
  "c17-1/13:task": {
-  "src": "32636e1a8e4b",
-  "en": "<p>Show, for each partition of <code>contas</code>, the partition’s name (column <code>particao</code>, as text) and the sum of the balances (<code>saldo_total</code>).</p>"
+  "src": "6ec9348f070b",
+  "en": "<p>Show, for each partition of <code>accounts</code>, the partition’s name (column <code>partition</code>, as text) and the sum of the balances (<code>total_balance</code>).</p>"
  },
  "c17-1/13:hints/0": {
   "src": "7ce30afd01cc",
   "en": "Group by <code>tableoid</code> and convert with <code>tableoid::regclass::text</code>."
  },
  "c17-1/13/x0:html": {
-  "src": "eb3c08cb4037",
-  "en": "<p><code>tableoid</code> is a system column present in every table; in a query on the parent, it reveals each row’s partition of origin. It is the simplest tool for checking routing and distribution. Another way is to query each partition directly (<code>SELECT sum(saldo) FROM contas_sul</code>): partitions are ordinary tables and can be read, written, and indexed individually.</p>"
+  "src": "e5aa447f195b",
+  "en": "<p><code>tableoid</code> is a system column present in every table; in a query on the parent, it reveals each row’s partition of origin. It is the simplest tool for checking routing and distribution. Another way is to query each partition directly (<code>SELECT sum(balance) FROM accounts_south</code>): partitions are ordinary tables and can be read, written, and indexed individually.</p>"
  },
  "c17-2:title": {
   "src": "07f6c75b6680",
@@ -113,8 +113,8 @@
   "en": "LIST: discrete values"
  },
  "c17-2/1:html": {
-  "src": "4f4fde4fbc92",
-  "en": "<p><code>LIST</code> maps each partition to an explicit set of values. It suits dimensions with few, stable values: region, country, a large tenant, document type. A partition can take several values (<code>contas_outras</code> takes norte and centro-oeste).</p>"
+  "src": "d431b7e09f2b",
+  "en": "<p><code>LIST</code> maps each partition to an explicit set of values. It suits dimensions with few, stable values: region, country, a large tenant, document type. A partition can take several values (<code>accounts_other</code> takes norte and centro-oeste).</p>"
  },
  "c17-2/2:title": {
   "src": "879a1d2ba1ce",
@@ -141,8 +141,8 @@
   "en": "HASH: spreading without meaning"
  },
  "c17-2/8:html": {
-  "src": "7249dc0eb086",
-  "en": "<p><code>HASH</code> distributes rows by <code>hash(key) mod MODULUS</code>. The groups carry no meaning: it is for splitting a large table into similarly sized pieces when there is no natural dimension (or when the natural dimension has huge cardinality, like <code>cliente_id</code>). Pruning works only for equality (<code>cliente_id = 42</code>, <code>IN (…)</code>), never for ranges.</p>",
+  "src": "8ec34ea9d551",
+  "en": "<p><code>HASH</code> distributes rows by <code>hash(key) mod MODULUS</code>. The groups carry no meaning: it is for splitting a large table into similarly sized pieces when there is no natural dimension (or when the natural dimension has huge cardinality, like <code>customer_id</code>). Pruning works only for equality (<code>customer_id = 42</code>, <code>IN (…)</code>), never for ranges.</p>",
   "allow": "code"
  },
  "c17-2/9:title": {
@@ -182,8 +182,8 @@
   "en": "DEFAULT accepts the row, and then blocks the new partition"
  },
  "c17-2/15:sql": {
-  "src": "c8c02fabf8fc",
-  "en": "CREATE TABLE eventos_default PARTITION OF eventos DEFAULT;\nINSERT INTO eventos VALUES (1, '2026-01-05 10:00:00-03', 1, 'view', 1);\nSELECT tableoid::regclass, id, criado_em FROM eventos WHERE criado_em >= '2026-01-01';\n-- now creating the January 2026 partition fails: the row above is in the DEFAULT\nCREATE TABLE eventos_2026_01 PARTITION OF eventos\n  FOR VALUES FROM ('2026-01-01 00:00:00-03') TO ('2026-02-01 00:00:00-03');"
+  "src": "44273ad0a529",
+  "en": "CREATE TABLE events_default PARTITION OF events DEFAULT;\nINSERT INTO events VALUES (1, '2026-01-05 10:00:00-03', 1, 'view', 1);\nSELECT tableoid::regclass, id, created_at FROM events WHERE created_at >= '2026-01-01';\n-- now creating the January 2026 partition fails: the row above is in the DEFAULT\nCREATE TABLE events_2026_01 PARTITION OF events\n  FOR VALUES FROM ('2026-01-01 00:00:00-03') TO ('2026-02-01 00:00:00-03');"
  },
  "c17-2/16:html": {
   "src": "82002f446a54",
@@ -198,16 +198,16 @@
   "en": "A row with nowhere to go"
  },
  "c17-2/17:task": {
-  "src": "b1531c200e83",
-  "en": "<p>Trigger the routing error: insert into <code>eventos</code> a row with <code>criado_em</code> in 2024, for which there is no partition.</p>"
+  "src": "4c627c2e1a34",
+  "en": "<p>Trigger the routing error: insert into <code>events</code> a row with <code>created_at</code> in 2024, for which there is no partition.</p>"
  },
  "c17-2/17:hints/0": {
-  "src": "0d02b7fa260a",
-  "en": "All the columns are <code>NOT NULL</code>: <code>INSERT INTO eventos VALUES (id, criado_em, cliente_id, tipo, valor)</code>."
+  "src": "259a9f64f953",
+  "en": "All the columns are <code>NOT NULL</code>: <code>INSERT INTO events VALUES (id, created_at, customer_id, type, value)</code>."
  },
  "c17-2/17/x0:html": {
-  "src": "11379edf4e68",
-  "en": "<p>The message is <code>no partition of relation \"eventos\" found for row</code>, with the key in the <code>DETAIL</code>. Notice the boundary: <code>'2024-12-31 23:59:59-03'</code> falls outside, but <code>'2025-01-01 00:00:00-03'</code> goes into <code>eventos_2025_01</code>. And <code>'2024-12-31 23:59:59-05'</code>? That is 01:59:59 on January 1 in Brasília: it goes in. <code>timestamptz</code> bounds compare instants, not text.</p>",
+  "src": "c4cd30f591f6",
+  "en": "<p>The message is <code>no partition of relation \"events\" found for row</code>, with the key in the <code>DETAIL</code>. Notice the boundary: <code>'2024-12-31 23:59:59-03'</code> falls outside, but <code>'2025-01-01 00:00:00-03'</code> goes into <code>events_2025_01</code>. And <code>'2024-12-31 23:59:59-05'</code>? That is 01:59:59 on January 1 in Brasília: it goes in. <code>timestamptz</code> bounds compare instants, not text.</p>",
   "allow": "portuguese"
  },
  "c17-2/18:num": {
@@ -219,8 +219,8 @@
   "en": "A partition for the rest of Brazil"
  },
  "c17-2/18:task": {
-  "src": "d23a01b6401f",
-  "en": "<p>Today <code>contas</code> rejects regions it doesn’t expect. Create a <code>DEFAULT</code> partition named <code>contas_default</code> and insert the account <code>(200001, 'exterior', 'XX', 0)</code>.</p>"
+  "src": "e0d78575c042",
+  "en": "<p>Today <code>accounts</code> rejects regions it doesn’t expect. Create a <code>DEFAULT</code> partition named <code>accounts_default</code> and insert the account <code>(200001, 'exterior', 'XX', 0)</code>.</p>"
  },
  "c17-2/18/x0:html": {
   "src": "16709e04b941",
@@ -235,16 +235,16 @@
   "en": "Where each customer goes"
  },
  "c17-2/19:task": {
-  "src": "2799abed4935",
-  "en": "<p>For customers with <code>cliente_id</code> 1 to 10, show which partition of <code>pedidos_h</code> each one is in. Columns: <code>cliente_id</code> and <code>particao</code> (name as text). One row per customer.</p>"
+  "src": "cca84db87436",
+  "en": "<p>For customers with <code>customer_id</code> 1 to 10, show which partition of <code>orders_h</code> each one is in. Columns: <code>customer_id</code> and <code>partition</code> (name as text). One row per customer.</p>"
  },
  "c17-2/19:hints/0": {
-  "src": "f7a3e9dd0e33",
-  "en": "Select from <code>pedidos_h</code> with <code>DISTINCT</code> on <code>cliente_id</code> and <code>tableoid</code>."
+  "src": "994743a6e593",
+  "en": "Select from <code>orders_h</code> with <code>DISTINCT</code> on <code>customer_id</code> and <code>tableoid</code>."
  },
  "c17-2/19/x0:html": {
-  "src": "394222a15fde",
-  "en": "<p>Customers 1 to 10 land in partitions with no visible pattern: that is the hash doing its job. That is why <code>WHERE cliente_id BETWEEN 1 AND 10</code> can’t prune any HASH partition (the plan reads all four), while <code>WHERE cliente_id IN (1, 2)</code> reads only the ones that contain those values. Run <code>EXPLAIN</code> on both forms and compare.</p>"
+  "src": "826f551f5437",
+  "en": "<p>Customers 1 to 10 land in partitions with no visible pattern: that is the hash doing its job. That is why <code>WHERE customer_id BETWEEN 1 AND 10</code> can’t prune any HASH partition (the plan reads all four), while <code>WHERE customer_id IN (1, 2)</code> reads only the ones that contain those values. Run <code>EXPLAIN</code> on both forms and compare.</p>"
  },
  "c17-3:title": {
   "src": "e7d32953e607",
@@ -267,8 +267,8 @@
   "en": "Pruning at planning time"
  },
  "c17-3/3:html": {
-  "src": "a4f488d9fe6b",
-  "en": "<p>A single partition in the plan, and not even an <code>Append</code> node: the planner saw that only <code>eventos_2025_03</code> matters and built the plan as if the query were on it. Now the same question, written with a function on the key:</p>"
+  "src": "7f6f83a2bf22",
+  "en": "<p>A single partition in the plan, and not even an <code>Append</code> node: the planner saw that only <code>events_2025_03</code> matters and built the plan as if the query were on it. Now the same question, written with a function on the key:</p>"
  },
  "c17-3/4:title": {
   "src": "94940e403515",
@@ -291,8 +291,8 @@
   "en": "Generic plan: pruning at execution startup"
  },
  "c17-3/8:sql": {
-  "src": "7f3054a5b54e",
-  "en": "DEALLOCATE ALL;   -- PREPARE is not undone by ROLLBACK\nSET LOCAL plan_cache_mode = force_generic_plan;\nPREPARE eventos_do_mes(timestamptz) AS\n  SELECT count(*) FROM eventos\n  WHERE criado_em >= $1 AND criado_em < $1 + interval '1 month';\n\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) EXECUTE eventos_do_mes('2025-03-01');"
+  "src": "8518ac622d0c",
+  "en": "DEALLOCATE ALL;   -- PREPARE is not undone by ROLLBACK\nSET LOCAL plan_cache_mode = force_generic_plan;\nPREPARE month_events(timestamptz) AS\n  SELECT count(*) FROM events\n  WHERE created_at >= $1 AND created_at < $1 + interval '1 month';\n\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) EXECUTE month_events('2025-03-01');"
  },
  "c17-3/9:html": {
   "src": "d86c27ed7659",
@@ -339,8 +339,8 @@
   "en": "Quick check"
  },
  "c17-3/17:question": {
-  "src": "fe3e600e9bfa",
-  "en": "A query on <code>eventos</code> (RANGE on <code>criado_em</code>) uses <code>WHERE criado_em &gt;= now() - interval '7 days'</code>. What happens with pruning?"
+  "src": "415ad7f8f935",
+  "en": "A query on <code>events</code> (RANGE on <code>created_at</code>) uses <code>WHERE created_at &gt;= now() - interval '7 days'</code>. What happens with pruning?"
  },
  "c17-3/17:why": {
   "src": "bb97b8db91b8",
@@ -359,8 +359,8 @@
   "en": "Pruning at executor startup: <code>now()</code> is <code>STABLE</code>, so the value is evaluated when execution starts and the partitions outside the range show up in <code>Subplans Removed</code>."
  },
  "c17-3/17:options/D": {
-  "src": "fd39662d321b",
-  "en": "There will only be pruning if there is an index on <code>criado_em</code> in each partition."
+  "src": "de36fae0904b",
+  "en": "There will only be pruning if there is an index on <code>created_at</code> in each partition."
  },
  "c17-3/18:num": {
   "src": "a986db88d593",
@@ -371,8 +371,8 @@
   "en": "When does each one prune?"
  },
  "c17-3/18:task": {
-  "src": "92e12f9647d1",
-  "en": "<p>The five conditions below filter <code>eventos</code>. Before running any <code>EXPLAIN</code>, say when the partitions that can’t match drop out of the plan: <code>plan</code>, <code>start</code>, <code>run</code>, or <code>never</code>. Return one row per condition, with the columns <code>condicao</code> (the letter) and <code>momento</code> (when). Then check each one with <code>EXPLAIN (ANALYZE, COSTS OFF)</code>.</p>\n<ul>\n  <li><strong>a</strong>: <code>criado_em &gt;= '2025-10-01' AND criado_em &lt; '2025-11-01'</code></li>\n  <li><strong>b</strong>: <code>criado_em &gt;= timestamptz '2025-06-01' + interval '5 months'</code></li>\n  <li><strong>c</strong>: <code>criado_em &gt;= (SELECT max(criado_em) - interval '30 days' FROM eventos)</code></li>\n  <li><strong>d</strong>: <code>criado_em + interval '1 day' &gt;= '2025-12-31'</code></li>\n  <li><strong>e</strong>: <code>criado_em &gt;= '2025-12-31' AND tipo = 'view'</code></li>\n</ul>",
+  "src": "227b6e6f4081",
+  "en": "<p>The five conditions below filter <code>events</code>. Before running any <code>EXPLAIN</code>, say when the partitions that can’t match drop out of the plan: <code>plan</code>, <code>start</code>, <code>run</code>, or <code>never</code>. Return one row per condition, with the columns <code>condition</code> (the letter) and <code>moment</code> (when). Then check each one with <code>EXPLAIN (ANALYZE, COSTS OFF)</code>.</p>\n<ul>\n  <li><strong>a</strong>: <code>created_at &gt;= '2025-10-01' AND created_at &lt; '2025-11-01'</code></li>\n  <li><strong>b</strong>: <code>created_at &gt;= timestamptz '2025-06-01' + interval '5 months'</code></li>\n  <li><strong>c</strong>: <code>created_at &gt;= (SELECT max(created_at) - interval '30 days' FROM events)</code></li>\n  <li><strong>d</strong>: <code>created_at + interval '1 day' &gt;= '2025-12-31'</code></li>\n  <li><strong>e</strong>: <code>created_at &gt;= '2025-12-31' AND type = 'view'</code></li>\n</ul>",
   "allow": "code"
  },
  "c17-3/18:hints/0": {
@@ -388,13 +388,13 @@
   "en": "<code>timestamptz + interval</code> is <code>STABLE</code>: adding months or days depends on the session’s time zone. Check it in the <code>provolatile</code> column of <code>pg_proc</code>, in the row for <code>timestamptz_pl_interval</code>."
  },
  "c17-3/18:solution": {
-  "src": "446e3e003288",
-  "en": "SELECT * FROM (VALUES\n  ('a', 'plan'),\n  ('b', 'start'),\n  ('c', 'run'),\n  ('d', 'never'),\n  ('e', 'plan')\n) AS t(condicao, momento);",
+  "src": "e758da200bf8",
+  "en": "SELECT * FROM (VALUES\n  ('a', 'plan'),\n  ('b', 'start'),\n  ('c', 'run'),\n  ('d', 'never'),\n  ('e', 'plan')\n) AS t(condition, moment);",
   "allow": "literals"
  },
  "c17-3/18/x0:html": {
-  "src": "9b8345799d12",
-  "en": "<p>In <strong>a</strong> and <strong>e</strong> the value is in the command, and the plan starts out with a single partition; the extra filter on <code>tipo</code> doesn’t get in the way. <strong>b</strong> is misleading, because it looks like a constant: the sum depends on the session’s <code>TimeZone</code>, so the planner leaves it to the executor, and the plan shows <code>Subplans Removed: 10</code>. In <strong>c</strong>, the subquery has to run first, and the skipped partitions show up as <code>never executed</code>. Notice that the subquery itself reads all of <code>eventos</code> to find the maximum, which an index on <code>criado_em</code> would avoid. In <strong>d</strong>, the arithmetic is on the column’s side: all 12 partitions are read, even though the question is almost the same as in <strong>e</strong>.</p>"
+  "src": "5d831aa2f9c1",
+  "en": "<p>In <strong>a</strong> and <strong>e</strong> the value is in the command, and the plan starts out with a single partition; the extra filter on <code>type</code> doesn’t get in the way. <strong>b</strong> is misleading, because it looks like a constant: the sum depends on the session’s <code>TimeZone</code>, so the planner leaves it to the executor, and the plan shows <code>Subplans Removed: 10</code>. In <strong>c</strong>, the subquery has to run first, and the skipped partitions show up as <code>never executed</code>. Notice that the subquery itself reads all of <code>events</code> to find the maximum, which an index on <code>created_at</code> would avoid. In <strong>d</strong>, the arithmetic is on the column’s side: all 12 partitions are read, even though the question is almost the same as in <strong>e</strong>.</p>"
  },
  "c17-3/19:num": {
   "src": "f2a01a932e34",
@@ -405,8 +405,8 @@
   "en": "Rewrite it to prune"
  },
  "c17-3/19:task": {
-  "src": "b8f3f85b053e",
-  "en": "<p>Rewrite the query below so the plan reads only the August partition, returning the same result (columns <code>tipo</code> and <code>eventos</code>). Check with <code>EXPLAIN</code>.</p>\n    <p><code>SELECT tipo, count(*) AS eventos FROM eventos WHERE extract(month FROM criado_em) = 8 GROUP BY tipo;</code></p>"
+  "src": "33fb84d92ab1",
+  "en": "<p>Rewrite the query below so the plan reads only the August partition, returning the same result (columns <code>type</code> and <code>events</code>). Check with <code>EXPLAIN</code>.</p>\n    <p><code>SELECT type, count(*) AS events FROM events WHERE extract(month FROM created_at) = 8 GROUP BY type;</code></p>"
  },
  "c17-3/19:hints/0": {
   "src": "a4c2d951b196",
@@ -426,20 +426,20 @@
   "en": "One month, one index"
  },
  "c17-3/20:task": {
-  "src": "e4073e55639b",
-  "en": "<p>The query below is already pruned to June, but it does a <code>Seq Scan</code> on the partition. Create an index <strong>on the partitioned table</strong> (not on the partition) so that the plan uses an index scan on <code>eventos_2025_06</code>.</p>\n    <p><code>SELECT id, valor FROM eventos WHERE cliente_id = 42 AND criado_em &gt;= '2025-06-01' AND criado_em &lt; '2025-07-01';</code></p>"
+  "src": "6663b8b8a299",
+  "en": "<p>The query below is already pruned to June, but it does a <code>Seq Scan</code> on the partition. Create an index <strong>on the partitioned table</strong> (not on the partition) so that the plan uses an index scan on <code>events_2025_06</code>.</p>\n    <p><code>SELECT id, value FROM events WHERE customer_id = 42 AND created_at &gt;= '2025-06-01' AND created_at &lt; '2025-07-01';</code></p>"
  },
  "c17-3/20:hints/0": {
   "src": "44e0bc01033b",
   "en": "An index created on the parent is created automatically on each partition."
  },
  "c17-3/20:hints/1": {
-  "src": "e102ea6a609d",
-  "en": "<code>CREATE INDEX … ON eventos (cliente_id);</code> or a composite <code>(cliente_id, criado_em)</code>."
+  "src": "d2e5ebaba503",
+  "en": "<code>CREATE INDEX … ON events (customer_id);</code> or a composite <code>(customer_id, created_at)</code>."
  },
  "c17-3/20/x0:html": {
-  "src": "c0c04f06d7e2",
-  "en": "<p>Pruning and the index do different jobs: pruning picks the partition (June), the index finds the customer’s rows inside it. With the composite index <code>(cliente_id, criado_em)</code>, the date condition also becomes an <code>Index Cond</code>; inside a monthly partition it is nearly redundant, but the same index serves queries that span several months.</p>"
+  "src": "91cfea337da4",
+  "en": "<p>Pruning and the index do different jobs: pruning picks the partition (June), the index finds the customer’s rows inside it. With the composite index <code>(customer_id, created_at)</code>, the date condition also becomes an <code>Index Cond</code>; inside a monthly partition it is nearly redundant, but the same index serves queries that span several months.</p>"
  },
  "c17-4:title": {
   "src": "4efddb398f73",
@@ -470,8 +470,8 @@
   "en": "SQL (production index, without blocking writes)"
  },
  "c17-4/4:text": {
-  "src": "f62ad889f0b1",
-  "en": "-- 1. Index on the parent only (invalid until every partition has its own)\nCREATE INDEX eventos_cliente_idx ON ONLY eventos (cliente_id);\n\n-- 2. For each partition: create concurrently and attach\nCREATE INDEX CONCURRENTLY eventos_2025_01_cliente_idx ON eventos_2025_01 (cliente_id);\nALTER INDEX eventos_cliente_idx ATTACH PARTITION eventos_2025_01_cliente_idx;\n-- ... repeat for each partition; when the last one is attached, the parent's index becomes valid"
+  "src": "af2e1156ff7b",
+  "en": "-- 1. Index on the parent only (invalid until every partition has its own)\nCREATE INDEX events_customer_idx ON ONLY events (customer_id);\n\n-- 2. For each partition: create concurrently and attach\nCREATE INDEX CONCURRENTLY events_2025_01_customer_idx ON events_2025_01 (customer_id);\nALTER INDEX events_customer_idx ATTACH PARTITION events_2025_01_customer_idx;\n-- ... repeat for each partition; when the last one is attached, the parent's index becomes valid"
  },
  "c17-4/5:text": {
   "src": "7abe9675824e",
@@ -490,8 +490,8 @@
   "en": "PRIMARY KEY with the partition key"
  },
  "c17-4/9:html": {
-  "src": "40f1788873a8",
-  "en": "<p>The consequence is subtle and important: with <code>PRIMARY KEY (id, criado_em)</code>, the database accepts two events with the same <code>id</code> and different dates. In practice, if <code>id</code> comes from a sequence or <code>identity</code>, it doesn’t repeat, but the database doesn’t guarantee it. If uniqueness of <code>id</code> alone is a business rule, the options are: trust the sequence (and don’t accept an <code>id</code> from outside), keep an auxiliary non-partitioned table with just the unique ids, or choose another partition key.</p>"
+  "src": "9d94d82b61a7",
+  "en": "<p>The consequence is subtle and important: with <code>PRIMARY KEY (id, created_at)</code>, the database accepts two events with the same <code>id</code> and different dates. In practice, if <code>id</code> comes from a sequence or <code>identity</code>, it doesn’t repeat, but the database doesn’t guarantee it. If uniqueness of <code>id</code> alone is a business rule, the options are: trust the sequence (and don’t accept an <code>id</code> from outside), keep an auxiliary non-partitioned table with just the unique ids, or choose another partition key.</p>"
  },
  "c17-4/10:label": {
   "src": "86e48f9205c0",
@@ -502,8 +502,8 @@
   "en": "Foreign keys"
  },
  "c17-4/10/0:html": {
-  "src": "7eb523e89157",
-  "en": "<p>A partitioned table can have FKs to other tables, and since PostgreSQL 12 it can also <em>be referenced</em> by FKs. Since the FK needs a unique constraint on the target, anything referencing <code>eventos</code> would have to carry <code>(id, criado_em)</code>. That is one more reason partitioned event and log tables are rarely FK targets.</p>"
+  "src": "068d79310673",
+  "en": "<p>A partitioned table can have FKs to other tables, and since PostgreSQL 12 it can also <em>be referenced</em> by FKs. Since the FK needs a unique constraint on the target, anything referencing <code>events</code> would have to carry <code>(id, created_at)</code>. That is one more reason partitioned event and log tables are rarely FK targets.</p>"
  },
  "c17-4/11:num": {
   "src": "8d6060ede114",
@@ -514,12 +514,12 @@
   "en": "Impossible uniqueness"
  },
  "c17-4/11:task": {
-  "src": "20b539b7e106",
-  "en": "<p>Try to create a <code>UNIQUE</code> constraint on <code>pedidos_h</code> on the <code>id</code> column alone and observe the error.</p>"
+  "src": "74bc7a41b016",
+  "en": "<p>Try to create a <code>UNIQUE</code> constraint on <code>orders_h</code> on the <code>id</code> column alone and observe the error.</p>"
  },
  "c17-4/11/x0:html": {
-  "src": "461ef057e6da",
-  "en": "<p><code>0A000</code> is <code>feature_not_supported</code>: the message says the constraint must include all the partitioning columns. In <code>pedidos_h</code> the key is <code>cliente_id</code>, so <code>UNIQUE (id, cliente_id)</code> is accepted. With HASH partitions by customer, that means “an order is unique within the customer,” which is often what the multi-tenant model actually wants.</p>"
+  "src": "adf40d08739c",
+  "en": "<p><code>0A000</code> is <code>feature_not_supported</code>: the message says the constraint must include all the partitioning columns. In <code>orders_h</code> the key is <code>customer_id</code>, so <code>UNIQUE (id, customer_id)</code> is accepted. With HASH partitions by customer, that means “an order is unique within the customer,” which is often what the multi-tenant model actually wants.</p>"
  },
  "c17-4/12:num": {
   "src": "92ca2f1402eb",
@@ -530,16 +530,16 @@
   "en": "A PK that partitioning accepts"
  },
  "c17-4/12:task": {
-  "src": "f6620154833c",
-  "en": "<p>Create a primary key on <code>pedidos_h</code> that PostgreSQL accepts, using the order’s <code>id</code> and whatever else is needed.</p>"
+  "src": "17b4d6970021",
+  "en": "<p>Create a primary key on <code>orders_h</code> that PostgreSQL accepts, using the order’s <code>id</code> and whatever else is needed.</p>"
  },
  "c17-4/12:hints/0": {
-  "src": "4edc2c5e501c",
-  "en": "The PK must contain <code>cliente_id</code>, the partition key."
+  "src": "d49325db0d22",
+  "en": "The PK must contain <code>customer_id</code>, the partition key."
  },
  "c17-4/12/x0:html": {
-  "src": "5889d56729ed",
-  "en": "<p>The PK on the parent creates a PK on each of the four partitions, each with its own local unique index. Column order matters for the index: <code>(id, cliente_id)</code> serves lookups by <code>id</code>; <code>(cliente_id, id)</code> serves lookups by customer, which within a HASH partition by customer tend to be the most common. Choose by the query, not by looks.</p>"
+  "src": "f568a196281d",
+  "en": "<p>The PK on the parent creates a PK on each of the four partitions, each with its own local unique index. Column order matters for the index: <code>(id, customer_id)</code> serves lookups by <code>id</code>; <code>(customer_id, id)</code> serves lookups by customer, which within a HASH partition by customer tend to be the most common. Choose by the query, not by looks.</p>"
  },
  "c17-5:title": {
   "src": "169e2ce1a49f",
@@ -550,8 +550,8 @@
   "en": "ATTACH PARTITION: load outside, attach afterward"
  },
  "c17-5/1:html": {
-  "src": "98a2a34795a7",
-  "en": "<p><code>CREATE TABLE … PARTITION OF</code> is the short way to create a partition, and it takes <code>ACCESS EXCLUSIVE</code> on the parent: it waits for the running queries to finish and, while it waits, holds back the new ones. With a ten-minute report running over <code>eventos</code>, that is ten minutes in which nobody else reads from or writes to the table. The other way is to create a standalone table with <code>LIKE</code> and attach it with <code>ATTACH PARTITION</code>, which lets the rest of the table keep working.</p>"
+  "src": "59df5e918d41",
+  "en": "<p><code>CREATE TABLE … PARTITION OF</code> is the short way to create a partition, and it takes <code>ACCESS EXCLUSIVE</code> on the parent: it waits for the running queries to finish and, while it waits, holds back the new ones. With a ten-minute report running over <code>events</code>, that is ten minutes in which nobody else reads from or writes to the table. The other way is to create a standalone table with <code>LIKE</code> and attach it with <code>ATTACH PARTITION</code>, which lets the rest of the table keep working.</p>"
  },
  "c17-5/2:html": {
   "src": "c261fabcf698",
@@ -562,8 +562,8 @@
   "en": "Separate load and ATTACH without a scan"
  },
  "c17-5/3:sql": {
-  "src": "48c653768120",
-  "en": "CREATE TABLE eventos_2026_01 (LIKE eventos INCLUDING DEFAULTS INCLUDING CONSTRAINTS);\nINSERT INTO eventos_2026_01\nSELECT 200000 + g, timestamptz '2026-01-01 00:00:00-03' + g * interval '5 minutes', 1 + g % 5000, 'view', 1\nFROM generate_series(1, 5000) g;\n\n-- the CHECK proves the bounds; ATTACH reuses it and doesn't scan the table\nALTER TABLE eventos_2026_01 ADD CONSTRAINT eventos_2026_01_limites\n  CHECK (criado_em >= '2026-01-01 00:00:00-03' AND criado_em < '2026-02-01 00:00:00-03');\n\nALTER TABLE eventos ATTACH PARTITION eventos_2026_01\n  FOR VALUES FROM ('2026-01-01 00:00:00-03') TO ('2026-02-01 00:00:00-03');\n\nSELECT tableoid::regclass, count(*) FROM eventos WHERE criado_em >= '2025-12-01' GROUP BY 1 ORDER BY 1;"
+  "src": "ca4eb2c44438",
+  "en": "CREATE TABLE events_2026_01 (LIKE events INCLUDING DEFAULTS INCLUDING CONSTRAINTS);\nINSERT INTO events_2026_01\nSELECT 200000 + g, timestamptz '2026-01-01 00:00:00-03' + g * interval '5 minutes', 1 + g % 5000, 'view', 1\nFROM generate_series(1, 5000) g;\n\n-- the CHECK proves the bounds; ATTACH reuses it and doesn't scan the table\nALTER TABLE events_2026_01 ADD CONSTRAINT events_2026_01_limits\n  CHECK (created_at >= '2026-01-01 00:00:00-03' AND created_at < '2026-02-01 00:00:00-03');\n\nALTER TABLE events ATTACH PARTITION events_2026_01\n  FOR VALUES FROM ('2026-01-01 00:00:00-03') TO ('2026-02-01 00:00:00-03');\n\nSELECT tableoid::regclass, count(*) FROM events WHERE created_at >= '2025-12-01' GROUP BY 1 ORDER BY 1;"
  },
  "c17-5/4:html": {
   "src": "5a4fed18dc7e",
@@ -622,8 +622,8 @@
   "en": "SQL (production)"
  },
  "c17-5/13:text": {
-  "src": "6cb0c7ed8515",
-  "en": "ALTER TABLE eventos DETACH PARTITION eventos_2025_01 CONCURRENTLY;\n-- if the session drops midway:\nALTER TABLE eventos DETACH PARTITION eventos_2025_01 FINALIZE;\nDROP TABLE eventos_2025_01;"
+  "src": "4228988d6ddb",
+  "en": "ALTER TABLE events DETACH PARTITION events_2025_01 CONCURRENTLY;\n-- if the session drops midway:\nALTER TABLE events DETACH PARTITION events_2025_01 FINALIZE;\nDROP TABLE events_2025_01;"
  },
  "c17-5/14:text": {
   "src": "bd35b3c66b79",
@@ -638,13 +638,13 @@
   "en": "Logs by quarter and, within it, by level"
  },
  "c17-5/16:sql": {
-  "src": "9bb516a45ae5",
-  "en": "CREATE TABLE logs (dia date NOT NULL, nivel text NOT NULL, msg text) PARTITION BY RANGE (dia);\n\nCREATE TABLE logs_2025_q1 PARTITION OF logs\n  FOR VALUES FROM ('2025-01-01') TO ('2025-04-01')\n  PARTITION BY LIST (nivel);\nCREATE TABLE logs_2025_q1_erro   PARTITION OF logs_2025_q1 FOR VALUES IN ('erro');\nCREATE TABLE logs_2025_q1_outros PARTITION OF logs_2025_q1 DEFAULT;\n\nINSERT INTO logs VALUES ('2025-02-01', 'erro', 'disk full'), ('2025-02-01', 'info', 'ok');\n\nSELECT tableoid::regclass, * FROM logs;\nSELECT relid, parentrelid, isleaf, level FROM pg_partition_tree('logs');\nEXPLAIN (COSTS OFF) SELECT * FROM logs WHERE nivel = 'erro';",
+  "src": "2fee808df4bc",
+  "en": "CREATE TABLE logs (day date NOT NULL, level text NOT NULL, msg text) PARTITION BY RANGE (day);\n\nCREATE TABLE logs_2025_q1 PARTITION OF logs\n  FOR VALUES FROM ('2025-01-01') TO ('2025-04-01')\n  PARTITION BY LIST (level);\nCREATE TABLE logs_2025_q1_error   PARTITION OF logs_2025_q1 FOR VALUES IN ('erro');\nCREATE TABLE logs_2025_q1_others PARTITION OF logs_2025_q1 DEFAULT;\n\nINSERT INTO logs VALUES ('2025-02-01', 'erro', 'disk full'), ('2025-02-01', 'info', 'ok');\n\nSELECT tableoid::regclass, * FROM logs;\nSELECT relid, parentrelid, isleaf, level FROM pg_partition_tree('logs');\nEXPLAIN (COSTS OFF) SELECT * FROM logs WHERE level = 'erro';",
   "allow": "literals"
  },
  "c17-5/17:html": {
-  "src": "376955add2cd",
-  "en": "<p>Pruning works at every level: the filter on <code>nivel</code> alone already discards the <code>logs_2025_q1_outros</code> subpartition. Subpartitioning multiplies the number of partitions (12 months × 16 hashes = 192 tables per year), and planning cost grows with it. Use it only when one level isn’t enough.</p>",
+  "src": "b7c58b2f7611",
+  "en": "<p>Pruning works at every level: the filter on <code>level</code> alone already discards the <code>logs_2025_q1_others</code> subpartition. Subpartitioning multiplies the number of partitions (12 months × 16 hashes = 192 tables per year), and planning cost grows with it. Use it only when one level isn’t enough.</p>",
   "allow": "code"
  },
  "c17-5/18:num": {
@@ -656,17 +656,17 @@
   "en": "Attach February"
  },
  "c17-5/18:task": {
-  "src": "600af48c13e2",
-  "en": "<p>Create the ordinary table <code>eventos_2026_02</code> with the same structure as <code>eventos</code>, insert into it an event <code>(500000, '2026-02-10 12:00:00-03', 7, 'click', 9.99)</code>, and attach it to <code>eventos</code> as the February 2026 partition (bounds in Brasília time).</p>",
+  "src": "61a0ec6d7278",
+  "en": "<p>Create the ordinary table <code>events_2026_02</code> with the same structure as <code>events</code>, insert into it an event <code>(500000, '2026-02-10 12:00:00-03', 7, 'click', 9.99)</code>, and attach it to <code>events</code> as the February 2026 partition (bounds in Brasília time).</p>",
   "allow": "portuguese"
  },
  "c17-5/18:hints/0": {
-  "src": "556e68d2d793",
-  "en": "<code>CREATE TABLE … (LIKE eventos);</code> then <code>ALTER TABLE eventos ATTACH PARTITION … FOR VALUES FROM (…) TO (…);</code>"
+  "src": "c26b2fbe121b",
+  "en": "<code>CREATE TABLE … (LIKE events);</code> then <code>ALTER TABLE events ATTACH PARTITION … FOR VALUES FROM (…) TO (…);</code>"
  },
  "c17-5/18/x0:html": {
-  "src": "9ec3f7941a50",
-  "en": "<p>Without a prior <code>CHECK</code>, the <code>ATTACH</code> scanned the table to validate its single row: cheap here, expensive with 50 million rows, and done under a lock. For large loads, create the <code>CHECK</code> first (it can be created <code>NOT VALID</code> and validated later with <code>VALIDATE CONSTRAINT</code>, which takes a weaker lock). <code>LIKE eventos</code> copies columns and types; add <code>INCLUDING ALL</code> to copy defaults, constraints, and indexes, or let the <code>ATTACH</code> create whichever of the parent’s indexes are missing.</p>"
+  "src": "f95709f3e30a",
+  "en": "<p>Without a prior <code>CHECK</code>, the <code>ATTACH</code> scanned the table to validate its single row: cheap here, expensive with 50 million rows, and done under a lock. For large loads, create the <code>CHECK</code> first (it can be created <code>NOT VALID</code> and validated later with <code>VALIDATE CONSTRAINT</code>, which takes a weaker lock). <code>LIKE events</code> copies columns and types; add <code>INCLUDING ALL</code> to copy defaults, constraints, and indexes, or let the <code>ATTACH</code> create whichever of the parent’s indexes are missing.</p>"
  },
  "c17-5/19:num": {
   "src": "2d52d196a987",
@@ -677,8 +677,8 @@
   "en": "Retention policy"
  },
  "c17-5/19:task": {
-  "src": "13a5b6cfbcfa",
-  "en": "<p>Retention for <code>eventos</code> is 10 months. Remove the January and February 2025 partitions from the table (the data can be discarded), without using <code>DELETE</code>.</p>"
+  "src": "7332841a6248",
+  "en": "<p>Retention for <code>events</code> is 10 months. Remove the January and February 2025 partitions from the table (the data can be discarded), without using <code>DELETE</code>.</p>"
  },
  "c17-5/19:hints/0": {
   "src": "38554347a609",
@@ -697,20 +697,20 @@
   "en": "Two levels"
  },
  "c17-5/20:task": {
-  "src": "f9e6a2121ef0",
-  "en": "<p>Create <code>metricas (dia date NOT NULL, host_id int NOT NULL, valor real)</code> partitioned by <code>RANGE (dia)</code>, with a <code>metricas_2026_01</code> partition for January 2026 that is <strong>subpartitioned</strong> by <code>HASH (host_id)</code> into two partitions: <code>metricas_2026_01_h0</code> and <code>metricas_2026_01_h1</code>.</p>"
+  "src": "9cd6a689ea1f",
+  "en": "<p>Create <code>metrics (day date NOT NULL, host_id int NOT NULL, value real)</code> partitioned by <code>RANGE (day)</code>, with a <code>metrics_2026_01</code> partition for January 2026 that is <strong>subpartitioned</strong> by <code>HASH (host_id)</code> into two partitions: <code>metrics_2026_01_h0</code> and <code>metrics_2026_01_h1</code>.</p>"
  },
  "c17-5/20:hints/0": {
-  "src": "c573717372d4",
-  "en": "The January partition is created with <code>PARTITION OF metricas FOR VALUES FROM … TO … PARTITION BY HASH (host_id)</code>."
+  "src": "eb6f204690d1",
+  "en": "The January partition is created with <code>PARTITION OF metrics FOR VALUES FROM … TO … PARTITION BY HASH (host_id)</code>."
  },
  "c17-5/20:hints/1": {
-  "src": "4355bf8a8711",
-  "en": "The subpartitions: <code>PARTITION OF metricas_2026_01 FOR VALUES WITH (MODULUS 2, REMAINDER 0)</code> and <code>REMAINDER 1</code>."
+  "src": "c951a812431d",
+  "en": "The subpartitions: <code>PARTITION OF metrics_2026_01 FOR VALUES WITH (MODULUS 2, REMAINDER 0)</code> and <code>REMAINDER 1</code>."
  },
  "c17-5/20/x0:html": {
-  "src": "6b15638753f8",
-  "en": "<p>The intermediate partition <code>metricas_2026_01</code> has <code>relkind = 'p'</code>: it stores no data, it only routes. An <code>INSERT</code> into <code>metricas</code> goes down two levels. Queries with <code>WHERE dia = …</code> prune the first level; with <code>WHERE host_id = …</code>, the second; with both, they reach a single leaf.</p>"
+  "src": "931856c4c92f",
+  "en": "<p>The intermediate partition <code>metrics_2026_01</code> has <code>relkind = 'p'</code>: it stores no data, it only routes. An <code>INSERT</code> into <code>metrics</code> goes down two levels. Queries with <code>WHERE day = …</code> prune the first level; with <code>WHERE host_id = …</code>, the second; with both, they reach a single leaf.</p>"
  },
  "c17-6:title": {
   "src": "9ba9c77bca26",
@@ -721,8 +721,8 @@
   "en": "Partitionwise join and aggregate"
  },
  "c17-6/1:html": {
-  "src": "c13976ae3a3f",
-  "en": "<p>When two tables are partitioned the same way (same key, same bounds or same <code>MODULUS</code>) and the join is on the partition key, the join can be done partition by partition: <code>pedidos_h0</code> with <code>faturas_h0</code>, <code>pedidos_h1</code> with <code>faturas_h1</code>… Each join is smaller, fits better in memory, and, on servers with parallelism, can run in different workers. Aggregations grouped by the partition key can be done entirely within each partition. Both optimizations are <strong>off</strong> by default, because they increase planning time:</p>"
+  "src": "22ddb42eaade",
+  "en": "<p>When two tables are partitioned the same way (same key, same bounds or same <code>MODULUS</code>) and the join is on the partition key, the join can be done partition by partition: <code>orders_h0</code> with <code>invoices_h0</code>, <code>orders_h1</code> with <code>invoices_h1</code>… Each join is smaller, fits better in memory, and, on servers with parallelism, can run in different workers. Aggregations grouped by the partition key can be done entirely within each partition. Both optimizations are <strong>off</strong> by default, because they increase planning time:</p>"
  },
  "c17-6/2:title": {
   "src": "aa7aa07adb3e",
@@ -753,8 +753,8 @@
   "en": "365 partitions: planning time"
  },
  "c17-6/8:sql": {
-  "src": "1d51a36c9312",
-  "en": "CREATE TABLE leituras (sensor_id int NOT NULL, lido_em date NOT NULL, valor real)\n  PARTITION BY RANGE (lido_em);\nDO $$\nBEGIN\n  FOR d IN 0..364 LOOP\n    EXECUTE format('CREATE TABLE leituras_%s PARTITION OF leituras FOR VALUES FROM (%L) TO (%L)',\n      to_char(date '2025-01-01' + d, 'YYYYMMDD'), date '2025-01-01' + d, date '2025-01-01' + d + 1);\n  END LOOP;\nEND $$;\n\nCREATE FUNCTION plano(consulta text) RETURNS TABLE (ramos int, planejamento_ms numeric)\nLANGUAGE plpgsql AS $$\nDECLARE j jsonb;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON, SUMMARY) ' || consulta INTO j;\n  ramos := coalesce(jsonb_array_length(j -> 0 -> 'Plan' -> 'Plans' -> 0 -> 'Plans'), 1);\n  planejamento_ms := round((j -> 0 ->> 'Planning Time')::numeric, 2);\n  RETURN NEXT;\nEND $$;\n\nSELECT 'one day (pruned at planning)' AS consulta, * FROM plano($q$SELECT count(*) FROM leituras WHERE lido_em = '2025-06-01'$q$)\nUNION ALL\nSELECT 'by sensor (no pruning)', * FROM plano($q$SELECT count(*) FROM leituras WHERE sensor_id = 7$q$);",
+  "src": "e491a2ff0fd8",
+  "en": "CREATE TABLE readings (sensor_id int NOT NULL, read_at date NOT NULL, value real)\n  PARTITION BY RANGE (read_at);\nDO $$\nBEGIN\n  FOR d IN 0..364 LOOP\n    EXECUTE format('CREATE TABLE readings_%s PARTITION OF readings FOR VALUES FROM (%L) TO (%L)',\n      to_char(date '2025-01-01' + d, 'YYYYMMDD'), date '2025-01-01' + d, date '2025-01-01' + d + 1);\n  END LOOP;\nEND $$;\n\nCREATE FUNCTION plan(query text) RETURNS TABLE (branches int, planning_ms numeric)\nLANGUAGE plpgsql AS $$\nDECLARE j jsonb;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON, SUMMARY) ' || query INTO j;\n  branches := coalesce(jsonb_array_length(j -> 0 -> 'Plan' -> 'Plans' -> 0 -> 'Plans'), 1);\n  planning_ms := round((j -> 0 ->> 'Planning Time')::numeric, 2);\n  RETURN NEXT;\nEND $$;\n\nSELECT 'one day (pruned at planning)' AS query, * FROM plan($q$SELECT count(*) FROM readings WHERE read_at = '2025-06-01'$q$)\nUNION ALL\nSELECT 'by sensor (no pruning)', * FROM plan($q$SELECT count(*) FROM readings WHERE sensor_id = 7$q$);",
   "allow": "literals"
  },
  "c17-6/9:html": {
@@ -774,8 +774,8 @@
   "en": "Root, ancestors, and bounds"
  },
  "c17-6/13:html": {
-  "src": "52c7740c0543",
-  "en": "<p><code>partstrat</code> is <code>r</code> (range), <code>l</code> (list), or <code>h</code> (hash). <code>pg_get_partkeydef</code> shows the key as it was declared (it can be an expression, like <code>RANGE ((criado_em::date))</code> on a <code>timestamp</code> column). With subpartitions, <code>pg_partition_ancestors</code> returns the whole chain up to the root, and <code>pg_partition_root</code> jumps straight to it.</p>"
+  "src": "850bb2c9ee91",
+  "en": "<p><code>partstrat</code> is <code>r</code> (range), <code>l</code> (list), or <code>h</code> (hash). <code>pg_get_partkeydef</code> shows the key as it was declared (it can be an expression, like <code>RANGE ((created_at::date))</code> on a <code>timestamp</code> column). With subpartitions, <code>pg_partition_ancestors</code> returns the whole chain up to the root, and <code>pg_partition_root</code> jumps straight to it.</p>"
  },
  "c17-6/14:text": {
   "src": "ac16e34aeba2",
@@ -850,20 +850,20 @@
   "en": "Quick check"
  },
  "c17-6/16:question": {
-  "src": "b7f1980540f5",
-  "en": "The <code>pedidos</code> table (800 GB) is partitioned by <code>HASH (cliente_id)</code> into 64 partitions. The most frequent query is <code>WHERE id = $1</code> (the order id). What can you expect?"
+  "src": "d225dc2ff396",
+  "en": "The <code>orders</code> table (800 GB) is partitioned by <code>HASH (customer_id)</code> into 64 partitions. The most frequent query is <code>WHERE id = $1</code> (the order id). What can you expect?"
  },
  "c17-6/16:why": {
-  "src": "c4ebbd585056",
-  "en": "<p>Without <code>cliente_id</code> in the <code>WHERE</code>, PostgreSQL has no way of knowing which partition the order is in, and there is no global index. That is 64 lookups in 64 local indexes, plus planning 64 branches. The query works, but it is 64 times the work of a single table. Either the application starts sending <code>cliente_id</code> along (common in multi-tenant setups), or the partition key is wrong for this access pattern.</p>"
+  "src": "3008f9e64b99",
+  "en": "<p>Without <code>customer_id</code> in the <code>WHERE</code>, PostgreSQL has no way of knowing which partition the order is in, and there is no global index. That is 64 lookups in 64 local indexes, plus planning 64 branches. The query works, but it is 64 times the work of a single table. Either the application starts sending <code>customer_id</code> along (common in multi-tenant setups), or the partition key is wrong for this access pattern.</p>"
  },
  "c17-6/16:options/A": {
   "src": "02f03fac4b30",
   "en": "It reads only one partition, because the <code>id</code> determines the customer."
  },
  "c17-6/16:options/C": {
-  "src": "95db53f62a86",
-  "en": "It fails, because the PK must contain <code>cliente_id</code>."
+  "src": "b4466ebd3e3e",
+  "en": "It fails, because the PK must contain <code>customer_id</code>."
  },
  "c17-6/16:options/D": {
   "src": "f158399b3db8",
@@ -882,8 +882,8 @@
   "en": "Partition inventory"
  },
  "c17-6/17:task": {
-  "src": "3786dd11b51a",
-  "en": "<p>List all the leaf partitions of <code>contas</code> and <code>pedidos_h</code>, with the columns <code>tabela</code> (the parent, as text), <code>particao</code> (as text), and <code>limites</code> (the bound expression).</p>"
+  "src": "bee8fda78155",
+  "en": "<p>List all the leaf partitions of <code>accounts</code> and <code>orders_h</code>, with the columns <code>table_name</code> (the parent, as text), <code>partition</code> (as text), and <code>limits</code> (the bound expression).</p>"
  },
  "c17-6/17:hints/0": {
   "src": "7a4c2e5360fa",
@@ -906,16 +906,16 @@
   "en": "Partition or not?"
  },
  "c17-6/18:task": {
-  "src": "d38fe46ab02a",
-  "en": "<p>A <code>notificacoes</code> table has 300 million rows and receives 100 million a month. Notifications older than 90 days are deleted every night with a <code>DELETE … WHERE criado_em &lt; now() - interval '90 days'</code> that takes 40 minutes and makes the replicas lag. The queries are almost always <code>WHERE usuario_id = $1 ORDER BY criado_em DESC LIMIT 20</code>. Is it worth partitioning? By which key, at what granularity, and what changes in the indexes?</p>"
+  "src": "f784512a66e7",
+  "en": "<p>A <code>notifications</code> table has 300 million rows and receives 100 million a month. Notifications older than 90 days are deleted every night with a <code>DELETE … WHERE created_at &lt; now() - interval '90 days'</code> that takes 40 minutes and makes the replicas lag. The queries are almost always <code>WHERE user_id = $1 ORDER BY created_at DESC LIMIT 20</code>. Is it worth partitioning? By which key, at what granularity, and what changes in the indexes?</p>"
  },
  "c17-6/18:solution": {
-  "src": "3e846ac1817d",
-  "en": "-- Sketch of the proposed solution\nCREATE TABLE notificacoes (\n  id bigint GENERATED ALWAYS AS IDENTITY,\n  usuario_id bigint NOT NULL,\n  criado_em timestamptz NOT NULL,\n  corpo jsonb NOT NULL,\n  PRIMARY KEY (id, criado_em)\n) PARTITION BY RANGE (criado_em);\nCREATE INDEX ON notificacoes (usuario_id, criado_em DESC);\n-- weekly or monthly partitions created ahead of time; retention = DETACH CONCURRENTLY + DROP"
+  "src": "e27f6ad4f395",
+  "en": "-- Sketch of the proposed solution\nCREATE TABLE notifications (\n  id bigint GENERATED ALWAYS AS IDENTITY,\n  user_id bigint NOT NULL,\n  created_at timestamptz NOT NULL,\n  body jsonb NOT NULL,\n  PRIMARY KEY (id, created_at)\n) PARTITION BY RANGE (created_at);\nCREATE INDEX ON notifications (user_id, created_at DESC);\n-- weekly or monthly partitions created ahead of time; retention = DETACH CONCURRENTLY + DROP"
  },
  "c17-6/18/x0:html": {
-  "src": "edb0b034f3c0",
-  "en": "<p>Yes, by <code>RANGE (criado_em)</code>: the reason is retention, which becomes <code>DETACH CONCURRENTLY</code> + <code>DROP</code> of a partition (seconds, almost no WAL) instead of a <code>DELETE</code> of more than 3 million rows a night. Granularity: monthly gives about 4 live partitions (90 days), with slightly delayed discarding; weekly gives about 13, with more precise retention. Both are small numbers of partitions. The main query doesn’t filter by date, so it reads all the live partitions; with the <code>(usuario_id, criado_em DESC)</code> index on each one, that is a few B-tree descents and a <code>Merge Append</code> that preserves the order. If the query only looks at the last 7 days, adding that filter prunes the rest. The PK becomes <code>(id, criado_em)</code>, and no FK can point to the table by <code>id</code> alone.</p>"
+  "src": "4cc9a61f4349",
+  "en": "<p>Yes, by <code>RANGE (created_at)</code>: the reason is retention, which becomes <code>DETACH CONCURRENTLY</code> + <code>DROP</code> of a partition (seconds, almost no WAL) instead of a <code>DELETE</code> of more than 3 million rows a night. Granularity: monthly gives about 4 live partitions (90 days), with slightly delayed discarding; weekly gives about 13, with more precise retention. Both are small numbers of partitions. The main query doesn’t filter by date, so it reads all the live partitions; with the <code>(user_id, created_at DESC)</code> index on each one, that is a few B-tree descents and a <code>Merge Append</code> that preserves the order. If the query only looks at the last 7 days, adding that filter prunes the rest. The PK becomes <code>(id, created_at)</code>, and no FK can point to the table by <code>id</code> alone.</p>"
  },
  "c17-7:title": {
   "src": "271ec5ea038b",
@@ -938,8 +938,8 @@
   "en": "Partitioning: one server"
  },
  "c17-7/1:svg/1": {
-  "src": "d3b3ecbdd2aa",
-  "en": "eventos (planner, pruning, single WAL)"
+  "src": "33c9c581856a",
+  "en": "events (planner, pruning, single WAL)"
  },
  "c17-7/1:svg/2": {
   "src": "e1ba4d8b1035",
@@ -1002,15 +1002,15 @@
   "en": "<p>The shard key decides, forever (or until an expensive rebalance), which data lives together. Four criteria, in order of importance:</p>"
  },
  "c17-7/4:html": {
-  "src": "a5b55be40cbc",
-  "en": "<ol>\n  <li><strong>Query locality.</strong> The most frequent queries and transactions should touch a single shard. In a multi-tenant SaaS, almost everything is “within one tenant”: <code>tenant_id</code> is the natural key, and all of the tenant’s tables (orders, items, payments) carry that column and are sharded by it.</li>\n  <li><strong>Cardinality.</strong> There must be many more values than shards, so the data can be distributed and redistributed. <code>uf</code> (27 values) is bad; <code>cliente_id</code> (millions) is good.</li>\n  <li><strong>Even distribution of volume.</strong> Having many values isn’t enough; the volume per value needs to be similar, or the large values need to fit in one shard.</li>\n  <li><strong>No hot spots over time.</strong> A monotonic key (sequential id, timestamp) with range routing sends every new write to the last shard.</li>\n</ol>"
+  "src": "bc7bd3c51528",
+  "en": "<ol>\n  <li><strong>Query locality.</strong> The most frequent queries and transactions should touch a single shard. In a multi-tenant SaaS, almost everything is “within one tenant”: <code>tenant_id</code> is the natural key, and all of the tenant’s tables (orders, items, payments) carry that column and are sharded by it.</li>\n  <li><strong>Cardinality.</strong> There must be many more values than shards, so the data can be distributed and redistributed. <code>state</code> (27 values) is bad; <code>customer_id</code> (millions) is good.</li>\n  <li><strong>Even distribution of volume.</strong> Having many values isn’t enough; the volume per value needs to be similar, or the large values need to fit in one shard.</li>\n  <li><strong>No hot spots over time.</strong> A monotonic key (sequential id, timestamp) with range routing sends every new write to the last shard.</li>\n</ol>"
  },
  "c17-7/5:text": {
   "src": "c017b49a2261",
   "en": "Hash routing"
  },
  "c17-7/6:html": {
-  "src": "3a73c034a162",
+  "src": "22300bc58028",
   "en": "<p>The most common form is <code>shard = hash(key) mod N</code>. It spreads any key well, including sequential ones. PostgreSQL has ready-made hash functions (<code>hashint4</code>, <code>hashint8</code>, <code>hashtext</code>), which return a signed <code>int4</code>. That creates the first pitfall:</p>",
   "allow": "code"
  },
@@ -1019,8 +1019,8 @@
   "en": "abs() of a hash can overflow"
  },
  "c17-7/7:sql": {
-  "src": "ebfde0a83c31",
-  "en": "SELECT abs(hashtext('x')) AS ok;\nSELECT abs(-2147483648) AS estoura;   -- a hash can be exactly this value"
+  "src": "4ec8143b018e",
+  "en": "SELECT abs(hashtext('x')) AS ok;\nSELECT abs(-2147483648) AS overflows;   -- a hash can be exactly this value"
  },
  "c17-7/8:html": {
   "src": "86cf94be1fb8",
@@ -1039,12 +1039,12 @@
   "en": "Well-distributed keys, unbalanced volume"
  },
  "c17-7/11:sql": {
-  "src": "19e5c6be1a7a",
-  "en": "WITH clientes AS (\n  SELECT g AS cliente_id,\n         CASE WHEN g = 7 THEN 200000        -- one giant customer\n              WHEN g % 100 = 0 THEN 5000    -- 1% large customers\n              ELSE 50 END AS linhas\n  FROM generate_series(1, 10000) g\n)\nSELECT (hashint4(cliente_id)::bigint & 2147483647) % 4 AS shard,\n       count(*) AS clientes,\n       sum(linhas) AS linhas,\n       round(100.0 * sum(linhas) / sum(sum(linhas)) OVER (), 1) AS pct_linhas\nFROM clientes\nGROUP BY 1\nORDER BY 1;"
+  "src": "a0961b9ee619",
+  "en": "WITH customers AS (\n  SELECT g AS customer_id,\n         CASE WHEN g = 7 THEN 200000        -- one giant customer\n              WHEN g % 100 = 0 THEN 5000    -- 1% large customers\n              ELSE 50 END AS rows\n  FROM generate_series(1, 10000) g\n)\nSELECT (hashint4(customer_id)::bigint & 2147483647) % 4 AS shard,\n       count(*) AS customers,\n       sum(rows) AS rows,\n       round(100.0 * sum(rows) / sum(sum(rows)) OVER (), 1) AS pct_rows\nFROM customers\nGROUP BY 1\nORDER BY 1;"
  },
  "c17-7/12:html": {
-  "src": "3f230a1bcb32",
-  "en": "<p>The number of customers per shard is balanced, but the shard that got customer 7 carries far more rows than the others. Hashing doesn’t solve the “celebrity customer.” The ways out: isolate large tenants in dedicated shards (Citus calls this <em>tenant isolation</em>), or use a composite key for them (<code>(tenant_id, usuario_id)</code>) and accept that that tenant’s queries span shards.</p>"
+  "src": "10ded9bf93c9",
+  "en": "<p>The number of customers per shard is balanced, but the shard that got customer 7 carries far more rows than the others. Hashing doesn’t solve the “celebrity customer.” The ways out: isolate large tenants in dedicated shards (Citus calls this <em>tenant isolation</em>), or use a composite key for them (<code>(tenant_id, user_id)</code>) and accept that that tenant’s queries span shards.</p>"
  },
  "c17-7/13:text": {
   "src": "d70770354328",
@@ -1059,8 +1059,8 @@
   "en": "Id ranges with a sequential id: the hot shard"
  },
  "c17-7/15:sql": {
-  "src": "1f12520d6c98",
-  "en": "WITH pedidos AS (\n  SELECT g AS id, date '2025-01-01' + (g / 274) AS dia   -- ids grow over time\n  FROM generate_series(1, 100000) g\n)\nSELECT CASE WHEN id <= 25000 THEN 0 WHEN id <= 50000 THEN 1 WHEN id <= 75000 THEN 2 ELSE 3 END AS shard,\n       count(*) AS total,\n       count(*) FILTER (WHERE dia >= '2025-12-01') AS escritas_em_dezembro\nFROM pedidos\nGROUP BY 1\nORDER BY 1;"
+  "src": "10cc3a95bf2f",
+  "en": "WITH orders AS (\n  SELECT g AS id, date '2025-01-01' + (g / 274) AS day   -- ids grow over time\n  FROM generate_series(1, 100000) g\n)\nSELECT CASE WHEN id <= 25000 THEN 0 WHEN id <= 50000 THEN 1 WHEN id <= 75000 THEN 2 ELSE 3 END AS shard,\n       count(*) AS total,\n       count(*) FILTER (WHERE day >= '2025-12-01') AS writes_in_december\nFROM orders\nGROUP BY 1\nORDER BY 1;"
  },
  "c17-7/16:html": {
   "src": "9674a04293b2",
@@ -1083,8 +1083,8 @@
   "en": "Distribute the customers"
  },
  "c17-7/18:task": {
-  "src": "faddc8ca98cc",
-  "en": "<p>For the <code>id</code>s in the loja database’s <code>public.clientes</code> table, compute which of <strong>3</strong> shards each customer would land in with <code>(hashint4(id)::bigint &amp; 2147483647) % 3</code>, and return how many customers each shard gets. Columns: <code>shard</code>, <code>clientes</code>.</p>"
+  "src": "a85d21384e43",
+  "en": "<p>For the <code>id</code>s in the store database’s <code>public.customers</code> table, compute which of <strong>3</strong> shards each customer would land in with <code>(hashint4(id)::bigint &amp; 2147483647) % 3</code>, and return how many customers each shard gets. Columns: <code>shard</code>, <code>customers</code>.</p>"
  },
  "c17-7/18:hints/0": {
   "src": "9e7dac5a8f2a",
@@ -1104,12 +1104,12 @@
   "allow": "portuguese"
  },
  "c17-7/19:task": {
-  "src": "d52658075e3a",
-  "en": "<p>A colleague proposed sharding the loja database’s customers by <code>uf</code>, one shard per state (UF). Using <code>public.pedidos</code> joined with <code>public.clientes</code>, show how many orders each state would have and the percentage of the total (rounded to 1 decimal place), from largest to smallest, breaking ties alphabetically by state. Columns: <code>uf</code>, <code>pedidos</code>, <code>pct</code>. Ignore customers with no state.</p>"
+  "src": "2d93e8c99c94",
+  "en": "<p>A colleague proposed sharding the store database’s customers by <code>state</code>, one shard per state (UF). Using <code>public.orders</code> joined with <code>public.customers</code>, show how many orders each state would have and the percentage of the total (rounded to 1 decimal place), from largest to smallest, breaking ties alphabetically by state. Columns: <code>state</code>, <code>orders</code>, <code>pct</code>. Ignore customers with no state.</p>"
  },
  "c17-7/19:hints/0": {
-  "src": "42f65fc82272",
-  "en": "Aggregate by <code>c.uf</code> and use <code>sum(count(*)) OVER ()</code> for the total."
+  "src": "cc0e9d78af9d",
+  "en": "Aggregate by <code>c.state</code> and use <code>sum(count(*)) OVER ()</code> for the total."
  },
  "c17-7/19/x0:html": {
   "src": "079e23ea0e84",
@@ -1124,19 +1124,19 @@
   "en": "Cross-shard queries and distributed aggregation"
  },
  "c17-8/1:html": {
-  "src": "a8b09b1b118d",
-  "en": "<p>A query that doesn’t supply the shard key has to go to every shard (<em>scatter-gather</em>): the coordinator sends the query, each shard computes its part, and the coordinator combines them. Latency becomes that of the slowest shard. For aggregations, combining takes care, because not every aggregate is decomposable. The four HASH partitions of <code>pedidos_h</code> serve to simulate four shards:</p>"
+  "src": "bc756e95e931",
+  "en": "<p>A query that doesn’t supply the shard key has to go to every shard (<em>scatter-gather</em>): the coordinator sends the query, each shard computes its part, and the coordinator combines them. Latency becomes that of the slowest shard. For aggregations, combining takes care, because not every aggregate is decomposable. The four HASH partitions of <code>orders_h</code> serve to simulate four shards:</p>"
  },
  "c17-8/2:title": {
   "src": "ab5cdb3f9409",
   "en": "Partial aggregates per shard and the correct combination"
  },
  "c17-8/2:sql": {
-  "src": "9b4021fc00cb",
-  "en": "WITH parcial AS (               -- what each shard would return\n  SELECT tableoid::regclass AS shard,\n         count(*) AS n, sum(total) AS soma, avg(total) AS media,\n         min(total) AS minimo, max(total) AS maximo\n  FROM pedidos_h\n  GROUP BY tableoid\n)\nSELECT sum(n)                         AS n,\n       sum(soma)                      AS soma,\n       round(sum(soma) / sum(n), 4)   AS media_correta,       -- sum of the sums / sum of the counts\n       round(avg(media), 4)           AS media_das_medias,    -- wrong: ignores each shard's size\n       min(minimo) AS minimo, max(maximo) AS maximo,\n       (SELECT round(avg(total), 4) FROM pedidos_h) AS media_real\nFROM parcial;"
+  "src": "6f975ad67ba1",
+  "en": "WITH partial AS (               -- what each shard would return\n  SELECT tableoid::regclass AS shard,\n         count(*) AS n, sum(total) AS sum, avg(total) AS average,\n         min(total) AS minimum, max(total) AS maximum\n  FROM orders_h\n  GROUP BY tableoid\n)\nSELECT sum(n)                         AS n,\n       sum(sum)                      AS sum,\n       round(sum(sum) / sum(n), 4)   AS correct_avg,       -- sum of the sums / sum of the counts\n       round(avg(average), 4)           AS avg_of_avgs,    -- wrong: ignores each shard's size\n       min(minimum) AS minimum, max(maximum) AS maximum,\n       (SELECT round(avg(total), 4) FROM orders_h) AS actual_avg\nFROM partial;"
  },
  "c17-8/3:html": {
-  "src": "d1ca3e02d08c",
+  "src": "e247d730e56e",
   "en": "<p><code>count</code>, <code>sum</code>, <code>min</code>, and <code>max</code> combine directly; <code>avg</code> has to be carried as <code>(sum, count)</code>. The average of the averages only matches the real average when every shard has the same number of rows; here the difference shows up only in the fourth decimal place, because the partitions are similar. Now put next to three shards with 25,000 orders averaging 459.57 a new shard with 100 orders averaging 900. The right calculation gives 460.16; the average of the averages gives 569.68, because the nearly empty shard weighed as much as the full ones. This is exactly what the <code>Partial HashAggregate</code> / <code>Finalize</code> of section 6 does: the partial state of <code>avg</code> is the pair (sum, count). <code>count(DISTINCT …)</code> and percentiles are worse:</p>",
   "allow": "code"
  },
@@ -1145,8 +1145,8 @@
   "en": "count(DISTINCT) doesn’t add up across shards"
  },
  "c17-8/5:html": {
-  "src": "557dc70cb0f7",
-  "en": "<p>The same <code>total</code> value appears in several shards and is counted several times. To combine distinct counts, each shard has to send the values (expensive) or a probabilistic sketch, like HyperLogLog (the <code>hll</code> extension, approximate). An important exception: if the <code>DISTINCT</code> column is the shard key, each value is in only one shard and the sum is correct, which is why <code>count(DISTINCT cliente_id)</code> on tables sharded by customer is cheap. Top-N also combines well if each shard returns its top N and the coordinator picks among them, as long as the ranking is per row and not by an aggregate whose group spans shards.</p>"
+  "src": "e9e709ed4a8a",
+  "en": "<p>The same <code>total</code> value appears in several shards and is counted several times. To combine distinct counts, each shard has to send the values (expensive) or a probabilistic sketch, like HyperLogLog (the <code>hll</code> extension, approximate). An important exception: if the <code>DISTINCT</code> column is the shard key, each value is in only one shard and the sum is correct, which is why <code>count(DISTINCT customer_id)</code> on tables sharded by customer is cheap. Top-N also combines well if each shard returns its top N and the coordinator picks among them, as long as the ranking is per row and not by an aggregate whose group spans shards.</p>"
  },
  "c17-8/6:text": {
   "src": "a7a0c8fb2ced",
@@ -1177,8 +1177,8 @@
   "en": "Consistent hashing: a ring with 64 virtual nodes per shard"
  },
  "c17-8/11:sql": {
-  "src": "78bba01db3d7",
-  "en": "CREATE TEMP TABLE anel AS\nSELECT n AS shard, v, hashtext(n || '#' || v) AS h\nFROM generate_series(0, 4) n, generate_series(1, 64) v;   -- shard 4 is the new one\nCREATE INDEX ON anel (h);\n\nWITH chaves AS (SELECT g AS k, hashtext(g::text) AS h FROM generate_series(1, 20000) g),\ndono AS (\n  SELECT k,\n         coalesce((SELECT shard FROM anel a WHERE a.shard < 4 AND a.h >= c.h ORDER BY a.h LIMIT 1),\n                  (SELECT shard FROM anel a WHERE a.shard < 4 ORDER BY a.h LIMIT 1)) AS com_4,\n         coalesce((SELECT shard FROM anel a WHERE a.h >= c.h ORDER BY a.h LIMIT 1),\n                  (SELECT shard FROM anel a ORDER BY a.h LIMIT 1)) AS com_5\n  FROM chaves c\n)\nSELECT round(100.0 * count(*) FILTER (WHERE com_4 <> com_5) / count(*), 1) AS pct_que_muda,\n       count(*) FILTER (WHERE com_4 <> com_5 AND com_5 <> 4)           AS mudaram_para_shard_antigo\nFROM dono;"
+  "src": "952437ce64df",
+  "en": "CREATE TEMP TABLE ring AS\nSELECT n AS shard, v, hashtext(n || '#' || v) AS h\nFROM generate_series(0, 4) n, generate_series(1, 64) v;   -- shard 4 is the new one\nCREATE INDEX ON ring (h);\n\nWITH keys AS (SELECT g AS k, hashtext(g::text) AS h FROM generate_series(1, 20000) g),\nowner AS (\n  SELECT k,\n         coalesce((SELECT shard FROM ring a WHERE a.shard < 4 AND a.h >= c.h ORDER BY a.h LIMIT 1),\n                  (SELECT shard FROM ring a WHERE a.shard < 4 ORDER BY a.h LIMIT 1)) AS with_4,\n         coalesce((SELECT shard FROM ring a WHERE a.h >= c.h ORDER BY a.h LIMIT 1),\n                  (SELECT shard FROM ring a ORDER BY a.h LIMIT 1)) AS with_5\n  FROM keys c\n)\nSELECT round(100.0 * count(*) FILTER (WHERE with_4 <> with_5) / count(*), 1) AS pct_changing,\n       count(*) FILTER (WHERE with_4 <> with_5 AND with_5 <> 4)           AS moved_to_old_shard\nFROM owner;"
  },
  "c17-8/12:html": {
   "src": "0fe10059b6ad",
@@ -1189,8 +1189,8 @@
   "en": "Citus: sharding inside PostgreSQL"
  },
  "c17-8/14:html": {
-  "src": "901edd0f1c10",
-  "en": "<p>Citus is an extension that turns a group of PostgreSQL servers into a distributed database: a <em>coordinator</em> receives the queries, and distributed tables are split into shards (ordinary tables, with names like <code>pedidos_102008</code>) spread across the <em>workers</em>. It isn’t installed here; the commands below are for a real cluster.</p>"
+  "src": "2acaad387915",
+  "en": "<p>Citus is an extension that turns a group of PostgreSQL servers into a distributed database: a <em>coordinator</em> receives the queries, and distributed tables are split into shards (ordinary tables, with names like <code>orders_102008</code>) spread across the <em>workers</em>. It isn’t installed here; the commands below are for a real cluster.</p>"
  },
  "c17-8/15:lang": {
   "src": "b9a2337fc63c",
@@ -1201,8 +1201,8 @@
   "en": "SQL (Citus)"
  },
  "c17-8/15:text": {
-  "src": "8f1e6243e6d8",
-  "en": "-- Tables distributed by the same key, co-located: shards with the same\n-- hash range live on the same worker, so joins on tenant_id are local.\nSELECT create_distributed_table('pedidos', 'tenant_id');\nSELECT create_distributed_table('itens_pedido', 'tenant_id', colocate_with => 'pedidos');\n\n-- Small, heavily read tables: a full copy on each worker (local joins with any shard).\nSELECT create_reference_table('produtos');\n\n-- Query with the shard key: routed to a single shard (\"router query\").\nSELECT sum(i.quantidade * i.preco)\nFROM pedidos p JOIN itens_pedido i ON i.tenant_id = p.tenant_id AND i.pedido_id = p.id\nWHERE p.tenant_id = 42;\n\n-- Without the shard key: goes to every shard, and the coordinator aggregates in two phases.\nSELECT status, count(*) FROM pedidos GROUP BY status;\n\n-- Inspection and operation\nSELECT * FROM citus_shards WHERE table_name = 'pedidos'::regclass LIMIT 5;\nSELECT citus_add_node('10.0.0.5', 5432);\nSELECT citus_rebalance_start();                         -- moves shards to the new node, online\nSELECT isolate_tenant_to_new_shard('pedidos', 7, cascade_option => 'CASCADE');  -- celebrity tenant"
+  "src": "67cf1387ae4f",
+  "en": "-- Tables distributed by the same key, co-located: shards with the same\n-- hash range live on the same worker, so joins on tenant_id are local.\nSELECT create_distributed_table('orders', 'tenant_id');\nSELECT create_distributed_table('order_items', 'tenant_id', colocate_with => 'orders');\n\n-- Small, heavily read tables: a full copy on each worker (local joins with any shard).\nSELECT create_reference_table('products');\n\n-- Query with the shard key: routed to a single shard (\"router query\").\nSELECT sum(i.quantity * i.price)\nFROM orders p JOIN order_items i ON i.tenant_id = p.tenant_id AND i.order_id = p.id\nWHERE p.tenant_id = 42;\n\n-- Without the shard key: goes to every shard, and the coordinator aggregates in two phases.\nSELECT status, count(*) FROM orders GROUP BY status;\n\n-- Inspection and operation\nSELECT * FROM citus_shards WHERE table_name = 'orders'::regclass LIMIT 5;\nSELECT citus_add_node('10.0.0.5', 5432);\nSELECT citus_rebalance_start();                         -- moves shards to the new node, online\nSELECT isolate_tenant_to_new_shard('orders', 7, cascade_option => 'CASCADE');  -- celebrity tenant"
  },
  "c17-8/16:html": {
   "src": "94526ac65e77",
@@ -1237,12 +1237,12 @@
   "en": "Quick check"
  },
  "c17-8/21:question": {
-  "src": "3bbc7776e1f9",
-  "en": "In a Citus cluster, <code>pedidos</code> and <code>pagamentos</code> are distributed by <code>tenant_id</code> and co-located. <code>produtos</code> is a reference table. Which of these queries runs entirely on a single worker?"
+  "src": "b1dc2bf835f2",
+  "en": "In a Citus cluster, <code>orders</code> and <code>payments</code> are distributed by <code>tenant_id</code> and co-located. <code>products</code> is a reference table. Which of these queries runs entirely on a single worker?"
  },
  "c17-8/21:why": {
-  "src": "1f9abfcedb54",
-  "en": "<p>With <code>tenant_id = 42</code>, the coordinator knows the shard; the join with <code>pagamentos</code> is co-located (the condition includes the shard key) and <code>produtos</code> exists on every worker. The <code>count(*)</code> and the <code>DISTINCT tenant_id</code> go to every shard. The query on <code>p.id = 1000</code> doesn’t supply the tenant: the join on <code>pedido_id</code> without <code>tenant_id</code> isn’t even a co-located join, and Citus has to go to every shard (or refuses, depending on the repartition join settings).</p>"
+  "src": "4ba20255ef0e",
+  "en": "<p>With <code>tenant_id = 42</code>, the coordinator knows the shard; the join with <code>payments</code> is co-located (the condition includes the shard key) and <code>products</code> exists on every worker. The <code>count(*)</code> and the <code>DISTINCT tenant_id</code> go to every shard. The query on <code>p.id = 1000</code> doesn’t supply the tenant: the join on <code>order_id</code> without <code>tenant_id</code> isn’t even a co-located join, and Citus has to go to every shard (or refuses, depending on the repartition join settings).</p>"
  },
  "c17-8/22:num": {
   "src": "2418af01c72c",
@@ -1253,16 +1253,16 @@
   "en": "Distributed average"
  },
  "c17-8/22:task": {
-  "src": "cdc17c7fcff6",
-  "en": "<p>Simulate a coordinator’s aggregation: from a subquery that returns, per partition of <code>faturas_h</code> (the “shard”), the count and the sum of <code>valor</code>, compute the global average of <code>valor</code> rounded to 2 decimal places. The outer query may only use the subquery’s columns. One column, <code>media</code>.</p>"
+  "src": "69ab43018d2d",
+  "en": "<p>Simulate a coordinator’s aggregation: from a subquery that returns, per partition of <code>invoices_h</code> (the “shard”), the count and the sum of <code>value</code>, compute the global average of <code>value</code> rounded to 2 decimal places. The outer query may only use the subquery’s columns. One column, <code>average</code>.</p>"
  },
  "c17-8/22:hints/0": {
-  "src": "fe2550d44f0a",
-  "en": "The subquery: <code>SELECT tableoid, count(*) AS n, sum(valor) AS soma FROM faturas_h GROUP BY tableoid</code>."
+  "src": "dc3bdb89273f",
+  "en": "The subquery: <code>SELECT tableoid, count(*) AS n, sum(value) AS sum FROM invoices_h GROUP BY tableoid</code>."
  },
  "c17-8/22:hints/1": {
-  "src": "7c0b247c9445",
-  "en": "On the outside: <code>round(sum(soma) / sum(n), 2)</code>."
+  "src": "2f6a31151fa1",
+  "en": "On the outside: <code>round(sum(sum) / sum(n), 2)</code>."
  },
  "c17-8/22/x0:html": {
   "src": "f26fa1e63cc1",
@@ -1277,16 +1277,16 @@
   "en": "The cost of doubling the cluster"
  },
  "c17-8/23:task": {
-  "src": "89748fb450f4",
-  "en": "<p>With routing <code>(hashint4(k)::bigint &amp; 2147483647) % N</code>, compute for keys 1 to 100,000 the percentage (1 decimal place) that changes shard in two scenarios: from 4 to 8 shards (column <code>de_4_para_8</code>) and from 4 to 6 shards (column <code>de_4_para_6</code>). One row.</p>"
+  "src": "fd278e8159cd",
+  "en": "<p>With routing <code>(hashint4(k)::bigint &amp; 2147483647) % N</code>, compute for keys 1 to 100,000 the percentage (1 decimal place) that changes shard in two scenarios: from 4 to 8 shards (column <code>from_4_to_8</code>) and from 4 to 6 shards (column <code>from_4_to_6</code>). One row.</p>"
  },
  "c17-8/23:hints/0": {
   "src": "cba36974042d",
   "en": "Use <code>count(*) FILTER (WHERE h % 4 &lt;&gt; h % 8)</code> over a subquery that computes <code>h</code> once."
  },
  "c17-8/23:solution": {
-  "src": "b119c46aab04",
-  "en": "SELECT round(100.0 * count(*) FILTER (WHERE h % 4 <> h % 8) / count(*), 1) AS de_4_para_8,\n       round(100.0 * count(*) FILTER (WHERE h % 4 <> h % 6) / count(*), 1) AS de_4_para_6\nFROM (SELECT hashint4(k)::bigint & 2147483647 AS h FROM generate_series(1, 100000) k) t;"
+  "src": "f7136ba79241",
+  "en": "SELECT round(100.0 * count(*) FILTER (WHERE h % 4 <> h % 8) / count(*), 1) AS from_4_to_8,\n       round(100.0 * count(*) FILTER (WHERE h % 4 <> h % 6) / count(*), 1) AS from_4_to_6\nFROM (SELECT hashint4(k)::bigint & 2147483647 AS h FROM generate_series(1, 100000) k) t;"
  },
  "c17-8/23/x0:html": {
   "src": "4e603e969f18",
@@ -1301,16 +1301,16 @@
   "en": "Choose the shard key"
  },
  "c17-8/24:task": {
-  "src": "40d98b69a90e",
-  "en": "<p>A multi-tenant e-commerce SaaS has the tables <code>lojas</code>, <code>produtos</code> (per store), <code>pedidos</code>, <code>itens_pedido</code>, <code>clientes</code> (per store), and <code>categorias_globais</code> (200 rows, shared by all stores). 99% of the queries come from a store dashboard. There is a daily internal report with revenue per store and a marketplace that searches products across all stores. Three stores account for 30% of the volume. Propose the shard key, the treatment of each table, and how to handle the large stores and the marketplace.</p>"
+  "src": "77b341d5b972",
+  "en": "<p>A multi-tenant e-commerce SaaS has the tables <code>stores</code>, <code>products</code> (per store), <code>orders</code>, <code>order_items</code>, <code>customers</code> (per store), and <code>global_categories</code> (200 rows, shared by all stores). 99% of the queries come from a store dashboard. There is a daily internal report with revenue per store and a marketplace that searches products across all stores. Three stores account for 30% of the volume. Propose the shard key, the treatment of each table, and how to handle the large stores and the marketplace.</p>"
  },
  "c17-8/24:solution": {
-  "src": "a26b5be4f686",
-  "en": "-- Sketch (Citus)\nSELECT create_distributed_table('lojas', 'loja_id');\nSELECT create_distributed_table('produtos', 'loja_id', colocate_with => 'lojas');\nSELECT create_distributed_table('pedidos', 'loja_id', colocate_with => 'lojas');\nSELECT create_distributed_table('itens_pedido', 'loja_id', colocate_with => 'lojas');\nSELECT create_distributed_table('clientes', 'loja_id', colocate_with => 'lojas');\nSELECT create_reference_table('categorias_globais');\n-- Composite PKs: (loja_id, id) on every distributed table; FKs include loja_id.\nSELECT isolate_tenant_to_new_shard('pedidos', 1, cascade_option => 'CASCADE');  -- for each large store"
+  "src": "3f8d1d1959ed",
+  "en": "-- Sketch (Citus)\nSELECT create_distributed_table('stores', 'store_id');\nSELECT create_distributed_table('products', 'store_id', colocate_with => 'stores');\nSELECT create_distributed_table('orders', 'store_id', colocate_with => 'stores');\nSELECT create_distributed_table('order_items', 'store_id', colocate_with => 'stores');\nSELECT create_distributed_table('customers', 'store_id', colocate_with => 'stores');\nSELECT create_reference_table('global_categories');\n-- Composite PKs: (store_id, id) on every distributed table; FKs include store_id.\nSELECT isolate_tenant_to_new_shard('orders', 1, cascade_option => 'CASCADE');  -- for each large store"
  },
  "c17-8/24/x0:html": {
-  "src": "146dc4ec7534",
-  "en": "<p><code>loja_id</code> on all the store’s tables, co-located: the dashboard (99% of the traffic) becomes single-shard queries, with local joins and local transactions. <code>categorias_globais</code> is a reference table. The primary keys become composite with <code>loja_id</code> (and so do the FKs), which requires changes to the model and the application: that is the biggest cost of the migration. The three large stores get isolated shards, eventually on dedicated nodes. The daily report is scatter-gather with decomposable aggregates (<code>sum</code>, <code>count</code>), cheap once a day. The marketplace is the case that doesn’t fit: search across all stores shouldn’t hit every shard on every request; the pattern is to feed a separate search index (Elasticsearch/OpenSearch, or a replicated catalog table optimized for search) via CDC.</p>"
+  "src": "2c0552fc3301",
+  "en": "<p><code>store_id</code> on all the store’s tables, co-located: the dashboard (99% of the traffic) becomes single-shard queries, with local joins and local transactions. <code>global_categories</code> is a reference table. The primary keys become composite with <code>store_id</code> (and so do the FKs), which requires changes to the model and the application: that is the biggest cost of the migration. The three large stores get isolated shards, eventually on dedicated nodes. The daily report is scatter-gather with decomposable aggregates (<code>sum</code>, <code>count</code>), cheap once a day. The marketplace is the case that doesn’t fit: search across all stores shouldn’t hit every shard on every request; the pattern is to feed a separate search index (Elasticsearch/OpenSearch, or a replicated catalog table optimized for search) via CDC.</p>"
  },
  "c17-9:title": {
   "src": "3c7fd301b5d3",

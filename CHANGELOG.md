@@ -7,6 +7,17 @@ features and the last one for fixes.
 
 ## [Unreleased]
 
+### Changed
+
+- The code of every course has English names in both languages. The Portuguese courses had variables,
+  functions, files, tables and columns named in Portuguese; their text, comments and data stay in
+  Portuguese.
+- SQL: the sample database is `store` (it was `loja`), with tables such as `orders` and `customers`. The
+  app builds it again the first time you open the course, and what you had written in the old one goes
+  back to the original.
+- The answers you had saved get the new names when you open a course, once. The file as it was stays
+  beside it, in `progresso.before-english-names.json`.
+
 ## [0.7.0] - 2026-12-31
 
 ### Added

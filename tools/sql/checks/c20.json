@@ -1,15 +1,15 @@
 {
  "c20-e1": {
   "set": {
-   "verify": "SELECT mode FROM pg_locks\nWHERE pid = pg_backend_pid() AND relation = 'contas'::regclass AND mode <> 'AccessShareLock'\nORDER BY mode;"
+   "verify": "SELECT mode FROM pg_locks\nWHERE pid = pg_backend_pid() AND relation = 'accounts'::regclass AND mode <> 'AccessShareLock'\nORDER BY mode;"
   },
   "accepts": [
-   "SELECT * FROM contas; LOCK TABLE contas IN SHARE MODE;",
-   "BEGIN; LOCK contas IN SHARE MODE; COMMIT;"
+   "SELECT * FROM accounts; LOCK TABLE accounts IN SHARE MODE;",
+   "BEGIN; LOCK accounts IN SHARE MODE; COMMIT;"
   ],
   "rejects": [
-   "LOCK TABLE contas IN SHARE ROW EXCLUSIVE MODE;",
-   "SELECT 1 FROM contas;"
+   "LOCK TABLE accounts IN SHARE ROW EXCLUSIVE MODE;",
+   "SELECT 1 FROM accounts;"
   ]
  },
  "c20-e2": {
@@ -31,7 +31,7 @@
    {
     "pt": "numa fila que só entrega o job a quem o travou ao escolher, sem esperar pelos travados",
     "en": "in a queue that only hands over the job to whoever locked it when choosing it, without waiting for locked ones",
-    "setup": "CREATE FUNCTION so_com_trava() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF current_query() ~* 'skip\\s+locked'\n     AND (SELECT j.xmax::text = pg_current_xact_id()::xid::text FROM jobs j WHERE j.id = OLD.id) THEN\n    RETURN NEW;\n  END IF;\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER so_com_trava BEFORE UPDATE ON jobs FOR EACH ROW EXECUTE FUNCTION so_com_trava();",
+    "setup": "CREATE FUNCTION only_with_lock() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF current_query() ~* 'skip\\s+locked'\n     AND (SELECT j.xmax::text = pg_current_xact_id()::xid::text FROM jobs j WHERE j.id = OLD.id) THEN\n    RETURN NEW;\n  END IF;\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER only_with_lock BEFORE UPDATE ON jobs FOR EACH ROW EXECUTE FUNCTION only_with_lock();",
     "says": [
      {"pt": "Com um worker só, a resposta pega o job certo. Com vários, dois deles poderiam escolher o mesmo job, ou um ficaria esperando o outro: a consulta que escolhe o job precisa travá-lo e pular os que já estão travados.", "en": "With a single worker, your answer takes the right job. With several, two of them could choose the same job, or one would wait for the other: the query that chooses the job has to lock it and skip the ones already locked."}
     ]
@@ -46,7 +46,7 @@
    "UPDATE jobs SET status = 'rodando', worker = 'w7' WHERE id = 1 RETURNING id, worker;"
   ],
   "accepts": [
-   "WITH proximo AS (SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id FOR NO KEY UPDATE SKIP LOCKED LIMIT 1) UPDATE jobs j SET status = 'rodando', worker = 'w7' FROM proximo p WHERE j.id = p.id RETURNING j.id, j.worker;"
+   "WITH next AS (SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id FOR NO KEY UPDATE SKIP LOCKED LIMIT 1) UPDATE jobs j SET status = 'rodando', worker = 'w7' FROM next p WHERE j.id = p.id RETURNING j.id, j.worker;"
   ]
  },
  "c20-e6": {
@@ -54,7 +54,7 @@
    {
     "pt": "numa fila que só libera os jobs 4 e 5 com o primeiro lote travado por SKIP LOCKED e intacto",
     "en": "in a queue that only releases jobs 4 and 5 once the first batch is locked with SKIP LOCKED and left untouched",
-    "setup": "CREATE FUNCTION anota_trava() RETURNS boolean LANGUAGE plpgsql AS $$\nBEGIN\n  IF current_query() ~* '\\mskip\\s+locked\\M' AND (current_query() ~* '\\mwith\\M' OR current_query() !~* '\\mupdate\\s+(only\\s+)?(c20\\.)?jobs\\M') THEN\n    PERFORM set_config('guia.pulou', 'sim', true);\n  END IF;\n  RETURN true;\nEND $$;\nCREATE FUNCTION jobs_travados() RETURNS text LANGUAGE sql AS $$\n  SELECT coalesce(string_agg(id::text, ',' ORDER BY id), '') FROM jobs\n  WHERE id NOT IN (4, 5) AND xmax::text = pg_current_xact_id()::xid::text\n$$;\nCREATE FUNCTION antes_do_segundo() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM set_config('guia.travados', jobs_travados(), true);\n  RETURN NULL;\nEND $$;\nCREATE FUNCTION so_depois_do_primeiro() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF OLD.id NOT IN (4, 5) THEN\n    PERFORM set_config('guia.alterou', 'sim', true);\n    RETURN NULL;\n  END IF;\n  IF current_query() ~* '\\mwith\\M' THEN\n    PERFORM set_config('guia.travados', jobs_travados(), true);\n  END IF;\n  IF current_setting('guia.pulou', true) = 'sim' AND current_setting('guia.alterou', true) IS DISTINCT FROM 'sim'\n     AND current_setting('guia.travados') = '1,2,3' AND NEW.status = 'rodando' AND NEW.worker = 'lote' THEN\n    RETURN NEW;\n  END IF;\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER antes_do_segundo BEFORE UPDATE ON jobs FOR EACH STATEMENT EXECUTE FUNCTION antes_do_segundo();\nCREATE TRIGGER so_depois_do_primeiro BEFORE UPDATE ON jobs FOR EACH ROW EXECUTE FUNCTION so_depois_do_primeiro();\nCREATE ROLE c20_dois_lotes;\nGRANT USAGE ON SCHEMA c20 TO c20_dois_lotes;\nGRANT SELECT, UPDATE ON jobs TO c20_dois_lotes;\nALTER TABLE jobs ENABLE ROW LEVEL SECURITY;\nCREATE POLICY le ON jobs FOR SELECT USING (true);\nCREATE POLICY trava ON jobs FOR UPDATE USING (anota_trava()) WITH CHECK (true);\nSET LOCAL ROLE c20_dois_lotes;",
+    "setup": "CREATE FUNCTION log_lock() RETURNS boolean LANGUAGE plpgsql AS $$\nBEGIN\n  IF current_query() ~* '\\mskip\\s+locked\\M' AND (current_query() ~* '\\mwith\\M' OR current_query() !~* '\\mupdate\\s+(only\\s+)?(c20\\.)?jobs\\M') THEN\n    PERFORM set_config('guia.pulou', 'sim', true);\n  END IF;\n  RETURN true;\nEND $$;\nCREATE FUNCTION locked_jobs() RETURNS text LANGUAGE sql AS $$\n  SELECT coalesce(string_agg(id::text, ',' ORDER BY id), '') FROM jobs\n  WHERE id NOT IN (4, 5) AND xmax::text = pg_current_xact_id()::xid::text\n$$;\nCREATE FUNCTION before_second() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM set_config('guia.travados', locked_jobs(), true);\n  RETURN NULL;\nEND $$;\nCREATE FUNCTION only_after_first() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF OLD.id NOT IN (4, 5) THEN\n    PERFORM set_config('guia.alterou', 'sim', true);\n    RETURN NULL;\n  END IF;\n  IF current_query() ~* '\\mwith\\M' THEN\n    PERFORM set_config('guia.travados', locked_jobs(), true);\n  END IF;\n  IF current_setting('guia.pulou', true) = 'sim' AND current_setting('guia.alterou', true) IS DISTINCT FROM 'sim'\n     AND current_setting('guia.travados') = '1,2,3' AND NEW.status = 'rodando' AND NEW.worker = 'lote' THEN\n    RETURN NEW;\n  END IF;\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER before_second BEFORE UPDATE ON jobs FOR EACH STATEMENT EXECUTE FUNCTION before_second();\nCREATE TRIGGER only_after_first BEFORE UPDATE ON jobs FOR EACH ROW EXECUTE FUNCTION only_after_first();\nCREATE ROLE c20_two_batches;\nGRANT USAGE ON SCHEMA c20 TO c20_two_batches;\nGRANT SELECT, UPDATE ON jobs TO c20_two_batches;\nALTER TABLE jobs ENABLE ROW LEVEL SECURITY;\nCREATE POLICY reads ON jobs FOR SELECT USING (true);\nCREATE POLICY lock ON jobs FOR UPDATE USING (log_lock()) WITH CHECK (true);\nSET LOCAL ROLE c20_two_batches;",
     "says": [
      {"pt": "Os ids estão certos, mas falta a parte do primeiro worker: antes de marcar o 4 e o 5, os jobs 1, 2 e 3 precisam estar travados com FOR UPDATE SKIP LOCKED, sem nenhuma alteração.", "en": "The ids are right, but the first worker's part is missing: before you mark 4 and 5, jobs 1, 2 and 3 have to be locked with FOR UPDATE SKIP LOCKED, with no changes to them."}
     ]
@@ -84,12 +84,12 @@
    {
     "pt": "com uma role que lê as duas contas, mas só pode travar a conta 1",
     "en": "with a role that reads both accounts but can only lock account 1",
-    "setup": "CREATE ROLE c20_so_trava_a_1;\nGRANT USAGE ON SCHEMA c20 TO c20_so_trava_a_1;\nGRANT SELECT, UPDATE ON contas TO c20_so_trava_a_1;\nALTER TABLE contas ENABLE ROW LEVEL SECURITY;\nCREATE POLICY le ON contas FOR SELECT USING (true);\nCREATE POLICY trava ON contas FOR UPDATE USING (id = 1);\nSET LOCAL ROLE c20_so_trava_a_1;"
+    "setup": "CREATE ROLE c20_locks_only_1;\nGRANT USAGE ON SCHEMA c20 TO c20_locks_only_1;\nGRANT SELECT, UPDATE ON accounts TO c20_locks_only_1;\nALTER TABLE accounts ENABLE ROW LEVEL SECURITY;\nCREATE POLICY reads ON accounts FOR SELECT USING (true);\nCREATE POLICY lock ON accounts FOR UPDATE USING (id = 1);\nSET LOCAL ROLE c20_locks_only_1;"
    },
    {
     "pt": "com a conta 1 gravada depois da 3 e a tabela lida sem índice",
     "en": "with account 1 stored after account 3 and the table read without an index",
-    "setup": "UPDATE contas SET saldo = saldo WHERE id = 1; SET LOCAL enable_indexscan = off; SET LOCAL enable_bitmapscan = off;"
+    "setup": "UPDATE accounts SET balance = balance WHERE id = 1; SET LOCAL enable_indexscan = off; SET LOCAL enable_bitmapscan = off;"
    }
   ],
   "set": {
@@ -100,14 +100,14 @@
    ]
   },
   "rejects": [
-   "SELECT id, saldo FROM contas WHERE id IN (3, 1) ORDER BY id;",
-   "SELECT id, saldo FROM contas WHERE id IN (3, 1) ORDER BY id FOR UPDATE;",
-   "SELECT id, saldo FROM contas WHERE id IN (3, 1) ORDER BY id FOR SHARE;",
-   "SELECT id, saldo FROM contas WHERE id IN (3, 1) ORDER BY id DESC FOR NO KEY UPDATE;",
-   "SELECT id, saldo FROM contas WHERE id IN (3, 1) FOR NO KEY UPDATE;"
+   "SELECT id, balance FROM accounts WHERE id IN (3, 1) ORDER BY id;",
+   "SELECT id, balance FROM accounts WHERE id IN (3, 1) ORDER BY id FOR UPDATE;",
+   "SELECT id, balance FROM accounts WHERE id IN (3, 1) ORDER BY id FOR SHARE;",
+   "SELECT id, balance FROM accounts WHERE id IN (3, 1) ORDER BY id DESC FOR NO KEY UPDATE;",
+   "SELECT id, balance FROM accounts WHERE id IN (3, 1) FOR NO KEY UPDATE;"
   ],
   "accepts": [
-   "SELECT c.id, c.saldo FROM contas AS c WHERE c.id = 1 OR c.id = 3 ORDER BY c.id ASC FOR NO KEY UPDATE OF c;"
+   "SELECT c.id, c.balance FROM accounts AS c WHERE c.id = 1 OR c.id = 3 ORDER BY c.id ASC FOR NO KEY UPDATE OF c;"
   ]
  },
  "c20-e9": {
@@ -115,32 +115,32 @@
    {
     "pt": "acompanhando o estado da FK depois de cada ALTER TABLE",
     "en": "watching the state of the FK after each ALTER TABLE",
-    "setup": "CREATE TEMP TABLE estados (validada boolean);\nCREATE FUNCTION anota_estado() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO estados SELECT convalidated FROM pg_constraint\n  WHERE conrelid = 'c20.filhos'::regclass AND conname = 'filhos_pai_fk';\nEND $$;\nCREATE EVENT TRIGGER anota_estado ON ddl_command_end WHEN TAG IN ('ALTER TABLE') EXECUTE FUNCTION anota_estado();",
-    "verify": "SELECT conname, pg_get_constraintdef(oid) AS definicao, convalidated,\n       EXISTS (SELECT 1 FROM estados WHERE NOT validada) AS existiu_sem_validar\nFROM pg_constraint\nWHERE conrelid = 'filhos'::regclass AND contype = 'f'\nORDER BY conname;",
+    "setup": "CREATE TEMP TABLE states (validated boolean);\nCREATE FUNCTION log_stage() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO states SELECT convalidated FROM pg_constraint\n  WHERE conrelid = 'c20.children'::regclass AND conname = 'children_parent_fk';\nEND $$;\nCREATE EVENT TRIGGER log_stage ON ddl_command_end WHEN TAG IN ('ALTER TABLE') EXECUTE FUNCTION log_stage();",
+    "verify": "SELECT conname, pg_get_constraintdef(oid) AS definition, convalidated,\n       EXISTS (SELECT 1 FROM states WHERE NOT validated) AS existed_unvalidated\nFROM pg_constraint\nWHERE conrelid = 'children'::regclass AND contype = 'f'\nORDER BY conname;",
     "says": [
-     {"column": "existiu_sem_validar", "pt": "A FK nova terminou certa, mas foi criada e validada no mesmo passo, o que trava as escritas durante a validação. O enunciado pede duas etapas: criar sem validar e validar depois.", "en": "The new foreign key ended up right, but it was created and validated in the same step, which blocks writes during the validation. The prompt asks for two steps: create it without validating, then validate it."}
+     {"column": "existed_unvalidated", "pt": "A FK nova terminou certa, mas foi criada e validada no mesmo passo, o que trava as escritas durante a validação. O enunciado pede duas etapas: criar sem validar e validar depois.", "en": "The new foreign key ended up right, but it was created and validated in the same step, which blocks writes during the validation. The prompt asks for two steps: create it without validating, then validate it."}
     ]
    }
   ],
   "rejects": [
-   "ALTER TABLE filhos DROP CONSTRAINT filhos_pai_id_fkey; ALTER TABLE filhos ADD CONSTRAINT filhos_pai_fk FOREIGN KEY (pai_id) REFERENCES pais;",
-   "ALTER TABLE filhos RENAME CONSTRAINT filhos_pai_id_fkey TO filhos_pai_fk;",
-   "ALTER TABLE filhos DROP CONSTRAINT filhos_pai_id_fkey; ALTER TABLE filhos ADD CONSTRAINT filhos_pai_fk FOREIGN KEY (pai_id) REFERENCES pais NOT VALID;",
-   "ALTER TABLE filhos DROP CONSTRAINT filhos_pai_id_fkey; ALTER TABLE filhos ADD CONSTRAINT filhos_pai_fk FOREIGN KEY (pai_id) REFERENCES pais ON DELETE CASCADE NOT VALID; ALTER TABLE filhos VALIDATE CONSTRAINT filhos_pai_fk;"
+   "ALTER TABLE children DROP CONSTRAINT children_parent_id_fkey; ALTER TABLE children ADD CONSTRAINT children_parent_fk FOREIGN KEY (parent_id) REFERENCES parents;",
+   "ALTER TABLE children RENAME CONSTRAINT children_parent_id_fkey TO children_parent_fk;",
+   "ALTER TABLE children DROP CONSTRAINT children_parent_id_fkey; ALTER TABLE children ADD CONSTRAINT children_parent_fk FOREIGN KEY (parent_id) REFERENCES parents NOT VALID;",
+   "ALTER TABLE children DROP CONSTRAINT children_parent_id_fkey; ALTER TABLE children ADD CONSTRAINT children_parent_fk FOREIGN KEY (parent_id) REFERENCES parents ON DELETE CASCADE NOT VALID; ALTER TABLE children VALIDATE CONSTRAINT children_parent_fk;"
   ],
   "accepts": [
-   "ALTER TABLE filhos ADD CONSTRAINT filhos_pai_fk FOREIGN KEY (pai_id) REFERENCES pais (id) NOT VALID; ALTER TABLE filhos VALIDATE CONSTRAINT filhos_pai_fk; ALTER TABLE filhos DROP CONSTRAINT filhos_pai_id_fkey;",
-   "ALTER TABLE filhos DROP CONSTRAINT filhos_pai_id_fkey, ADD CONSTRAINT filhos_pai_fk FOREIGN KEY (pai_id) REFERENCES pais NOT VALID; ALTER TABLE filhos VALIDATE CONSTRAINT filhos_pai_fk;"
+   "ALTER TABLE children ADD CONSTRAINT children_parent_fk FOREIGN KEY (parent_id) REFERENCES parents (id) NOT VALID; ALTER TABLE children VALIDATE CONSTRAINT children_parent_fk; ALTER TABLE children DROP CONSTRAINT children_parent_id_fkey;",
+   "ALTER TABLE children DROP CONSTRAINT children_parent_id_fkey, ADD CONSTRAINT children_parent_fk FOREIGN KEY (parent_id) REFERENCES parents NOT VALID; ALTER TABLE children VALIDATE CONSTRAINT children_parent_fk;"
   ]
  },
  "c20-e13": {
-  "expectOn": "references \"pais\"",
+  "expectOn": "references \"parents\"",
   "rejects": [
-   "TRUNCATE public.clientes;"
+   "TRUNCATE public.customers;"
   ],
   "accepts": [
-   "TRUNCATE TABLE c20.pais;",
-   "TRUNCATE ONLY pais RESTRICT;"
+   "TRUNCATE TABLE c20.parents;",
+   "TRUNCATE ONLY parents RESTRICT;"
   ]
  },
  "c20-e7": {
@@ -149,15 +149,15 @@
     "pt": "tentando soltar o lock antes do fim da transação",
     "en": "trying to release the lock before the transaction ends",
     "setup": "SELECT pg_advisory_unlock_all();",
-    "verify": "CREATE TEMP TABLE travas AS SELECT count(*) AS n FROM pg_locks WHERE pid = pg_backend_pid() AND locktype = 'advisory' AND classid = 1001 AND objid = 42 AND objsubid = 2;\nSELECT (SELECT n > 0 FROM travas) AS pegou, (SELECT bool_or(pg_advisory_unlock(1001, 42)) FROM generate_series(1, 10)) AS de_sessao;",
+    "verify": "CREATE TEMP TABLE locks AS SELECT count(*) AS n FROM pg_locks WHERE pid = pg_backend_pid() AND locktype = 'advisory' AND classid = 1001 AND objid = 42 AND objsubid = 2;\nSELECT (SELECT n > 0 FROM locks) AS got, (SELECT bool_or(pg_advisory_unlock(1001, 42)) FROM generate_series(1, 10)) AS session_level;",
     "says": [
      {
-      "column": "pegou",
+      "column": "got",
       "pt": "A resposta mostra os números certos, mas nenhum advisory lock (1001, 42) foi pego.",
       "en": "The answer shows the right numbers, but no advisory lock (1001, 42) was taken."
      },
      {
-      "column": "de_sessao",
+      "column": "session_level",
       "pt": "Este lock é de sessão: ele continuaria preso depois do COMMIT. O enunciado pede a forma de transação, que o PostgreSQL solta sozinho.",
       "en": "This is a session lock: it would still be held after COMMIT. The prompt asks for the transaction form, which PostgreSQL releases by itself."
      }
@@ -176,7 +176,7 @@
  },
  "c20-e10": {
   "set": {
-   "verify": "SELECT (SELECT attstattarget FROM pg_attribute WHERE attrelid = 'jobs'::regclass AND attname = 'status') AS alvo,\n       (SELECT string_agg(mode, ',' ORDER BY mode) FROM pg_locks WHERE pid = pg_backend_pid() AND relation = 'jobs'::regclass AND mode <> 'AccessShareLock') AS locks;"
+   "verify": "SELECT (SELECT attstattarget FROM pg_attribute WHERE attrelid = 'jobs'::regclass AND attname = 'status') AS target,\n       (SELECT string_agg(mode, ',' ORDER BY mode) FROM pg_locks WHERE pid = pg_backend_pid() AND relation = 'jobs'::regclass AND mode <> 'AccessShareLock') AS locks;"
   },
   "accepts": [
    "SELECT count(*) FROM jobs; ALTER TABLE jobs ALTER COLUMN status SET STATISTICS 1000;",

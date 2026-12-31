@@ -4,51 +4,51 @@
    {
     "pt": "com subcategorias dentro de Escritório",
     "en": "with subcategories inside Escritório",
-    "setup": "INSERT INTO cat_path (id, nome, caminho) VALUES (16, 'Cadeiras', '7.9.10.16'), (17, 'Cadeiras gamer', '7.9.10.16.17');"
+    "setup": "INSERT INTO cat_path (id, name, path) VALUES (16, 'Cadeiras', '7.9.10.16'), (17, 'Cadeiras gamer', '7.9.10.16.17');"
    },
    {
     "pt": "com uma categoria irmã de id 100",
     "en": "with a sibling category whose id is 100",
-    "setup": "INSERT INTO cat_path (id, nome, caminho) VALUES (100, 'Quarto', '7.9.100');"
+    "setup": "INSERT INTO cat_path (id, name, path) VALUES (100, 'Quarto', '7.9.100');"
    }
   ],
   "rejects": [
-   "UPDATE cat_path SET caminho = '1' || subpath(caminho, 2) WHERE caminho = '7.9.10';",
-   "UPDATE cat_path SET caminho = '1.10' WHERE caminho <@ '7.9.10';",
-   "UPDATE cat_path SET caminho = '1.10' WHERE id = 10;",
-   "UPDATE cat_path SET caminho = replace(caminho::text, '7.9.10', '1.10')::ltree WHERE caminho::text LIKE '7.9.10%';"
+   "UPDATE cat_path SET path = '1' || subpath(path, 2) WHERE path = '7.9.10';",
+   "UPDATE cat_path SET path = '1.10' WHERE path <@ '7.9.10';",
+   "UPDATE cat_path SET path = '1.10' WHERE id = 10;",
+   "UPDATE cat_path SET path = replace(path::text, '7.9.10', '1.10')::ltree WHERE path::text LIKE '7.9.10%';"
   ],
   "accepts": [
-   "UPDATE cat_path SET caminho = replace(caminho::text, '7.9.10', '1.10')::ltree WHERE caminho ~ '7.9.10.*';",
-   "WITH no AS (SELECT caminho AS velho FROM cat_path WHERE id = 10) UPDATE cat_path c SET caminho = text2ltree('1') || subpath(c.caminho, nlevel(no.velho) - 1) FROM no WHERE c.caminho <@ no.velho;"
+   "UPDATE cat_path SET path = replace(path::text, '7.9.10', '1.10')::ltree WHERE path ~ '7.9.10.*';",
+   "WITH no AS (SELECT path AS velho FROM cat_path WHERE id = 10) UPDATE cat_path c SET path = text2ltree('1') || subpath(c.path, nlevel(no.velho) - 1) FROM no WHERE c.path <@ no.velho;"
   ]
  },
  "c12-e8": {
   "cases": [
    {
-    "pt": "conferindo a linha 16 de categorias",
-    "en": "checking row 16 of categorias",
-    "verify": "SELECT count(*) AS linhas, min(nome) AS nome, min(pai_id) AS pai_id FROM categorias WHERE id = 16;"
+    "pt": "conferindo a linha 16 de categories",
+    "en": "checking row 16 of categories",
+    "verify": "SELECT count(*) AS rows, min(name) AS name, min(parent_id) AS parent_id FROM categories WHERE id = 16;"
    }
   ],
   "rejects": [
-   "INSERT INTO cat_closure (ancestral_id, descendente_id, profundidade) SELECT ancestral_id, 16, profundidade + 1 FROM cat_closure WHERE descendente_id = 4 UNION ALL SELECT 16, 16, 0;",
-   "INSERT INTO categorias (id, nome) VALUES (16, 'Monitores'); INSERT INTO cat_closure (ancestral_id, descendente_id, profundidade) SELECT ancestral_id, 16, profundidade + 1 FROM cat_closure WHERE descendente_id = 4 UNION ALL SELECT 16, 16, 0;",
-   "INSERT INTO categorias (id, nome, pai_id) VALUES (16, 'Monitores', 2); INSERT INTO cat_closure (ancestral_id, descendente_id, profundidade) SELECT ancestral_id, 16, profundidade + 1 FROM cat_closure WHERE descendente_id = 4 UNION ALL SELECT 16, 16, 0;"
+   "INSERT INTO cat_closure (ancestor_id, descendant_id, depth) SELECT ancestor_id, 16, depth + 1 FROM cat_closure WHERE descendant_id = 4 UNION ALL SELECT 16, 16, 0;",
+   "INSERT INTO categories (id, name) VALUES (16, 'Monitores'); INSERT INTO cat_closure (ancestor_id, descendant_id, depth) SELECT ancestor_id, 16, depth + 1 FROM cat_closure WHERE descendant_id = 4 UNION ALL SELECT 16, 16, 0;",
+   "INSERT INTO categories (id, name, parent_id) VALUES (16, 'Monitores', 2); INSERT INTO cat_closure (ancestor_id, descendant_id, depth) SELECT ancestor_id, 16, depth + 1 FROM cat_closure WHERE descendant_id = 4 UNION ALL SELECT 16, 16, 0;"
   ],
   "accepts": [
-   "WITH nova AS (INSERT INTO categorias (id, nome, pai_id) VALUES (16, 'Monitores', 4) RETURNING id, pai_id) INSERT INTO cat_closure SELECT c.ancestral_id, n.id, c.profundidade + 1 FROM nova n JOIN cat_closure c ON c.descendente_id = n.pai_id UNION ALL SELECT id, id, 0 FROM nova;",
-   "INSERT INTO categorias VALUES (16, 'Monitores', 4); INSERT INTO cat_closure VALUES (16, 16, 0); INSERT INTO cat_closure (descendente_id, ancestral_id, profundidade) SELECT 16, ancestral_id, profundidade + 1 FROM cat_closure WHERE descendente_id = 4;"
+   "WITH new_one AS (INSERT INTO categories (id, name, parent_id) VALUES (16, 'Monitores', 4) RETURNING id, parent_id) INSERT INTO cat_closure SELECT c.ancestor_id, n.id, c.depth + 1 FROM new_one n JOIN cat_closure c ON c.descendant_id = n.parent_id UNION ALL SELECT id, id, 0 FROM new_one;",
+   "INSERT INTO categories VALUES (16, 'Monitores', 4); INSERT INTO cat_closure VALUES (16, 16, 0); INSERT INTO cat_closure (descendant_id, ancestor_id, depth) SELECT 16, ancestor_id, depth + 1 FROM cat_closure WHERE descendant_id = 4;"
   ]
  },
  "c12-e11": {
   "expectOn": "\\(\\d+, null, null, ",
   "rejects": [
-   "INSERT INTO comentarios_arco (id, produto_id, pedido_id, texto) VALUES (20, 1, 10, 'Dois alvos');"
+   "INSERT INTO comments_arc (id, product_id, order_id, content) VALUES (20, 1, 10, 'Dois alvos');"
   ],
   "accepts": [
-   "INSERT INTO c12.comentarios_arco (texto, id) VALUES ('Nenhum', 99);",
-   "INSERT INTO comentarios_arco (id, texto, produto_id) VALUES (50, 'a', NULL);"
+   "INSERT INTO c12.comments_arc (content, id) VALUES ('Nenhum', 99);",
+   "INSERT INTO comments_arc (id, content, product_id) VALUES (50, 'a', NULL);"
   ]
  },
  "c12-e15": {
@@ -56,14 +56,14 @@
    {
     "pt": "com um livro de exatamente 350 páginas",
     "en": "with a book of exactly 350 pages",
-    "setup": "UPDATE produtos SET atributos = jsonb_set(atributos, '{paginas}', '350') WHERE id = 28;"
+    "setup": "UPDATE products SET attributes = jsonb_set(attributes, '{pages}', '350') WHERE id = 28;"
    }
   ],
   "rejects": [
-   "SELECT id, nome, atributos->>'autor' AS autor FROM produtos WHERE atributos @? '$.paginas ? (@ >= 350)';"
+   "SELECT id, name, attributes->>'author' AS author FROM products WHERE attributes @? '$.pages ? (@ >= 350)';"
   ],
   "accepts": [
-   "SELECT id, nome, atributos->>'autor' AS autor FROM produtos WHERE atributos @@ '$.paginas > 350';"
+   "SELECT id, name, attributes->>'author' AS author FROM products WHERE attributes @@ '$.pages > 350';"
   ]
  },
  "c12-e19": {
@@ -71,40 +71,40 @@
    {
     "pt": "com outro preço em maio",
     "en": "with another price in May",
-    "setup": "UPDATE precos_hist SET preco = 124.90 WHERE produto_id = 4 AND vigencia @> timestamptz '2025-05-15 12:00-03';"
+    "setup": "UPDATE price_hist SET price = 124.90 WHERE product_id = 4 AND valid_period @> timestamptz '2025-05-15 12:00-03';"
    }
   ],
   "rejects": [
-   "SELECT 119.90 AS preco;",
-   "SELECT min(preco) AS preco FROM precos_hist WHERE produto_id = 4 AND preco < 120;"
+   "SELECT 119.90 AS price;",
+   "SELECT min(price) AS price FROM price_hist WHERE product_id = 4 AND price < 120;"
   ],
   "accepts": [
-   "SELECT h.preco FROM precos_hist h WHERE h.produto_id = 4 AND lower(h.vigencia) <= '2025-05-15 12:00-03' AND (upper(h.vigencia) > '2025-05-15 12:00-03' OR upper_inf(h.vigencia));"
+   "SELECT h.price FROM price_hist h WHERE h.product_id = 4 AND lower(h.valid_period) <= '2025-05-15 12:00-03' AND (upper(h.valid_period) > '2025-05-15 12:00-03' OR upper_inf(h.valid_period));"
   ]
  },
  "c12-e20": {
   "expectOn": "=\\(23, \\[\"2025-06-15 00:00:00-03\",\"2025-07-15 00:00:00-03\"[)\\]]\\)",
   "rejects": [
-   "INSERT INTO precos_hist VALUES (4, 249.00, '[2025-06-15 00:00-03, 2025-07-15 00:00-03)');",
-   "INSERT INTO precos_hist VALUES (23, 249.00, '[2025-01-01 00:00-03, 2025-02-01 00:00-03)');"
+   "INSERT INTO price_hist VALUES (4, 249.00, '[2025-06-15 00:00-03, 2025-07-15 00:00-03)');",
+   "INSERT INTO price_hist VALUES (23, 249.00, '[2025-01-01 00:00-03, 2025-02-01 00:00-03)');"
   ],
   "accepts": [
-   "INSERT INTO c12.precos_hist (vigencia, preco, produto_id) SELECT tstzrange('2025-06-15 03:00+00', '2025-07-15 03:00+00'), 249, 23;",
-   "INSERT INTO precos_hist VALUES (23, 249, tstzrange('2025-06-15 00:00-03', '2025-07-15 00:00-03', '[]'));"
+   "INSERT INTO c12.price_hist (valid_period, price, product_id) SELECT tstzrange('2025-06-15 03:00+00', '2025-07-15 03:00+00'), 249, 23;",
+   "INSERT INTO price_hist VALUES (23, 249, tstzrange('2025-06-15 00:00-03', '2025-07-15 00:00-03', '[]'));"
   ]
  },
  "c12-e13": {
   "expectOn": "=\\(3, PJ\\) is not present",
   "expectIn": [
    "\\binsert\\b",
-   "\\bparceiros_pj\\b"
+   "\\bpartners_pj\\b"
   ],
   "rejects": [
-   "INSERT INTO parceiros_pj (id, cnpj, razao_social) VALUES (99, '22.222.222/0001-22', 'Teste');"
+   "INSERT INTO partners_pj (id, cnpj, legal_name) VALUES (99, '22.222.222/0001-22', 'Teste');"
   ],
   "accepts": [
-   "INSERT INTO parceiros_pj VALUES (3, DEFAULT, '77888999000100', 'Outra Ltda');",
-   "INSERT INTO parceiros_pj (id, razao_social, cnpj) SELECT id, nome, '33' FROM parceiros WHERE id = 3;"
+   "INSERT INTO partners_pj VALUES (3, DEFAULT, '77888999000100', 'Outra Ltda');",
+   "INSERT INTO partners_pj (id, legal_name, cnpj) SELECT id, name, '33' FROM partners WHERE id = 3;"
   ]
  },
  "c12-e16": {
@@ -113,12 +113,12 @@
    "\\binsert\\b"
   ],
   "rejects": [
-   "INSERT INTO contas_usuario (id, email, nome) VALUES (8, 'carla@exemplo.com', 'Carla 2');",
-   "INSERT INTO public.clientes (id, nome, email, criado_em) VALUES (1, 'X', 'x@x.com', '2025-01-01');"
+   "INSERT INTO user_accounts (id, email, name) VALUES (8, 'carla@exemplo.com', 'Carla 2');",
+   "INSERT INTO public.customers (id, name, email, created_at) VALUES (1, 'X', 'x@x.com', '2025-01-01');"
   ],
   "accepts": [
-   "INSERT INTO contas_usuario VALUES (77, 'ELISA@exemplo.com', 'Outra Elisa');",
-   "INSERT INTO contas_usuario (id, nome, email) VALUES (77, 'x', 'ELISA@exemplo.com');"
+   "INSERT INTO user_accounts VALUES (77, 'ELISA@exemplo.com', 'Outra Elisa');",
+   "INSERT INTO user_accounts (id, name, email) VALUES (77, 'x', 'ELISA@exemplo.com');"
   ]
  },
  "c12-e18": {
@@ -127,52 +127,52 @@
    "\\bupdate\\b"
   ],
   "rejects": [
-   "INSERT INTO contas_usuario (id, email, nome) VALUES (8, 'carla@exemplo.com', 'Carla 2');"
+   "INSERT INTO user_accounts (id, email, name) VALUES (8, 'carla@exemplo.com', 'Carla 2');"
   ],
   "accepts": [
-   "UPDATE contas_usuario u SET excluido_em = NULL WHERE u.id = 3 RETURNING *;",
-   "UPDATE c12.contas_usuario SET excluido_em = DEFAULT WHERE id = 3;"
+   "UPDATE user_accounts u SET removed_at = NULL WHERE u.id = 3 RETURNING *;",
+   "UPDATE c12.user_accounts SET removed_at = DEFAULT WHERE id = 3;"
   ]
  },
  "c12-e23": {
-  "expectOn": "mt_pedidos[\\s\\S]*=\\(1, ",
+  "expectOn": "mt_orders[\\s\\S]*=\\(1, ",
   "expectIn": [
    "\\bupdate\\b"
   ],
   "rejects": [
-   "INSERT INTO public.pedidos (id, cliente_id, criado_em, status) VALUES (5000, 9999, '2025-06-01 10:00-03', 'pendente');"
+   "INSERT INTO public.orders (id, customer_id, created_at, status) VALUES (5000, 9999, '2025-06-01 10:00-03', 'pendente');"
   ],
   "accepts": [
-   "WITH u AS (UPDATE mt_pedidos SET tenant_id = 1, id = 200 WHERE (tenant_id, id) = (2, 100) RETURNING *) SELECT * FROM u;",
-   "UPDATE mt_pedidos SET (tenant_id, id) = (1, 200) WHERE id = 100 AND tenant_id = 2;"
+   "WITH u AS (UPDATE mt_orders SET tenant_id = 1, id = 200 WHERE (tenant_id, id) = (2, 100) RETURNING *) SELECT * FROM u;",
+   "UPDATE mt_orders SET (tenant_id, id) = (1, 200) WHERE id = 100 AND tenant_id = 2;"
   ]
  },
  "c12-e27": {
   "expectOn": "enviado -> cancelado",
   "expectIn": [
    "\\bupdate\\b",
-   "\\bsm_pedidos\\b"
+   "\\bsm_orders\\b"
   ],
   "rejects": [
-   "UPDATE sm_pedidos SET status = 'pendente' WHERE id = 3;",
-   "UPDATE public.produtos SET preco = 0 WHERE id = 1;"
+   "UPDATE sm_orders SET status = 'pendente' WHERE id = 3;",
+   "UPDATE public.products SET price = 0 WHERE id = 1;"
   ],
   "accepts": [
-   "WITH u AS (UPDATE sm_pedidos SET status = 'cancelado' WHERE id IN (3) RETURNING *) SELECT * FROM u;",
-   "UPDATE sm_pedidos SET status = 'cancelado' WHERE id = 3 AND status = 'enviado';"
+   "WITH u AS (UPDATE sm_orders SET status = 'cancelado' WHERE id IN (3) RETURNING *) SELECT * FROM u;",
+   "UPDATE sm_orders SET status = 'cancelado' WHERE id = 3 AND status = 'enviado';"
   ]
  },
  "c12-e31": {
   "expectIn": [
    "\\binsert\\b",
-   "\\bauditoria\\b"
+   "\\baudit_log\\b"
   ],
   "rejects": [
    "CREATE TEMP TABLE outra (id int GENERATED ALWAYS AS IDENTITY, n int);\nINSERT INTO outra (id, n) VALUES (1, 1);"
   ],
   "accepts": [
-   "INSERT INTO c12.auditoria (operacao, tabela, id) VALUES ('INSERT', 'x', 1) RETURNING id;",
-   "INSERT INTO auditoria (tabela, operacao, id) SELECT 'x', 'INSERT', 1;"
+   "INSERT INTO c12.audit_log (operation, table_name, id) VALUES ('INSERT', 'x', 1) RETURNING id;",
+   "INSERT INTO audit_log (table_name, operation, id) SELECT 'x', 'INSERT', 1;"
   ]
  },
  "c12-e30": {
@@ -180,42 +180,42 @@
    {
     "pt": "com três itens em que arredondar cada cota passa de 50,00",
     "en": "with three items where rounding each share goes over 50.00",
-    "setup": "DELETE FROM itens_pedido WHERE pedido_id = 3; INSERT INTO itens_pedido (pedido_id, produto_id, quantidade, preco_unitario) VALUES (3, 1, 1, 20), (3, 2, 1, 20), (3, 3, 1, 30);"
+    "setup": "DELETE FROM order_items WHERE order_id = 3; INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES (3, 1, 1, 20), (3, 2, 1, 20), (3, 3, 1, 30);"
    }
   ],
   "rejects": [
-   "SELECT produto_id, round(50 * quantidade * preco_unitario / sum(quantidade * preco_unitario) OVER (), 2) AS desconto FROM itens_pedido WHERE pedido_id = 3;",
-   "WITH r AS (SELECT produto_id, round(50 * quantidade * preco_unitario / sum(quantidade * preco_unitario) OVER (), 2) AS d, row_number() OVER (ORDER BY produto_id DESC) AS n FROM itens_pedido WHERE pedido_id = 3) SELECT produto_id, CASE WHEN n = 1 THEN d + 50 - sum(d) OVER () ELSE d END AS desconto FROM r;"
+   "SELECT product_id, round(50 * quantity * unit_price / sum(quantity * unit_price) OVER (), 2) AS discount FROM order_items WHERE order_id = 3;",
+   "WITH r AS (SELECT product_id, round(50 * quantity * unit_price / sum(quantity * unit_price) OVER (), 2) AS d, row_number() OVER (ORDER BY product_id DESC) AS n FROM order_items WHERE order_id = 3) SELECT product_id, CASE WHEN n = 1 THEN d + 50 - sum(d) OVER () ELSE d END AS discount FROM r;"
   ],
   "accepts": [
-   "WITH c AS (SELECT produto_id, 5000 * quantidade * preco_unitario / (SELECT sum(quantidade * preco_unitario) FROM itens_pedido WHERE pedido_id = 3) AS q FROM itens_pedido WHERE pedido_id = 3) SELECT produto_id, round((trunc(q) + (row_number() OVER (ORDER BY q - trunc(q) DESC, produto_id) <= 5000 - sum(trunc(q)) OVER ())::int) / 100, 2) AS desconto FROM c;"
+   "WITH c AS (SELECT product_id, 5000 * quantity * unit_price / (SELECT sum(quantity * unit_price) FROM order_items WHERE order_id = 3) AS q FROM order_items WHERE order_id = 3) SELECT product_id, round((trunc(q) + (row_number() OVER (ORDER BY q - trunc(q) DESC, product_id) <= 5000 - sum(trunc(q)) OVER ())::int) / 100, 2) AS discount FROM c;"
   ]
  },
  "c12-e35": {
   "rejects": [
-   "UPDATE salarios_bitemporal SET valido = '[2025-01-01,2025-01-15)' WHERE funcionario_id = 8 AND valido @> date '2025-01-20' AND upper_inf(registrado); INSERT INTO salarios_bitemporal VALUES (8, 13200, '[2025-01-15,2025-02-01)', '[2025-04-20 14:00-03,)');",
-   "UPDATE salarios_bitemporal SET registrado = tstzrange(lower(registrado), '2025-04-20 14:00-03') WHERE funcionario_id = 8 AND valido @> date '2025-01-20' AND upper_inf(registrado); INSERT INTO salarios_bitemporal VALUES (8, 13200, '[2025-01-15,2025-02-01)', '[2025-04-20 14:00-03,)');",
-   "INSERT INTO salarios_bitemporal VALUES (8, 13200, '[2025-01-15,2025-02-01)', '[2025-04-20 14:00-03,)');",
-   "DELETE FROM salarios_bitemporal WHERE funcionario_id = 8 AND valido @> date '2025-01-20' AND upper_inf(registrado); INSERT INTO salarios_bitemporal VALUES (8, 12500, '[2025-01-01,2025-01-15)', '[2025-04-20 14:00-03,)'), (8, 13200, '[2025-01-15,2025-02-01)', '[2025-04-20 14:00-03,)');"
+   "UPDATE salaries_bitemporal SET valid = '[2025-01-01,2025-01-15)' WHERE employee_id = 8 AND valid @> date '2025-01-20' AND upper_inf(recorded); INSERT INTO salaries_bitemporal VALUES (8, 13200, '[2025-01-15,2025-02-01)', '[2025-04-20 14:00-03,)');",
+   "UPDATE salaries_bitemporal SET recorded = tstzrange(lower(recorded), '2025-04-20 14:00-03') WHERE employee_id = 8 AND valid @> date '2025-01-20' AND upper_inf(recorded); INSERT INTO salaries_bitemporal VALUES (8, 13200, '[2025-01-15,2025-02-01)', '[2025-04-20 14:00-03,)');",
+   "INSERT INTO salaries_bitemporal VALUES (8, 13200, '[2025-01-15,2025-02-01)', '[2025-04-20 14:00-03,)');",
+   "DELETE FROM salaries_bitemporal WHERE employee_id = 8 AND valid @> date '2025-01-20' AND upper_inf(recorded); INSERT INTO salaries_bitemporal VALUES (8, 12500, '[2025-01-01,2025-01-15)', '[2025-04-20 14:00-03,)'), (8, 13200, '[2025-01-15,2025-02-01)', '[2025-04-20 14:00-03,)');"
   ],
   "accepts": [
-   "UPDATE salarios_bitemporal SET registrado = tstzrange(lower(registrado), '2025-04-20 14:00-03') WHERE funcionario_id = 8 AND upper_inf(registrado); INSERT INTO salarios_bitemporal VALUES (8, 12500, '[2025-01-01,2025-01-15)', '[2025-04-20 14:00-03,)'), (8, 13200, '[2025-01-15,)', '[2025-04-20 14:00-03,)');",
-   "UPDATE salarios_bitemporal SET registrado = registrado * tstzrange(NULL, '2025-04-20 14:00-03') WHERE funcionario_id = 8 AND salario = 12500 AND upper_inf(registrado); INSERT INTO salarios_bitemporal SELECT 8, 12500, daterange('2025-01-01', '2025-01-15'), tstzrange('2025-04-20 14:00-03', NULL); INSERT INTO salarios_bitemporal SELECT 8, 13200, daterange('2025-01-15', '2025-02-01'), tstzrange('2025-04-20 14:00-03', NULL);"
+   "UPDATE salaries_bitemporal SET recorded = tstzrange(lower(recorded), '2025-04-20 14:00-03') WHERE employee_id = 8 AND upper_inf(recorded); INSERT INTO salaries_bitemporal VALUES (8, 12500, '[2025-01-01,2025-01-15)', '[2025-04-20 14:00-03,)'), (8, 13200, '[2025-01-15,)', '[2025-04-20 14:00-03,)');",
+   "UPDATE salaries_bitemporal SET recorded = recorded * tstzrange(NULL, '2025-04-20 14:00-03') WHERE employee_id = 8 AND salary = 12500 AND upper_inf(recorded); INSERT INTO salaries_bitemporal SELECT 8, 12500, daterange('2025-01-01', '2025-01-15'), tstzrange('2025-04-20 14:00-03', NULL); INSERT INTO salaries_bitemporal SELECT 8, 13200, daterange('2025-01-15', '2025-02-01'), tstzrange('2025-04-20 14:00-03', NULL);"
   ]
  },
  "c12-e36": {
   "rejects": [
-   "CREATE TABLE vitrine (produto_id int, periodo tstzrange, PRIMARY KEY (produto_id, periodo), FOREIGN KEY (produto_id, PERIOD periodo) REFERENCES precos_hist (produto_id, PERIOD vigencia)); INSERT INTO vitrine VALUES (4, '[2025-04-15 00:00-03, 2025-06-15 00:00-03)');",
-   "CREATE TABLE vitrine (produto_id int, periodo tstzrange, PRIMARY KEY (produto_id, periodo WITHOUT OVERLAPS)); INSERT INTO vitrine VALUES (4, '[2025-04-15 00:00-03, 2025-06-15 00:00-03)');",
-   "CREATE TABLE vitrine (produto_id int, periodo tstzrange, PRIMARY KEY (produto_id, periodo WITHOUT OVERLAPS), FOREIGN KEY (produto_id, periodo) REFERENCES precos_hist (produto_id, vigencia)); INSERT INTO vitrine VALUES (4, '[2025-04-15 00:00-03, 2025-06-15 00:00-03)');",
-   "CREATE TABLE vitrine (produto_id int, periodo tstzrange, PRIMARY KEY (produto_id, periodo)); INSERT INTO vitrine VALUES (4, '[2025-04-15 00:00-03, 2025-06-15 00:00-03)');"
+   "CREATE TABLE showcase (product_id int, period tstzrange, PRIMARY KEY (product_id, period), FOREIGN KEY (product_id, PERIOD period) REFERENCES price_hist (product_id, PERIOD valid_period)); INSERT INTO showcase VALUES (4, '[2025-04-15 00:00-03, 2025-06-15 00:00-03)');",
+   "CREATE TABLE showcase (product_id int, period tstzrange, PRIMARY KEY (product_id, period WITHOUT OVERLAPS)); INSERT INTO showcase VALUES (4, '[2025-04-15 00:00-03, 2025-06-15 00:00-03)');",
+   "CREATE TABLE showcase (product_id int, period tstzrange, PRIMARY KEY (product_id, period WITHOUT OVERLAPS), FOREIGN KEY (product_id, period) REFERENCES price_hist (product_id, valid_period)); INSERT INTO showcase VALUES (4, '[2025-04-15 00:00-03, 2025-06-15 00:00-03)');",
+   "CREATE TABLE showcase (product_id int, period tstzrange, PRIMARY KEY (product_id, period)); INSERT INTO showcase VALUES (4, '[2025-04-15 00:00-03, 2025-06-15 00:00-03)');"
   ],
   "accepts": [
-   "CREATE TABLE vitrine (produto_id int, periodo tstzrange, PRIMARY KEY (produto_id, periodo WITHOUT OVERLAPS)); ALTER TABLE vitrine ADD FOREIGN KEY (produto_id, PERIOD periodo) REFERENCES precos_hist (produto_id, PERIOD vigencia); INSERT INTO vitrine VALUES (4, tstzrange('2025-04-15 00:00-03', '2025-06-15 00:00-03'));",
-   "CREATE TABLE vitrine (produto_id int NOT NULL, periodo tstzrange NOT NULL, CONSTRAINT vitrine_pk PRIMARY KEY (produto_id, periodo WITHOUT OVERLAPS), CONSTRAINT vitrine_fk FOREIGN KEY (produto_id, PERIOD periodo) REFERENCES precos_hist (produto_id, PERIOD vigencia) DEFERRABLE INITIALLY DEFERRED); INSERT INTO vitrine VALUES (4, '[2025-04-15 00:00-03,2025-06-15 00:00-03)');"
+   "CREATE TABLE showcase (product_id int, period tstzrange, PRIMARY KEY (product_id, period WITHOUT OVERLAPS)); ALTER TABLE showcase ADD FOREIGN KEY (product_id, PERIOD period) REFERENCES price_hist (product_id, PERIOD valid_period); INSERT INTO showcase VALUES (4, tstzrange('2025-04-15 00:00-03', '2025-06-15 00:00-03'));",
+   "CREATE TABLE showcase (product_id int NOT NULL, period tstzrange NOT NULL, CONSTRAINT showcase_pk PRIMARY KEY (product_id, period WITHOUT OVERLAPS), CONSTRAINT showcase_fk FOREIGN KEY (product_id, PERIOD period) REFERENCES price_hist (product_id, PERIOD valid_period) DEFERRABLE INITIALLY DEFERRED); INSERT INTO showcase VALUES (4, '[2025-04-15 00:00-03,2025-06-15 00:00-03)');"
   ],
   "set": {
-   "verify": "SELECT contype::text AS tipo, regexp_replace(pg_get_constraintdef(oid), ' DEFERRABLE.*', '') AS conteudo\nFROM pg_constraint WHERE conrelid = 'vitrine'::regclass AND contype IN ('p', 'f')\nUNION ALL\nSELECT 'linha', produto_id || ' ' || periodo FROM vitrine\nORDER BY 1, 2;"
+   "verify": "SELECT contype::text AS type, regexp_replace(pg_get_constraintdef(oid), ' DEFERRABLE.*', '') AS contents\nFROM pg_constraint WHERE conrelid = 'showcase'::regclass AND contype IN ('p', 'f')\nUNION ALL\nSELECT 'linha', product_id || ' ' || period FROM showcase\nORDER BY 1, 2;"
   }
  },
  "c12-e37": {
@@ -223,7 +223,7 @@
    {
     "pt": "olhando como os dois pedidos ficaram",
     "en": "looking at how the two orders ended up",
-    "verify": "SELECT id, status FROM sm_pedidos WHERE id IN (2, 6) ORDER BY id;",
+    "verify": "SELECT id, status FROM sm_orders WHERE id IN (2, 6) ORDER BY id;",
     "says": [
      {
       "pt": "As duas linhas estão certas, mas a tabela não ficou como elas dizem: o pedido 6 deveria estar cancelado, e o 2, enviado.",
@@ -233,12 +233,12 @@
    }
   ],
   "rejects": [
-   "INSERT INTO sm_pedidos VALUES (6, 'pago'); UPDATE sm_pedidos SET status = 'enviado' WHERE id = 2; UPDATE sm_pedidos SET status = 'cancelado' WHERE id IN (2, 6) AND status = 'pago' RETURNING id, true AS cancelou;",
-   "INSERT INTO sm_pedidos VALUES (6, 'pago'); UPDATE sm_pedidos SET status = 'enviado' WHERE id = 2; UPDATE sm_pedidos SET status = 'cancelado' WHERE id IN (2, 6) RETURNING id, status = 'cancelado' AS cancelou;",
-   "INSERT INTO sm_pedidos VALUES (6, 'pago'); UPDATE sm_pedidos SET status = 'enviado' WHERE id = 2; SELECT id, status = 'pago' AS cancelou FROM sm_pedidos WHERE id IN (2, 6);"
+   "INSERT INTO sm_orders VALUES (6, 'pago'); UPDATE sm_orders SET status = 'enviado' WHERE id = 2; UPDATE sm_orders SET status = 'cancelado' WHERE id IN (2, 6) AND status = 'pago' RETURNING id, true AS has_canceled;",
+   "INSERT INTO sm_orders VALUES (6, 'pago'); UPDATE sm_orders SET status = 'enviado' WHERE id = 2; UPDATE sm_orders SET status = 'cancelado' WHERE id IN (2, 6) RETURNING id, status = 'cancelado' AS has_canceled;",
+   "INSERT INTO sm_orders VALUES (6, 'pago'); UPDATE sm_orders SET status = 'enviado' WHERE id = 2; SELECT id, status = 'pago' AS has_canceled FROM sm_orders WHERE id IN (2, 6);"
   ],
   "accepts": [
-   "INSERT INTO sm_pedidos VALUES (6, 'pago'); UPDATE sm_pedidos SET status = 'enviado' WHERE id = 2; WITH c AS (UPDATE sm_pedidos SET status = 'cancelado' WHERE id IN (2, 6) AND status = 'pago' RETURNING id) SELECT p.id, c.id IS NOT NULL AS cancelou FROM sm_pedidos p LEFT JOIN c ON c.id = p.id WHERE p.id IN (2, 6);"
+   "INSERT INTO sm_orders VALUES (6, 'pago'); UPDATE sm_orders SET status = 'enviado' WHERE id = 2; WITH c AS (UPDATE sm_orders SET status = 'cancelado' WHERE id IN (2, 6) AND status = 'pago' RETURNING id) SELECT p.id, c.id IS NOT NULL AS has_canceled FROM sm_orders p LEFT JOIN c ON c.id = p.id WHERE p.id IN (2, 6);"
   ]
  },
  "c12-e4": {
@@ -250,7 +250,7 @@
    }
   ],
   "rejects": [
-   "SELECT id, nome FROM categorias WHERE pai_id IN (7,9) OR id IN (SELECT id FROM categorias WHERE pai_id=7);"
+   "SELECT id, name FROM categories WHERE parent_id IN (7,9) OR id IN (SELECT id FROM categories WHERE parent_id=7);"
   ]
  },
  "c12-e6": {
@@ -260,18 +260,18 @@
    ]
   },
   "accepts": [
-   "CREATE INDEX ON nos (id) WHERE caminho <@ '1.4.18.88';",
-   "CREATE INDEX ON nos USING gist (caminho) INCLUDE (id);"
+   "CREATE INDEX ON nodes (id) WHERE path <@ '1.4.18.88';",
+   "CREATE INDEX ON nodes USING gist (path) INCLUDE (id);"
   ],
   "cases": [
    {
     "pt": "com os parâmetros do planner de volta aos valores normais",
     "en": "with the planner settings back to their normal values",
-    "setup": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS nome FROM pg_index\n           WHERE indrelid = 'nos'::regclass AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.nome); END LOOP;\nEND $$;",
-    "verify": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nCREATE OR REPLACE FUNCTION pg_temp.plano(consulta text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON) ' || consulta INTO p;\n  RETURN p::text;\nEND $f$;\nSELECT p NOT LIKE '%\"Seq Scan\"%' AS escolhido_sem_set FROM pg_temp.plano($q$SELECT id FROM nos WHERE caminho <@ '1.4.18.88'$q$) AS p;",
+    "setup": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS name FROM pg_index\n           WHERE indrelid = 'nodes'::regclass AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.name); END LOOP;\nEND $$;",
+    "verify": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nCREATE OR REPLACE FUNCTION pg_temp.plan(query text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON) ' || query INTO p;\n  RETURN p::text;\nEND $f$;\nSELECT p NOT LIKE '%\"Seq Scan\"%' AS chosen_without_set FROM pg_temp.plan($q$SELECT id FROM nodes WHERE path <@ '1.4.18.88'$q$) AS p;",
     "says": [
      {
-      "column": "escolhido_sem_set",
+      "column": "chosen_without_set",
       "pt": "O plano só ficou assim porque o script desligou outros caminhos (enable_*). Com os parâmetros de volta ao normal, o planner não usa o seu índice desse jeito: falta um que sirva para esta consulta.",
       "en": "The plan only came out this way because the script turned other paths off (enable_*). With the settings back to normal, the planner does not use your index like this: the query still needs one that fits it."
      }
@@ -279,7 +279,7 @@
    }
   ],
   "rejects": [
-   "SET enable_seqscan = off; CREATE INDEX ON nos (caminho, id);"
+   "SET enable_seqscan = off; CREATE INDEX ON nodes (path, id);"
   ]
  },
  "c12-e9": {
@@ -291,63 +291,63 @@
    }
   ],
   "rejects": [
-   "WITH RECURSIVE t AS (SELECT id a, id, 0 p FROM categorias UNION ALL SELECT t.a, c.id, p+1 FROM t JOIN categorias c ON c.pai_id=t.id) SELECT a, count(*)-1, max(p) FROM t GROUP BY a;"
+   "WITH RECURSIVE t AS (SELECT id a, id, 0 p FROM categories UNION ALL SELECT t.a, c.id, p+1 FROM t JOIN categories c ON c.parent_id=t.id) SELECT a, count(*)-1, max(p) FROM t GROUP BY a;"
   ]
  },
  "c12-e14": {
   "cases": [
    {
-    "pt": "com o produto 2 passando a 64 GB em eav_produto",
-    "en": "with product 2 going up to 64 GB in eav_produto",
-    "setup": "UPDATE eav_produto SET valor = '64' WHERE produto_id = 2 AND atributo = 'ram_gb';"
+    "pt": "com o produto 2 passando a 64 GB em eav_product",
+    "en": "with product 2 going up to 64 GB in eav_product",
+    "setup": "UPDATE eav_product SET value = '64' WHERE product_id = 2 AND attribute = 'ram_gb';"
    }
   ],
   "rejects": [
-   "SELECT id, (atributos->>'ram_gb')::int FROM produtos WHERE (atributos->>'ram_gb')::int >= 16;"
+   "SELECT id, (attributes->>'ram_gb')::int FROM products WHERE (attributes->>'ram_gb')::int >= 16;"
   ]
  },
  "c12-e12": {
   "set": {
-   "verify": "CREATE OR REPLACE FUNCTION pg_temp.tenta(comando text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE regra text;\nBEGIN\n  EXECUTE comando;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN integrity_constraint_violation THEN\n    GET STACKED DIAGNOSTICS regra = CONSTRAINT_NAME;\n    RETURN 'recusado por ' || regra;\nEND $f$;\nSELECT caso, pg_temp.tenta('INSERT INTO comentarios_arco (id, texto, produto_id, pedido_id, avaliacao_id) VALUES ' || linha) AS resultado\nFROM (VALUES\n  (1, 'só o produto', '(9001, ''x'', 1, NULL, NULL)'),\n  (2, 'só o pedido', '(9001, ''x'', NULL, 10, NULL)'),\n  (3, 'só a avaliação', '(9001, ''x'', NULL, NULL, 1)'),\n  (4, 'nenhum alvo', '(9001, ''x'', NULL, NULL, NULL)'),\n  (5, 'produto e pedido', '(9001, ''x'', 1, 10, NULL)'),\n  (6, 'produto e avaliação', '(9001, ''x'', 1, NULL, 1)'),\n  (7, 'pedido e avaliação', '(9001, ''x'', NULL, 10, 1)'),\n  (8, 'os três alvos', '(9001, ''x'', 1, 10, 1)')\n) AS t(ordem, caso, linha)\nUNION ALL\nSELECT 'FK de avaliacao_id', string_agg(c.confrelid::regclass::text, ', ')\nFROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)\nWHERE c.conrelid = 'comentarios_arco'::regclass AND c.contype = 'f' AND a.attname = 'avaliacao_id';"
+   "verify": "CREATE OR REPLACE FUNCTION pg_temp.try(command text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE rule text;\nBEGIN\n  EXECUTE command;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN integrity_constraint_violation THEN\n    GET STACKED DIAGNOSTICS rule = CONSTRAINT_NAME;\n    RETURN 'recusado por ' || rule;\nEND $f$;\nSELECT scenario, pg_temp.try('INSERT INTO comments_arc (id, content, product_id, order_id, review_id) VALUES ' || line) AS result\nFROM (VALUES\n  (1, 'só o produto', '(9001, ''x'', 1, NULL, NULL)'),\n  (2, 'só o pedido', '(9001, ''x'', NULL, 10, NULL)'),\n  (3, 'só a avaliação', '(9001, ''x'', NULL, NULL, 1)'),\n  (4, 'nenhum alvo', '(9001, ''x'', NULL, NULL, NULL)'),\n  (5, 'produto e pedido', '(9001, ''x'', 1, 10, NULL)'),\n  (6, 'produto e avaliação', '(9001, ''x'', 1, NULL, 1)'),\n  (7, 'pedido e avaliação', '(9001, ''x'', NULL, 10, 1)'),\n  (8, 'os três alvos', '(9001, ''x'', 1, 10, 1)')\n) AS t(sort_order, scenario, line)\nUNION ALL\nSELECT 'FK de review_id', string_agg(c.confrelid::regclass::text, ', ')\nFROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)\nWHERE c.conrelid = 'comments_arc'::regclass AND c.contype = 'f' AND a.attname = 'review_id';"
   },
   "rejects": [
-   "ALTER TABLE comentarios_arco ADD COLUMN avaliacao_id int REFERENCES avaliacoes (id), DROP CONSTRAINT um_alvo, ADD CONSTRAINT um_alvo CHECK (num_nonnulls(produto_id, pedido_id, avaliacao_id) >= 1);",
-   "ALTER TABLE comentarios_arco ADD COLUMN avaliacao_id int REFERENCES avaliacoes (id), DROP CONSTRAINT um_alvo, ADD CONSTRAINT um_alvo CHECK (num_nonnulls(produto_id, pedido_id, avaliacao_id) <= 1);",
-   "ALTER TABLE comentarios_arco ADD COLUMN avaliacao_id int, DROP CONSTRAINT um_alvo, ADD CONSTRAINT um_alvo CHECK (num_nonnulls(produto_id, pedido_id, avaliacao_id) = 1);",
-   "ALTER TABLE comentarios_arco ADD COLUMN avaliacao_id int REFERENCES avaliacoes (id);",
-   "ALTER TABLE comentarios_arco ADD COLUMN avaliacao_id int REFERENCES avaliacoes (id), DROP CONSTRAINT um_alvo;",
-   "ALTER TABLE comentarios_arco ADD COLUMN avaliacao_id int REFERENCES avaliacoes (id), ADD CONSTRAINT um_alvo_novo CHECK (num_nonnulls(produto_id, pedido_id, avaliacao_id) = 1), DROP CONSTRAINT um_alvo;",
-   "ALTER TABLE comentarios_arco ADD COLUMN avaliacao_id int REFERENCES avaliacoes (id), DROP CONSTRAINT um_alvo, ADD CONSTRAINT um_alvo CHECK ((produto_id IS NOT NULL) <> (pedido_id IS NOT NULL) OR avaliacao_id IS NOT NULL);"
+   "ALTER TABLE comments_arc ADD COLUMN review_id int REFERENCES reviews (id), DROP CONSTRAINT one_target, ADD CONSTRAINT one_target CHECK (num_nonnulls(product_id, order_id, review_id) >= 1);",
+   "ALTER TABLE comments_arc ADD COLUMN review_id int REFERENCES reviews (id), DROP CONSTRAINT one_target, ADD CONSTRAINT one_target CHECK (num_nonnulls(product_id, order_id, review_id) <= 1);",
+   "ALTER TABLE comments_arc ADD COLUMN review_id int, DROP CONSTRAINT one_target, ADD CONSTRAINT one_target CHECK (num_nonnulls(product_id, order_id, review_id) = 1);",
+   "ALTER TABLE comments_arc ADD COLUMN review_id int REFERENCES reviews (id);",
+   "ALTER TABLE comments_arc ADD COLUMN review_id int REFERENCES reviews (id), DROP CONSTRAINT one_target;",
+   "ALTER TABLE comments_arc ADD COLUMN review_id int REFERENCES reviews (id), ADD CONSTRAINT one_new_target CHECK (num_nonnulls(product_id, order_id, review_id) = 1), DROP CONSTRAINT one_target;",
+   "ALTER TABLE comments_arc ADD COLUMN review_id int REFERENCES reviews (id), DROP CONSTRAINT one_target, ADD CONSTRAINT one_target CHECK ((product_id IS NOT NULL) <> (order_id IS NOT NULL) OR review_id IS NOT NULL);"
   ],
   "accepts": [
-   "ALTER TABLE comentarios_arco ADD COLUMN avaliacao_id int REFERENCES avaliacoes (id), DROP CONSTRAINT um_alvo, ADD CONSTRAINT um_alvo CHECK (num_nonnulls(avaliacao_id,produto_id,pedido_id)=1);",
-   "ALTER TABLE comentarios_arco ADD COLUMN avaliacao_id int REFERENCES avaliacoes (id), DROP CONSTRAINT um_alvo, ADD CONSTRAINT um_alvo CHECK ((produto_id IS NOT NULL)::int+(pedido_id IS NOT NULL)::int+(avaliacao_id IS NOT NULL)::int=1);",
-   "ALTER TABLE comentarios_arco DROP CONSTRAINT um_alvo; ALTER TABLE comentarios_arco ADD COLUMN avaliacao_id int; ALTER TABLE comentarios_arco ADD CONSTRAINT fk_avaliacao FOREIGN KEY (avaliacao_id) REFERENCES avaliacoes, ADD CONSTRAINT um_alvo CHECK (num_nulls(produto_id, pedido_id, avaliacao_id) = 2);"
+   "ALTER TABLE comments_arc ADD COLUMN review_id int REFERENCES reviews (id), DROP CONSTRAINT one_target, ADD CONSTRAINT one_target CHECK (num_nonnulls(review_id,product_id,order_id)=1);",
+   "ALTER TABLE comments_arc ADD COLUMN review_id int REFERENCES reviews (id), DROP CONSTRAINT one_target, ADD CONSTRAINT one_target CHECK ((product_id IS NOT NULL)::int+(order_id IS NOT NULL)::int+(review_id IS NOT NULL)::int=1);",
+   "ALTER TABLE comments_arc DROP CONSTRAINT one_target; ALTER TABLE comments_arc ADD COLUMN review_id int; ALTER TABLE comments_arc ADD CONSTRAINT fk_review FOREIGN KEY (review_id) REFERENCES reviews, ADD CONSTRAINT one_target CHECK (num_nulls(product_id, order_id, review_id) = 2);"
   ]
  },
  "c12-e21": {
   "accepts": [
-   "WITH fecha AS (UPDATE precos_hist SET vigencia = tstzrange(lower(vigencia), '2025-10-01 03:00+00') WHERE produto_id = 23 AND upper(vigencia) IS NULL) SELECT 1; INSERT INTO precos_hist (vigencia, preco, produto_id) VALUES (tstzrange('2025-10-01 03:00+00', NULL), 279, 23);",
-   "UPDATE precos_hist SET vigencia = vigencia - tstzrange('2025-10-01 00:00-03', NULL) WHERE produto_id = 23 AND upper(vigencia) IS NULL; INSERT INTO precos_hist (produto_id, preco, vigencia) VALUES (23, 279, tstzrange('2025-10-01 00:00-03', NULL));"
+   "WITH fecha AS (UPDATE price_hist SET valid_period = tstzrange(lower(valid_period), '2025-10-01 03:00+00') WHERE product_id = 23 AND upper(valid_period) IS NULL) SELECT 1; INSERT INTO price_hist (valid_period, price, product_id) VALUES (tstzrange('2025-10-01 03:00+00', NULL), 279, 23);",
+   "UPDATE price_hist SET valid_period = valid_period - tstzrange('2025-10-01 00:00-03', NULL) WHERE product_id = 23 AND upper(valid_period) IS NULL; INSERT INTO price_hist (product_id, price, valid_period) VALUES (23, 279, tstzrange('2025-10-01 00:00-03', NULL));"
   ]
  },
  "c12-e24": {
   "set": {
-   "verify": "CREATE OR REPLACE FUNCTION pg_temp.tenta(comando text) RETURNS text LANGUAGE plpgsql AS $f$\nBEGIN\n  EXECUTE comando;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN check_violation THEN RETURN 'recusado pelo CHECK';\n  WHEN foreign_key_violation THEN RETURN 'recusado pela FK';\n  WHEN integrity_constraint_violation THEN RETURN 'recusado';\nEND $f$;\nSELECT caso, pg_temp.tenta('INSERT INTO mt_itens (tenant_id, pedido_id, produto, quantidade) ' || linhas) AS resultado\nFROM (VALUES\n  (1, 'item de um pedido do tenant', 'SELECT tenant_id, id, ''x'', 1 FROM mt_pedidos LIMIT 1'),\n  (2, 'pedido que o tenant não tem', 'SELECT tenant_id, (SELECT max(id) + 1 FROM mt_pedidos), ''x'', 1 FROM mt_pedidos LIMIT 1'),\n  (3, 'quantidade 0', 'SELECT tenant_id, id, ''x'', 0 FROM mt_pedidos LIMIT 1'),\n  (4, 'quantidade negativa', 'SELECT tenant_id, id, ''x'', -1 FROM mt_pedidos LIMIT 1'),\n  (5, 'quantidade NULL', 'SELECT tenant_id, id, ''x'', NULL FROM mt_pedidos LIMIT 1'),\n  (6, 'o mesmo produto duas vezes no pedido', 'SELECT tenant_id, id, ''x'', 1 FROM (SELECT * FROM mt_pedidos LIMIT 1) p, generate_series(1, 2)'),\n  (7, 'dois produtos no mesmo pedido', 'SELECT tenant_id, id, ''x'' || n, 1 FROM (SELECT * FROM mt_pedidos LIMIT 1) p, generate_series(1, 2) n')\n) AS t(ordem, caso, linhas)\nUNION ALL\nSELECT 'colunas da chave primária', string_agg(a.attname, ', ' ORDER BY a.attname)\nFROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)\nWHERE i.indrelid = 'mt_itens'::regclass AND i.indisprimary;"
+   "verify": "CREATE OR REPLACE FUNCTION pg_temp.try(command text) RETURNS text LANGUAGE plpgsql AS $f$\nBEGIN\n  EXECUTE command;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN check_violation THEN RETURN 'recusado pelo CHECK';\n  WHEN foreign_key_violation THEN RETURN 'recusado pela FK';\n  WHEN integrity_constraint_violation THEN RETURN 'recusado';\nEND $f$;\nSELECT scenario, pg_temp.try('INSERT INTO mt_items (tenant_id, order_id, product, quantity) ' || rows) AS result\nFROM (VALUES\n  (1, 'item de um pedido do tenant', 'SELECT tenant_id, id, ''x'', 1 FROM mt_orders LIMIT 1'),\n  (2, 'pedido que o tenant não tem', 'SELECT tenant_id, (SELECT max(id) + 1 FROM mt_orders), ''x'', 1 FROM mt_orders LIMIT 1'),\n  (3, 'quantidade 0', 'SELECT tenant_id, id, ''x'', 0 FROM mt_orders LIMIT 1'),\n  (4, 'quantidade negativa', 'SELECT tenant_id, id, ''x'', -1 FROM mt_orders LIMIT 1'),\n  (5, 'quantidade NULL', 'SELECT tenant_id, id, ''x'', NULL FROM mt_orders LIMIT 1'),\n  (6, 'o mesmo produto duas vezes no pedido', 'SELECT tenant_id, id, ''x'', 1 FROM (SELECT * FROM mt_orders LIMIT 1) p, generate_series(1, 2)'),\n  (7, 'dois produtos no mesmo pedido', 'SELECT tenant_id, id, ''x'' || n, 1 FROM (SELECT * FROM mt_orders LIMIT 1) p, generate_series(1, 2) n')\n) AS t(sort_order, scenario, rows)\nUNION ALL\nSELECT 'colunas da chave primária', string_agg(a.attname, ', ' ORDER BY a.attname)\nFROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)\nWHERE i.indrelid = 'mt_items'::regclass AND i.indisprimary;"
   },
   "rejects": [
-   "CREATE TABLE mt_itens (tenant_id int NOT NULL, pedido_id int NOT NULL, produto text NOT NULL, quantidade int NOT NULL CHECK (quantidade >= 0), PRIMARY KEY (tenant_id, pedido_id, produto), FOREIGN KEY (tenant_id, pedido_id) REFERENCES mt_pedidos (tenant_id, id));",
-   "CREATE TABLE mt_itens (tenant_id int NOT NULL, pedido_id int NOT NULL, produto text NOT NULL, quantidade int NOT NULL CHECK (quantidade <> 0), PRIMARY KEY (tenant_id, pedido_id, produto), FOREIGN KEY (tenant_id, pedido_id) REFERENCES mt_pedidos (tenant_id, id));",
-   "CREATE TABLE mt_itens (tenant_id int NOT NULL, pedido_id int NOT NULL, produto text NOT NULL, quantidade int CHECK (quantidade > 0), PRIMARY KEY (tenant_id, pedido_id, produto), FOREIGN KEY (tenant_id, pedido_id) REFERENCES mt_pedidos (tenant_id, id));",
-   "CREATE TABLE mt_itens (tenant_id int NOT NULL, pedido_id int NOT NULL, produto text NOT NULL, quantidade int NOT NULL CHECK (quantidade > 0), PRIMARY KEY (tenant_id, pedido_id, produto));",
-   "CREATE TABLE mt_itens (tenant_id int NOT NULL REFERENCES tenants, pedido_id int NOT NULL, produto text NOT NULL, quantidade int NOT NULL CHECK (quantidade > 0), PRIMARY KEY (tenant_id, pedido_id, produto));",
-   "CREATE TABLE mt_itens (tenant_id int NOT NULL, pedido_id int NOT NULL, produto text NOT NULL, quantidade int NOT NULL CHECK (quantidade > 0), PRIMARY KEY (tenant_id, pedido_id), FOREIGN KEY (tenant_id, pedido_id) REFERENCES mt_pedidos (tenant_id, id));"
+   "CREATE TABLE mt_items (tenant_id int NOT NULL, order_id int NOT NULL, product text NOT NULL, quantity int NOT NULL CHECK (quantity >= 0), PRIMARY KEY (tenant_id, order_id, product), FOREIGN KEY (tenant_id, order_id) REFERENCES mt_orders (tenant_id, id));",
+   "CREATE TABLE mt_items (tenant_id int NOT NULL, order_id int NOT NULL, product text NOT NULL, quantity int NOT NULL CHECK (quantity <> 0), PRIMARY KEY (tenant_id, order_id, product), FOREIGN KEY (tenant_id, order_id) REFERENCES mt_orders (tenant_id, id));",
+   "CREATE TABLE mt_items (tenant_id int NOT NULL, order_id int NOT NULL, product text NOT NULL, quantity int CHECK (quantity > 0), PRIMARY KEY (tenant_id, order_id, product), FOREIGN KEY (tenant_id, order_id) REFERENCES mt_orders (tenant_id, id));",
+   "CREATE TABLE mt_items (tenant_id int NOT NULL, order_id int NOT NULL, product text NOT NULL, quantity int NOT NULL CHECK (quantity > 0), PRIMARY KEY (tenant_id, order_id, product));",
+   "CREATE TABLE mt_items (tenant_id int NOT NULL REFERENCES tenants, order_id int NOT NULL, product text NOT NULL, quantity int NOT NULL CHECK (quantity > 0), PRIMARY KEY (tenant_id, order_id, product));",
+   "CREATE TABLE mt_items (tenant_id int NOT NULL, order_id int NOT NULL, product text NOT NULL, quantity int NOT NULL CHECK (quantity > 0), PRIMARY KEY (tenant_id, order_id), FOREIGN KEY (tenant_id, order_id) REFERENCES mt_orders (tenant_id, id));"
   ],
   "accepts": [
-   "CREATE TABLE mt_itens (tenant_id int NOT NULL, pedido_id int NOT NULL, produto text NOT NULL, quantidade int NOT NULL CHECK (quantidade >= 1), PRIMARY KEY (tenant_id, pedido_id, produto), FOREIGN KEY (tenant_id, pedido_id) REFERENCES mt_pedidos (tenant_id, id));",
-   "CREATE TABLE mt_itens (tenant_id int NOT NULL, pedido_id int NOT NULL, produto text NOT NULL, quantidade int NOT NULL CHECK (0 < quantidade), PRIMARY KEY (tenant_id, pedido_id, produto), FOREIGN KEY (tenant_id, pedido_id) REFERENCES mt_pedidos (tenant_id, id));",
-   "CREATE TABLE mt_itens (tenant_id int NOT NULL, pedido_id int NOT NULL, produto text NOT NULL, quantidade int NOT NULL CHECK (quantidade > 0), PRIMARY KEY (tenant_id, pedido_id, produto), FOREIGN KEY (pedido_id, tenant_id) REFERENCES mt_pedidos (id, tenant_id));",
-   "CREATE TABLE mt_itens (tenant_id int NOT NULL, pedido_id int NOT NULL, produto text NOT NULL, quantidade int NOT NULL CHECK (quantidade > 0), PRIMARY KEY (tenant_id, pedido_id, produto), FOREIGN KEY (tenant_id, pedido_id) REFERENCES mt_pedidos (tenant_id, id) ON DELETE CASCADE);"
+   "CREATE TABLE mt_items (tenant_id int NOT NULL, order_id int NOT NULL, product text NOT NULL, quantity int NOT NULL CHECK (quantity >= 1), PRIMARY KEY (tenant_id, order_id, product), FOREIGN KEY (tenant_id, order_id) REFERENCES mt_orders (tenant_id, id));",
+   "CREATE TABLE mt_items (tenant_id int NOT NULL, order_id int NOT NULL, product text NOT NULL, quantity int NOT NULL CHECK (0 < quantity), PRIMARY KEY (tenant_id, order_id, product), FOREIGN KEY (tenant_id, order_id) REFERENCES mt_orders (tenant_id, id));",
+   "CREATE TABLE mt_items (tenant_id int NOT NULL, order_id int NOT NULL, product text NOT NULL, quantity int NOT NULL CHECK (quantity > 0), PRIMARY KEY (tenant_id, order_id, product), FOREIGN KEY (order_id, tenant_id) REFERENCES mt_orders (id, tenant_id));",
+   "CREATE TABLE mt_items (tenant_id int NOT NULL, order_id int NOT NULL, product text NOT NULL, quantity int NOT NULL CHECK (quantity > 0), PRIMARY KEY (tenant_id, order_id, product), FOREIGN KEY (tenant_id, order_id) REFERENCES mt_orders (tenant_id, id) ON DELETE CASCADE);"
   ]
  },
  "c12-e34": {
@@ -355,22 +355,22 @@
    {
     "pt": "procurando o trigger pelo nome",
     "en": "looking the trigger up by name",
-    "verify": "SELECT count(*) = 1 AS com_o_nome FROM pg_trigger WHERE tgrelid = 'lista_desejos'::regclass AND tgname = 'audita_desejos';",
+    "verify": "SELECT count(*) = 1 AS with_name FROM pg_trigger WHERE tgrelid = 'wishlist'::regclass AND tgname = 'audit_wishlist';",
     "says": [
      {
-      "column": "com_o_nome",
-      "pt": "A auditoria funciona, mas nenhum trigger de lista_desejos se chama audita_desejos.",
-      "en": "The auditing works, but no trigger on lista_desejos is called audita_desejos."
+      "column": "with_name",
+      "pt": "A auditoria funciona, mas nenhum trigger de wishlist se chama audit_wishlist.",
+      "en": "The auditing works, but no trigger on wishlist is called audit_wishlist."
      }
     ]
    }
   ],
   "rejects": [
-   "CREATE TRIGGER auditoria_da_lista AFTER INSERT OR UPDATE OR DELETE ON lista_desejos FOR EACH ROW EXECUTE FUNCTION audita();"
+   "CREATE TRIGGER list_audit_log AFTER INSERT OR UPDATE OR DELETE ON wishlist FOR EACH ROW EXECUTE FUNCTION audit();"
   ],
   "accepts": [
-   "CREATE TRIGGER audita_desejos AFTER DELETE OR UPDATE OR INSERT ON c12.lista_desejos FOR EACH ROW EXECUTE PROCEDURE audita();",
-   "CREATE OR REPLACE TRIGGER audita_desejos AFTER INSERT OR UPDATE OR DELETE ON lista_desejos FOR ROW EXECUTE FUNCTION audita();"
+   "CREATE TRIGGER audit_wishlist AFTER DELETE OR UPDATE OR INSERT ON c12.wishlist FOR EACH ROW EXECUTE PROCEDURE audit();",
+   "CREATE OR REPLACE TRIGGER audit_wishlist AFTER INSERT OR UPDATE OR DELETE ON wishlist FOR ROW EXECUTE FUNCTION audit();"
   ]
  }
 }

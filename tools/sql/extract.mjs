@@ -1,6 +1,6 @@
-// Extrai dos dois artefatos o conteúdo que o app desenha de forma nativa.
+// Extrai das duas fontes o conteúdo que o app desenha de forma nativa.
 //   node tools/sql/extract.mjs
-// Lê tools/sql/sources/guide.html (o guia) e tools/sql/sources/exercises.html (os exercícios).
+// Lê tools/sql/sources/guide.html (o guia) e tools/sql/sources/exercises.mjs (os exercícios).
 // O conteúdo em português vai para Resources/sql/pt/; o banco, que é o mesmo nos dois idiomas,
 // para Resources/sql/:
 //   pt/guide.json      partes, capítulos, seções e blocos do guia
@@ -19,13 +19,11 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { adapt } from './native.mjs';
 import { loadChecks } from './checks.mjs';
+import { EXERCISES, MODULES, SCHEMA } from './sources/exercises.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-// O guia foi escrito para o PGlite; `adapt` troca o que é falso no PostgreSQL que o app sobe.
-const guideHTML = adapt(readFileSync(join(root, 'tools/sql/sources/guide.html'), 'utf8'));
-const playHTML = readFileSync(join(root, 'tools/sql/sources/exercises.html'), 'utf8');
+const guideHTML = readFileSync(join(root, 'tools/sql/sources/guide.html'), 'utf8');
 
 // ---------- árvore HTML mínima ----------
 
@@ -166,7 +164,7 @@ function exercise(el, chapter) {
     ordered: el.attrs['data-ordered'] === '1',
     names: el.attrs['data-names'] === '1',
     expect: el.attrs['data-expect'] ? el.attrs['data-expect'].split('|') : [],
-    forbid: el.attrs['data-forbid'] ? el.attrs['data-forbid'].split('|') : [],
+    forbid: el.attrs['data-forbid'] ? decode(el.attrs['data-forbid']).split('|') : [],
     expectError: el.attrs['data-expect-error'] || null,
     expectOn: extra.expectOn ?? null,
     expectIn: extra.expectIn ?? [],
@@ -446,13 +444,6 @@ writeFileSync(join(root, 'Resources/sql/pt/labs.json'), JSON.stringify(GUIDE.lab
 
 // ---------- playground ----------
 
-const PLAY = dataJSON(playHTML, 'data');
-const exScript = /<script>(\/\* ===== Exercícios[\s\S]*?)<\/script>/.exec(playHTML);
-if (!exScript) throw new Error('script dos exercícios não encontrado');
-const mod = { exports: {} };
-new Function('module', exScript[1])(mod);
-const { MODULES, EXERCISES } = mod.exports;
-
 const exercises = EXERCISES.map((e) => ({
   id: e.id,
   module: e.mod,
@@ -495,7 +486,7 @@ writeFileSync(join(root, 'Resources/sql/pt/exercises.json'), JSON.stringify({ mo
 // ---------- banco ----------
 
 const setups = Object.fromEntries(GUIDE.chapters.filter((c) => c.setup).map((c) => [c.id, c.setup]));
-const schema = Object.entries(PLAY.schema).map(([key, t]) => ({
+const schema = Object.entries(SCHEMA).map(([key, t]) => ({
   key,
   name: t.name,
   schema: t.schema,

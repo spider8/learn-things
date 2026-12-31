@@ -1,4 +1,4 @@
-/// A leitura que vem 3 s depois da escrita, na fotografia das quatro réplicas (`replicas_foto`).
+/// A leitura que vem 3 s depois da escrita, na fotografia das quatro réplicas (`replicas_snapshot`).
 package struct ReplicaChoice: Hashable, Sendable {
     package enum Replica: String, CaseIterable, Sendable {
         case a, b, c, d

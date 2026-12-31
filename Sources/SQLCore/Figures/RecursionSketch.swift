@@ -5,7 +5,7 @@ package struct RecursionSketch: Sendable {
     package struct Row: Hashable, Identifiable, Sendable {
         package let id: Int
         package let node: String
-        /// A coluna `nivel`, começando em 1; no `CYCLE`, também o caminho até a linha.
+        /// A coluna `level`, começando em 1; no `CYCLE`, também o caminho até a linha.
         package let level: Int
         let path: [String]
         /// Já estava no resultado, e o `UNION` a descartou.
@@ -35,7 +35,7 @@ package struct RecursionSketch: Sendable {
         var seen: Set<String> = []
         func make(_ found: [(node: String, level: Int, path: [String])], round: Int) -> [Row] {
             found.enumerated().map { i, row in
-                // O `UNION` compara a linha inteira: com a coluna `nivel`, o mesmo nó em outro nível é outra linha.
+                // O `UNION` compara a linha inteira: com a coluna `level`, o mesmo nó em outro nível é outra linha.
                 let key = mode == .unionLevel ? "\(row.node) \(row.level)" : row.node
                 let old = (mode == .union || mode == .unionLevel) && !seen.insert(key).inserted
                 return Row(id: round * 100 + i, node: row.node, level: row.level, path: row.path + [row.node],
@@ -68,13 +68,13 @@ package struct RecursionSketch: Sendable {
     package static func query(_ mode: Mode) -> [(part: Int?, text: String)] {
         let level = mode == .unionLevel || mode == .cycle
         let head: [(Int?, String)] = mode == .tree ? [
-            (nil, "WITH RECURSIVE sub AS ("), (0, "  SELECT id, nome FROM categorias"), (0, "  WHERE id = 1"), (1, "  UNION ALL"),
-            (2, "  SELECT c.id, c.nome"), (2, "  FROM sub s JOIN categorias c"), (2, "    ON c.pai_id = s.id"),
+            (nil, "WITH RECURSIVE sub AS ("), (0, "  SELECT id, name FROM categories"), (0, "  WHERE id = 1"), (1, "  UNION ALL"),
+            (2, "  SELECT c.id, c.name"), (2, "  FROM sub s JOIN categories c"), (2, "    ON c.parent_id = s.id"),
         ] : [
-            (nil, "WITH RECURSIVE d(dep\(level ? ", nivel" : "")) AS ("), (0, "  SELECT depende_de\(level ? ", 1" : "")"), (0, "  FROM dependencias WHERE pacote = 'app'"),
+            (nil, "WITH RECURSIVE d(dep\(level ? ", level" : "")) AS ("), (0, "  SELECT depends_de\(level ? ", 1" : "")"), (0, "  FROM dependencies WHERE package = 'app'"),
             (1, "  UNION" + (mode == .unionAll || mode == .cycle ? " ALL" : "")),
-            (2, "  SELECT x.depende_de\(level ? ", d.nivel + 1" : "")"), (2, "  FROM d JOIN dependencias x"), (2, "    ON x.pacote = d.dep"),
+            (2, "  SELECT x.depends_de\(level ? ", d.level + 1" : "")"), (2, "  FROM d JOIN dependencies x"), (2, "    ON x.package = d.dep"),
         ]
-        return head + (mode == .cycle ? [(1, ") CYCLE dep SET em_ciclo USING caminho")] : [(nil, ")")]) + [(nil, "SELECT * FROM \(mode == .tree ? "sub" : "d");")]
+        return head + (mode == .cycle ? [(1, ") CYCLE dep SET in_cycle USING path")] : [(nil, ")")]) + [(nil, "SELECT * FROM \(mode == .tree ? "sub" : "d");")]
     }
 }

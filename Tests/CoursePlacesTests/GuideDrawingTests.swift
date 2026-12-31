@@ -76,10 +76,10 @@ import Testing
       {"Node Type": "Aggregate", "Strategy": "Hashed", "Plans": [
         {"Node Type": "Hash Join", "Join Type": "Inner", "Plans": [
           {"Node Type": "Nested Loop", "Join Type": "Inner", "Plans": [
-            {"Node Type": "Seq Scan", "Relation Name": "clientes_g", "Alias": "c"},
-            {"Node Type": "Index Scan", "Relation Name": "pedidos_g", "Alias": "p", "Index Name": "pedidos_g_cliente_id_idx"}
+            {"Node Type": "Seq Scan", "Relation Name": "customers_g", "Alias": "c"},
+            {"Node Type": "Index Scan", "Relation Name": "orders_g", "Alias": "p", "Index Name": "orders_g_customer_id_idx"}
           ]},
-          {"Node Type": "Hash", "Plans": [{"Node Type": "Seq Scan", "Relation Name": "produtos", "Alias": "produtos"}]}
+          {"Node Type": "Hash", "Plans": [{"Node Type": "Seq Scan", "Relation Name": "products", "Alias": "products"}]}
         ]}
       ]}
     ]}]}}]

@@ -66,7 +66,7 @@ private struct DoubleMatchFigure: View {
 
     private func source(_ sketch: DoubleMatchSketch, _ now: DoubleMatchSketch.Moment) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            FigureTitle("reajuste", color: RowInk.right, mono: true)
+            FigureTitle("adjustment", color: RowInk.right, mono: true)
             ForEach(Array(sketch.source.enumerated()), id: \.element.id) { i, row in
                 let read = now.reading == i, bad = read && (now.act == .ignored || now.act == .failed)
                 let look: RowLook = read ? .lit : (now.reading ?? (now.act == .start ? -1 : 2)) > i ? .faded : .idle
@@ -81,7 +81,7 @@ private struct DoubleMatchFigure: View {
 
     private func target(_ now: DoubleMatchSketch.Moment) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            FigureTitle("catalogo", color: RowInk.left, mono: true)
+            FigureTitle("catalog", color: RowInk.left, mono: true)
             HStack(spacing: 3) {
                 ValueBox(text: "4", tint: RowInk.key, width: 26, height: 28, size: 13)
                 ValueBox(text: now.price, tint: now.act == .failed ? RowInk.dropped : now.act == .wrote ? RowInk.kept : RowInk.left, look: now.act == .wrote ? .lit : .idle, width: 66, height: 28, size: 13)

@@ -1,5 +1,5 @@
 /// Os limites de uma página de heap: onde acabam os ponteiros, onde começam as tuplas e o que sobra no meio.
-/// As medidas são as da tabela `contas`, em que cada tupla ocupa 48 bytes.
+/// As medidas são as da tabela `accounts`, em que cada tupla ocupa 48 bytes.
 public struct PageHeader: Sendable, Equatable {
     public static let size = 8_192
     public static let bytes = 24

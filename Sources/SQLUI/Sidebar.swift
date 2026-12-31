@@ -203,14 +203,14 @@ private struct DatabaseHeader: View {
         .onHover { hovering = $0 }
         .padding(.horizontal, 10)
         .padding(.bottom, 4)
-        .help(lang.t("The loja database, on the PostgreSQL 18 installed on this Mac", "Banco loja, no PostgreSQL 18 instalado neste Mac"))
-        .accessibilityLabel(lang.t("The loja database, \(app.db.statusText)", "Banco loja, \(app.db.statusText)"))
+        .help(lang.t("The store database, on the PostgreSQL 18 installed on this Mac", "Banco store, no PostgreSQL 18 instalado neste Mac"))
+        .accessibilityLabel(lang.t("The store database, \(app.db.statusText)", "Banco store, \(app.db.statusText)"))
         .popover(isPresented: $open, arrowEdge: .trailing) {
             VStack(alignment: .leading, spacing: 12) {
                 Text(app.db.statusText).font(.headline)
                 Text(lang.t(
-                    "Examples and the query editor run against the loja database. Exercise grading uses a fresh copy of the template database for every check.",
-                    "Exemplos e o editor rodam no banco loja. As correções usam uma cópia nova do banco original a cada verificação."
+                    "Examples and the query editor run against the store database. Exercise grading uses a fresh copy of the template database for every check.",
+                    "Exemplos e o editor rodam no banco store. As correções usam uma cópia nova do banco original a cada verificação."
                 ))
                     .font(.callout)
                     .foregroundStyle(.secondary)

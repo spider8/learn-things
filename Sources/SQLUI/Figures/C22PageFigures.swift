@@ -18,10 +18,10 @@ struct HeapHeaderFigure: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            FigurePicker(label: lang.t("Page of contas", "Página de contas"), selection: Binding { number } set: { new in
+            FigurePicker(label: lang.t("Page of accounts", "Página de accounts"), selection: Binding { number } set: { new in
                 number = new
                 page = new == 0 ? .full : .last
-            }, options: [(0, lang.t("Page 0 of contas", "Página 0 de contas")), (12, lang.t("Page 12", "Página 12"))])
+            }, options: [(0, lang.t("Page 0 of accounts", "Página 0 de accounts")), (12, lang.t("Page 12", "Página 12"))])
             FlowLayout(spacing: 6) {
                 ForEach(Field.allCases, id: \.self) { option in chip(option) }
             }
@@ -129,7 +129,7 @@ struct HeapHeaderFigure: View {
         }
         .frame(width: width, height: 16 * (row + gap))
         .accessibilityElement()
-        .accessibilityLabel(lang.t("Page \(number) of contas", "Página \(number) de contas"))
+        .accessibilityLabel(lang.t("Page \(number) of accounts", "Página \(number) de accounts"))
         .accessibilityValue(lang.t("\(lang.many(page.pointers, "line pointer", "line pointers", "line pointer", "line pointers")), \(page.free) \(lang.noun(page.free, "byte", "bytes", "byte livre", "bytes livres")) free", "\(lang.many(page.pointers, "line pointer", "line pointers", "line pointer", "line pointers")), \(page.free) \(lang.noun(page.free, "byte", "bytes", "byte livre", "bytes livres"))"))
     }
 

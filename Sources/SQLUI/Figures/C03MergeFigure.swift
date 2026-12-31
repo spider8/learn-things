@@ -64,7 +64,7 @@ struct MergeMatchFigure: View {
             }
             ZStack(alignment: .topLeading) {
                 ForEach(0..<3, id: \.self) { i in
-                    FigureTitle(["catalogo", "feed", step == 6 ? "merge_action()" : lang.t("after", "depois")][i], color: [RowInk.left, RowInk.right, Theme.text][i], mono: i != 2 || step == 6)
+                    FigureTitle(["catalog", "feed", step == 6 ? "merge_action()" : lang.t("after", "depois")][i], color: [RowInk.left, RowInk.right, Theme.text][i], mono: i != 2 || step == 6)
                         .fixedSize()
                         .position(x: (CGFloat(i) + 0.5) * width + CGFloat(i) * gap, y: height / 2)
                 }

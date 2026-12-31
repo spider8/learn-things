@@ -1,4 +1,4 @@
-/// A RLS da tabela `documentos` do capítulo 27, com as três policies dos exemplos.
+/// A RLS da tabela `documents` do capítulo 27, com as três policies dos exemplos.
 package struct RowSecurity: Hashable, Sendable {
     package enum Role: CaseIterable, Sendable { case app, owner, superuser }
 
@@ -15,11 +15,11 @@ package struct RowSecurity: Hashable, Sendable {
     package var role = Role.app
     package var enabled = true
     package var forced = false
-    /// `por_tenant`, permissiva, para todos os comandos.
+    /// `by_tenant`, permissiva, para todos os comandos.
     package var byTenant = true
-    /// `modelos_publicos`, permissiva, só para `SELECT`.
+    /// `public_models`, permissiva, só para `SELECT`.
     package var publicModels = false
-    /// `sem_confidencial`, restritiva, só para `SELECT`.
+    /// `without_confidential`, restritiva, só para `SELECT`.
     package var noConfidential = false
     package var tenant: Int? = 2
     package var admin = false
@@ -72,11 +72,11 @@ package struct RowSecurity: Hashable, Sendable {
 
         package var sql: String {
             switch self {
-            case .insertMine: "INSERT INTO documentos (tenant_id, titulo) VALUES (2, 'novo')"
-            case .insertNeighbour: "INSERT INTO documentos (tenant_id, titulo) VALUES (3, 'novo')"
-            case .updateNeighbour: "UPDATE documentos SET titulo = titulo || '!' WHERE id = 5"
-            case .updateConfidential: "UPDATE documentos SET titulo = titulo || '!' WHERE id = 4"
-            case .moveAway: "UPDATE documentos SET tenant_id = 3 WHERE id = 7"
+            case .insertMine: "INSERT INTO documents (tenant_id, title) VALUES (2, 'novo')"
+            case .insertNeighbour: "INSERT INTO documents (tenant_id, title) VALUES (3, 'novo')"
+            case .updateNeighbour: "UPDATE documents SET title = title || '!' WHERE id = 5"
+            case .updateConfidential: "UPDATE documents SET title = title || '!' WHERE id = 4"
+            case .moveAway: "UPDATE documents SET tenant_id = 3 WHERE id = 7"
             }
         }
     }

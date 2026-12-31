@@ -2,6 +2,7 @@
   "words": ["Escritório", "Úrsula", "Eletrônicos", "São Paulo", "`não`", "“cartão”", "`cartã`", "`nao`"],
   "data": [
     "Aninha",
+    "Entregamos 3 notebooks em São Paulo",
     "Outra eletrônicos",
     "Redes",
     "devolvido",
@@ -25,9 +26,11 @@
     "sessao C",
     "Pai 1 renomeado",
     "filho de B",
-    "filho do pai 2"
+    "filho do pai 2",
+    "pagamentos",
+    "senha"
   ],
-  "names": ["pg_buffercache_numa", "fn", "ca", "EvalPlanQual", "NumPages", "NumSlots", "joinQual", "cola", "value_num", "lista_desejos", "tg_reconta", "reconta", "ação", "cliente_email", "em_andamento", "encerrada", "ix_pedidos_cliente_status", "turno", "zz_corrige"],
+  "names": ["pg_buffercache_numa", "fn", "ca", "EvalPlanQual", "NumPages", "NumSlots", "joinQual", "cola", "value_num", "lista_desejos", "tg_reconta", "reconta", "ação", "cliente_email", "em_andamento", "encerrada", "ix_orders_customer_status", "turno", "zz_corrige", "autor7", "credito", "fornecedor"],
   "english": ["could not write to file … No space left on device"],
   "keys": {}
 }

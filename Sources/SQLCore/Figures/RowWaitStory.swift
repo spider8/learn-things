@@ -19,7 +19,7 @@ public struct RowWaitStory: Sendable {
     public let versions: [Version]
 
     public init() {
-        let sql = "UPDATE contas SET saldo = saldo + 1 WHERE id = 1"
+        let sql = "UPDATE accounts SET balance = balance + 1 WHERE id = 1"
         let has = LockMode.table(.exclusive), awaits = LockMode.table(.share)
         var table = LockTable(), waiting: [String: Int] = [:], open: Set<String> = []
         var steps: [LockScript.Step] = [], moments: [LockScript.Moment] = []

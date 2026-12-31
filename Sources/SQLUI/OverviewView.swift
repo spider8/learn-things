@@ -20,8 +20,8 @@ struct OverviewView: View {
                         ShortcutCard(
                             title: app.language.t("Query editor", "Editor de consultas"),
                             detail: app.language.t(
-                                "Write SQL against the loja database and inspect results and plans side by side.",
-                                "Escreva SQL contra o banco loja e veja resultado e plano lado a lado."
+                                "Write SQL against the store database and inspect results and plans side by side.",
+                                "Escreva SQL contra o banco store e veja resultado e plano lado a lado."
                             ),
                             symbol: "terminal",
                             color: Catalog.lab
@@ -264,8 +264,8 @@ struct OverviewInspector: View {
                         Text(app.db.statusText).foregroundStyle(Theme.text)
                     }
                     Text(lang.t(
-                        "The loja database has \(app.info.storeTables.count) tables and \(app.info.extensions.count) extensions, on the PostgreSQL from Homebrew.",
-                        "O banco loja tem \(app.info.storeTables.count) tabelas e \(app.info.extensions.count) extensões, no PostgreSQL do Homebrew."
+                        "The store database has \(app.info.storeTables.count) tables and \(app.info.extensions.count) extensions, on the PostgreSQL from Homebrew.",
+                        "O banco store tem \(app.info.storeTables.count) tabelas e \(app.info.extensions.count) extensões, no PostgreSQL do Homebrew."
                     ))
                 }
                 VStack(alignment: .leading, spacing: 8) {

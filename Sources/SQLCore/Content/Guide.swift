@@ -124,7 +124,7 @@ public struct GuideExercise: Decodable, Sendable, Hashable, Identifiable {
 
     /// O que dizer quando o caso recusa a resposta, no lugar da comparação das linhas: a tabela de um
     /// caso que mede a resposta tem colunas que o aluno nunca viu. `column` é a coluna do `verify` que
-    /// diferiu (nil vale para qualquer diferença), e `{coluna}` no texto vira o valor dela.
+    /// diferiu (nil vale para qualquer diferença), e `{column_name}` no texto vira o valor dela.
     public struct Refusal: Decodable, Sendable, Hashable {
         public let column: String?
         public let text: String

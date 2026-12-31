@@ -40,8 +40,8 @@
   "en": "Header of a B-tree index page"
  },
  "c23-1/6:sql": {
-  "src": "ab177e177516",
-  "en": "-- page 0 of every B-tree is the metapage; page 1 is the first leaf\nSELECT lower, upper, special, pagesize, upper - lower AS livre\nFROM page_header(get_raw_page('nums_pkey', 1));"
+  "src": "d0dec8ab1b07",
+  "en": "-- page 0 of every B-tree is the metapage; page 1 is the first leaf\nSELECT lower, upper, special, pagesize, upper - lower AS free\nFROM page_header(get_raw_page('nums_pkey', 1));"
  },
  "c23-1/7:html": {
   "src": "56c359981bad",
@@ -68,7 +68,7 @@
   "en": "<p>PostgreSQL's B-tree (<code>nbtree</code>) is a <strong>B+tree</strong> with the Lehman and Yao extensions for concurrency. The properties that matter:</p>"
  },
  "c23-2/1:html": {
-  "src": "4d89c932873c",
+  "src": "516f1bf741b3",
   "en": "<ul>\n  <li><strong>All data entries live in the leaves.</strong> Each leaf entry is <code>(key, TID)</code>, where the TID (<code>ctid</code>) is the physical address of the row in the heap: (block, offset).</li>\n  <li><strong>Internal pages only guide the search.</strong> Each internal entry is a <em>pivot</em>: a separator key and a <em>downlink</em> to the child page. The first data entry of each internal page is “minus infinity”, with no key.</li>\n  <li><strong>All leaves are at the same depth</strong> and form a doubly linked list (<code>btpo_prev</code>/<code>btpo_next</code>). A range scan descends once and then walks sideways.</li>\n  <li><strong>Every page that is not rightmost has a <em>high key</em></strong>: the upper bound of the keys that can be on it. Together with the right link, it lets a search running concurrently with a split “notice” that the key moved to the sibling and follow the link, without locking the whole path from root to leaf (the Lehman and Yao trick).</li>\n  <li><strong>Page 0 is the metapage</strong>, which points to the root. When the root splits, the tree grows upward and the metapage starts pointing to the new root.</li>\n</ul>",
   "allow": "code"
  },
@@ -117,7 +117,7 @@
   "en": "rightmost: no high key"
  },
  "c23-2/2:svg/9": {
-  "src": "9b01c6d93afd",
+  "src": "98798241748e",
   "en": "leaf"
  },
  "c23-2/2:svg/10": {
@@ -129,7 +129,7 @@
   "en": "~366 (key,TID)"
  },
  "c23-2/2:svg/12": {
-  "src": "9b01c6d93afd",
+  "src": "98798241748e",
   "en": "leaf"
  },
  "c23-2/2:svg/13": {
@@ -137,7 +137,7 @@
   "en": "hk | 367 | …"
  },
  "c23-2/2:svg/14": {
-  "src": "9b01c6d93afd",
+  "src": "98798241748e",
   "en": "leaf"
  },
  "c23-2/2:svg/15": {
@@ -149,7 +149,7 @@
   "en": "… ~820 leaves …"
  },
  "c23-2/2:svg/17": {
-  "src": "9b01c6d93afd",
+  "src": "98798241748e",
   "en": "leaf"
  },
  "c23-2/2:svg/18": {
@@ -181,8 +181,8 @@
   "en": "Inside the root and the internal pages"
  },
  "c23-2/8:html": {
-  "src": "1e3e0206a0a8",
-  "en": "<p><code>bt_page_items</code> lists the tuples of a page. The <code>data</code> field comes in hexadecimal, in the machine's byte order (little-endian). The helper function <code>le_int</code>, created in the setup, turns those bytes into a number so you can read the keys:</p>"
+  "src": "20d6fa618f3b",
+  "en": "<p><code>bt_page_items</code> lists the tuples of a page. The <code>data</code> field comes in hexadecimal, in the machine's byte order (little-endian). The helper function <code>reads_int</code>, created in the setup, turns those bytes into a number so you can read the keys:</p>"
  },
  "c23-2/9:title": {
   "src": "87c792bdb69d",
@@ -209,8 +209,8 @@
   "en": "A leaf: high key and (key, TID) pairs"
  },
  "c23-2/14:sql": {
-  "src": "a3b658b99867",
-  "en": "SELECT itemoffset, ctid, itemlen, le_int(data) AS chave, htid\nFROM bt_page_items('nums_pkey', 1)\nORDER BY itemoffset\nLIMIT 6;\n\n-- check: the entry's TID points to the right row in the heap\nSELECT ctid, * FROM nums WHERE id IN (1, 2, 3);"
+  "src": "aeb5eeea7a2d",
+  "en": "SELECT itemoffset, ctid, itemlen, reads_int(data) AS key, htid\nFROM bt_page_items('nums_pkey', 1)\nORDER BY itemoffset\nLIMIT 6;\n\n-- check: the entry's TID points to the right row in the heap\nSELECT ctid, * FROM nums WHERE id IN (1, 2, 3);"
  },
  "c23-2/15:html": {
   "src": "c680352dc411",
@@ -257,7 +257,7 @@
   "en": "<p>Query the metapage of the <code>nums_grp</code> index and return two columns: <code>root</code> (the root's block) and <code>level</code> (the root's level).</p>"
  },
  "c23-2/21:hints/0": {
-  "src": "ac9b84887564",
+  "src": "5fda30bd4ce4",
   "en": "The function is <code>bt_metap('index_name')</code>.",
   "allow": "code"
  },
@@ -274,8 +274,8 @@
   "en": "Inventory of nums_pkey"
  },
  "c23-2/22:task": {
-  "src": "f88c19d60297",
-  "en": "<p>For the <code>nums_pkey</code> index, return <code>type</code> and the number of pages of each type (<code>paginas</code>), ignoring the metapage.</p>"
+  "src": "8bb88926f795",
+  "en": "<p>For the <code>nums_pkey</code> index, return <code>type</code> and the number of pages of each type (<code>pages</code>), ignoring the metapage.</p>"
  },
  "c23-2/22:hints/0": {
   "src": "e8eb28716665",
@@ -306,12 +306,12 @@
   "en": "Careful: on an internal page that is not the rightmost (<code>btpo_next &lt;&gt; 0</code>, see <code>bt_page_stats</code>), item 1 is the high key, not a downlink. Skip it."
  },
  "c23-2/23:hints/2": {
-  "src": "55be0fb78b47",
-  "en": "You can do it with two or three manual queries, or with a recursive CTE that descends until <code>nivel = 0</code>."
+  "src": "cfb87a3eaa1e",
+  "en": "You can do it with two or three manual queries, or with a recursive CTE that descends until <code>level = 0</code>."
  },
  "c23-2/23/x0:html": {
-  "src": "656e507596bd",
-  "en": "<p>You just reimplemented <code>_bt_search</code>: at each level, a search (linear here; in PostgreSQL a binary search over the line pointer array, which is sorted) for the last pivot <code>&lt;=</code> the key. To check, run <code>SELECT le_int(data), htid FROM bt_page_items('nums_pkey', &lt;bloco&gt;) WHERE le_int(data) = 200000</code> and compare the <code>htid</code> with <code>SELECT ctid FROM nums WHERE id = 200000</code>. The “brute force” alternative (applying <code>bt_page_items</code> to all ~820 leaves) gives the same number, but reads the whole index: exactly the work the tree exists to avoid.</p>"
+  "src": "3b5bb841d1f1",
+  "en": "<p>You just reimplemented <code>_bt_search</code>: at each level, a search (linear here; in PostgreSQL a binary search over the line pointer array, which is sorted) for the last pivot <code>&lt;=</code> the key. To check, run <code>SELECT reads_int(data), htid FROM bt_page_items('nums_pkey', &lt;block&gt;) WHERE reads_int(data) = 200000</code> and compare the <code>htid</code> with <code>SELECT ctid FROM nums WHERE id = 200000</code>. The “brute force” alternative (applying <code>bt_page_items</code> to all ~820 leaves) gives the same number, but reads the whole index: exactly the work the tree exists to avoid.</p>"
  },
  "c23-3:title": {
   "src": "fdc84fb7d1dc",
@@ -347,8 +347,8 @@
   "en": "Predicted height for 300,000 keys"
  },
  "c23-3/6:sql": {
-  "src": "7eefc7f53149",
-  "en": "WITH RECURSIVE niveis(nivel, paginas) AS (\n  SELECT 0, ceil(300000 / 367.0)          -- leaves\n  UNION ALL\n  SELECT nivel + 1, ceil(paginas / 286.0) -- each internal level\n  FROM niveis\n  WHERE paginas > 1\n)\nSELECT * FROM niveis;"
+  "src": "60281221f8a3",
+  "en": "WITH RECURSIVE levels(level, pages) AS (\n  SELECT 0, ceil(300000 / 367.0)          -- leaves\n  UNION ALL\n  SELECT level + 1, ceil(pages / 286.0) -- each internal level\n  FROM levels\n  WHERE pages > 1\n)\nSELECT * FROM levels;"
  },
  "c23-3/7:html": {
   "src": "0fca9e57185e",
@@ -407,8 +407,8 @@
   "en": "A billion keys"
  },
  "c23-3/17:task": {
-  "src": "43a254be64ff",
-  "en": "<p>Using 367 entries per leaf and 286 per internal page, compute how many pages there are at each level of a B+tree with <strong>1 billion</strong> keys. Columns: <code>nivel</code> (0 = leaves) and <code>paginas</code>, ordered by <code>nivel</code>, up to the root level (which has 1 page).</p>"
+  "src": "5414ff2ea041",
+  "en": "<p>Using 367 entries per leaf and 286 per internal page, compute how many pages there are at each level of a B+tree with <strong>1 billion</strong> keys. Columns: <code>level</code> (0 = leaves) and <code>pages</code>, ordered by <code>level</code>, up to the root level (which has 1 page).</p>"
  },
  "c23-3/17:hints/0": {
   "src": "0bc131e21663",
@@ -508,8 +508,8 @@
   "en": "The index grows: 407 and 408 keys"
  },
  "c23-4/5:sql": {
-  "src": "e40a67db4bfe",
-  "en": "CREATE TABLE h (k int PRIMARY KEY);\nINSERT INTO h SELECT generate_series(1, 407);\nSELECT 'with 407' AS momento, level, root, pg_relation_size('h_pkey') / 8192 AS paginas FROM bt_metap('h_pkey');\n\nINSERT INTO h VALUES (408);\nSELECT 'with 408' AS momento, level, root, pg_relation_size('h_pkey') / 8192 AS paginas FROM bt_metap('h_pkey');\n\nSELECT blkno, type, live_items, free_size, btpo_prev, btpo_next\nFROM bt_multi_page_stats('h_pkey', 1, -1);",
+  "src": "72a713faf741",
+  "en": "CREATE TABLE h (k int PRIMARY KEY);\nINSERT INTO h SELECT generate_series(1, 407);\nSELECT 'with 407' AS moment, level, root, pg_relation_size('h_pkey') / 8192 AS pages FROM bt_metap('h_pkey');\n\nINSERT INTO h VALUES (408);\nSELECT 'with 408' AS moment, level, root, pg_relation_size('h_pkey') / 8192 AS pages FROM bt_metap('h_pkey');\n\nSELECT blkno, type, live_items, free_size, btpo_prev, btpo_next\nFROM bt_multi_page_stats('h_pkey', 1, -1);",
   "allow": "literals"
  },
  "c23-4/6:html": {
@@ -617,8 +617,8 @@
   "en": "A compact index"
  },
  "c23-4/21:task": {
-  "src": "e75c467c3b41",
-  "en": "<p>The <code>nums</code> table never changes. Create a B-tree index named <code>nums_k8_compacto</code> on <code>k8</code> that takes as few pages as possible.</p>"
+  "src": "a3ab2150c8cb",
+  "en": "<p>The <code>nums</code> table never changes. Create a B-tree index named <code>nums_k8_compact</code> on <code>k8</code> that takes as few pages as possible.</p>"
  },
  "c23-4/21:hints/0": {
   "src": "b52bbd0be235",
@@ -637,8 +637,8 @@
   "en": "What randomness costs"
  },
  "c23-4/22:task": {
-  "src": "75ae24a9e560",
-  "en": "<p>Create two tables with one B-tree index each and insert keys 1 to 10000: in the first in ascending order, in the second in <code>hashint4(g)</code> order. Return one row with two columns: <code>paginas_seq</code> and <code>paginas_rnd</code>, the size in pages of each index.</p>"
+  "src": "2258938f3b5d",
+  "en": "<p>Create two tables with one B-tree index each and insert keys 1 to 10000: in the first in ascending order, in the second in <code>hashint4(g)</code> order. Return one row with two columns: <code>seq_pages</code> and <code>rnd_pages</code>, the size in pages of each index.</p>"
  },
  "c23-4/22:hints/0": {
   "src": "933251e7ba06",
@@ -737,8 +737,8 @@
   "en": "Deleting a range: deleted pages"
  },
  "c23-5/11:sql": {
-  "src": "b307842cf299",
-  "en": "DROP TABLE IF EXISTS faixa_del;\nCREATE TABLE faixa_del (k int PRIMARY KEY) WITH (autovacuum_enabled = off);\nINSERT INTO faixa_del SELECT generate_series(1, 100000);\nDELETE FROM faixa_del WHERE k BETWEEN 10001 AND 90000;\n\n-- before VACUUM: the index does not even know about the DELETE\nSELECT type, count(*) AS paginas, sum(live_items) AS itens\nFROM bt_multi_page_stats('faixa_del_pkey', 1, -1) GROUP BY type ORDER BY type;\n\nVACUUM faixa_del;\n\nSELECT type, count(*) AS paginas, sum(live_items) AS itens\nFROM bt_multi_page_stats('faixa_del_pkey', 1, -1) GROUP BY type ORDER BY type;\n\nSELECT pg_relation_size('faixa_del_pkey') / 8192 AS paginas_no_arquivo,\n       last_cleanup_num_delpages\nFROM bt_metap('faixa_del_pkey');"
+  "src": "7e7318bdb49a",
+  "en": "DROP TABLE IF EXISTS range_del;\nCREATE TABLE range_del (k int PRIMARY KEY) WITH (autovacuum_enabled = off);\nINSERT INTO range_del SELECT generate_series(1, 100000);\nDELETE FROM range_del WHERE k BETWEEN 10001 AND 90000;\n\n-- before VACUUM: the index does not even know about the DELETE\nSELECT type, count(*) AS pages, sum(live_items) AS items\nFROM bt_multi_page_stats('range_del_pkey', 1, -1) GROUP BY type ORDER BY type;\n\nVACUUM range_del;\n\nSELECT type, count(*) AS pages, sum(live_items) AS items\nFROM bt_multi_page_stats('range_del_pkey', 1, -1) GROUP BY type ORDER BY type;\n\nSELECT pg_relation_size('range_del_pkey') / 8192 AS pages_in_file,\n       last_cleanup_num_delpages\nFROM bt_metap('range_del_pkey');"
  },
  "c23-5/12:html": {
   "src": "13396798b855",
@@ -773,8 +773,8 @@
   "en": "Scattered deletion: VACUUM does not fix it, REINDEX does"
  },
  "c23-5/18:sql": {
-  "src": "0f370947a562",
-  "en": "DROP TABLE IF EXISTS esparsa;\nCREATE TABLE esparsa (id int PRIMARY KEY) WITH (autovacuum_enabled = off);\nINSERT INTO esparsa SELECT generate_series(1, 100000);\nDELETE FROM esparsa WHERE id % 10 <> 0;      -- deletes 90%, scattered\nVACUUM esparsa;\n\nSELECT 'after VACUUM' AS momento,\n       pg_relation_size('esparsa_pkey') / 8192 AS paginas,\n       (SELECT round(avg(live_items)) FROM bt_multi_page_stats('esparsa_pkey', 1, -1) WHERE type = 'l') AS itens_por_folha;\n\nREINDEX INDEX esparsa_pkey;\n\nSELECT 'after REINDEX',\n       pg_relation_size('esparsa_pkey') / 8192,\n       (SELECT round(avg(live_items)) FROM bt_multi_page_stats('esparsa_pkey', 1, -1) WHERE type = 'l');",
+  "src": "7cbb6d54e733",
+  "en": "DROP TABLE IF EXISTS sparse;\nCREATE TABLE sparse (id int PRIMARY KEY) WITH (autovacuum_enabled = off);\nINSERT INTO sparse SELECT generate_series(1, 100000);\nDELETE FROM sparse WHERE id % 10 <> 0;      -- deletes 90%, scattered\nVACUUM sparse;\n\nSELECT 'after VACUUM' AS moment,\n       pg_relation_size('sparse_pkey') / 8192 AS pages,\n       (SELECT round(avg(live_items)) FROM bt_multi_page_stats('sparse_pkey', 1, -1) WHERE type = 'l') AS items_per_leaf;\n\nREINDEX INDEX sparse_pkey;\n\nSELECT 'after REINDEX',\n       pg_relation_size('sparse_pkey') / 8192,\n       (SELECT round(avg(live_items)) FROM bt_multi_page_stats('sparse_pkey', 1, -1) WHERE type = 'l');",
   "allow": "literals"
  },
  "c23-5/19:html": {
@@ -790,8 +790,8 @@
   "en": "PostgreSQL (production)"
  },
  "c23-5/20:text": {
-  "src": "1da966fe557d",
-  "en": "-- average leaf density, with the pgstattuple extension\nSELECT avg_leaf_density, leaf_fragmentation FROM pgstatindex('pedidos_cliente_id_idx');\n\n-- rebuild without blocking writes (does not run inside BEGIN ... COMMIT)\nREINDEX INDEX CONCURRENTLY pedidos_cliente_id_idx;"
+  "src": "a2d6bede86ad",
+  "en": "-- average leaf density, with the pgstattuple extension\nSELECT avg_leaf_density, leaf_fragmentation FROM pgstatindex('orders_customer_id_idx');\n\n-- rebuild without blocking writes (does not run inside BEGIN ... COMMIT)\nREINDEX INDEX CONCURRENTLY orders_customer_id_idx;"
  },
  "c23-5/21:label": {
   "src": "f270bd9cc0b8",
@@ -802,8 +802,8 @@
   "en": "Measuring bloat without pgstattuple"
  },
  "c23-5/21/0:html": {
-  "src": "01651d96c095",
-  "en": "<p>The loja database does not have the <code>pgstattuple</code> extension created, but you just saw the alternative: <code>bt_multi_page_stats</code> gives <code>live_items</code> and <code>free_size</code> per page. In production, the “bloat estimator” queries floating around (based on <code>pg_class.relpages</code> and average column width) are often far off; <code>pgstatindex</code> actually reads the index and is the reliable source. Remember that an index with random inserts sits at ~70% density in steady state: that is not bloat, and reindexing only brings it back to 90% for a while, followed by a burst of splits.</p>"
+  "src": "4139c781390e",
+  "en": "<p>The store database does not have the <code>pgstattuple</code> extension created, but you just saw the alternative: <code>bt_multi_page_stats</code> gives <code>live_items</code> and <code>free_size</code> per page. In production, the “bloat estimator” queries floating around (based on <code>pg_class.relpages</code> and average column width) are often far off; <code>pgstatindex</code> actually reads the index and is the reliable source. Remember that an index with random inserts sits at ~70% density in steady state: that is not bloat, and reindexing only brings it back to 90% for a while, followed by a burst of splits.</p>"
  },
  "c23-5/22:num": {
   "src": "31d774355b16",
@@ -842,12 +842,12 @@
   "en": "Diagnosing bloat"
  },
  "c23-5/23:task": {
-  "src": "80da2f68c1a6",
-  "en": "<p>A 40 GB index on <code>pedidos(criado_em)</code> dropped to 12% average leaf density after a purge that deleted almost all the orders from 2019 to 2023 and kept only those of corporate customers, scattered across the whole period. Explain why VACUUM did not give the space back, what effect this has on queries for recent periods, and what your plan to fix it would be.</p>"
+  "src": "36a2c1a06298",
+  "en": "<p>A 40 GB index on <code>orders(created_at)</code> dropped to 12% average leaf density after a purge that deleted almost all the orders from 2019 to 2023 and kept only those of corporate customers, scattered across the whole period. Explain why VACUUM did not give the space back, what effect this has on queries for recent periods, and what your plan to fix it would be.</p>"
  },
  "c23-5/23:solution": {
-  "src": "668820ee4293",
-  "en": "-- 1. measure\nSELECT avg_leaf_density FROM pgstatindex('pedidos_criado_em_idx');   -- from the pgstattuple extension\n-- 2. rebuild without blocking writes\nREINDEX INDEX CONCURRENTLY pedidos_criado_em_idx;"
+  "src": "a9de5aea6216",
+  "en": "-- 1. measure\nSELECT avg_leaf_density FROM pgstatindex('orders_created_at_idx');   -- from the pgstattuple extension\n-- 2. rebuild without blocking writes\nREINDEX INDEX CONCURRENTLY orders_created_at_idx;"
  },
  "c23-5/23/x0:html": {
   "src": "992febef0ce1",
@@ -886,7 +886,7 @@
   "en": "Heap + secondary index versus clustered table"
  },
  "c23-6/0:html": {
-  "src": "a13697db8bae",
+  "src": "a5b74f700c9f",
   "en": "<p>In PostgreSQL, the table is a <strong>heap</strong>: unordered rows, addressed by TID. <em>All</em> indexes, including the PK's, are secondary: they store <code>(key, TID)</code> and point into the heap. In InnoDB (MySQL) and in SQL Server with a clustered index, the table <strong>is</strong> the primary key's B+tree: the PK leaves contain the whole row, and secondary indexes store <code>(key, PK value)</code>.</p>",
   "allow": "code"
  },
@@ -1003,8 +1003,8 @@
   "en": "CLUSTER: the heap in index order"
  },
  "c23-6/7:sql": {
-  "src": "3f70deb77b55",
-  "en": "CREATE TABLE ev AS\nSELECT g AS id, hashint4(g) AS aleat, repeat('x', 40) AS pad\nFROM generate_series(1, 100000) g;\nCREATE INDEX ev_aleat ON ev (aleat);\nANALYZE ev;\n\nSELECT 'before' AS momento, round(correlation::numeric, 3) AS correlation\nFROM pg_stats WHERE tablename = 'ev' AND attname = 'aleat';\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT count(pad) FROM ev WHERE aleat BETWEEN 0 AND 20000000;\n\nCLUSTER ev USING ev_aleat;\nANALYZE ev;\n\nSELECT 'after' AS momento, round(correlation::numeric, 3) AS correlation\nFROM pg_stats WHERE tablename = 'ev' AND attname = 'aleat';\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT count(pad) FROM ev WHERE aleat BETWEEN 0 AND 20000000;",
+  "src": "80611dd6f450",
+  "en": "CREATE TABLE ev AS\nSELECT g AS id, hashint4(g) AS random, repeat('x', 40) AS pad\nFROM generate_series(1, 100000) g;\nCREATE INDEX ev_random ON ev (random);\nANALYZE ev;\n\nSELECT 'before' AS moment, round(correlation::numeric, 3) AS correlation\nFROM pg_stats WHERE tablename = 'ev' AND attname = 'random';\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT count(pad) FROM ev WHERE random BETWEEN 0 AND 20000000;\n\nCLUSTER ev USING ev_random;\nANALYZE ev;\n\nSELECT 'after' AS moment, round(correlation::numeric, 3) AS correlation\nFROM pg_stats WHERE tablename = 'ev' AND attname = 'random';\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT count(pad) FROM ev WHERE random BETWEEN 0 AND 20000000;",
   "allow": "literals"
  },
  "c23-6/8:html": {
@@ -1048,8 +1048,8 @@
   "en": "MySQL (InnoDB)"
  },
  "c23-6/14:text": {
-  "src": "9bc31185b7b7",
-  "en": "-- The PK defines the physical order. Secondaries store the PK.\nCREATE TABLE clientes (\n  id    BIGINT PRIMARY KEY,\n  email VARCHAR(200) NOT NULL,\n  nome  VARCHAR(200),\n  KEY idx_email (email)          -- leaf: (email, id)\n) ENGINE = InnoDB;\n\n-- \"Using index\": covered by the secondary, because id is implicit in it\nEXPLAIN SELECT id FROM clientes WHERE email = 'ana@x.com';\n-- needs nome: idx_email -> id -> PK descent (double lookup)\nEXPLAIN SELECT nome FROM clientes WHERE email = 'ana@x.com';"
+  "src": "563c6de52a54",
+  "en": "-- The PK defines the physical order. Secondaries store the PK.\nCREATE TABLE customers (\n  id    BIGINT PRIMARY KEY,\n  email VARCHAR(200) NOT NULL,\n  name  VARCHAR(200),\n  KEY idx_email (email)          -- leaf: (email, id)\n) ENGINE = InnoDB;\n\n-- \"Using index\": covered by the secondary, because id is implicit in it\nEXPLAIN SELECT id FROM customers WHERE email = 'ana@x.com';\n-- needs nome: idx_email -> id -> PK descent (double lookup)\nEXPLAIN SELECT name FROM customers WHERE email = 'ana@x.com';"
  },
  "c23-6/15:num": {
   "src": "92ca2f1402eb",
@@ -1080,8 +1080,8 @@
   "en": "Heap pages per range"
  },
  "c23-6/16:task": {
-  "src": "8dccc69141c0",
-  "en": "<p>How many distinct heap pages of <code>nums</code> hold the rows with <code>id</code> between 1000 and 3000? And the rows with <code>grp = 7</code>? Return one row with two columns: <code>paginas_por_id</code> and <code>paginas_por_grp</code>.</p>"
+  "src": "7ec05d6d72e7",
+  "en": "<p>How many distinct heap pages of <code>nums</code> hold the rows with <code>id</code> between 1000 and 3000? And the rows with <code>grp = 7</code>? Return one row with two columns: <code>pages_per_id</code> and <code>pages_per_grp</code>.</p>"
  },
  "c23-6/16:hints/0": {
   "src": "642f1f976f33",
@@ -1124,7 +1124,7 @@
   "en": "Hash index: buckets instead of order"
  },
  "c23-7/0:html": {
-  "src": "da1013699755",
+  "src": "e1f359b5165a",
   "en": "<p>A hash index trades order for direct access: it computes <code>h = hash(key)</code>, picks a <em>bucket</em> from the bits of <code>h</code> and reads the bucket's page. An equality lookup in ~1 index page, regardless of size. The price: no ranges, no <code>ORDER BY</code>, no <code>UNIQUE</code>, no multicolumn indexes, no index-only scans (the index stores only the 4-byte hash code, not the key).</p>",
   "allow": "code"
  },
@@ -1153,8 +1153,8 @@
   "en": "Computing the bucket by hand"
  },
  "c23-7/6:sql": {
-  "src": "43013ed691cb",
-  "en": "CREATE INDEX urls_h ON urls USING hash (url);\n\nWITH m AS (SELECT maxbucket, highmask, lowmask FROM hash_metapage_info(get_raw_page('urls_h', 0))),\n     alvo AS (SELECT ctid, hashtext(url) AS h FROM urls WHERE id = 777)\nSELECT alvo.ctid, alvo.h,\n       CASE WHEN (h & highmask) > maxbucket THEN h & lowmask ELSE h & highmask END AS bucket\nFROM alvo, m;\n\n-- bucket 17's page is block 18; look for row 777's TID on it\nSELECT (hash_page_stats(get_raw_page('urls_h', 18))).hasho_bucket AS bucket_da_pagina;\nSELECT itemoffset, ctid, data AS codigo_hash\nFROM hash_page_items(get_raw_page('urls_h', 18))\nWHERE ctid = (SELECT ctid FROM urls WHERE id = 777);"
+  "src": "09a3bbb61e6f",
+  "en": "CREATE INDEX urls_h ON urls USING hash (url);\n\nWITH m AS (SELECT maxbucket, highmask, lowmask FROM hash_metapage_info(get_raw_page('urls_h', 0))),\n     target AS (SELECT ctid, hashtext(url) AS h FROM urls WHERE id = 777)\nSELECT target.ctid, target.h,\n       CASE WHEN (h & highmask) > maxbucket THEN h & lowmask ELSE h & highmask END AS bucket\nFROM target, m;\n\n-- bucket 17's page is block 18; look for row 777's TID on it\nSELECT (hash_page_stats(get_raw_page('urls_h', 18))).hasho_bucket AS page_bucket;\nSELECT itemoffset, ctid, data AS code_hash\nFROM hash_page_items(get_raw_page('urls_h', 18))\nWHERE ctid = (SELECT ctid FROM urls WHERE id = 777);"
  },
  "c23-7/7:html": {
   "src": "4b761cadd463",
@@ -1225,7 +1225,7 @@
   "en": "<p>A B+tree updates in place: every random write dirties a random page, which eventually goes to disk in full (8 KB to change 100 bytes), and the WAL also writes the full page on the first modification after each checkpoint. On SSDs and in write-dominated workloads, that is expensive. The <strong>Log-Structured Merge-tree</strong> (O'Neil et al., 1996) flips the trade-off: no on-disk structure is modified after it is written.</p>"
  },
  "c23-8/1:html": {
-  "src": "d0c58494daa3",
+  "src": "abb52e3a8000",
   "en": "<ul>\n  <li><strong>Write</strong>: appends to the WAL (sequential, for durability) and inserts into the <em>memtable</em>, a sorted in-memory structure (a skiplist in RocksDB). An update is just a new <code>(key, value, seq)</code> pair; a delete is a special pair, the <strong>tombstone</strong>.</li>\n  <li><strong>Flush</strong>: when the memtable reaches a certain size (64 MB by default in RocksDB), it is frozen and written out sequentially as an <strong>SSTable</strong> (Sorted String Table): an immutable file, sorted by key, with a block index and a bloom filter. The corresponding WAL can then be discarded.</li>\n  <li><strong>Read</strong>: checks the memtable, then the SSTables from newest to oldest; the first version found is the current one (if it is a tombstone, the key does not exist).</li>\n  <li><strong>Compaction</strong>: in the background, merges SSTables (like the merge step of merge sort, since they are all sorted), keeping only the newest version of each key, and writes new files. Without compaction, reads would get slower and slower and space would grow without bound.</li>\n</ul>",
   "allow": "code"
  },
@@ -1246,8 +1246,8 @@
   "en": "A toy LSM, in SQL"
  },
  "c23-8/5:html": {
-  "src": "87d616a6bfbf",
-  "en": "<p>This chapter's setup built the LSM-tree in the figure above out of tables and PL/pgSQL, with the same keys and the same write numbers. The SSTables are <code>sstable_N</code> tables, registered in <code>lsm_manifesto</code> with level, key range and a 64-bit bloom filter. <code>lsm_put</code>, <code>lsm_del</code>, <code>lsm_get</code>, <code>lsm_flush</code> and <code>lsm_compactar</code> do what their names say. Each example runs in a rolled-back transaction: play as much as you like, the initial state comes back on its own.</p>"
+  "src": "1a6b7581c28e",
+  "en": "<p>This chapter's setup built the LSM-tree in the figure above out of tables and PL/pgSQL, with the same keys and the same write numbers. The SSTables are <code>sstable_N</code> tables, registered in <code>lsm_manifest</code> with level, key range and a 64-bit bloom filter. <code>lsm_put</code>, <code>lsm_del</code>, <code>lsm_get</code>, <code>lsm_flush</code> and <code>lsm_compact</code> do what their names say. Each example runs in a rolled-back transaction: play as much as you like, the initial state comes back on its own.</p>"
  },
  "c23-8/6:title": {
   "src": "93f97ea4faef",
@@ -1302,20 +1302,20 @@
   "en": "Compaction by hand: INSERT ... SELECT DISTINCT ON"
  },
  "c23-8/17:sql": {
-  "src": "24961c72aa88",
-  "en": "SELECT lsm_flush();   -- the memtable becomes sstable_3\n\nCREATE TABLE sstable_l1 (k text PRIMARY KEY, v text, seq bigint NOT NULL, tombstone boolean NOT NULL);\n\nINSERT INTO sstable_l1\nSELECT k, v, seq, tombstone\nFROM (\n  SELECT DISTINCT ON (k) *\n  FROM (SELECT * FROM sstable_1\n        UNION ALL SELECT * FROM sstable_2\n        UNION ALL SELECT * FROM sstable_3) todas\n  ORDER BY k, seq DESC\n) mais_nova\nWHERE NOT tombstone\nORDER BY k;\n\nSELECT (SELECT count(*) FROM sstable_1) + (SELECT count(*) FROM sstable_2)\n     + (SELECT count(*) FROM sstable_3) AS linhas_antes,\n       (SELECT count(*) FROM sstable_l1) AS linhas_depois;\nSELECT * FROM sstable_l1 ORDER BY k;"
+  "src": "1ed3cba4b876",
+  "en": "SELECT lsm_flush();   -- the memtable becomes sstable_3\n\nCREATE TABLE sstable_l1 (k text PRIMARY KEY, v text, seq bigint NOT NULL, tombstone boolean NOT NULL);\n\nINSERT INTO sstable_l1\nSELECT k, v, seq, tombstone\nFROM (\n  SELECT DISTINCT ON (k) *\n  FROM (SELECT * FROM sstable_1\n        UNION ALL SELECT * FROM sstable_2\n        UNION ALL SELECT * FROM sstable_3) all_tables\n  ORDER BY k, seq DESC\n) newest\nWHERE NOT tombstone\nORDER BY k;\n\nSELECT (SELECT count(*) FROM sstable_1) + (SELECT count(*) FROM sstable_2)\n     + (SELECT count(*) FROM sstable_3) AS rows_before,\n       (SELECT count(*) FROM sstable_l1) AS rows_after;\nSELECT * FROM sstable_l1 ORDER BY k;"
  },
  "c23-8/18:html": {
-  "src": "8d2053daf0a3",
-  "en": "<p><code>lsm_compactar()</code> does the same, but also deletes the old SSTables and updates the manifest. Compare the metrics before and after:</p>"
+  "src": "d2f4a892c3e9",
+  "en": "<p><code>lsm_compact()</code> does the same, but also deletes the old SSTables and updates the manifest. Compare the metrics before and after:</p>"
  },
  "c23-8/19:title": {
   "src": "7140397b3c24",
   "en": "Metrics: write and space amplification"
  },
  "c23-8/20:html": {
-  "src": "7f4c84cafe47",
-  "en": "<p>Before compaction, the LSM holds more versions than live keys: that is <strong>space amplification</strong>. Afterward, each live key has a single version, but the number of rows written to “disk” went up: every surviving version was written again. <code>amplif_escrita</code> is the ratio between rows written to SSTables and user writes. Before compaction it is 0.82, less than 1, for two reasons: four of the 22 writes are still only in memory, and the toy doesn't count the WAL. Counting it, there would be 40 writes to disk for 22 user writes, 1.82. The last read shows another detail: the tombstone for <code>user:002</code> disappeared along with the old value, but the new SSTable's bloom filter still gives a false positive for that key, and the read wastes an access.</p>"
+  "src": "b0f84d402476",
+  "en": "<p>Before compaction, the LSM holds more versions than live keys: that is <strong>space amplification</strong>. Afterward, each live key has a single version, but the number of rows written to “disk” went up: every surviving version was written again. <code>write_amplification</code> is the ratio between rows written to SSTables and user writes. Before compaction it is 0.82, less than 1, for two reasons: four of the 22 writes are still only in memory, and the toy doesn't count the WAL. Counting it, there would be 40 writes to disk for 22 user writes, 1.82. The last read shows another detail: the tombstone for <code>user:002</code> disappeared along with the old value, but the new SSTable's bloom filter still gives a false positive for that key, and the read wastes an access.</p>"
  },
  "c23-8/21:text": {
   "src": "3028a3f7f841",
@@ -1471,12 +1471,12 @@
   "en": "A measured false positive rate"
  },
  "c23-8/42:task": {
-  "src": "9ad02a7a8ad1",
-  "en": "<p>For <code>sstable_2</code>, test the bloom filter against the keys <code>'z' || g</code> for <code>g</code> from 1 to 2000 (none exists). Return one row with: <code>falsos_positivos</code> (how many the filter says “might” exist) and <code>teorico</code> (the rate predicted by the formula, with <code>k = 3</code>, <code>m = 64</code> and <code>n</code> equal to the SSTable's row count, rounded to 4 decimal places).</p>"
+  "src": "a7ceb433cf2c",
+  "en": "<p>For <code>sstable_2</code>, test the bloom filter against the keys <code>'z' || g</code> for <code>g</code> from 1 to 2000 (none exists). Return one row with: <code>false_positives</code> (how many the filter says “might” exist) and <code>theoretical</code> (the rate predicted by the formula, with <code>k = 3</code>, <code>m = 64</code> and <code>n</code> equal to the SSTable's row count, rounded to 4 decimal places).</p>"
  },
  "c23-8/42:hints/0": {
-  "src": "1291ddbb75bd",
-  "en": "<code>lsm_bloom_talvez(bloom, chave)</code> and <code>round((1 - exp(-3.0 * linhas / 64)) ^ 3, 4)</code>, reading <code>bloom</code> and <code>linhas</code> from <code>lsm_manifesto</code>."
+  "src": "20f631308e94",
+  "en": "<code>lsm_bloom_maybe(bloom, key)</code> and <code>round((1 - exp(-3.0 * rows / 64)) ^ 3, 4)</code>, reading <code>bloom</code> and <code>rows</code> from <code>lsm_manifest</code>."
  },
  "c23-8/42/x0:html": {
   "src": "433d5614e4a1",
@@ -1492,8 +1492,8 @@
   "en": "Recovery after a crash"
  },
  "c23-8/43:task": {
-  "src": "92f8399d084d",
-  "en": "<p>The memtable lives in memory; in a crash it is lost, and the WAL exists to rebuild it. Create the function <code>lsm_recuperar()</code> (returning <code>void</code>) that empties <code>memtable</code> and rebuilds it from <code>lsm_wal</code>: for each key, the operation with the highest <code>seq</code>, with <code>tombstone = true</code> when the operation is <code>'del'</code>. The checker simulates the crash by wiping the memtable, calls your function twice in a row (repeating the recovery must not change anything) and compares the memtable.</p>"
+  "src": "fe9cdf4301c2",
+  "en": "<p>The memtable lives in memory; in a crash it is lost, and the WAL exists to rebuild it. Create the function <code>lsm_recover()</code> (returning <code>void</code>) that empties <code>memtable</code> and rebuilds it from <code>lsm_wal</code>: for each key, the operation with the highest <code>seq</code>, with <code>tombstone = true</code> when the operation is <code>'del'</code>. The checker simulates the crash by wiping the memtable, calls your function twice in a row (repeating the recovery must not change anything) and compares the memtable.</p>"
  },
  "c23-8/43:hints/0": {
   "src": "f8bc42a49466",
@@ -1512,12 +1512,12 @@
   "en": "What the compaction cost"
  },
  "c23-8/44:task": {
-  "src": "a82051c06a28",
-  "en": "<p>Flush the memtable, then run a full compaction, and return from the <code>lsm_metricas</code> view the columns <code>sstables</code>, <code>versoes_guardadas</code>, <code>chaves_vivas</code> and <code>amplif_escrita</code>.</p>"
+  "src": "90dd229490c3",
+  "en": "<p>Flush the memtable, then run a full compaction, and return from the <code>lsm_metrics</code> view the columns <code>sstables</code>, <code>kept_versions</code>, <code>live_keys</code> and <code>write_amplification</code>.</p>"
  },
  "c23-8/44:hints/0": {
-  "src": "e53436392ca3",
-  "en": "<code>SELECT lsm_flush(); SELECT lsm_compactar();</code> and then the query on the view."
+  "src": "edcaf9c802fc",
+  "en": "<code>SELECT lsm_flush(); SELECT lsm_compact();</code> and then the query on the view."
  },
  "c23-8/44/x0:html": {
   "src": "a39dfb4a2b43",
@@ -1588,8 +1588,8 @@
   "en": "Why can't a compaction from L1 to L2 simply discard a tombstone if L3 exists?"
  },
  "c23-8/47:why": {
-  "src": "72daed31f636",
-  "en": "<p>The tombstone is the only thing hiding older versions in lower levels. It can only disappear when compaction reaches the last level that can contain the key (or when the engine knows, from file metadata, that no level below has that range). In the toy, L1 is the last level, which is why <code>lsm_compactar</code> discards tombstones.</p>"
+  "src": "27ef15e61391",
+  "en": "<p>The tombstone is the only thing hiding older versions in lower levels. It can only disappear when compaction reaches the last level that can contain the key (or when the engine knows, from file metadata, that no level below has that range). In the toy, L1 is the last level, which is why <code>lsm_compact</code> discards tombstones.</p>"
  },
  "c23-8/47:options/A": {
   "src": "740a639e20a1",
@@ -1636,8 +1636,8 @@
   "en": "Summing a column: wide table versus narrow"
  },
  "c23-9/5:html": {
-  "src": "db16eb288e4e",
-  "en": "<p>The same <code>sum(valor)</code> reads about 10 times more pages on the wide table. In a data warehouse with 100-column tables, a typical query uses 4 or 5: the row store reads 20 times more than necessary. The column store reads only the requested columns, and that is where most of the gain lies, even before compression.</p>"
+  "src": "e170289c99fc",
+  "en": "<p>The same <code>sum(value)</code> reads about 10 times more pages on the wide table. In a data warehouse with 100-column tables, a typical query uses 4 or 5: the row store reads 20 times more than necessary. The column store reads only the requested columns, and that is where most of the gain lies, even before compression.</p>"
  },
  "c23-9/6:text": {
   "src": "8c3f35f184e6",
@@ -1652,13 +1652,13 @@
   "en": "Columns in blocks: a poor man's PAX"
  },
  "c23-9/8:sql": {
-  "src": "f2b2ea0c5a1d",
-  "en": "CREATE TABLE col_valor AS\nSELECT id / 10000 AS bloco, array_agg(valor ORDER BY id) AS vals\nFROM vendas GROUP BY 1;\n\nSELECT 'vendas (rows)' AS layout, pg_total_relation_size('vendas') / 8192 AS paginas\nUNION ALL\nSELECT 'col_valor (column)', pg_total_relation_size('col_valor') / 8192;\n\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) SELECT sum(valor) FROM vendas;\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) SELECT sum(v) FROM col_valor, unnest(vals) v;",
+  "src": "0d8e4d0b3be3",
+  "en": "CREATE TABLE col_value AS\nSELECT id / 10000 AS block, array_agg(value ORDER BY id) AS vals\nFROM sales GROUP BY 1;\n\nSELECT 'vendas (rows)' AS layout, pg_total_relation_size('sales') / 8192 AS pages\nUNION ALL\nSELECT 'col_value (column)', pg_total_relation_size('col_value') / 8192;\n\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) SELECT sum(value) FROM sales;\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) SELECT sum(v) FROM col_value, unnest(vals) v;",
   "allow": "literals"
  },
  "c23-9/9:html": {
-  "src": "3c3b36bacf0e",
-  "en": "<p>The columnar version reads far fewer pages. (The total for <code>vendas</code> includes the PK index; even after subtracting it, the difference is large.) It is only an imitation: a real columnar engine does not “unwrap” an array into rows, it processes the whole block at once.</p>"
+  "src": "aed56a769b65",
+  "en": "<p>The columnar version reads far fewer pages. (The total for <code>sales</code> includes the PK index; even after subtracting it, the difference is large.) It is only an imitation: a real columnar engine does not “unwrap” an array into rows, it processes the whole block at once.</p>"
  },
  "c23-9/10:text": {
   "src": "e38f63179622",
@@ -1669,17 +1669,17 @@
   "en": "<p>A column has a single type and often few distinct values or values in sequence. That enables encodings that do not work on mixed rows:</p>"
  },
  "c23-9/12:html": {
-  "src": "85a3b314770e",
-  "en": "<ul>\n  <li><strong>Dictionary</strong>: replaces each value with a code of <code>⌈log<sub>2</sub>(distintos)⌉</code> bits. Eight states (UFs) fit in 3 bits.</li>\n  <li><strong>RLE</strong> (run-length encoding): stores <code>(value, repetitions)</code>. Excellent for sorted or grouped columns.</li>\n  <li><strong>Delta</strong> and <strong>frame of reference</strong>: store the differences between consecutive values, or the difference from a base value, in a few bits. Great for timestamps and ascending IDs.</li>\n  <li><strong>Bit-packing</strong>: small integers in exactly the bits they need, and then a general-purpose compressor (LZ4, ZSTD) on top.</li>\n</ul>",
+  "src": "2b61c7457c23",
+  "en": "<ul>\n  <li><strong>Dictionary</strong>: replaces each value with a code of <code>⌈log<sub>2</sub>(distinct_count)⌉</code> bits. Eight states (UFs) fit in 3 bits.</li>\n  <li><strong>RLE</strong> (run-length encoding): stores <code>(value, repetitions)</code>. Excellent for sorted or grouped columns.</li>\n  <li><strong>Delta</strong> and <strong>frame of reference</strong>: store the differences between consecutive values, or the difference from a base value, in a few bits. Great for timestamps and ascending IDs.</li>\n  <li><strong>Bit-packing</strong>: small integers in exactly the bits they need, and then a general-purpose compressor (LZ4, ZSTD) on top.</li>\n</ul>",
   "allow": "code"
  },
  "c23-9/13:title": {
-  "src": "1abe9aafe0bf",
-  "en": "How much each encoding saves on vendas"
+  "src": "35964a9e405a",
+  "en": "How much each encoding saves on sales"
  },
  "c23-9/13:sql": {
-  "src": "707070209d49",
-  "en": "-- RLE: number of runs in physical order and after sorting by the column\nSELECT (SELECT count(*) FROM (SELECT uf IS DISTINCT FROM lag(uf) OVER (ORDER BY id) AS novo FROM vendas) t WHERE novo) AS runs_uf_ordem_id,\n       (SELECT count(*) FROM (SELECT uf IS DISTINCT FROM lag(uf) OVER (ORDER BY uf, id) AS novo FROM vendas) t WHERE novo) AS runs_uf_ordenado;\n\n-- dictionary: bits per value and total size\nSELECT count(DISTINCT uf) AS distintos,\n       ceil(log(2, count(DISTINCT uf)))::int AS bits_por_valor,\n       sum(octet_length(uf)) AS bytes_como_texto,\n       ceil(count(*) * ceil(log(2, count(DISTINCT uf))) / 8.0) AS bytes_com_dicionario\nFROM vendas;\n\n-- delta: do the timestamps have a constant step?\nSELECT count(DISTINCT d) AS deltas_distintos, min(d), max(d)\nFROM (SELECT criado_em - lag(criado_em) OVER (ORDER BY id) AS d FROM vendas) t;"
+  "src": "408c03e16cb8",
+  "en": "-- RLE: number of runs in physical order and after sorting by the column\nSELECT (SELECT count(*) FROM (SELECT state IS DISTINCT FROM lag(state) OVER (ORDER BY id) AS new_value FROM sales) t WHERE new_value) AS runs_state_order_id,\n       (SELECT count(*) FROM (SELECT state IS DISTINCT FROM lag(state) OVER (ORDER BY state, id) AS new_value FROM sales) t WHERE new_value) AS runs_state_sorted;\n\n-- dictionary: bits per value and total size\nSELECT count(DISTINCT state) AS distinct_count,\n       ceil(log(2, count(DISTINCT state)))::int AS bits_per_value,\n       sum(octet_length(state)) AS bytes_as_text,\n       ceil(count(*) * ceil(log(2, count(DISTINCT state))) / 8.0) AS bytes_with_dictionary\nFROM sales;\n\n-- delta: do the timestamps have a constant step?\nSELECT count(DISTINCT d) AS distinct_deltas, min(d), max(d)\nFROM (SELECT created_at - lag(created_at) OVER (ORDER BY id) AS d FROM sales) t;"
  },
  "c23-9/14:html": {
   "src": "e15af7a2605b",
@@ -1690,8 +1690,8 @@
   "en": "Order matters even to pglz"
  },
  "c23-9/15:sql": {
-  "src": "c825f5e44ad3",
-  "en": "CREATE TABLE col_uf AS\nSELECT id / 10000 AS bloco, array_agg(uf ORDER BY id) AS vals FROM vendas GROUP BY 1;\nCREATE TABLE col_uf_ord AS\nSELECT n / 10000 AS bloco, array_agg(uf ORDER BY n) AS vals\nFROM (SELECT uf, row_number() OVER (ORDER BY uf, id) AS n FROM vendas) s GROUP BY 1;\n\nSELECT 'id order' AS ordem, sum(pg_column_size(vals)) AS bytes_comprimidos FROM col_uf\nUNION ALL\nSELECT 'sorted by uf', sum(pg_column_size(vals)) FROM col_uf_ord;",
+  "src": "fed71d58c46c",
+  "en": "CREATE TABLE col_state AS\nSELECT id / 10000 AS block, array_agg(state ORDER BY id) AS vals FROM sales GROUP BY 1;\nCREATE TABLE col_state_ord AS\nSELECT n / 10000 AS block, array_agg(state ORDER BY n) AS vals\nFROM (SELECT state, row_number() OVER (ORDER BY state, id) AS n FROM sales) s GROUP BY 1;\n\nSELECT 'id order' AS sort_order, sum(pg_column_size(vals)) AS compressed_bytes FROM col_state\nUNION ALL\nSELECT 'sorted by uf', sum(pg_column_size(vals)) FROM col_state_ord;",
   "allow": "literals"
  },
  "c23-9/16:text": {
@@ -1711,8 +1711,8 @@
   "en": "DuckDB"
  },
  "c23-9/18:text": {
-  "src": "5d04b004c85a",
-  "en": "-- reads only the uf and valor columns from the Parquet file, skipping row groups by min/max\nSELECT uf, sum(valor)\nFROM 'vendas/*.parquet'\nWHERE criado_em >= TIMESTAMP '2025-06-01'\nGROUP BY uf;\n\n-- straight from inside PostgreSQL, with the pg_duckdb extension\n-- SELECT r['uf'], sum(r['valor']) FROM read_parquet('s3://bucket/vendas/*.parquet') r GROUP BY r['uf'];"
+  "src": "0038243d72e8",
+  "en": "-- reads only the uf and valor columns from the Parquet file, skipping row groups by min/max\nSELECT state, sum(value)\nFROM 'sales/*.parquet'\nWHERE created_at >= TIMESTAMP '2025-06-01'\nGROUP BY state;\n\n-- straight from inside PostgreSQL, with the pg_duckdb extension\n-- SELECT r['state'], sum(r['value']) FROM read_parquet('s3://bucket/vendas/*.parquet') r GROUP BY r['state'];"
  },
  "c23-9/19:lang": {
   "src": "ce66b7447d6f",
@@ -1723,8 +1723,8 @@
   "en": "ClickHouse"
  },
  "c23-9/19:text": {
-  "src": "f6b5f5901875",
-  "en": "CREATE TABLE vendas (\n  id        UInt64,\n  uf        LowCardinality(String),           -- dictionary\n  metodo    LowCardinality(String),\n  criado_em DateTime CODEC(Delta, ZSTD),      -- delta + general-purpose compression\n  valor     Decimal(10, 2)\n) ENGINE = MergeTree\nORDER BY (uf, criado_em);                     -- physical order: RLE and range pruning"
+  "src": "70263321d548",
+  "en": "CREATE TABLE sales (\n  id        UInt64,\n  state        LowCardinality(String),           -- dictionary\n  method    LowCardinality(String),\n  created_at DateTime CODEC(Delta, ZSTD),      -- delta + general-purpose compression\n  value     Decimal(10, 2)\n) ENGINE = MergeTree\nORDER BY (state, created_at);                     -- physical order: RLE and range pruning"
  },
  "c23-9/20:label": {
   "src": "13919213daf3",
@@ -1743,20 +1743,20 @@
   "en": "Exercise 19"
  },
  "c23-9/21:title": {
-  "src": "719fa3fa87c5",
-  "en": "RLE of metodo"
+  "src": "a359acef408e",
+  "en": "RLE of method"
  },
  "c23-9/21:task": {
-  "src": "7fb48a7d86ff",
-  "en": "<p>How many runs (sequences of consecutive equal values) does the <code>metodo</code> column of <code>vendas</code> have in <code>id</code> order, and how many would it have sorted by <code>metodo, id</code>? One row, columns <code>runs_ordem_id</code> and <code>runs_ordenado</code>.</p>"
+  "src": "b40cba3b7f91",
+  "en": "<p>How many runs (sequences of consecutive equal values) does the <code>method</code> column of <code>sales</code> have in <code>id</code> order, and how many would it have sorted by <code>method, id</code>? One row, columns <code>runs_order_id</code> and <code>runs_sorted</code>.</p>"
  },
  "c23-9/21:hints/0": {
-  "src": "b14ee17cb839",
-  "en": "A run starts where the value differs from the previous one: <code>metodo IS DISTINCT FROM lag(metodo) OVER (ORDER BY ...)</code>."
+  "src": "c7cec1e82c4b",
+  "en": "A run starts where the value differs from the previous one: <code>method IS DISTINCT FROM lag(method) OVER (ORDER BY ...)</code>."
  },
  "c23-9/21/x0:html": {
-  "src": "e7ef058cc6d2",
-  "en": "<p>Since <code>metodo</code> was generated with <code>g % 3</code>, it alternates on every row: 60,000 runs of length 1, the worst case for RLE (worse than no compression, because each run stores a value and a counter). Sorted, it becomes 3 runs. In real life, physical ordering is a design decision: a table has only one, and the choice benefits some columns and not others. <code>IS DISTINCT FROM</code> treats the first row (whose <code>lag</code> is NULL) as the start of a run.</p>"
+  "src": "4ceec43d1eac",
+  "en": "<p>Since <code>method</code> was generated with <code>g % 3</code>, it alternates on every row: 60,000 runs of length 1, the worst case for RLE (worse than no compression, because each run stores a value and a counter). Sorted, it becomes 3 runs. In real life, physical ordering is a design decision: a table has only one, and the choice benefits some columns and not others. <code>IS DISTINCT FROM</code> treats the first row (whose <code>lag</code> is NULL) as the start of a run.</p>"
  },
  "c23-9/22:num": {
   "src": "52ca9178491f",
@@ -1767,16 +1767,16 @@
   "en": "A dictionary for each text column"
  },
  "c23-9/22:task": {
-  "src": "4fc3b917307f",
-  "en": "<p>For the <code>uf</code> and <code>metodo</code> columns of <code>vendas</code>, compute the number of distinct values, the bits needed per value with dictionary encoding (<code>⌈log₂(distintos)⌉</code>) and the total encoded size in bytes (<code>⌈linhas × bits / 8⌉</code>, not counting the dictionary). Columns: <code>coluna</code>, <code>distintos</code>, <code>bits</code>, <code>bytes</code>, ordered by <code>coluna</code>.</p>"
+  "src": "0e7c7d7a694c",
+  "en": "<p>For the <code>state</code> and <code>method</code> columns of <code>sales</code>, compute the number of distinct values, the bits needed per value with dictionary encoding (<code>⌈log₂(distinct_count)⌉</code>) and the total encoded size in bytes (<code>⌈rows × bits / 8⌉</code>, not counting the dictionary). Columns: <code>column_name</code>, <code>distinct_count</code>, <code>bits</code>, <code>bytes</code>, ordered by <code>column_name</code>.</p>"
  },
  "c23-9/22:hints/0": {
   "src": "2f9f6be7a8a6",
   "en": "Compute each column in its own <code>SELECT</code> and combine them with <code>UNION ALL</code>, or use a <code>LATERAL (VALUES ...)</code> that turns the two columns into rows."
  },
  "c23-9/22/x0:html": {
-  "src": "717cf4a872d9",
-  "en": "<p><code>metodo</code> has 3 values and needs 2 bits (one code is left over); <code>uf</code>, 8 values in exactly 3 bits. The original texts take 2 to 6 bytes per value, plus the varlena header: the encoding shrinks them 8 to 20 times. <code>LATERAL (VALUES ...)</code> is a handy trick to “unpivot” columns into rows and apply the same aggregation to all of them. Columnar engines choose the encoding per block, looking at each block's statistics.</p>"
+  "src": "e4078f83dbf0",
+  "en": "<p><code>method</code> has 3 values and needs 2 bits (one code is left over); <code>state</code>, 8 values in exactly 3 bits. The original texts take 2 to 6 bytes per value, plus the varlena header: the encoding shrinks them 8 to 20 times. <code>LATERAL (VALUES ...)</code> is a handy trick to “unpivot” columns into rows and apply the same aggregation to all of them. Columnar engines choose the encoding per block, looking at each block's statistics.</p>"
  },
  "c23-9/23:label": {
   "src": "50c498779dda",
@@ -1871,16 +1871,16 @@
   "en": "Predict Heap Blocks"
  },
  "c23-10/11:task": {
-  "src": "4c2a439f6e03",
-  "en": "<p>Without running <code>EXPLAIN</code>, compute how many distinct heap pages of <code>vendas</code> contain rows with <code>criado_em</code> between <code>'2025-01-02'</code> and <code>'2025-01-03'</code> (inclusive). One column, one row. Then compare with the <code>Heap Blocks</code> of the BRIN plan above.</p>"
+  "src": "f275c3201f98",
+  "en": "<p>Without running <code>EXPLAIN</code>, compute how many distinct heap pages of <code>sales</code> contain rows with <code>created_at</code> between <code>'2025-01-02'</code> and <code>'2025-01-03'</code> (inclusive). One column, one row. Then compare with the <code>Heap Blocks</code> of the BRIN plan above.</p>"
  },
  "c23-10/11:hints/0": {
   "src": "e87ffc0fac7b",
   "en": "Use the block of the <code>ctid</code>: <code>count(DISTINCT (ctid::text::point)[0])</code>."
  },
  "c23-10/11/x0:html": {
-  "src": "53bca148184b",
-  "en": "<p>The rows in the interval occupy 50 contiguous pages, but BRIN read 128 (a whole range), because the default range is 128 pages (<code>pages_per_range</code>). That is BRIN's trade-off: a tiny index in exchange for coarse granularity. Creating it <code>WITH (pages_per_range = 16)</code> makes the index larger and the read more precise. A B-tree on <code>criado_em</code> would read only the right pages, but would have hundreds of index pages.</p>"
+  "src": "a0e291877cc8",
+  "en": "<p>The rows in the interval occupy 50 contiguous pages, but BRIN read 128 (a whole range), because the default range is 128 pages (<code>pages_per_range</code>). That is BRIN's trade-off: a tiny index in exchange for coarse granularity. Creating it <code>WITH (pages_per_range = 16)</code> makes the index larger and the read more precise. A B-tree on <code>created_at</code> would read only the right pages, but would have hundreds of index pages.</p>"
  },
  "c23-10/12:num": {
   "src": "fa4b000c7954",
@@ -1891,8 +1891,8 @@
   "en": "Force a lossy bitmap"
  },
  "c23-10/12:task": {
-  "src": "bee438bf2ec4",
-  "en": "<p>Tune the session so that the query <code>SELECT sum(k8) FROM nums WHERE grp IN (1, 2, 3, 4, 5)</code> uses a bitmap with lossy pages. The checker reads the plan through <code>plano()</code> and checks that <code>Lossy Heap Blocks</code> is greater than zero.</p>"
+  "src": "b532e60e1350",
+  "en": "<p>Tune the session so that the query <code>SELECT sum(k8) FROM nums WHERE grp IN (1, 2, 3, 4, 5)</code> uses a bitmap with lossy pages. The checker reads the plan through <code>plan()</code> and checks that <code>Lossy Heap Blocks</code> is greater than zero.</p>"
  },
  "c23-10/12:hints/0": {
   "src": "12eb76ae9f4b",
@@ -1907,7 +1907,7 @@
   "en": "Summary and pitfalls"
  },
  "c23-11/0:html": {
-  "src": "57425e8d0f94",
+  "src": "51a004974b3d",
   "en": "<ul>\n  <li><strong>Think in pages.</strong> The cost of a structure is how many pages it touches to read, write and maintain itself. <code>pageinspect</code> and <code>EXPLAIN (ANALYZE, BUFFERS)</code> show this in PostgreSQL.</li>\n  <li><strong>PostgreSQL's B+tree</strong>: metapage → root → internal pages → linked leaves. Leaves store <code>(key, TID)</code>; internal pages store pivots (with minus infinity and, away from the right edge, a high key). Since PG 12 the TID is part of the key, and pivots use suffix truncation.</li>\n  <li><strong>Fanout</strong>: <code>8152 / (MAXALIGN(8 + key) + 4)</code>. <code>int</code> and <code>bigint</code> give the same (407 per page; ~367 at build time with fillfactor 90); <code>uuid</code>, 291 (~262). Height grows with a log of base ~300: 3 levels for hundreds of thousands, 4 for billions.</li>\n  <li><strong>Splits</strong>: the rightmost page splits leaving the left page at the fillfactor (sequential insertion gives ~90%-full leaves); the others split near the middle (random insertion gives ~70%). UUID v4 as a PK fragments and spreads the working set; prefer a sequence or UUID v7.</li>\n  <li><strong>Deduplication</strong> (PG 13) stores one key and a list of TIDs; low-cardinality indexes get 3× smaller. It does not apply to <code>numeric</code>, <code>float</code>, <code>jsonb</code>, nondeterministic collations or indexes with <code>INCLUDE</code>.</li>\n  <li><strong>Deletion</strong>: only VACUUM (or scans with <code>LP_DEAD</code>, or bottom-up deletion) removes entries. Completely empty pages are deleted and recycled in two phases; half-empty pages never merge. Index bloat only goes away with <code>REINDEX</code> (use <code>CONCURRENTLY</code> in production).</li>\n  <li><strong>Heap versus clustered</strong>: in PostgreSQL every index points to the heap by TID (6 bytes); in InnoDB the table is the PK's B+tree and secondaries store the PK (double lookup, a wide PK inflates everything). Heap locality is measured by <code>pg_stats.correlation</code>; <code>CLUSTER</code> reorders once, under an exclusive lock. Index-only scans depend on the visibility map.</li>\n  <li><strong>Hash index</strong>: equality only, no order, no UNIQUE, no multiple columns, no index-only scans. Worth it for long keys. Linear hashing with <code>maxbucket</code>, <code>highmask</code>, <code>lowmask</code>.</li>\n  <li><strong>LSM</strong>: WAL + memtable → flush to immutable SSTables → compaction. Cheap sequential writes; reads consult several sources, pruned by range and bloom filter. Tombstones hide old versions and can only disappear at the last level. Leveled favors reads and space; tiered favors writes.</li>\n  <li><strong>Bloom filter</strong>: <code>p ≈ (1 − e<sup>−kn/m</sup>)<sup>k</sup></code>; 10 bits per key and <code>k = 7</code> give ~1%.</li>\n  <li><strong>Columnar</strong>: reads only the columns used, compresses per column (dictionary, RLE, delta, bit-packing), skips blocks by min/max and executes vectorized. Terrible for updating a single row. In PostgreSQL, BRIN is the native zone map and there are columnar extensions.</li>\n  <li><strong>Bitmaps</strong>: a Bitmap Heap Scan visits pages in physical order; with a small <code>work_mem</code> the bitmap becomes lossy and every tuple on the page is rechecked. Bitmaps combine indexes (<code>BitmapAnd</code>/<code>BitmapOr</code>) and do not preserve index order.</li>\n</ul>",
   "allow": "code"
  },

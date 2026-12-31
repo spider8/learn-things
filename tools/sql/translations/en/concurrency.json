@@ -21,7 +21,7 @@
  },
  "scenario/venda:explanation": {
   "src": "168af3a8e62f",
-  "en": "<p>Two sessions sell one unit of the same product at the same time: the Notebook Pro 14 (<code>id = 1</code>), with 12 units in stock (<code>estoque</code>). When two <code>UPDATE</code>s compete for the same row, the second waits.</p>\n<p>A's <code>UPDATE</code> does not overwrite anything in place. It writes a new version of the tuple and stamps the old one with its xid in <code>xmax</code>. Until A finishes, B still sees the old version but cannot modify it: it waits for the row lock.</p>",
+  "en": "<p>Two sessions sell one unit of the same product at the same time: the Notebook Pro 14 (<code>id = 1</code>), with 12 units in stock (<code>stock</code>). When two <code>UPDATE</code>s compete for the same row, the second waits.</p>\n<p>A's <code>UPDATE</code> does not overwrite anything in place. It writes a new version of the tuple and stamps the old one with its xid in <code>xmax</code>. Until A finishes, B still sees the old version but cannot modify it: it waits for the row lock.</p>",
   "allow": "code"
  },
  "scenario/venda:outcomes/READ COMMITTED": {
@@ -53,11 +53,11 @@
   "en": "B reads the same value."
  },
  "scenario/atualizacao-perdida/4:note": {
-  "src": "bce47c544182",
+  "src": "acda6f8d32a2",
   "en": ":lido is the value A read."
  },
  "scenario/atualizacao-perdida/5:note": {
-  "src": "225a7a3c0c45",
+  "src": "cf5b6e5c92b3",
   "en": ":lido is the value B read."
  },
  "scenario/atualizacao-perdida/8:note": {
@@ -65,8 +65,8 @@
   "en": "Two sales: stock should be 10."
  },
  "scenario/atualizacao-perdida:explanation": {
-  "src": "61f841259d64",
-  "en": "<p>Now the application reads the stock, does the math outside the database and writes the finished number back: the read-modify-write pattern. Both sessions read 12 and both want to write 11.</p>\n<p>The <code>:lido</code> (“read”) in the <code>UPDATE</code> is replaced with the value that same session read in the previous step, as an application would do with its variable.</p>\n<p>The fix does not depend on isolation: do the math in the database (<code>estoque = estoque - 1</code>) or read with <code>SELECT … FOR UPDATE</code>, which locks the row at read time.</p>"
+  "src": "8ade26a51fdf",
+  "en": "<p>Now the application reads the stock, does the math outside the database and writes the finished number back: the read-modify-write pattern. Both sessions read 12 and both want to write 11.</p>\n<p>The <code>:read</code> (“read”) in the <code>UPDATE</code> is replaced with the value that same session read in the previous step, as an application would do with its variable.</p>\n<p>The fix does not depend on isolation: do the math in the database (<code>stock = stock - 1</code>) or read with <code>SELECT … FOR UPDATE</code>, which locks the row at read time.</p>"
  },
  "scenario/atualizacao-perdida:outcomes/READ COMMITTED": {
   "src": "f7f78f244095",
@@ -209,8 +209,8 @@
   "en": "Free sessions"
  },
  "free:summary": {
-  "src": "e88f1dbd439a",
-  "en": "Write in both sessions and watch who waits on whom. Anything committed with COMMIT stays in the loja database."
+  "src": "d731035182ce",
+  "en": "Write in both sessions and watch who waits on whom. Anything committed with COMMIT stays in the store database."
  },
  "free:outcomes/READ COMMITTED": {
   "src": "99e930888364",
@@ -225,7 +225,7 @@
   "en": "Like REPEATABLE READ, and PostgreSQL also aborts with 40001 schedules that have no serial equivalent."
  },
  "free:help": {
-  "src": "12b6f23fe6e6",
-  "en": "<p>Each editor is its own connection to the loja database. Use <b>BEGIN</b> to start a transaction at the chosen isolation level, run statements with <b>Run</b> (⌘↩), and finish with <b>COMMIT</b> or <b>ROLLBACK</b>.</p>\n<p>A statement waiting for a lock held by the other session blocks while the other session remains responsive. The row versions panel reads tuples for the chosen product straight from the table pages via <code>pageinspect</code>.</p>\n<p><b>Restart</b> rolls back open transactions and closes connections. What was already committed stays: to get the original back, use Reset the loja Database, in the database status in the sidebar.</p>"
+  "src": "31a7585e8e01",
+  "en": "<p>Each editor is its own connection to the store database. Use <b>BEGIN</b> to start a transaction at the chosen isolation level, run statements with <b>Run</b> (⌘↩), and finish with <b>COMMIT</b> or <b>ROLLBACK</b>.</p>\n<p>A statement waiting for a lock held by the other session blocks while the other session remains responsive. The row versions panel reads tuples for the chosen product straight from the table pages via <code>pageinspect</code>.</p>\n<p><b>Restart</b> rolls back open transactions and closes connections. What was already committed stays: to get the original back, use Reset the store Database, in the database status in the sidebar.</p>"
  }
 }

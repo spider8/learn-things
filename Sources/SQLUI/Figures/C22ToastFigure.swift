@@ -30,7 +30,7 @@ struct ToastPathFigure: View {
             VStack(spacing: 8) {
                 FigureTitle(lang.t("What each query reads from the TOAST table", "O que cada consulta lê da tabela TOAST"), color: Theme.secondary)
                 FigurePicker(label: lang.t("Query", "Consulta"), selection: $query, options: [
-                    (.title, "SELECT titulo"), (.start, "substring(corpo, 1, 100)"), (.everything, "SELECT *"),
+                    (.title, "SELECT title"), (.start, "substring(body, 1, 100)"), (.everything, "SELECT *"),
                 ])
                 FigureNote(reading, reserving: [longest], lines: .center).frame(maxWidth: 520)
             }
@@ -110,7 +110,7 @@ struct ToastPathFigure: View {
             FigureTitle(lang.t("Tuple in docs: \(lang.number(path.tuple)) bytes", "Tupla em docs: \(lang.number(path.tuple)) bytes"), color: Theme.secondary)
             HStack(spacing: 2) {
                 Text(lang.t("rest", "resto")).frame(width: width * (1 - share), height: 34 * s).background(Theme.tertiary.opacity(0.2), in: shape)
-                Text(path.ending == .outside ? lang.t("pointer, 18", "ponteiro, 18") : "corpo, \(lang.number(path.stored))")
+                Text(path.ending == .outside ? lang.t("pointer, 18", "ponteiro, 18") : "body, \(lang.number(path.stored))")
                     .frame(width: width * share, height: 34 * s)
                     .background(tint.opacity(0.28), in: shape)
                     .overlay(shape.strokeBorder(tint.opacity(0.7)))
@@ -139,7 +139,7 @@ struct ToastPathFigure: View {
             .frame(height: 2 * side.height + 3, alignment: .topLeading)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(lang.t("TOAST table: \(lang.many(path.chunks, "piece", "pieces", "pedaço", "pedaços")), \(read) read", "Tabela TOAST: \(lang.many(path.chunks, "piece", "pieces", "pedaço", "pedaços")), \(read) \(read == 1 ? "lido" : "lidos")"))
+        .accessibilityLabel(lang.t("TOAST table: \(lang.many(path.chunks, "piece", "pieces", "pedaço", "pedaços")), \(read) read", "Tabela TOAST: \(lang.many(path.chunks, "piece", "pieces", "pedaço", "pedaços")), \(read) \(read == 1 ? "read" : "lidos")"))
     }
 
     private var longest: String {

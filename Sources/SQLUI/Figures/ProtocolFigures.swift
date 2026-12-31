@@ -22,7 +22,7 @@ private struct ExtendedProtocolFigure: View {
         let parse = TokenPalette.identifier, bind = TokenPalette.keyword, describe = TokenPalette.type
         let execute = TokenPalette.number, sync = TokenPalette.op
         LanePlayer(lanes: [lang.t("Client", "Cliente"), lang.t("Server", "Servidor")], events: [
-            .message(0, from: 0, to: 1, "Parse", detail: "`SELECT nome FROM produtos WHERE id = $1`", tint: parse),
+            .message(0, from: 0, to: 1, "Parse", detail: "`SELECT name FROM products WHERE id = $1`", tint: parse),
             .message(1, from: 0, to: 1, "Bind", detail: lang.t("`$1` = `3`, in text or binary format", "`$1` = `3`, em formato texto ou binário"), tint: bind),
             .message(2, from: 0, to: 1, "Describe", detail: "portal `\"\"`", tint: describe),
             .message(3, from: 0, to: 1, "Execute", detail: lang.t("portal `\"\"`, `max_rows` = `0`: all the rows", "portal `\"\"`, `max_rows` = `0`: todas as linhas"), tint: execute),

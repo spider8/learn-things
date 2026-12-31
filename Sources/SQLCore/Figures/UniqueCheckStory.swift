@@ -1,4 +1,4 @@
-/// `UPDATE … SET posicao = posicao + 1` linha a linha, com a unicidade conferida em três momentos.
+/// `UPDATE … SET position = position + 1` linha a linha, com a unicidade conferida em três momentos.
 public struct UniqueCheckStory: Sendable {
     public enum Check: String, CaseIterable, Sendable {
         /// `UNIQUE` comum.

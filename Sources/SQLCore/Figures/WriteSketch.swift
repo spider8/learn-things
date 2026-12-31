@@ -40,12 +40,12 @@ package struct MergeSketch: Sendable {
 
     /// Cada linha com a parte do comando a que pertence: 1 é a junção, 2 a 5 as cláusulas, 6 o RETURNING.
     package var sql: [(part: Int?, text: String)] {
-        let update: [(part: Int?, text: String)] = [(2, "WHEN MATCHED AND c.preco <> f.preco THEN"), (2, "  UPDATE SET preco = f.preco")]
+        let update: [(part: Int?, text: String)] = [(2, "WHEN MATCHED AND c.price <> f.price THEN"), (2, "  UPDATE SET price = f.price")]
         let skip: [(part: Int?, text: String)] = [(3, "WHEN MATCHED THEN DO NOTHING")]
-        var lines: [(part: Int?, text: String)] = [(nil, "MERGE INTO catalogo c"), (1, "USING feed_fornecedor f ON f.sku = c.sku")]
+        var lines: [(part: Int?, text: String)] = [(nil, "MERGE INTO catalog c"), (1, "USING feed_supplier f ON f.sku = c.sku")]
         lines += skipFirst ? skip + update : update + skip
-        lines += [(4, "WHEN NOT MATCHED THEN"), (4, "  INSERT (sku, nome, preco)"), (4, "  VALUES (f.sku, f.nome, f.preco)")]
-        if missing != .nothing { lines += [(5, "WHEN NOT MATCHED BY SOURCE THEN"), (5, missing == .delete ? "  DELETE" : "  UPDATE SET ativo = false")] }
+        lines += [(4, "WHEN NOT MATCHED THEN"), (4, "  INSERT (sku, name, price)"), (4, "  VALUES (f.sku, f.name, f.price)")]
+        if missing != .nothing { lines += [(5, "WHEN NOT MATCHED BY SOURCE THEN"), (5, missing == .delete ? "  DELETE" : "  UPDATE SET active = false")] }
         return lines + [(6, "RETURNING merge_action(), c.sku")]
     }
 
@@ -74,10 +74,10 @@ package struct UpsertRaceSketch: Sendable {
     package static let before = 120
 
     package var acts: [Act] {
-        let read = "SELECT total FROM visita WHERE pagina = '\(page)'"
-        let insert = "INSERT INTO visita (pagina, total) VALUES ('\(page)', 1)"
-        let update = "UPDATE visita SET total = \(Self.before + 1) WHERE pagina = '\(page)'"
-        let upsert = insert + " ON CONFLICT (pagina) DO UPDATE SET total = visita.total + 1"
+        let read = "SELECT total FROM visit WHERE page = '\(page)'"
+        let insert = "INSERT INTO visit (page, total) VALUES ('\(page)', 1)"
+        let update = "UPDATE visit SET total = \(Self.before + 1) WHERE page = '\(page)'"
+        let upsert = insert + " ON CONFLICT (page) DO UPDATE SET total = visit.total + 1"
         return switch mode {
         case .selectInsert: [Act(session: 0, sql: read, answer: ""), Act(session: 1, sql: read, answer: ""), Act(session: 0, sql: insert, answer: "ok"), Act(session: 1, sql: insert, answer: "23505")]
         case .selectUpdate: [Act(session: 0, sql: read, answer: "\(Self.before)"), Act(session: 1, sql: read, answer: "\(Self.before)"), Act(session: 0, sql: update, answer: "ok"), Act(session: 1, sql: update, answer: "ok")]
@@ -133,10 +133,10 @@ package struct DoubleMatchSketch: Sendable {
 
     package var sql: [String] {
         switch command {
-        case .updateFrom: ["UPDATE catalogo c SET preco = r.novo_preco", "FROM reajuste r WHERE r.produto_id = c.sku"]
-        case .subquery: ["UPDATE catalogo c SET preco =", "  (SELECT r.novo_preco FROM reajuste r", "   WHERE r.produto_id = c.sku)", "WHERE c.sku = 4"]
-        case .merge: ["MERGE INTO catalogo c", "USING reajuste r ON r.produto_id = c.sku", "WHEN MATCHED THEN", "  UPDATE SET preco = r.novo_preco"]
-        case .aggregated: ["UPDATE catalogo c SET preco = r.menor", "FROM (SELECT produto_id,", "             min(novo_preco) AS menor", "      FROM reajuste GROUP BY produto_id) r", "WHERE r.produto_id = c.sku"]
+        case .updateFrom: ["UPDATE catalog c SET price = r.new_price", "FROM adjustment r WHERE r.product_id = c.sku"]
+        case .subquery: ["UPDATE catalog c SET price =", "  (SELECT r.new_price FROM adjustment r", "   WHERE r.product_id = c.sku)", "WHERE c.sku = 4"]
+        case .merge: ["MERGE INTO catalog c", "USING adjustment r ON r.product_id = c.sku", "WHEN MATCHED THEN", "  UPDATE SET price = r.new_price"]
+        case .aggregated: ["UPDATE catalog c SET price = r.smallest", "FROM (SELECT product_id,", "             min(new_price) AS smallest", "      FROM adjustment GROUP BY product_id) r", "WHERE r.product_id = c.sku"]
         }
     }
 }

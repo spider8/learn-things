@@ -56,10 +56,10 @@ struct PoolFigure: View {
         case .set: lang.t("Client B gets connection 1 and sorts with 256 MB per operation, without having asked. A leaked `statement_timeout` or `lock_timeout` would be worse: it would cancel B's queries.",
                           "O cliente B recebe a conexão 1 e ordena com 256 MB por operação, sem ter pedido. Um `statement_timeout` ou um `lock_timeout` esquecido seria pior: cancelaria consultas de B.")
         case .lock: lang.t("Client B carries A's lock without knowing. Whoever asks for lock 42 on another connection waits.", "O cliente B carrega a trava de A sem saber. Quem pedir a trava 42 em outra conexão espera.")
-        case .prepare: lang.t("Client B gets connection 1 with a `busca` it never prepared. If it prepares one with the same name, it fails with `42P05`.",
-                              "O cliente B recebe a conexão 1 com uma `busca` que nunca preparou. Se preparar outra com o mesmo nome, falha com `42P05`.")
+        case .prepare: lang.t("Client B gets connection 1 with a `search` it never prepared. If it prepares one with the same name, it fails with `42P05`.",
+                              "O cliente B recebe a conexão 1 com uma `search` que nunca preparou. Se preparar outra com o mesmo nome, falha com `42P05`.")
         case .listen: lang.t("The notifications for A arrive on a connection that now serves B. A never sees them.", "As notificações de A chegam numa conexão que agora serve a B. A nunca as vê.")
-        case .temp: lang.t("Client B finds a table that isn't its own. If it creates another `rascunho`, it fails with `42P07`.", "O cliente B acha uma tabela que não é dele. Se criar outra `rascunho`, falha com `42P07`.")
+        case .temp: lang.t("Client B finds a table that isn't its own. If it creates another `draft`, it fails with `42P07`.", "O cliente B acha uma tabela que não é dele. Se criar outra `draft`, falha com `42P07`.")
         case .setLocal, .xactLock: lang.t("Client B gets connection 1 as if it were new. That's why behind a pooler only the transaction forms are used.",
                                           "O cliente B recebe a conexão 1 como se fosse nova. É por isso que atrás de um pooler só se usam as formas que duram uma transação.")
         }
@@ -74,8 +74,8 @@ struct PoolFigure: View {
         case .lock: lang.t("A comes back to release it, but on connection 2. `pg_advisory_unlock(42)` returns `false`, and the lock **stays held**.",
                            "A volta para soltar a trava, mas na conexão 2. `pg_advisory_unlock(42)` devolve `false`, e a trava **continua presa**.")
         case .xactLock: lang.t("A comes back on connection 2 and can take the lock again: it was released at the `COMMIT`.", "A volta na conexão 2 e consegue pegar a trava de novo: ela foi solta no `COMMIT`.")
-        case .prepare: lang.t("A comes back on connection 2, and `EXECUTE busca` fails with `26000`. `max_prepared_statements` doesn't help here: it only tracks those of the protocol.",
-                              "A volta na conexão 2, e `EXECUTE busca` falha com `26000`. O `max_prepared_statements` não ajuda aqui: ele só rastreia os do protocolo.")
+        case .prepare: lang.t("A comes back on connection 2, and `EXECUTE search` fails with `26000`. `max_prepared_statements` doesn't help here: it only tracks those of the protocol.",
+                              "A volta na conexão 2, e `EXECUTE search` falha com `26000`. O `max_prepared_statements` não ajuda aqui: ele só rastreia os do protocolo.")
         case .listen: lang.t("On connection 2 A isn't listening to anything. A worker that uses `LISTEN` needs a direct connection, without the pooler.",
                              "Na conexão 2, A não está ouvindo nada. Um worker que usa `LISTEN` precisa de uma conexão direta, sem o pooler.")
         case .temp: lang.t("A comes back on connection 2, and its table doesn't exist: `42P01`. With `ON COMMIT DROP`, at least nothing would be left behind.",

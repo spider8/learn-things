@@ -17,8 +17,8 @@ struct SetupSheet: View {
                 LabelText(lang.t("Setup of chapter \(chapter.num)", "Setup do capítulo \(chapter.num)"))
                 Text(chapter.title).font(Theme.scaled(18, scale: scale, maxFactor: 1.4, weight: .semibold))
             }
-            Text(lang.t("The app ran this script when it created the loja database, in the schema \(chapter.id).",
-                        "O app rodou este script ao criar o banco loja, no esquema \(chapter.id)."))
+            Text(lang.t("The app ran this script when it created the store database, in the schema \(chapter.id).",
+                        "O app rodou este script ao criar o banco store, no esquema \(chapter.id)."))
                 .font(Theme.scaled(13, scale: scale))
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)

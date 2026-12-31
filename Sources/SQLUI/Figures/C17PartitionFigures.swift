@@ -39,7 +39,7 @@ private struct PruningFigure: View {
     }
 
     private func command(_ item: EventPartitions.Pruning) -> String {
-        item.id == "join" ? "JOIN eventos e ON \(item.condition)\n  -- " + lang.t("v has two dates", "v tem duas datas") : "WHERE \(item.condition)"
+        item.id == "join" ? "JOIN events e ON \(item.condition)\n  -- " + lang.t("v has two dates", "v tem duas datas") : "WHERE \(item.condition)"
     }
 
     private func name(_ id: String) -> String {

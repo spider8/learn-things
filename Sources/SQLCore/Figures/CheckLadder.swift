@@ -1,4 +1,4 @@
-/// Duas views atualizáveis empilhadas, `estoque > 0` sobre `preco > 100`, e um `UPDATE` feito pela de cima.
+/// Duas views atualizáveis empilhadas, `stock > 0` sobre `price > 100`, e um `UPDATE` feito pela de cima.
 package struct CheckLadder: Sendable {
     package enum Option: String, CaseIterable, Sendable { case none, local, cascaded }
     package enum Floor: CaseIterable, Sendable { case top, bottom }

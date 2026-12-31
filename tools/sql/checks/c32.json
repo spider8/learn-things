@@ -1,49 +1,49 @@
 {
  "c32-e7": {
   "accepts": [
-   "WITH velha AS (UPDATE dim_cliente SET valid_to = '2025-09-30', atual = false WHERE cliente_id = 7 AND atual RETURNING *) INSERT INTO dim_cliente (cliente_key, cliente_id, nome, cidade, uf, regiao, valid_from, valid_to, atual) SELECT 100, cliente_id, nome, 'Recife', 'PE', 'Nordeste', '2025-10-01', '9999-12-31', true FROM velha;",
-   "UPDATE dim_cliente SET valid_to = '2025-09-30', atual = false WHERE cliente_id = 7 AND valid_to = '9999-12-31'; INSERT INTO dim_cliente (cliente_key, cliente_id, nome, cidade, uf, regiao, valid_from, valid_to, atual) VALUES (100, 7, 'Gabriela Costa', 'Recife', 'PE', 'Nordeste', '2025-10-01', '9999-12-31', true);"
+   "WITH velha AS (UPDATE dim_customer SET valid_to = '2025-09-30', current = false WHERE customer_id = 7 AND current RETURNING *) INSERT INTO dim_customer (customer_key, customer_id, name, city, state, region, valid_from, valid_to, current) SELECT 100, customer_id, name, 'Recife', 'PE', 'Nordeste', '2025-10-01', '9999-12-31', true FROM velha;",
+   "UPDATE dim_customer SET valid_to = '2025-09-30', current = false WHERE customer_id = 7 AND valid_to = '9999-12-31'; INSERT INTO dim_customer (customer_key, customer_id, name, city, state, region, valid_from, valid_to, current) VALUES (100, 7, 'Gabriela Costa', 'Recife', 'PE', 'Nordeste', '2025-10-01', '9999-12-31', true);"
   ]
  },
  "c32-e14": {
   "cases": [
-   {"pt": "com um cliente que só comprou uma vez", "en": "with a customer who bought only once", "setup": "INSERT INTO dim_cliente (cliente_key, cliente_id, nome, valid_from, atual) VALUES (9001, 9001, 'Cliente 9001', '2000-01-01', true);\nINSERT INTO fato_vendas (data_key, produto_key, cliente_key, pedido_id, status, quantidade, preco_unitario, receita, desconto) VALUES\n  (20250310, 1, 9001, 900001, 'entregue', 1, 10, 10, 0);"},
-   {"pt": "com um cliente que comprou duas vezes, mas no mesmo mês", "en": "with a customer who bought twice, but in the same month", "setup": "INSERT INTO dim_cliente (cliente_key, cliente_id, nome, valid_from, atual) VALUES (9001, 9001, 'Cliente 9001', '2000-01-01', true);\nINSERT INTO fato_vendas (data_key, produto_key, cliente_key, pedido_id, status, quantidade, preco_unitario, receita, desconto) VALUES\n  (20250310, 1, 9001, 900001, 'entregue', 1, 10, 10, 0),\n  (20250320, 1, 9001, 900002, 'entregue', 1, 10, 10, 0);"},
-   {"pt": "com um cliente que só voltou meses depois", "en": "with a customer who came back only months later", "setup": "INSERT INTO dim_cliente (cliente_key, cliente_id, nome, valid_from, atual) VALUES (9001, 9001, 'Cliente 9001', '2000-01-01', true), (9002, 9002, 'Cliente 9002', '2000-01-01', true);\nINSERT INTO fato_vendas (data_key, produto_key, cliente_key, pedido_id, status, quantidade, preco_unitario, receita, desconto) VALUES\n  (20250310, 1, 9001, 900001, 'entregue', 1, 10, 10, 0),\n  (20250815, 1, 9001, 900002, 'entregue', 1, 10, 10, 0),\n  (20250311, 1, 9002, 900003, 'entregue', 1, 10, 10, 0);"}
+   {"pt": "com um cliente que só comprou uma vez", "en": "with a customer who bought only once", "setup": "INSERT INTO dim_customer (customer_key, customer_id, name, valid_from, current) VALUES (9001, 9001, 'Cliente 9001', '2000-01-01', true);\nINSERT INTO fact_sales (date_key, product_key, customer_key, order_id, status, quantity, unit_price, revenue, discount) VALUES\n  (20250310, 1, 9001, 900001, 'entregue', 1, 10, 10, 0);"},
+   {"pt": "com um cliente que comprou duas vezes, mas no mesmo mês", "en": "with a customer who bought twice, but in the same month", "setup": "INSERT INTO dim_customer (customer_key, customer_id, name, valid_from, current) VALUES (9001, 9001, 'Cliente 9001', '2000-01-01', true);\nINSERT INTO fact_sales (date_key, product_key, customer_key, order_id, status, quantity, unit_price, revenue, discount) VALUES\n  (20250310, 1, 9001, 900001, 'entregue', 1, 10, 10, 0),\n  (20250320, 1, 9001, 900002, 'entregue', 1, 10, 10, 0);"},
+   {"pt": "com um cliente que só voltou meses depois", "en": "with a customer who came back only months later", "setup": "INSERT INTO dim_customer (customer_key, customer_id, name, valid_from, current) VALUES (9001, 9001, 'Cliente 9001', '2000-01-01', true), (9002, 9002, 'Cliente 9002', '2000-01-01', true);\nINSERT INTO fact_sales (date_key, product_key, customer_key, order_id, status, quantity, unit_price, revenue, discount) VALUES\n  (20250310, 1, 9001, 900001, 'entregue', 1, 10, 10, 0),\n  (20250815, 1, 9001, 900002, 'entregue', 1, 10, 10, 0),\n  (20250311, 1, 9002, 900003, 'entregue', 1, 10, 10, 0);"}
   ],
   "rejects": [
-   "SELECT coorte, count(*) AS clientes, 100.0 AS pct_voltou\nFROM (SELECT c.cliente_id, min(d.primeiro_dia_mes) AS coorte FROM fato_vendas f JOIN dim_cliente c USING (cliente_key) JOIN dim_data d USING (data_key) GROUP BY 1) a\nGROUP BY 1 ORDER BY 1;",
-   "WITH m AS (\n  SELECT c.cliente_id, d.primeiro_dia_mes AS mes\n  FROM fato_vendas f JOIN dim_cliente c USING (cliente_key) JOIN dim_data d USING (data_key)\n), u AS (\n  SELECT cliente_id, min(mes) AS coorte, count(*) > 1 AS voltou FROM m GROUP BY cliente_id\n)\nSELECT coorte, count(*) AS clientes, round(100.0 * count(*) FILTER (WHERE voltou) / count(*), 1) AS pct_voltou\nFROM u GROUP BY coorte ORDER BY coorte;",
-   "WITH m AS (\n  SELECT c.cliente_id, d.primeiro_dia_mes AS mes\n  FROM fato_vendas f JOIN dim_cliente c USING (cliente_key) JOIN dim_data d USING (data_key)\n), u AS (\n  SELECT cliente_id, min(mes) AS coorte, max(mes) >= min(mes) AS voltou FROM m GROUP BY cliente_id\n)\nSELECT coorte, count(*) AS clientes, round(100.0 * count(*) FILTER (WHERE voltou) / count(*), 1) AS pct_voltou\nFROM u GROUP BY coorte ORDER BY coorte;",
-   "WITH m AS (\n  SELECT f.cliente_key AS cliente_id, d.primeiro_dia_mes AS mes\n  FROM fato_vendas f JOIN dim_cliente c USING (cliente_key) JOIN dim_data d USING (data_key)\n), u AS (\n  SELECT cliente_id, min(mes) AS coorte, max(mes) > min(mes) AS voltou FROM m GROUP BY cliente_id\n)\nSELECT coorte, count(*) AS clientes, round(100.0 * count(*) FILTER (WHERE voltou) / count(*), 1) AS pct_voltou\nFROM u GROUP BY coorte ORDER BY coorte;",
-   "WITH m AS (\n  SELECT DISTINCT c.cliente_id, d.primeiro_dia_mes AS mes FROM fato_vendas f JOIN dim_cliente c USING (cliente_key) JOIN dim_data d USING (data_key)\n), u AS (\n  SELECT cliente_id, min(mes) AS coorte FROM m GROUP BY 1\n)\nSELECT u.coorte, count(*) AS clientes, round(100.0 * count(m.mes) / count(*), 1) AS pct_voltou\nFROM u LEFT JOIN m ON m.cliente_id = u.cliente_id AND m.mes = u.coorte + interval '1 month'\nGROUP BY 1 ORDER BY 1;"
+   "SELECT cohort, count(*) AS customers, 100.0 AS pct_returned\nFROM (SELECT c.customer_id, min(d.first_day_of_month) AS cohort FROM fact_sales f JOIN dim_customer c USING (customer_key) JOIN dim_date d USING (date_key) GROUP BY 1) a\nGROUP BY 1 ORDER BY 1;",
+   "WITH m AS (\n  SELECT c.customer_id, d.first_day_of_month AS month\n  FROM fact_sales f JOIN dim_customer c USING (customer_key) JOIN dim_date d USING (date_key)\n), u AS (\n  SELECT customer_id, min(month) AS cohort, count(*) > 1 AS came_back FROM m GROUP BY customer_id\n)\nSELECT cohort, count(*) AS customers, round(100.0 * count(*) FILTER (WHERE came_back) / count(*), 1) AS pct_returned\nFROM u GROUP BY cohort ORDER BY cohort;",
+   "WITH m AS (\n  SELECT c.customer_id, d.first_day_of_month AS month\n  FROM fact_sales f JOIN dim_customer c USING (customer_key) JOIN dim_date d USING (date_key)\n), u AS (\n  SELECT customer_id, min(month) AS cohort, max(month) >= min(month) AS came_back FROM m GROUP BY customer_id\n)\nSELECT cohort, count(*) AS customers, round(100.0 * count(*) FILTER (WHERE came_back) / count(*), 1) AS pct_returned\nFROM u GROUP BY cohort ORDER BY cohort;",
+   "WITH m AS (\n  SELECT f.customer_key AS customer_id, d.first_day_of_month AS month\n  FROM fact_sales f JOIN dim_customer c USING (customer_key) JOIN dim_date d USING (date_key)\n), u AS (\n  SELECT customer_id, min(month) AS cohort, max(month) > min(month) AS came_back FROM m GROUP BY customer_id\n)\nSELECT cohort, count(*) AS customers, round(100.0 * count(*) FILTER (WHERE came_back) / count(*), 1) AS pct_returned\nFROM u GROUP BY cohort ORDER BY cohort;",
+   "WITH m AS (\n  SELECT DISTINCT c.customer_id, d.first_day_of_month AS month FROM fact_sales f JOIN dim_customer c USING (customer_key) JOIN dim_date d USING (date_key)\n), u AS (\n  SELECT customer_id, min(month) AS cohort FROM m GROUP BY 1\n)\nSELECT u.cohort, count(*) AS customers, round(100.0 * count(m.month) / count(*), 1) AS pct_returned\nFROM u LEFT JOIN m ON m.customer_id = u.customer_id AND m.month = u.cohort + interval '1 month'\nGROUP BY 1 ORDER BY 1;"
   ],
   "accepts": [
-   "WITH m AS (\n  SELECT c.cliente_id, d.primeiro_dia_mes AS mes\n  FROM fato_vendas f JOIN dim_cliente c USING (cliente_key) JOIN dim_data d USING (data_key)\n), u AS (\n  SELECT cliente_id, min(mes) AS coorte, count(DISTINCT mes) > 1 AS voltou FROM m GROUP BY cliente_id\n)\nSELECT coorte, count(*) AS clientes, round(100.0 * count(*) FILTER (WHERE voltou) / count(*), 1) AS pct_voltou\nFROM u GROUP BY coorte ORDER BY coorte;",
-   "WITH m AS (\n  SELECT DISTINCT c.cliente_id, date_trunc('month', d.data)::date AS mes FROM fato_vendas f JOIN dim_cliente c ON c.cliente_key = f.cliente_key JOIN dim_data d ON d.data_key = f.data_key\n), u AS (\n  SELECT cliente_id, min(mes) AS coorte FROM m GROUP BY cliente_id\n)\nSELECT coorte, count(*), round(avg(CASE WHEN EXISTS (SELECT 1 FROM m WHERE m.cliente_id = u.cliente_id AND m.mes > u.coorte) THEN 100.0 ELSE 0 END), 1)\nFROM u GROUP BY coorte ORDER BY coorte;"
+   "WITH m AS (\n  SELECT c.customer_id, d.first_day_of_month AS month\n  FROM fact_sales f JOIN dim_customer c USING (customer_key) JOIN dim_date d USING (date_key)\n), u AS (\n  SELECT customer_id, min(month) AS cohort, count(DISTINCT month) > 1 AS came_back FROM m GROUP BY customer_id\n)\nSELECT cohort, count(*) AS customers, round(100.0 * count(*) FILTER (WHERE came_back) / count(*), 1) AS pct_returned\nFROM u GROUP BY cohort ORDER BY cohort;",
+   "WITH m AS (\n  SELECT DISTINCT c.customer_id, date_trunc('month', d.date)::date AS month FROM fact_sales f JOIN dim_customer c ON c.customer_key = f.customer_key JOIN dim_date d ON d.date_key = f.date_key\n), u AS (\n  SELECT customer_id, min(month) AS cohort FROM m GROUP BY customer_id\n)\nSELECT cohort, count(*), round(avg(CASE WHEN EXISTS (SELECT 1 FROM m WHERE m.customer_id = u.customer_id AND m.month > u.cohort) THEN 100.0 ELSE 0 END), 1)\nFROM u GROUP BY cohort ORDER BY cohort;"
   ]
  },
  "c32-e17": {
   "accepts": [
-   "CREATE INDEX eventos_sessao_brin ON eventos USING brin (sessao_id) WITH (pages_per_range = 32);",
-   "CREATE INDEX eventos_sessao_brin ON eventos USING brin (sessao_id, id);"
+   "CREATE INDEX events_session_brin ON events USING brin (session_id) WITH (pages_per_range = 32);",
+   "CREATE INDEX events_session_brin ON events USING brin (session_id, id);"
   ]
  },
  "c32-e20": {
-  "cases": [{"pt": "com uma sessão que pôs dois produtos no carrinho e fez duas compras", "en": "with a session that added two products to the cart and made two purchases", "setup": "INSERT INTO eventos (id, sessao_id, ts, tipo, produto_id) VALUES\n  (900001, 900001, '2025-02-10 10:00-03', 'carrinho', 1), (900002, 900001, '2025-02-10 10:01-03', 'carrinho', 2),\n  (900003, 900001, '2025-02-10 10:02-03', 'compra', 1), (900004, 900001, '2025-02-10 10:03-03', 'compra', 2);"}],
+  "cases": [{"pt": "com uma sessão que pôs dois produtos no carrinho e fez duas compras", "en": "with a session that added two products to the cart and made two purchases", "setup": "INSERT INTO events (id, session_id, ts, type, product_id) VALUES\n  (900001, 900001, '2025-02-10 10:00-03', 'carrinho', 1), (900002, 900001, '2025-02-10 10:01-03', 'carrinho', 2),\n  (900003, 900001, '2025-02-10 10:02-03', 'compra', 1), (900004, 900001, '2025-02-10 10:03-03', 'compra', 2);"}],
   "rejects": [
-   "SELECT date_trunc('month', ts)::date AS mes, count(*) FILTER (WHERE tipo = 'compra') AS compras, count(sessao_id) FILTER (WHERE tipo = 'carrinho') AS sessoes_com_carrinho\nFROM eventos\nWHERE ts < '2025-04-01'\nGROUP BY 1\nORDER BY 1;",
-   "SELECT date_trunc('month', ts)::date AS mes, count(*) FILTER (WHERE tipo = 'compra') AS compras, count(*) FILTER (WHERE tipo = 'carrinho') AS sessoes_com_carrinho\nFROM eventos\nWHERE ts < '2025-04-01'\nGROUP BY 1\nORDER BY 1;",
-   "SELECT date_trunc('month', ts)::date AS mes, count(DISTINCT sessao_id) FILTER (WHERE tipo = 'compra') AS compras, count(DISTINCT sessao_id) FILTER (WHERE tipo = 'carrinho') AS sessoes_com_carrinho\nFROM eventos\nWHERE ts < '2025-04-01'\nGROUP BY 1\nORDER BY 1;",
-   "SELECT date_trunc('month', ts)::date AS mes, count(*) FILTER (WHERE tipo = 'compra') AS compras, count(DISTINCT sessao_id) AS sessoes_com_carrinho\nFROM eventos\nWHERE ts < '2025-04-01'\nGROUP BY 1\nORDER BY 1;",
-   "SELECT date_trunc('month', ts)::date AS mes, count(*) FILTER (WHERE tipo = 'compra') AS compras, count(DISTINCT sessao_id) FILTER (WHERE tipo = 'carrinho') AS sessoes_com_carrinho\nFROM eventos\nWHERE ts < '2025-04-01'\nGROUP BY 1\nORDER BY 1 DESC;"
+   "SELECT date_trunc('month', ts)::date AS month, count(*) FILTER (WHERE type = 'compra') AS purchases, count(session_id) FILTER (WHERE type = 'carrinho') AS sessions_with_cart\nFROM events\nWHERE ts < '2025-04-01'\nGROUP BY 1\nORDER BY 1;",
+   "SELECT date_trunc('month', ts)::date AS month, count(*) FILTER (WHERE type = 'compra') AS purchases, count(*) FILTER (WHERE type = 'carrinho') AS sessions_with_cart\nFROM events\nWHERE ts < '2025-04-01'\nGROUP BY 1\nORDER BY 1;",
+   "SELECT date_trunc('month', ts)::date AS month, count(DISTINCT session_id) FILTER (WHERE type = 'compra') AS purchases, count(DISTINCT session_id) FILTER (WHERE type = 'carrinho') AS sessions_with_cart\nFROM events\nWHERE ts < '2025-04-01'\nGROUP BY 1\nORDER BY 1;",
+   "SELECT date_trunc('month', ts)::date AS month, count(*) FILTER (WHERE type = 'compra') AS purchases, count(DISTINCT session_id) AS sessions_with_cart\nFROM events\nWHERE ts < '2025-04-01'\nGROUP BY 1\nORDER BY 1;",
+   "SELECT date_trunc('month', ts)::date AS month, count(*) FILTER (WHERE type = 'compra') AS purchases, count(DISTINCT session_id) FILTER (WHERE type = 'carrinho') AS sessions_with_cart\nFROM events\nWHERE ts < '2025-04-01'\nGROUP BY 1\nORDER BY 1 DESC;"
   ],
-  "accepts": ["SELECT date_trunc('month', ts)::date AS mes, sum(CASE WHEN tipo = 'compra' THEN 1 ELSE 0 END) AS compras, count(DISTINCT CASE WHEN tipo = 'carrinho' THEN sessao_id END) AS sessoes_com_carrinho\nFROM c32.eventos\nWHERE ts < timestamptz '2025-04-01 00:00-03'\nGROUP BY mes ORDER BY mes;"]
+  "accepts": ["SELECT date_trunc('month', ts)::date AS month, sum(CASE WHEN type = 'compra' THEN 1 ELSE 0 END) AS purchases, count(DISTINCT CASE WHEN type = 'carrinho' THEN session_id END) AS sessions_with_cart\nFROM c32.events\nWHERE ts < timestamptz '2025-04-01 00:00-03'\nGROUP BY month ORDER BY month;"]
  },
  "c32-e22": {
   "accepts": [
-   "CREATE TABLE agg_categoria_mes (categoria_raiz text, ano_mes text, receita numeric, PRIMARY KEY (categoria_raiz, ano_mes)); INSERT INTO agg_categoria_mes (ano_mes, categoria_raiz, receita) SELECT d.ano_mes, p.categoria_raiz, sum(f.receita) FROM fato_vendas f JOIN dim_data d USING (data_key) JOIN dim_produto p USING (produto_key) WHERE d.ano_mes <= '2025-10' GROUP BY 1, 2; MERGE INTO agg_categoria_mes a USING (SELECT d.ano_mes, p.categoria_raiz, sum(f.receita) AS receita FROM fato_vendas f JOIN dim_data d USING (data_key) JOIN dim_produto p USING (produto_key) WHERE d.ano_mes >= '2025-10' GROUP BY 1, 2) n ON (a.ano_mes, a.categoria_raiz) = (n.ano_mes, n.categoria_raiz) WHEN MATCHED THEN UPDATE SET receita = n.receita WHEN NOT MATCHED THEN INSERT (ano_mes, categoria_raiz, receita) VALUES (n.ano_mes, n.categoria_raiz, n.receita);",
-   "CREATE TABLE agg_categoria_mes (ano_mes text, categoria_raiz text, receita numeric(14,2) NOT NULL, PRIMARY KEY (ano_mes, categoria_raiz)); INSERT INTO agg_categoria_mes (categoria_raiz, ano_mes, receita) SELECT p.categoria_raiz, d.ano_mes, sum(f.receita) FROM fato_vendas f JOIN dim_data d USING (data_key) JOIN dim_produto p USING (produto_key) WHERE d.ano_mes <= '2025-10' GROUP BY 1, 2; WITH m AS (SELECT max(ano_mes) AS x FROM agg_categoria_mes) INSERT INTO agg_categoria_mes AS a SELECT d.ano_mes, p.categoria_raiz, sum(f.receita) FROM fato_vendas f JOIN dim_data d USING (data_key) JOIN dim_produto p USING (produto_key) CROSS JOIN m WHERE d.ano_mes >= m.x GROUP BY 1, 2 ON CONFLICT ON CONSTRAINT agg_categoria_mes_pkey DO UPDATE SET receita = excluded.receita;"
+   "CREATE TABLE agg_category_month (root_category text, year_month text, revenue numeric, PRIMARY KEY (root_category, year_month)); INSERT INTO agg_category_month (year_month, root_category, revenue) SELECT d.year_month, p.root_category, sum(f.revenue) FROM fact_sales f JOIN dim_date d USING (date_key) JOIN dim_product p USING (product_key) WHERE d.year_month <= '2025-10' GROUP BY 1, 2; MERGE INTO agg_category_month a USING (SELECT d.year_month, p.root_category, sum(f.revenue) AS revenue FROM fact_sales f JOIN dim_date d USING (date_key) JOIN dim_product p USING (product_key) WHERE d.year_month >= '2025-10' GROUP BY 1, 2) n ON (a.year_month, a.root_category) = (n.year_month, n.root_category) WHEN MATCHED THEN UPDATE SET revenue = n.revenue WHEN NOT MATCHED THEN INSERT (year_month, root_category, revenue) VALUES (n.year_month, n.root_category, n.revenue);",
+   "CREATE TABLE agg_category_month (year_month text, root_category text, revenue numeric(14,2) NOT NULL, PRIMARY KEY (year_month, root_category)); INSERT INTO agg_category_month (root_category, year_month, revenue) SELECT p.root_category, d.year_month, sum(f.revenue) FROM fact_sales f JOIN dim_date d USING (date_key) JOIN dim_product p USING (product_key) WHERE d.year_month <= '2025-10' GROUP BY 1, 2; WITH m AS (SELECT max(year_month) AS x FROM agg_category_month) INSERT INTO agg_category_month AS a SELECT d.year_month, p.root_category, sum(f.revenue) FROM fact_sales f JOIN dim_date d USING (date_key) JOIN dim_product p USING (product_key) CROSS JOIN m WHERE d.year_month >= m.x GROUP BY 1, 2 ON CONFLICT ON CONSTRAINT agg_category_month_pkey DO UPDATE SET revenue = excluded.revenue;"
   ]
  },
  "c32-e23": {
@@ -51,17 +51,17 @@
    {
     "pt": "com outro pedido cancelado na origem",
     "en": "with another order canceled at the source",
-    "setup": "UPDATE pedidos SET status = 'cancelado' WHERE id = 171;"
+    "setup": "UPDATE orders SET status = 'cancelado' WHERE id = 171;"
    }
   ],
   "rejects": [
-   "UPDATE pedidos SET status = 'cancelado' WHERE id = 189;",
-   "UPDATE pedidos SET status = 'cancelado' WHERE id = 189;\nDELETE FROM fato_vendas WHERE status = 'cancelado';",
-   "UPDATE pedidos SET status = 'cancelado' WHERE id = 189;\nDELETE FROM fato_vendas WHERE pedido_id = 189;"
+   "UPDATE orders SET status = 'cancelado' WHERE id = 189;",
+   "UPDATE orders SET status = 'cancelado' WHERE id = 189;\nDELETE FROM fact_sales WHERE status = 'cancelado';",
+   "UPDATE orders SET status = 'cancelado' WHERE id = 189;\nDELETE FROM fact_sales WHERE order_id = 189;"
   ],
   "accepts": [
-   "UPDATE pedidos SET status = 'cancelado' WHERE id = 189;\nDELETE FROM fato_vendas f USING pedidos p WHERE p.id = f.pedido_id AND p.status = 'cancelado';",
-   "UPDATE pedidos SET status = 'cancelado' WHERE id = 189;\nDELETE FROM fato_vendas WHERE pedido_id IN (SELECT id FROM pedidos WHERE status = 'cancelado');"
+   "UPDATE orders SET status = 'cancelado' WHERE id = 189;\nDELETE FROM fact_sales f USING orders p WHERE p.id = f.order_id AND p.status = 'cancelado';",
+   "UPDATE orders SET status = 'cancelado' WHERE id = 189;\nDELETE FROM fact_sales WHERE order_id IN (SELECT id FROM orders WHERE status = 'cancelado');"
   ]
  },
  "c32-e24": {
@@ -69,17 +69,17 @@
    {
     "pt": "sem uma parte das sessões",
     "en": "with some of the sessions removed",
-    "setup": "DELETE FROM eventos WHERE sessao_id % 3 = 0;"
+    "setup": "DELETE FROM events WHERE session_id % 3 = 0;"
    }
   ],
   "rejects": [
-   "WITH a AS (SELECT DISTINCT (hashint4(sessao_id)::bigint + 2147483648) / 4294967296.0 AS u FROM eventos WHERE ts >= '2025-03-01' AND ts < '2025-05-01' ORDER BY u LIMIT 256), b AS (SELECT DISTINCT (hashint4(sessao_id)::bigint + 2147483648) / 4294967296.0 AS u FROM eventos WHERE ts >= '2025-04-01' AND ts < '2025-06-01' ORDER BY u LIMIT 256), j AS (SELECT u FROM a UNION ALL SELECT u FROM b ORDER BY u LIMIT 256) SELECT round(255 / max(u)) AS estimativa FROM j;",
-   "WITH a AS (SELECT DISTINCT (hashint4(sessao_id)::bigint + 2147483648) / 4294967296.0 AS u FROM eventos WHERE ts >= '2025-03-01' AND ts < '2025-05-01' ORDER BY u LIMIT 256), b AS (SELECT DISTINCT (hashint4(sessao_id)::bigint + 2147483648) / 4294967296.0 AS u FROM eventos WHERE ts >= '2025-04-01' AND ts < '2025-06-01' ORDER BY u LIMIT 256) SELECT (SELECT round(255 / max(u)) FROM a) + (SELECT round(255 / max(u)) FROM b) AS estimativa;",
-   "WITH a AS (SELECT DISTINCT (hashint4(sessao_id)::bigint + 2147483648) / 4294967296.0 AS u FROM eventos WHERE ts >= '2025-03-01' AND ts < '2025-05-01' ORDER BY u LIMIT 256), b AS (SELECT DISTINCT (hashint4(sessao_id)::bigint + 2147483648) / 4294967296.0 AS u FROM eventos WHERE ts >= '2025-04-01' AND ts < '2025-06-01' ORDER BY u LIMIT 256), j AS (SELECT u FROM a UNION SELECT u FROM b) SELECT round(255 / max(u)) AS estimativa FROM j;",
-   "SELECT count(DISTINCT sessao_id) AS estimativa FROM eventos WHERE ts >= '2025-03-01' AND ts < '2025-06-01';"
+   "WITH a AS (SELECT DISTINCT (hashint4(session_id)::bigint + 2147483648) / 4294967296.0 AS u FROM events WHERE ts >= '2025-03-01' AND ts < '2025-05-01' ORDER BY u LIMIT 256), b AS (SELECT DISTINCT (hashint4(session_id)::bigint + 2147483648) / 4294967296.0 AS u FROM events WHERE ts >= '2025-04-01' AND ts < '2025-06-01' ORDER BY u LIMIT 256), j AS (SELECT u FROM a UNION ALL SELECT u FROM b ORDER BY u LIMIT 256) SELECT round(255 / max(u)) AS estimate FROM j;",
+   "WITH a AS (SELECT DISTINCT (hashint4(session_id)::bigint + 2147483648) / 4294967296.0 AS u FROM events WHERE ts >= '2025-03-01' AND ts < '2025-05-01' ORDER BY u LIMIT 256), b AS (SELECT DISTINCT (hashint4(session_id)::bigint + 2147483648) / 4294967296.0 AS u FROM events WHERE ts >= '2025-04-01' AND ts < '2025-06-01' ORDER BY u LIMIT 256) SELECT (SELECT round(255 / max(u)) FROM a) + (SELECT round(255 / max(u)) FROM b) AS estimate;",
+   "WITH a AS (SELECT DISTINCT (hashint4(session_id)::bigint + 2147483648) / 4294967296.0 AS u FROM events WHERE ts >= '2025-03-01' AND ts < '2025-05-01' ORDER BY u LIMIT 256), b AS (SELECT DISTINCT (hashint4(session_id)::bigint + 2147483648) / 4294967296.0 AS u FROM events WHERE ts >= '2025-04-01' AND ts < '2025-06-01' ORDER BY u LIMIT 256), j AS (SELECT u FROM a UNION SELECT u FROM b) SELECT round(255 / max(u)) AS estimate FROM j;",
+   "SELECT count(DISTINCT session_id) AS estimate FROM events WHERE ts >= '2025-03-01' AND ts < '2025-06-01';"
   ],
   "accepts": [
-   "WITH a AS (SELECT DISTINCT (hashint4(sessao_id)::bigint + 2147483648) / 4294967296.0 AS u FROM eventos WHERE ts >= '2025-03-01' AND ts < '2025-05-01' ORDER BY u LIMIT 256), b AS (SELECT DISTINCT (hashint4(sessao_id)::bigint + 2147483648) / 4294967296.0 AS u FROM eventos WHERE ts >= '2025-04-01' AND ts < '2025-06-01' ORDER BY u LIMIT 256), j AS (SELECT DISTINCT u FROM (SELECT u FROM a UNION ALL SELECT u FROM b) x ORDER BY u LIMIT 256) SELECT round(255 / max(u)) AS estimativa FROM j;"
+   "WITH a AS (SELECT DISTINCT (hashint4(session_id)::bigint + 2147483648) / 4294967296.0 AS u FROM events WHERE ts >= '2025-03-01' AND ts < '2025-05-01' ORDER BY u LIMIT 256), b AS (SELECT DISTINCT (hashint4(session_id)::bigint + 2147483648) / 4294967296.0 AS u FROM events WHERE ts >= '2025-04-01' AND ts < '2025-06-01' ORDER BY u LIMIT 256), j AS (SELECT DISTINCT u FROM (SELECT u FROM a UNION ALL SELECT u FROM b) x ORDER BY u LIMIT 256) SELECT round(255 / max(u)) AS estimate FROM j;"
   ]
  }
 }

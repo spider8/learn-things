@@ -30,9 +30,9 @@ Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app 
 - **34 exercícios de prática** em 4 módulos, com 179 testes que comparam o seu resultado, o estado do banco ou o plano com os da solução de referência.
 - **Plano de execução:** o `EXPLAIN (ANALYZE, BUFFERS)` desenhado como árvore, com índices e parâmetros do planner que você desliga e liga.
 - **Lab de concorrência:** duas sessões reais nas mesmas linhas, 5 roteiros nos três níveis de isolamento, e um modo livre.
-- **Editor de consultas** e **Esquema da loja**, os dois sobre a `loja`, o banco de exemplo do curso: 8 tabelas, 13 extensões.
+- **Editor de consultas** e **Esquema da loja**, os dois sobre o `store`, o banco de exemplo do curso: 8 tabelas, 13 extensões.
 
-As tabelas e colunas da `loja` têm nomes em português nos dois idiomas, porque o SQL dos exemplos e dos exercícios é o mesmo; em inglês, a tela do esquema diz o que cada tabela guarda.
+O SQL dos exemplos e dos exercícios é o mesmo nos dois idiomas: os nomes são em inglês, e os dados, em português (`'entregue'`, `'pago'`). Em inglês, a tela do esquema diz o que esses valores querem dizer.
 
 ## O guia
 
@@ -49,7 +49,7 @@ Os capítulos são escritos para ser lidos. O corpo fica numa coluna de leitura 
 | Programabilidade e operação | Funções, procedures e triggers, views, segurança, migrations sem downtime, replicação e backup, SQL na aplicação | 198 | 96 |
 | Ecossistema | Dialetos (PostgreSQL, MySQL, SQLite, SQL Server), o mundo analítico (OLAP) | 85 | 50 |
 
-O selo de cada exemplo diz o que acontece com o que ele muda: *desfeito ao final* (a maioria roda entre `BEGIN` e `ROLLBACK`, então dá para editar e rodar de novo à vontade), *grava no banco* (termina em `COMMIT`, e **Banco ▸ Restaurar o banco loja…** devolve tudo) ou *o script controla a transação* (o script tem `BEGIN`/`COMMIT` próprios ou um comando que não roda em transação). Se você puser num exemplo *desfeito ao final* algo que um rollback não desfaz, como um `VACUUM`, ele roda numa cópia descartável da `loja`, e o resultado avisa. 184 exemplos terminam de propósito num erro, e o cartão diz qual. Os capítulos que precisam de tabelas próprias rodam no próprio schema, com a `loja` logo atrás no `search_path`.
+O selo de cada exemplo diz o que acontece com o que ele muda: *desfeito ao final* (a maioria roda entre `BEGIN` e `ROLLBACK`, então dá para editar e rodar de novo à vontade), *grava no banco* (termina em `COMMIT`, e **Banco ▸ Restaurar o banco store…** devolve tudo) ou *o script controla a transação* (o script tem `BEGIN`/`COMMIT` próprios ou um comando que não roda em transação). Se você puser num exemplo *desfeito ao final* algo que um rollback não desfaz, como um `VACUUM`, ele roda numa cópia descartável do `store`, e o resultado avisa. 184 exemplos terminam de propósito num erro, e o cartão diz qual. Os capítulos que precisam de tabelas próprias rodam no próprio schema, com a `loja` logo atrás no `search_path`.
 
 Os laboratórios dos capítulos 18 a 20 (níveis de isolamento, MVCC, locks) e de alguns capítulos seguintes são gravações das sessões A, B e às vezes C no mesmo banco. **Reproduzir** ou **Próximo passo** os repassa um comando por vez, com o que cada sessão viu e quem esperou por quem.
 
@@ -94,11 +94,11 @@ Duas conexões reais ao PostgreSQL do curso executam um roteiro passo a passo, n
 | Write skew | cada sessão confere uma regra e desativa um produto diferente | ACID e níveis de isolamento |
 | Deadlock | A trava o produto 1, B trava o produto 2, e cada uma pede o da outra | Locks |
 
-Os roteiros gravam de verdade na `loja`; quando um termina ou recomeça, e quando você sai do app, o laboratório devolve os valores originais. No modo **Livre** você escreve as duas sessões, e o que você gravar com `COMMIT` fica.
+Os roteiros gravam de verdade no `store`; quando um termina ou recomeça, e quando você sai do app, o laboratório devolve os valores originais. No modo **Livre** você escreve as duas sessões, e o que você gravar com `COMMIT` fica.
 
 ## Editor de consultas e esquema da loja
 
-O **Editor de consultas** roda SQL na `loja` com destaque de sintaxe, desfazendo tudo ao final ou gravando. Os seus `BEGIN`, `COMMIT`, `ROLLBACK` e savepoints valem: quando desfazer tudo ao final esconderia o que eles fazem, como numa troca de nível de isolamento, o script roda numa cópia, e um `BEGIN` sem `COMMIT` ganha um aviso. **Explicar** mede o plano da última consulta. O painel lista as tabelas com colunas e chaves (um clique põe o nome no editor) e guarda os últimos 15 scripts executados.
+O **Editor de consultas** roda SQL no `store` com destaque de sintaxe, desfazendo tudo ao final ou gravando. Os seus `BEGIN`, `COMMIT`, `ROLLBACK` e savepoints valem: quando desfazer tudo ao final esconderia o que eles fazem, como numa troca de nível de isolamento, o script roda numa cópia, e um `BEGIN` sem `COMMIT` ganha um aviso. **Explicar** mede o plano da última consulta. O painel lista as tabelas com colunas e chaves (um clique põe o nome no editor) e guarda os últimos 15 scripts executados.
 
 ![Diagrama do esquema da loja: as oito tabelas e as chaves estrangeiras entre elas](../../screenshots/pt-BR/courses/sql/schema.png)
 
@@ -106,9 +106,9 @@ O **Esquema da loja** lê o catálogo: de cada tabela, as colunas, as chaves, os
 
 ## O PostgreSQL do curso
 
-Na primeira vez que você abre o curso, ele cria um cluster próprio com o `postgres` do Homebrew, em `~/Library/Application Support/LearnThings/sql`, carrega a `loja` e as extensões e mostra o andamento na barra lateral. O servidor escuta só num socket Unix, sem porta TCP, então não interfere em nenhum outro PostgreSQL que você use, e para quando você sai do app. Ele roda sem workers paralelos, sem JIT e sem autovacuum, para que planos e estatísticas batam com o que o texto diz. A correção nunca roda na sua `loja`: ela usa a `loja_correcao`, uma cópia feita de um template com `STRATEGY FILE_COPY` e trocada depois de cada correção. **Banco ▸ Interromper a consulta** (⌘.) para uma consulta que não termina.
+Na primeira vez que você abre o curso, ele cria um cluster próprio com o `postgres` do Homebrew, em `~/Library/Application Support/LearnThings/sql`, carrega o `store` e as extensões e mostra o andamento na barra lateral. O servidor escuta só num socket Unix, sem porta TCP, então não interfere em nenhum outro PostgreSQL que você use, e para quando você sai do app. Ele roda sem workers paralelos, sem JIT e sem autovacuum, para que planos e estatísticas batam com o que o texto diz. A correção nunca roda na sua `loja`: ela usa a `store_grading`, uma cópia feita de um template com `STRATEGY FILE_COPY` e trocada depois de cada correção. **Banco ▸ Interromper a consulta** (⌘.) para uma consulta que não termina.
 
-Quando uma versão nova do app monta esses bancos de outro jeito, ela os refaz na primeira vez que você abre o curso. O que você tinha gravado na `loja` volta ao original; as suas respostas e o seu progresso ficam.
+Quando uma versão nova do app monta esses bancos de outro jeito, ela os refaz na primeira vez que você abre o curso. O que você tinha gravado no `store` volta ao original; as suas respostas e o seu progresso ficam.
 
 ## Como é conferido
 
@@ -138,8 +138,8 @@ node tools/sql/i18n.mjs check
 
 - [`Sources/SQLCore`](../../../Sources/SQLCore) sobe o servidor e as conexões, divide os scripts, corrige e carrega o conteúdo. Abre a libpq do Homebrew com `dlopen`, então o app compila e abre sem o PostgreSQL instalado.
 - [`Sources/SQLUI`](../../../Sources/SQLUI) tem as telas: capítulos, exercícios, o plano, o laboratório de concorrência, o editor e o esquema.
-- [`Resources/sql`](../../../Resources/sql) guarda o guia, os exercícios, os laboratórios e os roteiros em `pt/` e `en/`, e o `database.json` com a carga da `loja` e o setup de cada capítulo.
-- O conteúdo em português vem de dois HTML de origem em [`tools/sql/sources`](../../../tools/sql/sources). O guia foi escrito para o PGlite, o PostgreSQL que roda no navegador; o [`tools/sql/native.mjs`](../../../tools/sql/native.mjs) troca os trechos que seriam falsos num servidor de verdade, cada um com a contagem exata de ocorrências, e o extrator grava os JSON:
+- [`Resources/sql`](../../../Resources/sql) guarda o guia, os exercícios, os laboratórios e os roteiros em `pt/` e `en/`, e o `database.json` com a carga do `store` e o setup de cada capítulo.
+- O conteúdo em português vem de [`tools/sql/sources`](../../../tools/sql/sources): o `guide.html` tem os capítulos, e o `exercises.mjs`, os exercícios de prática. O extrator grava os JSON:
 
 ```bash
 node tools/sql/extract.mjs

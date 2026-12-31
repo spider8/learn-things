@@ -39,12 +39,12 @@ private struct BTreeSearchFigure: View {
             ])
             // O comando e o campo ocupam o mesmo lugar: trocar de um para o outro não empurra o desenho.
             ZStack {
-                LiveSQL("SELECT * FROM eventos WHERE \(query.condition)", reserving: ["SELECT * FROM eventos WHERE id IN (5, 6, 900, 70000)"])
+                LiveSQL("SELECT * FROM events WHERE \(query.condition)", reserving: ["SELECT * FROM events WHERE id IN (5, 6, 900, 70000)"])
                     .opacity(choice == .typed ? 0 : 1)
                     .accessibilityHidden(choice == .typed)
                 if choice == .typed {
                     HStack(spacing: 6) {
-                        LiveSQL("SELECT * FROM eventos WHERE id =")
+                        LiveSQL("SELECT * FROM events WHERE id =")
                         TextField("id", value: $typed, format: TypedIntegerFormat(lang))
                             .accessibilityLabel("id")
                             .textFieldStyle(.roundedBorder)

@@ -106,14 +106,14 @@ private struct DecompositionFigure: View {
 
     private func name(_ stage: Sketch.Stage, _ table: [Sketch.Fact]) -> String {
         if stage == .joined { return "join" }
-        if table.count == 4 { return "planilhao" }
-        return table.contains(.item) ? "itens" : table.contains(.order) ? "pedidos" : table.contains(.customer) ? "clientes" : "produtos"
+        if table.count == 4 { return "flat_sheet" }
+        return table.contains(.item) ? "items" : table.contains(.order) ? "orders" : table.contains(.customer) ? "customers" : "products"
     }
 
     private func determinant(_ fact: Sketch.Fact) -> String {
         switch fact {
-        case .customer: "cliente_email"
-        case .order: "pedido_id"
+        case .customer: "customer_email"
+        case .order: "order_id"
         case .item: lang.t("whole key", "chave inteira")
         case .product: "sku"
         }
@@ -170,7 +170,7 @@ private struct DecompositionFigure: View {
             .truncationMode(.tail)
     }
 
-    /// O Fone Studio, que ainda não foi vendido: uma linha em `produtos`, ou uma linha impossível.
+    /// O Fone Studio, que ainda não foi vendido: uma linha em `products`, ou uma linha impossível.
     private func newProduct(_ sketch: Sketch, column: CGFloat, card: CGFloat, head: CGFloat, pitch: CGFloat) -> some View {
         let fits = sketch.acceptsLoneProduct, tint = fits ? RowInk.kept : RowInk.dropped
         let slot = CGFloat(sketch.count(sketch.table(of: .product)))
@@ -182,7 +182,7 @@ private struct DecompositionFigure: View {
                     line("Fone Studio")
                     line(lang.cents(129_900), Theme.secondary)
                 } else {
-                    line(fact == .order ? "pedido_id" : "", RowInk.key)
+                    line(fact == .order ? "order_id" : "", RowInk.key)
                     line("NULL", RowInk.null, key: true)
                 }
             }
@@ -202,8 +202,8 @@ private struct DecompositionFigure: View {
         switch stage {
         case .wide: lang.t("Five rows, four subjects. The dashed pieces are copies of a fact that is already written above.", "Cinco linhas, quatro assuntos. Os pedaços tracejados são cópias de um fato que já está escrito mais acima.")
         case .products: lang.t("**2NF.** What depends only on `sku` moves to a table whose key is `sku`. The pans were there twice; now they are there once.", "**2FN.** O que depende só do `sku` vai para uma tabela com a chave `sku`. O jogo de panelas estava lá duas vezes; agora, uma.")
-        case .orders: lang.t("**2NF.** What depends only on `pedido_id` leaves too. Each order becomes one row, but Henrique is still there twice.", "**2FN.** O que depende só do `pedido_id` também sai. Cada pedido vira uma linha, mas o Henrique ainda aparece duas vezes.")
-        case .customers: lang.t("**3NF.** Name and city depend on the email, which isn't the key of `pedidos`. They leave with it. Every fact is now written once.", "**3FN.** Nome e cidade dependem do email, que não é a chave de `pedidos`. Saem junto com ele. Cada fato está escrito uma vez.")
+        case .orders: lang.t("**2NF.** What depends only on `order_id` leaves too. Each order becomes one row, but Henrique is still there twice.", "**2FN.** O que depende só do `order_id` também sai. Cada pedido vira uma linha, mas o Henrique ainda aparece duas vezes.")
+        case .customers: lang.t("**3NF.** Name and city depend on the email, which isn't the key of `orders`. They leave with it. Every fact is now written once.", "**3FN.** Nome e cidade dependem do email, que não é a chave de `orders`. Saem junto com ele. Cada fato está escrito uma vez.")
         case .joined: lang.t("The way back: joining the four tables on the keys rebuilds the same five rows.", "O caminho de volta: o join das quatro tabelas pelas chaves refaz as mesmas cinco linhas.")
         }
     }
@@ -213,9 +213,9 @@ private struct DecompositionFigure: View {
         if sketch.stage == .joined {
             switch which ?? mishap {
             case .none: break
-            case .rename: return lang.t("The join is a query, and the write still goes to `clientes`: one row changes there, and the join shows the new name in all three.", "O join é uma consulta, e a escrita continua indo para `clientes`: lá muda uma linha, e o join mostra o nome novo nas três.")
-            case .insert: return lang.t("The new product goes into `produtos`. It isn't in this join because no item points at it yet.", "O produto novo entra em `produtos`. Neste join ele não aparece, porque nenhum item aponta para ele ainda.")
-            case .delete: return lang.t("The order leaves `pedidos` and `itens`, and its rows leave the join. Karina is still in `clientes`, and the book in `produtos`.", "O pedido sai de `pedidos` e de `itens`, e as linhas dele saem do join. A Karina continua em `clientes`, e o livro em `produtos`.")
+            case .rename: return lang.t("The join is a query, and the write still goes to `customers`: one row changes there, and the join shows the new name in all three.", "O join é uma consulta, e a escrita continua indo para `customers`: lá muda uma linha, e o join mostra o nome novo nas três.")
+            case .insert: return lang.t("The new product goes into `products`. It isn't in this join because no item points at it yet.", "O produto novo entra em `products`. Neste join ele não aparece, porque nenhum item aponta para ele ainda.")
+            case .delete: return lang.t("The order leaves `orders` and `items`, and its rows leave the join. Karina is still in `customers`, and the book in `products`.", "O pedido sai de `orders` e de `items`, e as linhas dele saem do join. A Karina continua em `customers`, e o livro em `products`.")
             }
         }
         switch which ?? mishap {
@@ -223,11 +223,11 @@ private struct DecompositionFigure: View {
         case .rename:
             if alone { return lang.t("One row changes, and there is no other copy to disagree with it.", "Muda uma linha, e não há outra cópia para discordar dela.") }
             let copies = sketch.stage == .orders ? (1, 2) : (2, 3)
-            return lang.t("`WHERE pedido_id = 1` changes \(copies.0) of the \(copies.1) copies. The database now holds **two names** for the same email.",
-                          "`WHERE pedido_id = 1` muda \(copies.0) das \(copies.1) cópias. O banco passa a ter **dois nomes** para o mesmo email.")
+            return lang.t("`WHERE order_id = 1` changes \(copies.0) of the \(copies.1) copies. The database now holds **two names** for the same email.",
+                          "`WHERE order_id = 1` muda \(copies.0) das \(copies.1) cópias. O banco passa a ter **dois nomes** para o mesmo email.")
         case .insert:
-            return sketch.acceptsLoneProduct ? lang.t("A product nobody has bought yet is one row in `produtos`.", "Um produto que ninguém comprou ainda é uma linha em `produtos`.")
-                : lang.t("It doesn't fit: `pedido_id` would be NULL, and it is part of the key (`23502`).", "Não cabe: `pedido_id` seria NULL, e ele faz parte da chave (`23502`).")
+            return sketch.acceptsLoneProduct ? lang.t("A product nobody has bought yet is one row in `products`.", "Um produto que ninguém comprou ainda é uma linha em `products`.")
+                : lang.t("It doesn't fit: `order_id` would be NULL, and it is part of the key (`23502`).", "Não cabe: `order_id` seria NULL, e ele faz parte da chave (`23502`).")
         case .delete:
             if alone { return lang.t("Only the order and its items leave. Karina and the book stay.", "Saem só o pedido e os itens dele. A Karina e o livro ficam.") }
             return sketch.acceptsLoneProduct ? lang.t("The book stays, but **Karina disappears** with her only order.", "O livro fica, mas **a Karina some** com o seu único pedido.")
@@ -389,9 +389,9 @@ private struct SpuriousJoinFigure: View {
 private struct ClosureFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
-    @State private var start: Set<String> = ["pedido_id"]
+    @State private var start: Set<String> = ["order_id"]
 
-    private static let presets: [Set<String>] = [["pedido_id"], ["sku"], ["cliente_email"], ["pedido_id", "sku"]]
+    private static let presets: [Set<String>] = [["order_id"], ["sku"], ["customer_email"], ["order_id", "sku"]]
 
     var body: some View {
         let sketch = ClosureSketch(start: start), steps = sketch.steps
@@ -530,9 +530,9 @@ private struct TradeoffFigure: View {
     /// As colunas de cada tabela, e quantas do começo são a chave.
     private func tables(_ schema: Sketch.Schema) -> [(String, [(String, Bool)])] {
         switch schema {
-        case .third: [("suporte", [("cliente", true), ("area", true), ("analista", false)])]
-        case .boyceCodd: [("analistas_bcnf", [("analista", true), ("area", false)]), ("atend_bcnf", [("cliente", true), ("analista", true)])]
-        case .composite: [("analistas", [("analista", true), ("area", false)]), ("atendimentos", [("cliente", true), ("area", true), ("analista", false)])]
+        case .third: [("support", [("customer", true), ("area", true), ("analyst", false)])]
+        case .boyceCodd: [("analysts_bcnf", [("analyst", true), ("area", false)]), ("appointments_bcnf", [("customer", true), ("analyst", true)])]
+        case .composite: [("analysts", [("analyst", true), ("area", false)]), ("appointments", [("customer", true), ("area", true), ("analyst", false)])]
         }
     }
 
@@ -550,7 +550,7 @@ private struct TradeoffFigure: View {
         case .accepted: lang.t("**accepted**: the rule is broken and no one complains", "**aceita**: a regra quebra e ninguém reclama")
         case .nowhere: lang.t("nowhere to write it: her area is in the other table, once", "não há onde escrever: a área dela está na outra tabela, uma vez só")
         case .rejected("23505"): lang.t("**rejected** by the primary key (`23505`)", "**recusada** pela chave primária (`23505`)")
-        case .rejected(let code): lang.t("**rejected** by the FK (`\(code)`): no such pair in `analistas`", "**recusada** pela FK (`\(code)`): o par não existe em `analistas`")
+        case .rejected(let code): lang.t("**rejected** by the FK (`\(code)`): no such pair in `analysts`", "**recusada** pela FK (`\(code)`): o par não existe em `analysts`")
         }
     }
 

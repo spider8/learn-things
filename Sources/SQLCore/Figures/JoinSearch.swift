@@ -3,7 +3,7 @@
 public enum JoinSearch {
     public struct Path: Equatable, Sendable { public let cost: String, rows: Int }
 
-    /// `itens_pedido`, `pedidos` e `clientes` com `uf = 'AM'`, e os conjuntos feitos deles.
+    /// `order_items`, `orders` e `customers` com `state = 'AM'`, e os conjuntos feitos deles.
     public static let items = Path(cost: "10.00", rows: 600), orders = Path(cost: "4.40", rows: 240), customers = Path(cost: "1.38", rows: 1)
     public static let itemsOrders = Path(cost: "19.00", rows: 600), ordersCustomers = Path(cost: "6.51", rows: 8)
     /// As três tabelas, a partir de cada par.

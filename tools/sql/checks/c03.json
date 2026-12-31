@@ -1,44 +1,44 @@
 {
  "c03-e1": {
-  "cases": [{"pt": "com produtos de exatamente 100,00 e 1000,00", "en": "with products that cost exactly 100.00 and 1000.00", "setup": "UPDATE produtos SET preco = 100.00 WHERE id = 32;\nUPDATE produtos SET preco = 1000.00 WHERE id = 34;"}],
+  "cases": [{"pt": "com produtos de exatamente 100,00 e 1000,00", "en": "with products that cost exactly 100.00 and 1000.00", "setup": "UPDATE products SET price = 100.00 WHERE id = 32;\nUPDATE products SET price = 1000.00 WHERE id = 34;"}],
   "rejects": [
-   "SELECT id, nome, CASE WHEN preco < 100 THEN 'até 100' WHEN preco < 1000 THEN 'até 1000' ELSE 'acima de 1000' END AS faixa FROM produtos;",
-   "SELECT id, nome, CASE WHEN preco <= 100 THEN 'até 100' WHEN preco < 1000 THEN 'até 1000' ELSE 'acima de 1000' END AS faixa FROM produtos;",
-   "SELECT id, nome, CASE WHEN preco < 100 THEN 'até 100' WHEN preco <= 1000 THEN 'até 1000' ELSE 'acima de 1000' END AS faixa FROM produtos;"
+   "SELECT id, name, CASE WHEN price < 100 THEN 'até 100' WHEN price < 1000 THEN 'até 1000' ELSE 'acima de 1000' END AS range FROM products;",
+   "SELECT id, name, CASE WHEN price <= 100 THEN 'até 100' WHEN price < 1000 THEN 'até 1000' ELSE 'acima de 1000' END AS range FROM products;",
+   "SELECT id, name, CASE WHEN price < 100 THEN 'até 100' WHEN price <= 1000 THEN 'até 1000' ELSE 'acima de 1000' END AS range FROM products;"
   ],
-  "accepts": ["SELECT id, nome, CASE WHEN preco > 1000 THEN 'acima de 1000' WHEN preco > 100 THEN 'até 1000' ELSE 'até 100' END AS faixa FROM produtos ORDER BY preco;"]
+  "accepts": ["SELECT id, name, CASE WHEN price > 1000 THEN 'acima de 1000' WHEN price > 100 THEN 'até 1000' ELSE 'até 100' END AS range FROM products ORDER BY price;"]
  },
  "c03-e10": {
   "cases": [
    {
-    "pt": "olhando o que ficou gravado em movimento_estoque",
-    "en": "looking at what was written to movimento_estoque",
-    "verify": "SELECT produto_id, delta, motivo, count(*) AS vezes FROM movimento_estoque GROUP BY produto_id, delta, motivo;"
+    "pt": "olhando o que ficou gravado em stock_movement",
+    "en": "looking at what was written to stock_movement",
+    "verify": "SELECT product_id, delta, reason, count(*) AS times FROM stock_movement GROUP BY product_id, delta, reason;"
    }
   ],
   "rejects": [
-   "SELECT 5 AS produto_id, -2 AS delta, 'venda' AS motivo;"
+   "SELECT 5 AS product_id, -2 AS delta, 'venda' AS reason;"
   ],
   "accepts": [
-   "INSERT INTO movimento_estoque (motivo, delta, produto_id) SELECT 'venda', -2, 5 RETURNING produto_id, delta, motivo;"
+   "INSERT INTO stock_movement (reason, delta, product_id) SELECT 'venda', -2, 5 RETURNING product_id, delta, reason;"
   ]
  },
  "c03-e11": {
-  "cases": [{"pt": "com um produto inativo na categoria 13", "en": "with an inactive product in category 13", "setup": "UPDATE produtos SET ativo = false WHERE id = 28;"}],
-  "rejects": ["UPDATE produtos SET preco = round(preco * 1.08, 2) WHERE categoria_id = 13 RETURNING id, old.preco AS preco_antigo, new.preco AS preco_novo;"],
-  "accepts": ["WITH a AS (SELECT id, preco FROM public.produtos WHERE categoria_id = 13 AND ativo IS TRUE) UPDATE public.produtos p SET preco = round(p.preco + p.preco * 0.08, 2) FROM a WHERE a.id = p.id RETURNING p.id, a.preco AS preco_antigo, p.preco AS preco_novo;"]
+  "cases": [{"pt": "com um produto inativo na categoria 13", "en": "with an inactive product in category 13", "setup": "UPDATE products SET active = false WHERE id = 28;"}],
+  "rejects": ["UPDATE products SET price = round(price * 1.08, 2) WHERE category_id = 13 RETURNING id, old.price AS old_price, new.price AS new_price;"],
+  "accepts": ["WITH a AS (SELECT id, price FROM public.products WHERE category_id = 13 AND active IS TRUE) UPDATE public.products p SET price = round(p.price + p.price * 0.08, 2) FROM a WHERE a.id = p.id RETURNING p.id, a.price AS old_price, p.price AS new_price;"]
  },
  "c03-e13": {
-  "cases": [{"pt": "com vários produtos reajustados pelas duas origens, em ordens diferentes", "en": "with several products repriced by both sources, in different orders", "setup": "INSERT INTO preco_reajuste VALUES\n  (2, 5399.00, 'fornecedor'), (2, 4999.00, 'promo'),\n  (3, 10599.00, 'promo'), (3, 10199.00, 'fornecedor'),\n  (5, 399.00, 'fornecedor'), (5, 429.00, 'promo');"}],
+  "cases": [{"pt": "com vários produtos reajustados pelas duas origens, em ordens diferentes", "en": "with several products repriced by both sources, in different orders", "setup": "INSERT INTO price_adjustment VALUES\n  (2, 5399.00, 'fornecedor'), (2, 4999.00, 'promo'),\n  (3, 10599.00, 'promo'), (3, 10199.00, 'fornecedor'),\n  (5, 399.00, 'fornecedor'), (5, 429.00, 'promo');"}],
   "rejects": [
-   "UPDATE catalogo c SET preco = r.novo_preco FROM preco_reajuste r WHERE r.produto_id = c.sku;",
-   "UPDATE catalogo c SET preco = r.novo_preco FROM (SELECT * FROM preco_reajuste ORDER BY origem DESC) r WHERE r.produto_id = c.sku;",
-   "UPDATE catalogo c SET preco = r.preco FROM (SELECT DISTINCT ON (produto_id) produto_id, novo_preco AS preco FROM preco_reajuste ORDER BY produto_id, origem = 'promo' DESC) r WHERE r.produto_id = c.sku;",
-   "UPDATE catalogo c SET preco = r.preco FROM (SELECT produto_id, max(novo_preco) AS preco FROM preco_reajuste GROUP BY produto_id) r WHERE r.produto_id = c.sku;"
+   "UPDATE catalog c SET price = r.new_price FROM price_adjustment r WHERE r.product_id = c.sku;",
+   "UPDATE catalog c SET price = r.new_price FROM (SELECT * FROM price_adjustment ORDER BY origin DESC) r WHERE r.product_id = c.sku;",
+   "UPDATE catalog c SET price = r.price FROM (SELECT DISTINCT ON (product_id) product_id, new_price AS price FROM price_adjustment ORDER BY product_id, origin = 'promo' DESC) r WHERE r.product_id = c.sku;",
+   "UPDATE catalog c SET price = r.price FROM (SELECT product_id, max(new_price) AS price FROM price_adjustment GROUP BY product_id) r WHERE r.product_id = c.sku;"
   ],
   "accepts": [
-   "UPDATE catalogo SET preco = (SELECT min(novo_preco) FROM preco_reajuste WHERE produto_id = sku) WHERE sku IN (SELECT produto_id FROM preco_reajuste);",
-   "WITH r AS (SELECT DISTINCT ON (produto_id) produto_id, novo_preco FROM preco_reajuste ORDER BY produto_id, novo_preco) UPDATE catalogo SET preco = r.novo_preco FROM r WHERE r.produto_id = catalogo.sku;"
+   "UPDATE catalog SET price = (SELECT min(new_price) FROM price_adjustment WHERE product_id = sku) WHERE sku IN (SELECT product_id FROM price_adjustment);",
+   "WITH r AS (SELECT DISTINCT ON (product_id) product_id, new_price FROM price_adjustment ORDER BY product_id, new_price) UPDATE catalog SET price = r.new_price FROM r WHERE r.product_id = catalog.sku;"
   ]
  },
  "c03-e16": {
@@ -46,14 +46,14 @@
    {
     "pt": "olhando o que ficou gravado no catálogo",
     "en": "looking at what was written to the catalog",
-    "verify": "SELECT sku, nome, preco FROM catalogo;"
+    "verify": "SELECT sku, name, price FROM catalog;"
    }
   ],
   "rejects": [
-   "SELECT * FROM (VALUES (2, 4999.00, false), (50, 59.00, true)) AS r(sku, preco, inserida);"
+   "SELECT * FROM (VALUES (2, 4999.00, false), (50, 59.00, true)) AS r(sku, price, inserted);"
   ],
   "accepts": [
-   "INSERT INTO catalogo AS c (sku, nome, preco) VALUES (1, 'Notebook Pro 14', 8999.00), (2, 'Notebook Air 13', 4999.00), (50, 'Pen drive 64GB', 59.00) ON CONFLICT (sku) DO UPDATE SET nome = EXCLUDED.nome, preco = EXCLUDED.preco WHERE c.nome IS DISTINCT FROM EXCLUDED.nome OR c.preco IS DISTINCT FROM EXCLUDED.preco RETURNING c.sku, c.preco, (c.xmax = 0) AS inserida;"
+   "INSERT INTO catalog AS c (sku, name, price) VALUES (1, 'Notebook Pro 14', 8999.00), (2, 'Notebook Air 13', 4999.00), (50, 'Pen drive 64GB', 59.00) ON CONFLICT (sku) DO UPDATE SET name = EXCLUDED.name, price = EXCLUDED.price WHERE c.name IS DISTINCT FROM EXCLUDED.name OR c.price IS DISTINCT FROM EXCLUDED.price RETURNING c.sku, c.price, (c.xmax = 0) AS inserted;"
   ]
  },
  "c03-e19": {
@@ -61,55 +61,55 @@
    {
     "pt": "olhando o que ficou gravado no catálogo",
     "en": "looking at what was written to the catalog",
-    "verify": "SELECT sku, nome, preco, ativo FROM catalogo;"
+    "verify": "SELECT sku, name, price, active FROM catalog;"
    }
   ],
   "rejects": [
-   "SELECT acao, linhas FROM (SELECT 'UPDATE' AS acao, (SELECT count(*) FROM catalogo c LEFT JOIN feed_fornecedor f USING (sku) WHERE f.sku IS NULL OR c.preco <> f.preco) AS linhas UNION ALL SELECT 'INSERT', (SELECT count(*) FROM feed_fornecedor f LEFT JOIN catalogo c USING (sku) WHERE c.sku IS NULL)) r;"
+   "SELECT action, rows FROM (SELECT 'UPDATE' AS action, (SELECT count(*) FROM catalog c LEFT JOIN feed_supplier f USING (sku) WHERE f.sku IS NULL OR c.price <> f.price) AS rows UNION ALL SELECT 'INSERT', (SELECT count(*) FROM feed_supplier f LEFT JOIN catalog c USING (sku) WHERE c.sku IS NULL)) r;"
   ],
   "accepts": [
-   "WITH m AS (\n  MERGE INTO catalogo c\n  USING feed_fornecedor f ON f.sku = c.sku\n  WHEN MATCHED AND c.preco IS DISTINCT FROM f.preco THEN UPDATE SET preco = f.preco\n  WHEN NOT MATCHED THEN INSERT (sku, nome, preco) VALUES (f.sku, f.nome, f.preco)\n  WHEN NOT MATCHED BY SOURCE THEN UPDATE SET ativo = false\n  RETURNING merge_action() AS a\n)\nSELECT a AS acao, count(*) AS linhas FROM m GROUP BY a;"
+   "WITH m AS (\n  MERGE INTO catalog c\n  USING feed_supplier f ON f.sku = c.sku\n  WHEN MATCHED AND c.price IS DISTINCT FROM f.price THEN UPDATE SET price = f.price\n  WHEN NOT MATCHED THEN INSERT (sku, name, price) VALUES (f.sku, f.name, f.price)\n  WHEN NOT MATCHED BY SOURCE THEN UPDATE SET active = false\n  RETURNING merge_action() AS a\n)\nSELECT a AS action, count(*) AS rows FROM m GROUP BY a;"
   ]
  },
  "c03-e20": {
-  "expectOn": "references \"produtos\"",
+  "expectOn": "references \"products\"",
   "rejects": [
-   "TRUNCATE pedidos;",
-   "TRUNCATE clientes;",
-   "TRUNCATE categorias;",
-   "TRUNCATE produtos CASCADE;",
-   "DELETE FROM produtos;"
+   "TRUNCATE orders;",
+   "TRUNCATE customers;",
+   "TRUNCATE categories;",
+   "TRUNCATE products CASCADE;",
+   "DELETE FROM products;"
   ],
   "accepts": [
-   "TRUNCATE TABLE ONLY public.produtos RESTRICT;",
-   "TRUNCATE produtos RESTART IDENTITY;"
+   "TRUNCATE TABLE ONLY public.products RESTRICT;",
+   "TRUNCATE products RESTART IDENTITY;"
   ]
  },
  "c03-e23": {
   "cases": [
-   {"pt": "quando o banco só aceita o pedido 2001 com o cliente, a data, o status e os itens do enunciado", "en": "when the database only accepts order 2001 with the customer, date, status and items from the exercise", "setup": "ALTER TABLE pedidos ADD CONSTRAINT pedido_2001_como_no_enunciado\n  CHECK (id <> 2001 OR (cliente_id = 3 AND criado_em = '2025-12-31 09:00-03' AND status = 'pendente'));\nALTER TABLE itens_pedido ADD CONSTRAINT itens_2001_como_no_enunciado\n  CHECK (pedido_id <> 2001 OR (produto_id = 23 AND quantidade = 1) OR (produto_id = 27 AND quantidade = 2));"},
-   {"pt": "depois de uma mudança de preço", "en": "after a price change", "setup": "UPDATE produtos SET preco = preco + 10 WHERE id IN (23, 27);"}
+   {"pt": "quando o banco só aceita o pedido 2001 com o cliente, a data, o status e os itens do enunciado", "en": "when the database only accepts order 2001 with the customer, date, status and items from the exercise", "setup": "ALTER TABLE orders ADD CONSTRAINT order_2001_as_in_task\n  CHECK (id <> 2001 OR (customer_id = 3 AND created_at = '2025-12-31 09:00-03' AND status = 'pendente'));\nALTER TABLE order_items ADD CONSTRAINT items_2001_as_in_task\n  CHECK (order_id <> 2001 OR (product_id = 23 AND quantity = 1) OR (product_id = 27 AND quantity = 2));"},
+   {"pt": "depois de uma mudança de preço", "en": "after a price change", "setup": "UPDATE products SET price = price + 10 WHERE id IN (23, 27);"}
   ],
   "rejects": [
-   "WITH p AS (INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES (2001, 4, '2025-12-31 09:00-03', 'pendente') RETURNING id), i AS (INSERT INTO itens_pedido (pedido_id, produto_id, quantidade, preco_unitario) SELECT p.id, pr.id, v.q, pr.preco FROM p CROSS JOIN (VALUES (23, 1), (27, 2)) v(pid, q) JOIN produtos pr ON pr.id = v.pid RETURNING pedido_id, quantidade * preco_unitario AS s) SELECT pedido_id, count(*) AS itens, sum(s) AS total FROM i GROUP BY pedido_id;",
-   "WITH p AS (INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES (2001, 3, '2025-12-31 09:00-03', 'pendente') RETURNING id), i AS (INSERT INTO itens_pedido (pedido_id, produto_id, quantidade, preco_unitario) SELECT p.id, pr.id, v.q, pr.preco FROM p CROSS JOIN (VALUES (23, 1), (27, 1)) v(pid, q) JOIN produtos pr ON pr.id = v.pid RETURNING pedido_id, quantidade * preco_unitario AS s) SELECT pedido_id, count(*) AS itens, sum(s) AS total FROM i GROUP BY pedido_id;",
-   "WITH p AS (INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES (2001, 3, '2025-12-30 09:00-03', 'pendente') RETURNING id), i AS (INSERT INTO itens_pedido (pedido_id, produto_id, quantidade, preco_unitario) SELECT p.id, pr.id, v.q, pr.preco FROM p CROSS JOIN (VALUES (23, 1), (27, 2)) v(pid, q) JOIN produtos pr ON pr.id = v.pid RETURNING pedido_id, quantidade * preco_unitario AS s) SELECT pedido_id, count(*) AS itens, sum(s) AS total FROM i GROUP BY pedido_id;",
-   "WITH p AS (INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES (2001, 3, '2025-12-31 09:00-03', 'pago') RETURNING id), i AS (INSERT INTO itens_pedido (pedido_id, produto_id, quantidade, preco_unitario) SELECT p.id, pr.id, v.q, pr.preco FROM p CROSS JOIN (VALUES (23, 1), (27, 2)) v(pid, q) JOIN produtos pr ON pr.id = v.pid RETURNING pedido_id, quantidade * preco_unitario AS s) SELECT pedido_id, count(*) AS itens, sum(s) AS total FROM i GROUP BY pedido_id;",
-   "WITH p AS (INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES (2001, 3, '2025-12-31 09:00-03', 'pendente') RETURNING id), i AS (INSERT INTO itens_pedido (pedido_id, produto_id, quantidade, preco_unitario) SELECT id, pid, q, pr FROM p, (VALUES (23, 1, 289.00), (27, 2, 89.90)) v(pid, q, pr) RETURNING *) SELECT pedido_id, count(*) AS itens, sum(quantidade * preco_unitario) AS total FROM i GROUP BY 1;"
+   "WITH p AS (INSERT INTO orders (id, customer_id, created_at, status) VALUES (2001, 4, '2025-12-31 09:00-03', 'pendente') RETURNING id), i AS (INSERT INTO order_items (order_id, product_id, quantity, unit_price) SELECT p.id, pr.id, v.q, pr.price FROM p CROSS JOIN (VALUES (23, 1), (27, 2)) v(pid, q) JOIN products pr ON pr.id = v.pid RETURNING order_id, quantity * unit_price AS s) SELECT order_id, count(*) AS items, sum(s) AS total FROM i GROUP BY order_id;",
+   "WITH p AS (INSERT INTO orders (id, customer_id, created_at, status) VALUES (2001, 3, '2025-12-31 09:00-03', 'pendente') RETURNING id), i AS (INSERT INTO order_items (order_id, product_id, quantity, unit_price) SELECT p.id, pr.id, v.q, pr.price FROM p CROSS JOIN (VALUES (23, 1), (27, 1)) v(pid, q) JOIN products pr ON pr.id = v.pid RETURNING order_id, quantity * unit_price AS s) SELECT order_id, count(*) AS items, sum(s) AS total FROM i GROUP BY order_id;",
+   "WITH p AS (INSERT INTO orders (id, customer_id, created_at, status) VALUES (2001, 3, '2025-12-30 09:00-03', 'pendente') RETURNING id), i AS (INSERT INTO order_items (order_id, product_id, quantity, unit_price) SELECT p.id, pr.id, v.q, pr.price FROM p CROSS JOIN (VALUES (23, 1), (27, 2)) v(pid, q) JOIN products pr ON pr.id = v.pid RETURNING order_id, quantity * unit_price AS s) SELECT order_id, count(*) AS items, sum(s) AS total FROM i GROUP BY order_id;",
+   "WITH p AS (INSERT INTO orders (id, customer_id, created_at, status) VALUES (2001, 3, '2025-12-31 09:00-03', 'pago') RETURNING id), i AS (INSERT INTO order_items (order_id, product_id, quantity, unit_price) SELECT p.id, pr.id, v.q, pr.price FROM p CROSS JOIN (VALUES (23, 1), (27, 2)) v(pid, q) JOIN products pr ON pr.id = v.pid RETURNING order_id, quantity * unit_price AS s) SELECT order_id, count(*) AS items, sum(s) AS total FROM i GROUP BY order_id;",
+   "WITH p AS (INSERT INTO orders (id, customer_id, created_at, status) VALUES (2001, 3, '2025-12-31 09:00-03', 'pendente') RETURNING id), i AS (INSERT INTO order_items (order_id, product_id, quantity, unit_price) SELECT id, pid, q, pr FROM p, (VALUES (23, 1, 289.00), (27, 2, 89.90)) v(pid, q, pr) RETURNING *) SELECT order_id, count(*) AS items, sum(quantity * unit_price) AS total FROM i GROUP BY 1;"
   ],
-  "accepts": ["WITH i AS (INSERT INTO itens_pedido SELECT 2001, id, CASE id WHEN 27 THEN 2 ELSE 1 END, preco FROM produtos WHERE id IN (27, 23) RETURNING *), p AS (INSERT INTO pedidos VALUES (2001, 3, timestamptz '2025-12-31 12:00+00', 'pendente') RETURNING id) SELECT p.id AS pedido_id, count(*) AS itens, sum(i.quantidade * i.preco_unitario) AS total FROM p JOIN i ON i.pedido_id = p.id GROUP BY p.id;"]
+  "accepts": ["WITH i AS (INSERT INTO order_items SELECT 2001, id, CASE id WHEN 27 THEN 2 ELSE 1 END, price FROM products WHERE id IN (27, 23) RETURNING *), p AS (INSERT INTO orders VALUES (2001, 3, timestamptz '2025-12-31 12:00+00', 'pendente') RETURNING id) SELECT p.id AS order_id, count(*) AS items, sum(i.quantity * i.unit_price) AS total FROM p JOIN i ON i.order_id = p.id GROUP BY p.id;"]
  },
  "c03-e24": {
-  "cases": [{"pt": "quando o sku 601 já está no catálogo com outro preço", "en": "when sku 601 is already in the catalog at another price", "setup": "INSERT INTO catalogo (sku, nome, preco) VALUES (601, 'Caneca térmica', 79.90);"}],
+  "cases": [{"pt": "quando o sku 601 já está no catálogo com outro preço", "en": "when sku 601 is already in the catalog at another price", "setup": "INSERT INTO catalog (sku, name, price) VALUES (601, 'Caneca térmica', 79.90);"}],
   "rejects": [
-   "INSERT INTO catalogo (sku, nome, preco) SELECT * FROM unnest(ARRAY[601, 602]::int[], ARRAY['Caneca térmica', 'Squeeze 1L']::text[], ARRAY[89.90, 39.90]::numeric[]) ON CONFLICT (sku) DO NOTHING;",
-   "INSERT INTO catalogo (sku, nome, preco) SELECT * FROM unnest(ARRAY[601, 602]::int[], ARRAY['Caneca térmica', 'Squeeze 1L']::text[], ARRAY[89.90, 39.90]::numeric[]);",
-   "INSERT INTO catalogo (sku, nome, preco) VALUES (601, 'Caneca térmica', 89.90), (602, 'Squeeze 1L', 39.90);",
-   "INSERT INTO catalogo (sku, nome, preco) SELECT * FROM unnest(ARRAY[601, 602]::int[], ARRAY['Caneca térmica', 'Squeeze 1L']::text[], ARRAY[89.90, 39.90]::numeric[]) ON CONFLICT (sku) DO UPDATE SET preco = catalogo.preco;"
+   "INSERT INTO catalog (sku, name, price) SELECT * FROM unnest(ARRAY[601, 602]::int[], ARRAY['Caneca térmica', 'Squeeze 1L']::text[], ARRAY[89.90, 39.90]::numeric[]) ON CONFLICT (sku) DO NOTHING;",
+   "INSERT INTO catalog (sku, name, price) SELECT * FROM unnest(ARRAY[601, 602]::int[], ARRAY['Caneca térmica', 'Squeeze 1L']::text[], ARRAY[89.90, 39.90]::numeric[]);",
+   "INSERT INTO catalog (sku, name, price) VALUES (601, 'Caneca térmica', 89.90), (602, 'Squeeze 1L', 39.90);",
+   "INSERT INTO catalog (sku, name, price) SELECT * FROM unnest(ARRAY[601, 602]::int[], ARRAY['Caneca térmica', 'Squeeze 1L']::text[], ARRAY[89.90, 39.90]::numeric[]) ON CONFLICT (sku) DO UPDATE SET price = catalog.price;"
   ],
   "accepts": [
-   "INSERT INTO catalogo (sku, nome, preco) SELECT * FROM unnest(ARRAY[601, 602]::int[], ARRAY['Caneca térmica', 'Squeeze 1L']::text[], ARRAY[89.90, 39.90]::numeric[]) ON CONFLICT ON CONSTRAINT catalogo_pkey DO UPDATE SET nome = EXCLUDED.nome, preco = EXCLUDED.preco, atualizado_em = now();",
-   "MERGE INTO catalogo c USING unnest('{601,602}'::int[], '{Caneca térmica,Squeeze 1L}'::text[], '{89.90,39.90}'::numeric[]) AS n(sku, nome, preco) ON c.sku = n.sku WHEN MATCHED THEN UPDATE SET preco = n.preco WHEN NOT MATCHED THEN INSERT (sku, nome, preco) VALUES (n.sku, n.nome, n.preco);"
+   "INSERT INTO catalog (sku, name, price) SELECT * FROM unnest(ARRAY[601, 602]::int[], ARRAY['Caneca térmica', 'Squeeze 1L']::text[], ARRAY[89.90, 39.90]::numeric[]) ON CONFLICT ON CONSTRAINT catalog_pkey DO UPDATE SET name = EXCLUDED.name, price = EXCLUDED.price, updated_at = now();",
+   "MERGE INTO catalog c USING unnest('{601,602}'::int[], '{Caneca térmica,Squeeze 1L}'::text[], '{89.90,39.90}'::numeric[]) AS n(sku, name, price) ON c.sku = n.sku WHEN MATCHED THEN UPDATE SET price = n.price WHEN NOT MATCHED THEN INSERT (sku, name, price) VALUES (n.sku, n.name, n.price);"
   ]
  },
  "c03-e26": {
@@ -117,25 +117,25 @@
    {
     "pt": "com um produto de estoque exatamente 50",
     "en": "with a product whose stock is exactly 50",
-    "setup": "UPDATE produtos SET estoque = 50 WHERE id = 6;"
+    "setup": "UPDATE products SET stock = 50 WHERE id = 6;"
    },
    {
     "pt": "quando o banco só mostra e muda os produtos num comando que também grava o histórico",
     "en": "when the database only shows and changes products in a statement that also writes the history",
-    "setup": "CREATE ROLE c03_um_comando;\nGRANT USAGE, CREATE ON SCHEMA c03 TO c03_um_comando;\nGRANT SELECT, UPDATE ON produtos TO c03_um_comando;\nALTER TABLE produtos ENABLE ROW LEVEL SECURITY;\nCREATE POLICY um_comando ON produtos USING (\n  current_query() ~* '\\m(update(\\s+only)?|merge\\s+into)\\s+(public\\.)?produtos\\M'\n  AND current_query() ~* '\\minto\\s+(c03\\.)?historico_preco\\M');\nSET LOCAL ROLE c03_um_comando;"
+    "setup": "CREATE ROLE c03_one_statement;\nGRANT USAGE, CREATE ON SCHEMA c03 TO c03_one_statement;\nGRANT SELECT, UPDATE ON products TO c03_one_statement;\nALTER TABLE products ENABLE ROW LEVEL SECURITY;\nCREATE POLICY one_statement ON products USING (\n  current_query() ~* '\\m(update(\\s+only)?|merge\\s+into)\\s+(public\\.)?products\\M'\n  AND current_query() ~* '\\minto\\s+(c03\\.)?price_history\\M');\nSET LOCAL ROLE c03_one_statement;"
    }
   ],
   "rejects": [
-   "CREATE TABLE historico_preco (produto_id int, antes numeric, depois numeric); WITH u AS (UPDATE produtos SET preco = round(preco * 0.9, 2) WHERE categoria_id = 4 AND estoque >= 50 RETURNING id, old.preco AS antes, new.preco AS depois) INSERT INTO historico_preco SELECT * FROM u RETURNING produto_id, antes, depois;",
-   "CREATE TABLE historico_preco (produto_id int, antes numeric, depois numeric); WITH u AS (UPDATE produtos SET preco = round(preco * 0.9, 2) WHERE categoria_id = 4 RETURNING id, old.preco AS antes, new.preco AS depois) INSERT INTO historico_preco SELECT * FROM u RETURNING produto_id, antes, depois;",
-   "CREATE TABLE historico_preco (produto_id int, antes numeric, depois numeric); UPDATE produtos SET preco = round(preco * 0.9, 2) WHERE categoria_id = 4 AND estoque > 50 RETURNING id AS produto_id, old.preco AS antes, new.preco AS depois;",
-   "CREATE TABLE historico_preco (produto_id int, antes numeric, depois numeric); INSERT INTO historico_preco SELECT id, preco, round(preco * 0.9, 2) FROM produtos WHERE categoria_id = 4 AND estoque > 50 RETURNING *;",
-   "SELECT id AS produto_id, preco AS antes, round(preco * 0.9, 2) AS depois FROM produtos WHERE categoria_id = 4 AND estoque > 50;",
-   "CREATE TABLE historico_preco (produto_id int, antes numeric, depois numeric); INSERT INTO historico_preco SELECT id, preco, round(preco * 0.9, 2) FROM produtos WHERE categoria_id = 4 AND estoque > 50; UPDATE produtos SET preco = round(preco * 0.9, 2) WHERE categoria_id = 4 AND estoque > 50; TABLE historico_preco;"
+   "CREATE TABLE price_history (product_id int, before numeric, after numeric); WITH u AS (UPDATE products SET price = round(price * 0.9, 2) WHERE category_id = 4 AND stock >= 50 RETURNING id, old.price AS before, new.price AS after) INSERT INTO price_history SELECT * FROM u RETURNING product_id, before, after;",
+   "CREATE TABLE price_history (product_id int, before numeric, after numeric); WITH u AS (UPDATE products SET price = round(price * 0.9, 2) WHERE category_id = 4 RETURNING id, old.price AS before, new.price AS after) INSERT INTO price_history SELECT * FROM u RETURNING product_id, before, after;",
+   "CREATE TABLE price_history (product_id int, before numeric, after numeric); UPDATE products SET price = round(price * 0.9, 2) WHERE category_id = 4 AND stock > 50 RETURNING id AS product_id, old.price AS before, new.price AS after;",
+   "CREATE TABLE price_history (product_id int, before numeric, after numeric); INSERT INTO price_history SELECT id, price, round(price * 0.9, 2) FROM products WHERE category_id = 4 AND stock > 50 RETURNING *;",
+   "SELECT id AS product_id, price AS before, round(price * 0.9, 2) AS after FROM products WHERE category_id = 4 AND stock > 50;",
+   "CREATE TABLE price_history (product_id int, before numeric, after numeric); INSERT INTO price_history SELECT id, price, round(price * 0.9, 2) FROM products WHERE category_id = 4 AND stock > 50; UPDATE products SET price = round(price * 0.9, 2) WHERE category_id = 4 AND stock > 50; TABLE price_history;"
   ],
   "accepts": [
-   "CREATE TABLE historico_preco (produto_id int, antes numeric, depois numeric); WITH alvo AS (SELECT id, preco FROM produtos WHERE categoria_id = 4 AND estoque >= 51), u AS (UPDATE produtos p SET preco = round(a.preco * 0.90, 2) FROM alvo a WHERE a.id = p.id RETURNING p.id, a.preco AS velho, p.preco AS novo) INSERT INTO historico_preco TABLE u RETURNING *;",
-   "CREATE TABLE historico_preco (produto_id int, antes numeric, depois numeric); WITH u AS (MERGE INTO produtos p USING (SELECT id FROM produtos WHERE categoria_id = 4 AND estoque > 50) a ON a.id = p.id WHEN MATCHED THEN UPDATE SET preco = round(p.preco * 0.9, 2) RETURNING p.id, old.preco AS antes, new.preco AS depois), h AS (INSERT INTO historico_preco SELECT * FROM u RETURNING *) SELECT produto_id, antes, depois FROM h;"
+   "CREATE TABLE price_history (product_id int, before numeric, after numeric); WITH target AS (SELECT id, price FROM products WHERE category_id = 4 AND stock >= 51), u AS (UPDATE products p SET price = round(a.price * 0.90, 2) FROM target a WHERE a.id = p.id RETURNING p.id, a.price AS velho, p.price AS new_value) INSERT INTO price_history TABLE u RETURNING *;",
+   "CREATE TABLE price_history (product_id int, before numeric, after numeric); WITH u AS (MERGE INTO products p USING (SELECT id FROM products WHERE category_id = 4 AND stock > 50) a ON a.id = p.id WHEN MATCHED THEN UPDATE SET price = round(p.price * 0.9, 2) RETURNING p.id, old.price AS before, new.price AS after), h AS (INSERT INTO price_history SELECT * FROM u RETURNING *) SELECT product_id, before, after FROM h;"
   ]
  },
  "c03-e7": {
@@ -143,14 +143,14 @@
    {
     "pt": "com um cliente que comprou no próprio dia do cadastro",
     "en": "with a customer who bought on the very day they registered",
-    "setup": "UPDATE clientes SET criado_em = (SELECT min(criado_em)::date FROM pedidos WHERE cliente_id = 28) WHERE id = 28;"
+    "setup": "UPDATE customers SET created_at = (SELECT min(created_at)::date FROM orders WHERE customer_id = 28) WHERE id = 28;"
    }
   ],
   "rejects": [
-   "SELECT c.id, c.nome, c.criado_em AS cadastro, min(p.criado_em)::date AS primeiro_pedido FROM clientes c JOIN pedidos p ON p.cliente_id = c.id GROUP BY c.id HAVING min(p.criado_em)::date <= c.criado_em;"
+   "SELECT c.id, c.name, c.created_at AS registration, min(p.created_at)::date AS first_order FROM customers c JOIN orders p ON p.customer_id = c.id GROUP BY c.id HAVING min(p.created_at)::date <= c.created_at;"
   ],
   "accepts": [
-   "SELECT c.id, c.nome, c.criado_em AS cadastro, x.d AS primeiro_pedido FROM clientes c JOIN LATERAL (SELECT p.criado_em::date AS d FROM pedidos p WHERE p.cliente_id = c.id ORDER BY p.criado_em LIMIT 1) x ON x.d < c.criado_em;"
+   "SELECT c.id, c.name, c.created_at AS registration, x.d AS first_order FROM customers c JOIN LATERAL (SELECT p.created_at::date AS d FROM orders p WHERE p.customer_id = c.id ORDER BY p.created_at LIMIT 1) x ON x.d < c.created_at;"
   ]
  },
  "c03-e9": {
@@ -158,29 +158,29 @@
    {
     "pt": "com um produto inativo na categoria 12",
     "en": "with an inactive product in category 12",
-    "setup": "UPDATE produtos SET ativo = false WHERE id = 24;"
+    "setup": "UPDATE products SET active = false WHERE id = 24;"
    }
   ],
   "rejects": [
-   "INSERT INTO catalogo (sku, nome, preco, ativo) SELECT id, nome, round(preco * 0.9, 2), ativo FROM produtos WHERE categoria_id = 12 AND ativo;",
-   "INSERT INTO catalogo (sku, nome, preco) SELECT id, nome, round(preco * 0.9, 2) FROM produtos WHERE categoria_id = 12;"
+   "INSERT INTO catalog (sku, name, price, active) SELECT id, name, round(price * 0.9, 2), active FROM products WHERE category_id = 12 AND active;",
+   "INSERT INTO catalog (sku, name, price) SELECT id, name, round(price * 0.9, 2) FROM products WHERE category_id = 12;"
   ],
   "accepts": [
-   "INSERT INTO catalogo (ativo, preco, nome, sku) SELECT p.ativo, round(p.preco - p.preco * 0.10, 2), p.nome, p.id FROM public.produtos p WHERE p.categoria_id = 12;",
-   "INSERT INTO catalogo (sku, nome, preco, ativo) SELECT p.id, p.nome, round(p.preco * 0.90, 2), p.ativo FROM produtos p JOIN categorias c ON c.id = p.categoria_id WHERE c.nome = 'Tecnologia';"
+   "INSERT INTO catalog (active, price, name, sku) SELECT p.active, round(p.price - p.price * 0.10, 2), p.name, p.id FROM public.products p WHERE p.category_id = 12;",
+   "INSERT INTO catalog (sku, name, price, active) SELECT p.id, p.name, round(p.price * 0.90, 2), p.active FROM products p JOIN categories c ON c.id = p.category_id WHERE c.name = 'Tecnologia';"
   ]
  },
  "c03-e17": {
   "expectOn": "cannot affect row a second time",
   "expectIn": [
-   "\\bvisita\\b"
+   "\\bvisit\\b"
   ],
   "rejects": [
-   "SELECT (SELECT id FROM public.produtos) AS id;"
+   "SELECT (SELECT id FROM public.products) AS id;"
   ],
   "accepts": [
-   "INSERT INTO visita (pagina, total) (SELECT '/a', 1 UNION ALL SELECT '/a', 2) ON CONFLICT ON CONSTRAINT visita_pkey DO UPDATE SET total = excluded.total;",
-   "INSERT INTO visita AS v (pagina, total) SELECT '/x', n FROM generate_series(1, 2) n ON CONFLICT (pagina) DO UPDATE SET total = v.total + excluded.total;"
+   "INSERT INTO visit (page, total) (SELECT '/a', 1 UNION ALL SELECT '/a', 2) ON CONFLICT ON CONSTRAINT visit_pkey DO UPDATE SET total = excluded.total;",
+   "INSERT INTO visit AS v (page, total) SELECT '/x', n FROM generate_series(1, 2) n ON CONFLICT (page) DO UPDATE SET total = v.total + excluded.total;"
   ]
  },
  "c03-e6": {
@@ -188,69 +188,69 @@
    {
     "pt": "com pagamentos à meia-noite de 3 e de 8 de fevereiro",
     "en": "with payments at midnight on February 3 and February 8",
-    "setup": "INSERT INTO pagamentos (id, pedido_id, metodo, valor, pago_em) VALUES\n  (2001, 1, 'pix', 250.00, '2025-02-03 00:00-03'),\n  (2002, 1, 'pix', 90.00, '2025-02-08 00:00-03');"
+    "setup": "INSERT INTO payments (id, order_id, method, value, paid_at) VALUES\n  (2001, 1, 'pix', 250.00, '2025-02-03 00:00-03'),\n  (2002, 1, 'pix', 90.00, '2025-02-08 00:00-03');"
    }
   ],
   "rejects": [
-   "SELECT d::date AS dia, COALESCE(sum(pg.valor), 0) AS receita\nFROM generate_series(date '2025-02-01', date '2025-02-07', interval '1 day') AS d\nLEFT JOIN pagamentos pg ON pg.pago_em > d AND pg.pago_em < d + interval '1 day'\nGROUP BY d\nORDER BY d;"
+   "SELECT d::date AS day, COALESCE(sum(pg.value), 0) AS revenue\nFROM generate_series(date '2025-02-01', date '2025-02-07', interval '1 day') AS d\nLEFT JOIN payments pg ON pg.paid_at > d AND pg.paid_at < d + interval '1 day'\nGROUP BY d\nORDER BY d;"
   ]
  },
  "c03-e8": {
   "accepts": [
-   "INSERT INTO catalogo (nome, sku, ativo, preco) VALUES ('Webcam 4K', 301, DEFAULT, 899), ('Microfone USB', 302, false, 459), ('Ring light', 303, DEFAULT, 129.9);",
-   "INSERT INTO catalogo (sku, nome, preco, ativo, atualizado_em) SELECT * FROM (VALUES (301, 'Webcam 4K', 899.00, true, NULL::timestamptz), (302, 'Microfone USB', 459.00, false, NULL), (303, 'Ring light', 129.90, true, NULL)) v;"
+   "INSERT INTO catalog (name, sku, active, price) VALUES ('Webcam 4K', 301, DEFAULT, 899), ('Microfone USB', 302, false, 459), ('Ring light', 303, DEFAULT, 129.9);",
+   "INSERT INTO catalog (sku, name, price, active, updated_at) SELECT * FROM (VALUES (301, 'Webcam 4K', 899.00, true, NULL::timestamptz), (302, 'Microfone USB', 459.00, false, NULL), (303, 'Ring light', 129.90, true, NULL)) v;"
   ]
  },
  "c03-e12": {
   "accepts": [
-   "UPDATE catalogo SET preco = r.novo_preco, atualizado_em = now() FROM (SELECT * FROM preco_reajuste WHERE origem = 'fornecedor') r WHERE r.produto_id = sku;",
-   "UPDATE catalogo c SET (preco, atualizado_em) = (r.novo_preco, CURRENT_TIMESTAMP) FROM preco_reajuste AS r WHERE c.sku = r.produto_id AND origem = 'fornecedor';"
+   "UPDATE catalog SET price = r.new_price, updated_at = now() FROM (SELECT * FROM price_adjustment WHERE origin = 'fornecedor') r WHERE r.product_id = sku;",
+   "UPDATE catalog c SET (price, updated_at) = (r.new_price, CURRENT_TIMESTAMP) FROM price_adjustment AS r WHERE c.sku = r.product_id AND origin = 'fornecedor';"
   ]
  },
  "c03-e14": {
   "accepts": [
-   "DELETE FROM catalogo WHERE sku NOT IN (SELECT sku FROM feed_fornecedor);",
-   "DELETE FROM catalogo c USING catalogo x LEFT JOIN feed_fornecedor f ON f.sku = x.sku WHERE x.sku = c.sku AND f.sku IS NULL;"
+   "DELETE FROM catalog WHERE sku NOT IN (SELECT sku FROM feed_supplier);",
+   "DELETE FROM catalog c USING catalog x LEFT JOIN feed_supplier f ON f.sku = x.sku WHERE x.sku = c.sku AND f.sku IS NULL;"
   ]
  },
  "c03-e15": {
   "accepts": [
-   "INSERT INTO visita AS v (pagina, total, ultima) SELECT p, n, timestamptz '2025-11-03 15:00+00' FROM (VALUES ('/checkout', 1), ('/produtos', 3)) x(p, n) ON CONFLICT ON CONSTRAINT visita_pkey DO UPDATE SET total = v.total + excluded.total, ultima = excluded.ultima;",
-   "INSERT INTO visita (pagina, total, ultima) VALUES ('/produtos', 3, '2025-11-03 12:00-03'), ('/checkout', 1, '2025-11-03 12:00-03') ON CONFLICT (pagina) DO UPDATE SET (total, ultima) = (visita.total + EXCLUDED.total, '2025-11-03 12:00-03');"
+   "INSERT INTO visit AS v (page, total, last) SELECT p, n, timestamptz '2025-11-03 15:00+00' FROM (VALUES ('/checkout', 1), ('/produtos', 3)) x(p, n) ON CONFLICT ON CONSTRAINT visit_pkey DO UPDATE SET total = v.total + excluded.total, last = excluded.last;",
+   "INSERT INTO visit (page, total, last) VALUES ('/produtos', 3, '2025-11-03 12:00-03'), ('/checkout', 1, '2025-11-03 12:00-03') ON CONFLICT (page) DO UPDATE SET (total, last) = (visit.total + EXCLUDED.total, '2025-11-03 12:00-03');"
   ]
  },
  "c03-e18": {
   "accepts": [
-   "MERGE INTO catalogo c USING feed_fornecedor f ON f.sku = c.sku WHEN NOT MATCHED BY SOURCE THEN UPDATE SET ativo = false WHEN NOT MATCHED BY TARGET THEN INSERT (sku, nome, preco, ativo) VALUES (f.sku, f.nome, f.preco, true) WHEN MATCHED AND c.preco IS DISTINCT FROM f.preco THEN UPDATE SET preco = f.preco;",
-   "MERGE INTO catalogo AS c USING (SELECT sku, nome, preco FROM feed_fornecedor) AS f ON (c.sku = f.sku) WHEN MATCHED AND f.preco != c.preco THEN UPDATE SET preco = f.preco WHEN MATCHED THEN DO NOTHING WHEN NOT MATCHED THEN INSERT (sku, nome, preco) VALUES (f.sku, f.nome, f.preco) WHEN NOT MATCHED BY SOURCE AND c.ativo THEN UPDATE SET ativo = false;"
+   "MERGE INTO catalog c USING feed_supplier f ON f.sku = c.sku WHEN NOT MATCHED BY SOURCE THEN UPDATE SET active = false WHEN NOT MATCHED BY TARGET THEN INSERT (sku, name, price, active) VALUES (f.sku, f.name, f.price, true) WHEN MATCHED AND c.price IS DISTINCT FROM f.price THEN UPDATE SET price = f.price;",
+   "MERGE INTO catalog AS c USING (SELECT sku, name, price FROM feed_supplier) AS f ON (c.sku = f.sku) WHEN MATCHED AND f.price != c.price THEN UPDATE SET price = f.price WHEN MATCHED THEN DO NOTHING WHEN NOT MATCHED THEN INSERT (sku, name, price) VALUES (f.sku, f.name, f.price) WHEN NOT MATCHED BY SOURCE AND c.active THEN UPDATE SET active = false;"
   ]
  },
  "c03-e21": {
   "accepts": [
-   "TRUNCATE movimento_estoque; ALTER SEQUENCE movimento_estoque_id_seq RESTART; INSERT INTO movimento_estoque (produto_id, delta, motivo) SELECT p, d, 'inventario' FROM (VALUES (1, 10), (2, 5)) v(p, d) ORDER BY p;",
-   "DELETE FROM movimento_estoque; ALTER TABLE movimento_estoque ALTER COLUMN id RESTART WITH 1; INSERT INTO movimento_estoque (motivo, produto_id, delta) VALUES ('inventario', 1, 10); INSERT INTO movimento_estoque (motivo, produto_id, delta) VALUES ('inventario', 2, 5);"
+   "TRUNCATE stock_movement; ALTER SEQUENCE stock_movement_id_seq RESTART; INSERT INTO stock_movement (product_id, delta, reason) SELECT p, d, 'inventario' FROM (VALUES (1, 10), (2, 5)) v(p, d) ORDER BY p;",
+   "DELETE FROM stock_movement; ALTER TABLE stock_movement ALTER COLUMN id RESTART WITH 1; INSERT INTO stock_movement (reason, product_id, delta) VALUES ('inventario', 1, 10); INSERT INTO stock_movement (reason, product_id, delta) VALUES ('inventario', 2, 5);"
   ]
  },
  "c03-e22": {
   "cases": [
    {
-    "pt": "conferindo o que ficou em itens_pedido e o que foi para pedido_arquivo",
-    "en": "checking what stayed in itens_pedido and what went to pedido_arquivo",
-    "verify": "SELECT (SELECT count(*) FROM itens_pedido) AS itens, (SELECT count(*) FROM pedidos) AS pedidos,\n       (SELECT count(*) FROM pedido_arquivo WHERE status = 'cancelado') AS cancelados_arquivados,\n       (SELECT count(cupom) FROM pedido_arquivo) AS cupons_arquivados;"
+    "pt": "conferindo o que ficou em order_items e o que foi para orders_archive",
+    "en": "checking what stayed in order_items and what went to orders_archive",
+    "verify": "SELECT (SELECT count(*) FROM order_items) AS items, (SELECT count(*) FROM orders) AS orders,\n       (SELECT count(*) FROM orders_archive WHERE status = 'cancelado') AS archived_canceled,\n       (SELECT count(coupon) FROM orders_archive) AS archived_coupons;"
    }
   ],
   "rejects": [
-   "WITH p AS (\n  DELETE FROM pedidos WHERE status = 'cancelado' RETURNING *\n),\ni AS (\n  DELETE FROM itens_pedido WHERE true\n),\npg AS (\n  DELETE FROM pagamentos WHERE pedido_id IN (SELECT id FROM p) RETURNING pedido_id\n)\nINSERT INTO pedido_arquivo (id, cliente_id, criado_em, status, cupom)\nSELECT id, cliente_id, criado_em, status, cupom FROM p;"
+   "WITH p AS (\n  DELETE FROM orders WHERE status = 'cancelado' RETURNING *\n),\ni AS (\n  DELETE FROM order_items WHERE true\n),\npg AS (\n  DELETE FROM payments WHERE order_id IN (SELECT id FROM p) RETURNING order_id\n)\nINSERT INTO orders_archive (id, customer_id, created_at, status, coupon)\nSELECT id, customer_id, created_at, status, coupon FROM p;"
   ],
   "accepts": [
-   "WITH alvo AS (SELECT id FROM pedidos WHERE status = 'cancelado'), i AS (DELETE FROM itens_pedido WHERE pedido_id IN (SELECT id FROM alvo)), g AS (DELETE FROM pagamentos WHERE pedido_id IN (SELECT id FROM alvo)), p AS (DELETE FROM pedidos WHERE id IN (SELECT id FROM alvo) RETURNING *) INSERT INTO pedido_arquivo (id, cliente_id, criado_em, status, cupom) SELECT id, cliente_id, criado_em, status, cupom FROM p;",
-   "WITH c AS (SELECT id FROM pedidos WHERE status = 'cancelado'), i AS (DELETE FROM itens_pedido USING c WHERE pedido_id = c.id), g AS (DELETE FROM pagamentos USING c WHERE pedido_id = c.id), p AS (DELETE FROM pedidos p USING c WHERE p.id = c.id RETURNING p.id, p.cliente_id, p.criado_em, p.status, p.cupom) INSERT INTO pedido_arquivo (id, cliente_id, criado_em, status, cupom) TABLE p;"
+   "WITH target AS (SELECT id FROM orders WHERE status = 'cancelado'), i AS (DELETE FROM order_items WHERE order_id IN (SELECT id FROM target)), g AS (DELETE FROM payments WHERE order_id IN (SELECT id FROM target)), p AS (DELETE FROM orders WHERE id IN (SELECT id FROM target) RETURNING *) INSERT INTO orders_archive (id, customer_id, created_at, status, coupon) SELECT id, customer_id, created_at, status, coupon FROM p;",
+   "WITH c AS (SELECT id FROM orders WHERE status = 'cancelado'), i AS (DELETE FROM order_items USING c WHERE order_id = c.id), g AS (DELETE FROM payments USING c WHERE order_id = c.id), p AS (DELETE FROM orders p USING c WHERE p.id = c.id RETURNING p.id, p.customer_id, p.created_at, p.status, p.coupon) INSERT INTO orders_archive (id, customer_id, created_at, status, coupon) TABLE p;"
   ]
  },
  "c03-e25": {
   "accepts": [
-   "WITH m AS (SELECT produto_id, sum(delta) AS d FROM movimento_estoque GROUP BY 1) UPDATE public.produtos p SET estoque = estoque + m.d FROM m WHERE p.id = m.produto_id;",
-   "UPDATE produtos SET estoque = estoque + t FROM (SELECT DISTINCT produto_id, sum(delta) OVER (PARTITION BY produto_id) AS t FROM movimento_estoque) x WHERE produto_id = id;"
+   "WITH m AS (SELECT product_id, sum(delta) AS d FROM stock_movement GROUP BY 1) UPDATE public.products p SET stock = stock + m.d FROM m WHERE p.id = m.product_id;",
+   "UPDATE products SET stock = stock + t FROM (SELECT DISTINCT product_id, sum(delta) OVER (PARTITION BY product_id) AS t FROM stock_movement) x WHERE product_id = id;"
   ]
  }
 }

@@ -1,4 +1,4 @@
-/// `SELECT … WHERE hora BETWEEN 9 AND 14 FOR UPDATE` na sala 1, e outra sessão que chega no meio, no PostgreSQL e no InnoDB.
+/// `SELECT … WHERE hour BETWEEN 9 AND 14 FOR UPDATE` na sala 1, e outra sessão que chega no meio, no PostgreSQL e no InnoDB.
 /// O PostgreSQL é conferido no servidor. O InnoDB segue o manual do MySQL 8.4 ("InnoDB Locking" e "Locks Set by
 /// Different SQL Statements"): `REPEATABLE READ` trava cada linha lida e o vão antes dela, `READ COMMITTED` só a linha.
 public struct GapStory: Sendable {
@@ -21,10 +21,10 @@ public struct GapStory: Sendable {
         let taken = Self.booked.contains(hour)
         let wanted: (object: String, mode: LockMode) = taken ? ("linha \(hour)", .row(.forNoKeyUpdate))
             : ("vão \(Self.gaps.first { $0.contains(hour) }!.lowerBound)", .table(.share))
-        let read = "SELECT … WHERE hora BETWEEN 9 AND 14 FOR UPDATE"
+        let read = "SELECT … WHERE hour BETWEEN 9 AND 14 FOR UPDATE"
         script = LockScript(sessions: ["A", "B"], [
             .init("A", "BEGIN; " + read, .request(mine)),
-            .init("B", taken ? "UPDATE reservas SET quem = 'Davi' WHERE sala = 1 AND hora = \(hour)" : "INSERT INTO reservas VALUES (1, \(hour), 'Davi')", .request([wanted], alone: true)),
+            .init("B", taken ? "UPDATE bookings SET who = 'Davi' WHERE room = 1 AND hour = \(hour)" : "INSERT INTO bookings VALUES (1, \(hour), 'Davi')", .request([wanted], alone: true)),
             .init("A", read, .run),
             .init("A", "COMMIT", .end),
         ])

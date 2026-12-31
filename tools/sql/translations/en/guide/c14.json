@@ -20,12 +20,12 @@
   "en": "<p>The index is a file separate from the table, split into 8 kB pages, just like the heap. Page 0 is the <em>metapage</em>, which says where the root is. The rest form a tree: <strong>internal</strong> pages hold separator keys and pointers to child pages; <strong>leaf</strong> pages hold each indexed key with the physical address of the row in the heap (the <code>ctid</code>: page number, position within the page). The leaves are linked in a doubly linked list, left to right, in key order. A lookup descends from the root to a leaf; a range scan descends once and then walks the list of leaves.</p>"
  },
  "c14-1/2:title": {
-  "src": "e1f6c91da907",
-  "en": "The primary key of eventos, from the root to the row"
+  "src": "f920e7ced1f6",
+  "en": "The primary key of events, from the root to the row"
  },
  "c14-1/2:caption": {
-  "src": "26221c407e8b",
-  "en": "The search goes down one page per level and only then visits the table. For a range, it descends once, and the neighboring leaves hand over the rest. The tree is the primary key of <code>eventos</code> as it sits on disk; the page numbers come from the examples below."
+  "src": "6e88bc0cc3c2",
+  "en": "The search goes down one page per level and only then visits the table. For a range, it descends once, and the neighboring leaves hand over the rest. The tree is the primary key of <code>events</code> as it sits on disk; the page numbers come from the examples below."
  },
  "c14-1/3:text": {
   "src": "5558384ea063",
@@ -40,8 +40,8 @@
   "en": "The primary key's metapage"
  },
  "c14-1/6:html": {
-  "src": "467a365c467f",
-  "en": "<p>The primary key of <code>eventos</code> has level 2 at the root: three levels in total. To find any of the 200 thousand <code>id</code>s, PostgreSQL reads 3 index pages and 1 heap page. <code>allequalimage = t</code> means the key's type allows deduplication (more on that later).</p>"
+  "src": "c89a9a5190cb",
+  "en": "<p>The primary key of <code>events</code> has level 2 at the root: three levels in total. To find any of the 200 thousand <code>id</code>s, PostgreSQL reads 3 index pages and 1 heap page. <code>allequalimage = t</code> means the key's type allows deduplication (more on that later).</p>"
  },
  "c14-1/7:html": {
   "src": "952a51f681a5",
@@ -76,12 +76,12 @@
   "en": "A leaf: keys and pointers to the heap"
  },
  "c14-1/14:sql": {
-  "src": "9a14467a2ced",
-  "en": "SELECT itemoffset, ctid, data, htid\nFROM bt_page_items('eventos_pkey', 1)\nLIMIT 6;\n\n-- check: the leaf's htid is the row's ctid in the table\nSELECT ctid, id FROM eventos WHERE id IN (1, 2, 3, 136, 137);"
+  "src": "ecc38661864b",
+  "en": "SELECT itemoffset, ctid, data, htid\nFROM bt_page_items('events_pkey', 1)\nLIMIT 6;\n\n-- check: the leaf's htid is the row's ctid in the table\nSELECT ctid, id FROM events WHERE id IN (1, 2, 3, 136, 137);"
  },
  "c14-1/15:html": {
-  "src": "2cc7831786bf",
-  "en": "<p>Two things to notice. First, item 1 of a leaf that isn't the last one is the <em>high key</em>: the page's upper bound (367), used by the Lehman and Yao algorithm to detect that a page was split while someone was descending the tree. The real data starts at item 2. Second, <code>htid</code> is the row's address in the heap: <code>(0,1)</code> is page 0, position 1. The heap of <code>eventos</code> has 136 rows on page 0, so id 137 is already at <code>(1,1)</code>.</p>"
+  "src": "8f94ac9a188d",
+  "en": "<p>Two things to notice. First, item 1 of a leaf that isn't the last one is the <em>high key</em>: the page's upper bound (367), used by the Lehman and Yao algorithm to detect that a page was split while someone was descending the tree. The real data starts at item 2. Second, <code>htid</code> is the row's address in the heap: <code>(0,1)</code> is page 0, position 1. The heap of <code>events</code> has 136 rows on page 0, so id 137 is already at <code>(1,1)</code>.</p>"
  },
  "c14-1/16:text": {
   "src": "1a1d5079733d",
@@ -144,8 +144,8 @@
   "en": "Deduplication on and off"
  },
  "c14-1/23:sql": {
-  "src": "63271fd48c6e",
-  "en": "CREATE INDEX ix_tipo         ON eventos (tipo);\nCREATE INDEX ix_tipo_nodedup ON eventos (tipo) WITH (deduplicate_items = off);\n\nSELECT relname, pg_size_pretty(pg_relation_size(oid)) AS tamanho\nFROM pg_class\nWHERE oid IN ('ix_tipo'::regclass, 'ix_tipo_nodedup'::regclass, 'eventos_pkey'::regclass)\nORDER BY relname;\n\n-- a leaf of the deduplicated index: each item carries an array of ctids\nSELECT itemoffset, itemlen, htid, cardinality(tids) AS ctids_no_item\nFROM bt_page_items('ix_tipo', 1)\nLIMIT 5;"
+  "src": "04070467e667",
+  "en": "CREATE INDEX ix_type         ON events (type);\nCREATE INDEX ix_type_nodedup ON events (type) WITH (deduplicate_items = off);\n\nSELECT relname, pg_size_pretty(pg_relation_size(oid)) AS size\nFROM pg_class\nWHERE oid IN ('ix_type'::regclass, 'ix_type_nodedup'::regclass, 'events_pkey'::regclass)\nORDER BY relname;\n\n-- a leaf of the deduplicated index: each item carries an array of ctids\nSELECT itemoffset, itemlen, htid, cardinality(tids) AS ctids_in_item\nFROM bt_page_items('ix_type', 1)\nLIMIT 5;"
  },
  "c14-1/24:html": {
   "src": "bcc5e3b9b08c",
@@ -160,16 +160,16 @@
   "en": "The height of the indexes"
  },
  "c14-1/25:task": {
-  "src": "8746c5f8c859",
-  "en": "<p>Using <code>bt_metap</code>, return one row with two columns: the height (number of levels, counting the leaves) of <code>eventos_pkey</code> and that of <code>usuarios_pkey</code>. Names: <code>altura_eventos</code>, <code>altura_usuarios</code>.</p>"
+  "src": "653efa417e1b",
+  "en": "<p>Using <code>bt_metap</code>, return one row with two columns: the height (number of levels, counting the leaves) of <code>events_pkey</code> and that of <code>users_pkey</code>. Names: <code>events_height</code>, <code>users_height</code>.</p>"
  },
  "c14-1/25:hints/0": {
   "src": "cef8a2edb696",
   "en": "The height is <code>level + 1</code>: the root has <code>level</code>, the leaves have level 0."
  },
  "c14-1/25/x0:html": {
-  "src": "c031cdc9b101",
-  "en": "<p>With 20 thousand rows, <code>usuarios_pkey</code> fits in 2 levels (a root pointing to ~55 leaves); with 200 thousand, <code>eventos_pkey</code> needs 3. An index 10 times larger cost one more level. In practice, the difference between a lookup in a table of a thousand rows and one of a hundred million is two or three page reads, almost all of them in cache.</p>"
+  "src": "6982e314a4a4",
+  "en": "<p>With 20 thousand rows, <code>users_pkey</code> fits in 2 levels (a root pointing to ~55 leaves); with 200 thousand, <code>events_pkey</code> needs 3. An index 10 times larger cost one more level. In practice, the difference between a lookup in a table of a thousand rows and one of a hundred million is two or three page reads, almost all of them in cache.</p>"
  },
  "c14-1/26:num": {
   "src": "0d7c3f08e1f3",
@@ -180,20 +180,20 @@
   "en": "How many leaves?"
  },
  "c14-1/26:task": {
-  "src": "c4c7f6141ebc",
-  "en": "<p>Count how many leaf pages the <code>eventos_pkey</code> index has and how many items they hold in total (summing <code>live_items</code>). Two columns: <code>folhas</code>, <code>itens</code>.</p>"
+  "src": "8d0925b00686",
+  "en": "<p>Count how many leaf pages the <code>events_pkey</code> index has and how many items they hold in total (summing <code>live_items</code>). Two columns: <code>leaves</code>, <code>items</code>.</p>"
  },
  "c14-1/26:hints/0": {
-  "src": "8860dabdbb15",
-  "en": "<code>bt_multi_page_stats('eventos_pkey', 1, -1)</code> returns one row per page, starting at block 1."
+  "src": "383907627d17",
+  "en": "<code>bt_multi_page_stats('events_pkey', 1, -1)</code> returns one row per page, starting at block 1."
  },
  "c14-1/26:hints/1": {
   "src": "7b52de24cd1d",
   "en": "Filter on <code>type = 'l'</code>."
  },
  "c14-1/26/x0:html": {
-  "src": "ec7b72946468",
-  "en": "<p>The items exceed 200 thousand: every leaf except the last has a <em>high key</em> that isn't a data entry. The difference between <code>itens</code> and 200000 is exactly the number of leaves minus one. An alternative without the multi-page function is to use <code>generate_series</code> with <code>bt_page_stats(name, blkno)</code>, which reads one page at a time.</p>",
+  "src": "db5f42e113cb",
+  "en": "<p>The items exceed 200 thousand: every leaf except the last has a <em>high key</em> that isn't a data entry. The difference between <code>items</code> and 200000 is exactly the number of leaves minus one. An alternative without the multi-page function is to use <code>generate_series</code> with <code>bt_page_stats(name, blkno)</code>, which reads one page at a time.</p>",
   "allow": "code"
  },
  "c14-1/27:num": {
@@ -205,16 +205,16 @@
   "en": "Deduplication on a column of your own"
  },
  "c14-1/27:task": {
-  "src": "8a3697b8f0d5",
-  "en": "<p>Create two indexes on <code>usuarios (uf)</code>, one with deduplication (the default) and another with <code>deduplicate_items = off</code>, and return one row with the size of each in bytes (<code>pg_relation_size</code>). Columns: <code>com_dedup</code>, <code>sem_dedup</code>.</p>"
+  "src": "7c3c93559efc",
+  "en": "<p>Create two indexes on <code>users (state)</code>, one with deduplication (the default) and another with <code>deduplicate_items = off</code>, and return one row with the size of each in bytes (<code>pg_relation_size</code>). Columns: <code>with_dedup</code>, <code>without_dedup</code>.</p>"
  },
  "c14-1/27:hints/0": {
-  "src": "688764823d10",
+  "src": "204f894c57b4",
   "en": "The option's syntax is <code>CREATE INDEX name ON table (column) WITH (deduplicate_items = off)</code>.",
   "allow": "code"
  },
  "c14-1/27:hints/1": {
-  "src": "a92523dc9e3c",
+  "src": "9ceb7e4cf31e",
   "en": "Give the indexes names so you can pass them to <code>pg_relation_size('name')</code>.",
   "allow": "code"
  },
@@ -276,16 +276,16 @@
   "en": "Index Scan, correlation and the heap"
  },
  "c14-2/5:html": {
-  "src": "16ce31e0a77f",
-  "en": "<p>An <code>Index Scan</code> reads an index entry and goes to the heap to fetch the row, one at a time, in index order. If the index order matches the physical order of the rows (correlation close to 1), consecutive rows are on the same page and the cost is low. If it doesn't, each row may be on a different page: those are random reads. That's why the planner treats a range on <code>id</code> (correlation 1, because we inserted in order) differently from a range on <code>usuario_id</code> (spread across the whole table).</p>"
+  "src": "07e589a45e67",
+  "en": "<p>An <code>Index Scan</code> reads an index entry and goes to the heap to fetch the row, one at a time, in index order. If the index order matches the physical order of the rows (correlation close to 1), consecutive rows are on the same page and the cost is low. If it doesn't, each row may be on a different page: those are random reads. That's why the planner treats a range on <code>id</code> (correlation 1, because we inserted in order) differently from a range on <code>user_id</code> (spread across the whole table).</p>"
  },
  "c14-2/6:title": {
   "src": "5d420eadcf75",
   "en": "Same number of rows, opposite correlation"
  },
  "c14-2/6:sql": {
-  "src": "76427c14bcb8",
-  "en": "CREATE INDEX ix_usuario ON eventos (usuario_id);\n\nSELECT attname, correlation FROM pg_stats\nWHERE schemaname = 'c14' AND tablename = 'eventos' AND attname IN ('id', 'usuario_id', 'criado_em');\n\n-- 2000 physically contiguous rows\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT * FROM eventos WHERE id BETWEEN 1 AND 2000;\n\n-- 2000 rows spread across the table\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT * FROM eventos WHERE usuario_id BETWEEN 1 AND 200;"
+  "src": "db5f5746e802",
+  "en": "CREATE INDEX ix_user ON events (user_id);\n\nSELECT attname, correlation FROM pg_stats\nWHERE schemaname = 'c14' AND tablename = 'events' AND attname IN ('id', 'user_id', 'created_at');\n\n-- 2000 physically contiguous rows\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT * FROM events WHERE id BETWEEN 1 AND 2000;\n\n-- 2000 rows spread across the table\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT * FROM events WHERE user_id BETWEEN 1 AND 200;"
  },
  "c14-2/7:html": {
   "src": "28bb178cb230",
@@ -304,12 +304,12 @@
   "en": "IS NULL and ordering through the index"
  },
  "c14-2/10:sql": {
-  "src": "2c436d3b733a",
-  "en": "CREATE INDEX ix_pais ON eventos (pais);\n\nEXPLAIN (COSTS OFF) SELECT * FROM eventos WHERE pais IS NULL;\n\n-- ASC NULLS LAST read backward = DESC NULLS FIRST: no Sort\nEXPLAIN (COSTS OFF) SELECT * FROM eventos ORDER BY pais DESC LIMIT 5;\n\n-- DESC NULLS LAST is neither of the index's two directions: Sort\nEXPLAIN (COSTS OFF) SELECT * FROM eventos ORDER BY pais DESC NULLS LAST LIMIT 5;"
+  "src": "be51d367dfaa",
+  "en": "CREATE INDEX ix_country ON events (country);\n\nEXPLAIN (COSTS OFF) SELECT * FROM events WHERE country IS NULL;\n\n-- ASC NULLS LAST read backward = DESC NULLS FIRST: no Sort\nEXPLAIN (COSTS OFF) SELECT * FROM events ORDER BY country DESC LIMIT 5;\n\n-- DESC NULLS LAST is neither of the index's two directions: Sort\nEXPLAIN (COSTS OFF) SELECT * FROM events ORDER BY country DESC NULLS LAST LIMIT 5;"
  },
  "c14-2/11:html": {
-  "src": "41277dd4b9a5",
-  "en": "<p>The last query mixes directions: descending on values, but with nulls at the end. The <code>(pais)</code> index read backward delivers the nulls first, so it doesn't fit, and a <code>Sort</code> over the whole table shows up. The fix is an index declared in the exact order: <code>CREATE INDEX ON eventos (pais DESC NULLS LAST)</code>. In single-column indexes this only matters because of nulls; in composite indexes with mixed directions (<code>ORDER BY a, b DESC</code>), it always matters.</p>"
+  "src": "8a1715fadbd3",
+  "en": "<p>The last query mixes directions: descending on values, but with nulls at the end. The <code>(country)</code> index read backward delivers the nulls first, so it doesn't fit, and a <code>Sort</code> over the whole table shows up. The fix is an index declared in the exact order: <code>CREATE INDEX ON events (country DESC NULLS LAST)</code>. In single-column indexes this only matters because of nulls; in composite indexes with mixed directions (<code>ORDER BY a, b DESC</code>), it always matters.</p>"
  },
  "c14-2/12:num": {
   "src": "84b7cbb05181",
@@ -320,16 +320,16 @@
   "en": "Top 10 without a Sort"
  },
  "c14-2/12:task": {
-  "src": "569569202ae9",
-  "en": "<p>The admin screen lists events by country in descending order, with events that have no country at the end. Create the index that makes this query read straight from the index, with no <code>Sort</code> node:</p>\n    <p><code>SELECT * FROM eventos ORDER BY pais DESC NULLS LAST LIMIT 10</code></p>"
+  "src": "f94d8b0a4092",
+  "en": "<p>The admin screen lists events by country in descending order, with events that have no country at the end. Create the index that makes this query read straight from the index, with no <code>Sort</code> node:</p>\n    <p><code>SELECT * FROM events ORDER BY country DESC NULLS LAST LIMIT 10</code></p>"
  },
  "c14-2/12:hints/0": {
   "src": "74d19942ecf4",
   "en": "The direction and the position of nulls are part of the definition of each index column."
  },
  "c14-2/12/x0:html": {
-  "src": "f127439fe050",
-  "en": "<p>An index <code>(pais ASC NULLS FIRST)</code> would also work: read backward, it delivers <code>DESC NULLS LAST</code>. Every declared order gets its inverse for free, because the leaves are doubly linked. In composite indexes, the rule is that the requested order must match the index's order or its complete inverse: <code>(a, b DESC)</code> serves <code>ORDER BY a, b DESC</code> and <code>ORDER BY a DESC, b</code>, but not <code>ORDER BY a, b</code>.</p>"
+  "src": "ef3430764fab",
+  "en": "<p>An index <code>(country ASC NULLS FIRST)</code> would also work: read backward, it delivers <code>DESC NULLS LAST</code>. Every declared order gets its inverse for free, because the leaves are doubly linked. In composite indexes, the rule is that the requested order must match the index's order or its complete inverse: <code>(a, b DESC)</code> serves <code>ORDER BY a, b DESC</code> and <code>ORDER BY a DESC, b</code>, but not <code>ORDER BY a, b</code>.</p>"
  },
  "c14-2/13:text": {
   "src": "081e09c97588",
@@ -340,16 +340,16 @@
   "en": "<p><code>email LIKE 'usuario123%'</code> is a range: everything between <code>'usuario123'</code> (inclusive) and <code>'usuario124'</code> (exclusive). The planner does this rewrite on its own, but only if the index order is byte order, that is, if the column's collation is <code>C</code> (or equivalent). In a linguistic collation (ICU or libc <code>pt_BR.UTF-8</code>), the index order follows the language's rules: uppercase and lowercase interleave, accents carry secondary weight, punctuation may be ignored at the first level. In that order, the strings that start with a prefix are not guaranteed to form a contiguous range, and the planner doesn't take the risk.</p>"
  },
  "c14-2/15:html": {
-  "src": "77abcf79d2a9",
-  "en": "<p>This database uses a collation that compares by bytes (<code>C.UTF-8</code>), so <code>usuarios.email</code> handles the prefix with an ordinary index. The <code>contatos</code> table has the same emails in a <code>COLLATE \"und-x-icu\"</code> column, which mimics what you get in a database created with a <code>pt_BR</code> or <code>en_US</code> locale:</p>"
+  "src": "173c27101cc5",
+  "en": "<p>This database uses a collation that compares by bytes (<code>C.UTF-8</code>), so <code>users.email</code> handles the prefix with an ordinary index. The <code>contacts</code> table has the same emails in a <code>COLLATE \"und-x-icu\"</code> column, which mimics what you get in a database created with a <code>pt_BR</code> or <code>en_US</code> locale:</p>"
  },
  "c14-2/16:title": {
   "src": "869ad60e6a10",
   "en": "Prefix with the C collation and with ICU"
  },
  "c14-2/16:sql": {
-  "src": "8ed9bc60de5d",
-  "en": "CREATE INDEX ix_email   ON usuarios (email);\nCREATE INDEX ix_contato ON contatos (email);\n\n-- C collation: the LIKE becomes a range in the Index Cond\nEXPLAIN (COSTS OFF) SELECT * FROM usuarios WHERE email LIKE 'usuario123%';\n\n-- ICU collation: the ordinary index doesn't work for LIKE...\nEXPLAIN (COSTS OFF) SELECT * FROM contatos WHERE email LIKE 'usuario123%';\n\n-- ...but it still works for equality and for ORDER BY\nEXPLAIN (COSTS OFF) SELECT * FROM contatos WHERE email = 'usuario123@mail.net';"
+  "src": "01994c2067dd",
+  "en": "CREATE INDEX ix_email   ON users (email);\nCREATE INDEX ix_contact ON contacts (email);\n\n-- C collation: the LIKE becomes a range in the Index Cond\nEXPLAIN (COSTS OFF) SELECT * FROM users WHERE email LIKE 'usuario123%';\n\n-- ICU collation: the ordinary index doesn't work for LIKE...\nEXPLAIN (COSTS OFF) SELECT * FROM contacts WHERE email LIKE 'usuario123%';\n\n-- ...but it still works for equality and for ORDER BY\nEXPLAIN (COSTS OFF) SELECT * FROM contacts WHERE email = 'usuario123@mail.net';"
  },
  "c14-2/17:html": {
   "src": "1b062642b240",
@@ -360,8 +360,8 @@
   "en": "text_pattern_ops handles the prefix"
  },
  "c14-2/18:sql": {
-  "src": "fbe15dc39508",
-  "en": "CREATE INDEX ix_contato_pat ON contatos (email text_pattern_ops);\n\nEXPLAIN (COSTS OFF) SELECT * FROM contatos WHERE email LIKE 'usuario123%';\n\n-- but text_pattern_ops doesn't work for ORDER BY in the column's collation\nEXPLAIN (COSTS OFF) SELECT * FROM contatos ORDER BY email LIMIT 5;"
+  "src": "26a806799615",
+  "en": "CREATE INDEX ix_contact_pat ON contacts (email text_pattern_ops);\n\nEXPLAIN (COSTS OFF) SELECT * FROM contacts WHERE email LIKE 'usuario123%';\n\n-- but text_pattern_ops doesn't work for ORDER BY in the column's collation\nEXPLAIN (COSTS OFF) SELECT * FROM contacts ORDER BY email LIMIT 5;"
  },
  "c14-2/19:html": {
   "src": "138b019398be",
@@ -380,7 +380,7 @@
   "en": "<p>If your database was created with <code>LC_COLLATE = 'pt_BR.UTF-8'</code> (the <code>initdb</code> default on many distributions configured in Portuguese), every index on <code>text</code> is linguistic. The typical symptom: a prefix search on a CPF, code or SKU doing a <code>Seq Scan</code> even with an index on the column. Options: <code>text_pattern_ops</code>, declaring the column as <code>COLLATE \"C\"</code> (good for codes and identifiers, which don't need linguistic order), or creating the database with the <code>C</code> collation / <code>builtin</code> provider and using an explicit <code>COLLATE</code> only where human alphabetical order matters. And remember that upgrading the system's glibc or ICU can change the sort order and silently corrupt linguistic indexes: PostgreSQL warns about collation version changes, and the fix is <code>REINDEX</code>.</p>"
  },
  "c14-2/21:html": {
-  "src": "b3db645f86b3",
+  "src": "da3ec6183974",
   "en": "<p><code>ILIKE</code> and <code>LIKE '%middle%'</code> are not ranges in any collation. For them, the way to go is a GIN index with trigrams (section 8), or an expression index on <code>lower(column)</code> combined with a prefix.</p>",
   "allow": "code"
  },
@@ -393,20 +393,20 @@
   "en": "Prefix on an ICU column"
  },
  "c14-2/22:task": {
-  "src": "3222f77fbc17",
-  "en": "<p>The <code>contatos.email</code> column uses an ICU collation. Create an index that makes this query use an index instead of a <code>Seq Scan</code>:</p>\n    <p><code>SELECT id, email FROM contatos WHERE email LIKE 'usuario77%'</code></p>"
+  "src": "0e95c3b7f6c5",
+  "en": "<p>The <code>contacts.email</code> column uses an ICU collation. Create an index that makes this query use an index instead of a <code>Seq Scan</code>:</p>\n    <p><code>SELECT id, email FROM contacts WHERE email LIKE 'usuario77%'</code></p>"
  },
  "c14-2/22:hints/0": {
-  "src": "f620d254bd88",
-  "en": "An ordinary index on <code>contatos (email)</code> inherits the column's ICU collation and doesn't work for <code>LIKE</code>."
+  "src": "4df06cdbd3c1",
+  "en": "An ordinary index on <code>contacts (email)</code> inherits the column's ICU collation and doesn't work for <code>LIKE</code>."
  },
  "c14-2/22:hints/1": {
   "src": "76971d7e303a",
   "en": "Use the operator class that compares by bytes: <code>text_pattern_ops</code>."
  },
  "c14-2/22/x0:html": {
-  "src": "9b865328e257",
-  "en": "<p>Another valid solution is an index with an explicit collation: <code>CREATE INDEX ON contatos ((email COLLATE \"C\"))</code>. For the prefix <code>LIKE</code> the query doesn't change either: the planner looks at the index's collation, not the expression's. The difference shows up in the other comparisons: that index only serves <code>=</code>, <code>&lt;</code>, <code>&gt;</code> and <code>ORDER BY</code> if the query says <code>email COLLATE \"C\"</code>, while the <code>text_pattern_ops</code> one serves equality, but never ranges or ordering.</p>"
+  "src": "e6d4d61d4bb6",
+  "en": "<p>Another valid solution is an index with an explicit collation: <code>CREATE INDEX ON contacts ((email COLLATE \"C\"))</code>. For the prefix <code>LIKE</code> the query doesn't change either: the planner looks at the index's collation, not the expression's. The difference shows up in the other comparisons: that index only serves <code>=</code>, <code>&lt;</code>, <code>&gt;</code> and <code>ORDER BY</code> if the query says <code>email COLLATE \"C\"</code>, while the <code>text_pattern_ops</code> one serves equality, but never ranges or ordering.</p>"
  },
  "c14-2/23:num": {
   "src": "a986db88d593",
@@ -417,16 +417,16 @@
   "en": "The range the planner computes"
  },
  "c14-2/23:task": {
-  "src": "6f2f6c36092c",
-  "en": "<p>Create an index on <code>usuarios (email)</code> and run <code>EXPLAIN (COSTS OFF)</code> on <code>SELECT * FROM usuarios WHERE email LIKE 'usuario9%'</code>. Read the <code>Index Cond</code>. Then write a query <strong>without <code>LIKE</code></strong>, using exactly the range the planner generated, that returns how many users have an email starting with <code>usuario9</code>. One column: <code>n</code>.</p>"
+  "src": "9146e6918ba0",
+  "en": "<p>Create an index on <code>users (email)</code> and run <code>EXPLAIN (COSTS OFF)</code> on <code>SELECT * FROM users WHERE email LIKE 'usuario9%'</code>. Read the <code>Index Cond</code>. Then write a query <strong>without <code>LIKE</code></strong>, using exactly the range the planner generated, that returns how many users have an email starting with <code>usuario9</code>. One column: <code>n</code>.</p>"
  },
  "c14-2/23:hints/0": {
   "src": "a55d181116a6",
   "en": "The upper bound is the prefix with its last character incremented in the ASCII table. What comes after <code>'9'</code>?"
  },
  "c14-2/23/x0:html": {
-  "src": "302b35a65737",
-  "en": "<p>In ASCII, the character after <code>'9'</code> is <code>':'</code>, so the exact range is <code>[usuario9, usuario:)</code>. Notice that, besides the <code>Index Cond</code>, the plan keeps a <code>Filter: (email ~~ 'usuario9%')</code>: the planner treats the range as a necessary approximation and reapplies the original <code>LIKE</code> to each row. With multibyte characters at the end of the prefix, computing “the next character” is more complicated (the planner increments the last byte and checks whether the result is still a valid string). The byte-order requirement, on the other hand, comes from the collation: only in that order do strings with the same prefix form a contiguous range.</p>"
+  "src": "0eb71c64e750",
+  "en": "<p>In ASCII, the character after <code>'9'</code> is <code>':'</code>, so the exact range is <code>[usuario9, user_account:)</code>. Notice that, besides the <code>Index Cond</code>, the plan keeps a <code>Filter: (email ~~ 'usuario9%')</code>: the planner treats the range as a necessary approximation and reapplies the original <code>LIKE</code> to each row. With multibyte characters at the end of the prefix, computing “the next character” is more complicated (the planner increments the last byte and checks whether the result is still a valid string). The byte-order requirement, on the other hand, comes from the collation: only in that order do strings with the same prefix form a contiguous range.</p>"
  },
  "c14-3:title": {
   "src": "28d000b7a5d1",
@@ -441,20 +441,20 @@
   "en": "<ul>\n  <li><strong>Leftmost prefix.</strong> Conditions on <code>a</code>, on <code>a</code> and <code>b</code>, or on <code>a</code>, <code>b</code> and <code>c</code> become a contiguous range. A condition on <code>b</code> alone doesn't: equal <code>b</code> values are scattered, one block inside each value of <code>a</code>.</li>\n  <li><strong>Equality before range.</strong> With <code>a = 1 AND b &gt; 10</code>, the <code>(a, b)</code> index descends straight to the first <code>(1, 10)</code> and reads only what matters. The <code>(b, a)</code> index has to read every <code>b &gt; 10</code>, for every <code>a</code>, and filter <code>a = 1</code> inside the index.</li>\n  <li><strong>Output order.</strong> With <code>a = 1</code>, the <code>(a, b)</code> index delivers rows sorted by <code>b</code>: it serves <code>ORDER BY b</code> with <code>LIMIT</code> without a <code>Sort</code>.</li>\n</ul>"
  },
  "c14-3/2:title": {
-  "src": "211081019471",
-  "en": "Equality before range: (tipo, criado_em) versus (criado_em, tipo)"
+  "src": "e97add869689",
+  "en": "Equality before range: (type, created_at) versus (created_at, type)"
  },
  "c14-3/3:html": {
-  "src": "fe011e6fd711",
-  "en": "<p>Compare the <code>Buffers</code> lines of the two plans. With <code>(tipo, criado_em)</code>, the index delivers only the 450 purchases in the period and the cost in the index is a few pages. With <code>(criado_em, tipo)</code>, the index has to walk through the more than 10 thousand events of those two weeks (of every type) and discard the ones that aren't purchases; the <code>Index Cond</code> shows the condition on <code>tipo</code>, but it's evaluated entry by entry, not used to bound the range. The number of pages touched grows several times over.</p>"
+  "src": "a022762e3323",
+  "en": "<p>Compare the <code>Buffers</code> lines of the two plans. With <code>(type, created_at)</code>, the index delivers only the 450 purchases in the period and the cost in the index is a few pages. With <code>(created_at, type)</code>, the index has to walk through the more than 10 thousand events of those two weeks (of every type) and discard the ones that aren't purchases; the <code>Index Cond</code> shows the condition on <code>type</code>, but it's evaluated entry by entry, not used to bound the range. The number of pages touched grows several times over.</p>"
  },
  "c14-3/4:title": {
   "src": "1cf65025792e",
   "en": "The same query on both indexes"
  },
  "c14-3/4:caption": {
-  "src": "51bcd711bc4e",
-  "en": "The rule “equality first, range second” is just the wish to read one contiguous stretch. Each strip is the 200,000 entries of the index, in its own order; below it, the stretch that was read, up close: green is what matches, red is what was read for nothing. The triangles mark where each descent landed, and the last two conditions use indexes with <code>usuario_id</code>, from the sections below."
+  "src": "e9df6062ab63",
+  "en": "The rule “equality first, range second” is just the wish to read one contiguous stretch. Each strip is the 200,000 entries of the index, in its own order; below it, the stretch that was read, up close: green is what matches, red is what was read for nothing. The triangles mark where each descent landed, and the last two conditions use indexes with <code>user_id</code>, from the sections below."
  },
  "c14-3/5:text": {
   "src": "dcb160ccf1a0",
@@ -469,12 +469,12 @@
   "en": "A user's 3 most recent events"
  },
  "c14-3/7:sql": {
-  "src": "54064361fcd1",
-  "en": "CREATE INDEX ix_usuario_data ON eventos (usuario_id, criado_em);\n\nEXPLAIN (COSTS OFF)\nSELECT * FROM eventos WHERE usuario_id = 4242 ORDER BY criado_em DESC LIMIT 3;\n\n-- a tie-breaker that isn't in the index: Incremental Sort\nEXPLAIN (COSTS OFF)\nSELECT * FROM eventos WHERE usuario_id = 4242 ORDER BY criado_em DESC, id LIMIT 3;\n\n-- IN instead of equality: the index output is no longer sorted by criado_em\nEXPLAIN (COSTS OFF)\nSELECT * FROM eventos WHERE usuario_id IN (1, 2, 3) ORDER BY criado_em LIMIT 3;"
+  "src": "765a055793ca",
+  "en": "CREATE INDEX ix_user_date ON events (user_id, created_at);\n\nEXPLAIN (COSTS OFF)\nSELECT * FROM events WHERE user_id = 4242 ORDER BY created_at DESC LIMIT 3;\n\n-- a tie-breaker that isn't in the index: Incremental Sort\nEXPLAIN (COSTS OFF)\nSELECT * FROM events WHERE user_id = 4242 ORDER BY created_at DESC, id LIMIT 3;\n\n-- IN instead of equality: the index output is no longer sorted by created_at\nEXPLAIN (COSTS OFF)\nSELECT * FROM events WHERE user_id IN (1, 2, 3) ORDER BY created_at LIMIT 3;"
  },
  "c14-3/8:html": {
-  "src": "6c8cf3e4f6a3",
-  "en": "<p>In the first query, <code>Index Scan Backward</code> and no <code>Sort</code>: the executor reads three entries and stops. In the second, the tie-breaker on <code>id</code> isn't in the index, but the planner knows the output is already sorted by <code>criado_em</code> (<code>Presorted Key</code>) and uses an <code>Incremental Sort</code>, which only sorts groups of rows tied on <code>criado_em</code>. In the third, with three users, rows come out of the index in three sorted blocks, one per user; together they aren't sorted by <code>criado_em</code>, and the <code>Sort</code> comes back. If you want the tie-breaker at no cost, include it in the index: <code>(usuario_id, criado_em, id)</code>.</p>"
+  "src": "090bec4b1be1",
+  "en": "<p>In the first query, <code>Index Scan Backward</code> and no <code>Sort</code>: the executor reads three entries and stops. In the second, the tie-breaker on <code>id</code> isn't in the index, but the planner knows the output is already sorted by <code>created_at</code> (<code>Presorted Key</code>) and uses an <code>Incremental Sort</code>, which only sorts groups of rows tied on <code>created_at</code>. In the third, with three users, rows come out of the index in three sorted blocks, one per user; together they aren't sorted by <code>created_at</code>, and the <code>Sort</code> comes back. If you want the tie-breaker at no cost, include it in the index: <code>(user_id, created_at, id)</code>.</p>"
  },
  "c14-3/9:num": {
   "src": "f2a01a932e34",
@@ -485,24 +485,24 @@
   "en": "The latest errors, without a Sort"
  },
  "c14-3/9:task": {
-  "src": "272051b86842",
-  "en": "<p>The support dashboard shows the first 10 errors from May onward. Create an index that makes this query read straight from the index, with no <code>Sort</code>, no <code>Seq Scan</code> and without going through events of other types:</p>\n    <p><code>SELECT * FROM eventos WHERE tipo = 'erro' AND criado_em &gt;= '2025-05-01' ORDER BY criado_em LIMIT 10</code></p>"
+  "src": "4c8418f6b3f1",
+  "en": "<p>The support dashboard shows the first 10 errors from May onward. Create an index that makes this query read straight from the index, with no <code>Sort</code>, no <code>Seq Scan</code> and without going through events of other types:</p>\n    <p><code>SELECT * FROM events WHERE type = 'erro' AND created_at &gt;= '2025-05-01' ORDER BY created_at LIMIT 10</code></p>"
  },
  "c14-3/9:hints/0": {
   "src": "dd187fe797f3",
   "en": "Equality column first, range (and ordering) column after."
  },
  "c14-3/9/x0:html": {
-  "src": "ae7147010393",
-  "en": "<p>With <code>(tipo, criado_em)</code>, the descent goes straight to the first error in May and the next 9 entries are the answers. An index on <code>criado_em</code> alone would also eliminate the <code>Sort</code>, but it would read on average 200 events to find each error (errors are 0.5% of the table) and filter out the rest. The planner may even pick it, because with <code>LIMIT</code> it bets that the errors are evenly distributed; when they aren't (all of May's errors happened on the 30th), that bet turns into one of the most classic slow plans.</p>"
+  "src": "7ee492c965b3",
+  "en": "<p>With <code>(type, created_at)</code>, the descent goes straight to the first error in May and the next 9 entries are the answers. An index on <code>created_at</code> alone would also eliminate the <code>Sort</code>, but it would read on average 200 events to find each error (errors are 0.5% of the table) and filter out the rest. The planner may even pick it, because with <code>LIMIT</code> it bets that the errors are evenly distributed; when they aren't (all of May's errors happened on the 30th), that bet turns into one of the most classic slow plans.</p>"
  },
  "c14-3/10:text": {
   "src": "fc91bfdbe205",
   "en": "Skip scan (PostgreSQL 18)"
  },
  "c14-3/11:html": {
-  "src": "253c53def95c",
-  "en": "<p>Up to PostgreSQL 17, a condition that didn't include the first column of a composite index could only use it by reading the whole index (which rarely pays off). PostgreSQL 18 introduced <em>skip scan</em> in the B-tree: if the first column has few distinct values, the executor does one lookup for each of its values, as if you had written <code>WHERE tipo IN (all the types) AND usuario_id = 4242</code>. The clue in the plan is the <code>Index Searches</code> counter.</p>",
+  "src": "af8832213de2",
+  "en": "<p>Up to PostgreSQL 17, a condition that didn't include the first column of a composite index could only use it by reading the whole index (which rarely pays off). PostgreSQL 18 introduced <em>skip scan</em> in the B-tree: if the first column has few distinct values, the executor does one lookup for each of its values, as if you had written <code>WHERE type IN (all the types) AND user_id = 4242</code>. The clue in the plan is the <code>Index Searches</code> counter.</p>",
   "allow": "code"
  },
  "c14-3/12:title": {
@@ -510,20 +510,20 @@
   "en": "Skip scan: the first column doesn't appear in the WHERE"
  },
  "c14-3/13:html": {
-  "src": "1bb703db2b96",
-  "en": "<p>The <code>Index Cond</code> only mentions <code>usuario_id</code>, and even so the <code>(tipo, usuario_id)</code> index was used. <code>Index Searches: 8</code> shows what happened: for each of the 4 types, the executor descended the tree to find the next value of <code>tipo</code> and then the requested <code>usuario_id</code> within it. Eight descents of 3 pages is far less than reading 1525 heap pages.</p>"
+  "src": "7223da6c3b0e",
+  "en": "<p>The <code>Index Cond</code> only mentions <code>user_id</code>, and even so the <code>(type, user_id)</code> index was used. <code>Index Searches: 8</code> shows what happened: for each of the 4 types, the executor descended the tree to find the next value of <code>type</code> and then the requested <code>user_id</code> within it. Eight descents of 3 pages is far less than reading 1525 heap pages.</p>"
  },
  "c14-3/14:html": {
-  "src": "0ff15b13d022",
-  "en": "<p>Skip scan only pays off when the skipped column has few distinct values. With the order reversed, <code>(usuario_id, tipo)</code>, and a condition on <code>tipo</code> alone, it would take 20 thousand descents. See what the planner does:</p>"
+  "src": "62e3c3759c07",
+  "en": "<p>Skip scan only pays off when the skipped column has few distinct values. With the order reversed, <code>(user_id, type)</code>, and a condition on <code>type</code> alone, it would take 20 thousand descents. See what the planner does:</p>"
  },
  "c14-3/15:title": {
   "src": "d91a59cdbe0a",
   "en": "When skip scan doesn't pay off"
  },
  "c14-3/16:html": {
-  "src": "b72510be76cd",
-  "en": "<p>The first plan is misleading at first glance: <code>Index Only Scan</code> with <code>Index Cond: (tipo = 'erro')</code>. But <code>Index Searches: 1</code> and the more than 250 pages in <code>Buffers</code> tell the real story: there was no skip scan, but a single descent followed by reading the <strong>entire</strong> index, with the condition evaluated on each entry. That only paid off because the index is much smaller than the table and <code>count(*)</code> doesn't need any column from the heap. In the second plan, with <code>SELECT *</code>, the entire index is read again (once more <code>Index Searches: 1</code>) just to build a bitmap, and then come the heap pages: the total cost is already comparable to a <code>Seq Scan</code>, and with slightly different statistics the planner would choose the <code>Seq Scan</code>. In neither case is the index being used as an index.</p>"
+  "src": "431b5eb93b2b",
+  "en": "<p>The first plan is misleading at first glance: <code>Index Only Scan</code> with <code>Index Cond: (type = 'erro')</code>. But <code>Index Searches: 1</code> and the more than 250 pages in <code>Buffers</code> tell the real story: there was no skip scan, but a single descent followed by reading the <strong>entire</strong> index, with the condition evaluated on each entry. That only paid off because the index is much smaller than the table and <code>count(*)</code> doesn't need any column from the heap. In the second plan, with <code>SELECT *</code>, the entire index is read again (once more <code>Index Searches: 1</code>) just to build a bitmap, and then come the heap pages: the total cost is already comparable to a <code>Seq Scan</code>, and with slightly different statistics the planner would choose the <code>Seq Scan</code>. In neither case is the index being used as an index.</p>"
  },
  "c14-3/17:label": {
   "src": "13919213daf3",
@@ -546,16 +546,16 @@
   "en": "A user's latest events"
  },
  "c14-3/18:task": {
-  "src": "fa5e51e8454a",
-  "en": "<p>Create an index that hands over this query's rows already in order, with no <code>Sort</code> at all and without going through other users' events. In the plan, the read shows up as an <code>Index Scan</code>, an <code>Index Scan Backward</code> or an <code>Index Only Scan</code>:</p>\n    <p><code>SELECT id, tipo, criado_em FROM eventos WHERE usuario_id = 777 ORDER BY criado_em DESC LIMIT 5</code></p>"
+  "src": "6694b3ee000d",
+  "en": "<p>Create an index that hands over this query's rows already in order, with no <code>Sort</code> at all and without going through other users' events. In the plan, the read shows up as an <code>Index Scan</code>, an <code>Index Scan Backward</code> or an <code>Index Only Scan</code>:</p>\n    <p><code>SELECT id, type, created_at FROM events WHERE user_id = 777 ORDER BY created_at DESC LIMIT 5</code></p>"
  },
  "c14-3/18:hints/0": {
-  "src": "48b6502ce935",
-  "en": "Equality on <code>usuario_id</code>, ordering on <code>criado_em</code>."
+  "src": "6bd2b4a45551",
+  "en": "Equality on <code>user_id</code>, ordering on <code>created_at</code>."
  },
  "c14-3/18/x0:html": {
-  "src": "f1603f3e238b",
-  "en": "<p>You don't need to declare <code>criado_em DESC</code>: the ascending index read backward delivers descending order. If you created only <code>(usuario_id)</code>, the plan is probably a <code>Bitmap Heap Scan</code> followed by a <code>Sort</code>: with 10 rows per user that's cheap, but for users with thousands of events the composite index avoids reading and sorting everything to return 5.</p>"
+  "src": "d5fd813ede06",
+  "en": "<p>You don't need to declare <code>created_at DESC</code>: the ascending index read backward delivers descending order. If you created only <code>(user_id)</code>, the plan is probably a <code>Bitmap Heap Scan</code> followed by a <code>Sort</code>: with 10 rows per user that's cheap, but for users with thousands of events the composite index avoids reading and sorting everything to return 5.</p>"
  },
  "c14-3/19:num": {
   "src": "8d6060ede114",
@@ -566,36 +566,36 @@
   "en": "Counting descents"
  },
  "c14-3/19:task": {
-  "src": "3809ab3f6a9e",
-  "en": "<p>Create the index <code>(pais, usuario_id)</code> and run <code>EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)</code> on <code>SELECT * FROM eventos WHERE usuario_id = 4242</code>. Then, with an ordinary query, return the number of distinct values of <code>pais</code> counting <code>NULL</code> as a value (column <code>valores</code>). Compare with the plan's <code>Index Searches</code>: how many descents per value did the skip scan make?</p>"
+  "src": "e92e0569810f",
+  "en": "<p>Create the index <code>(country, user_id)</code> and run <code>EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)</code> on <code>SELECT * FROM events WHERE user_id = 4242</code>. Then, with an ordinary query, return the number of distinct values of <code>country</code> counting <code>NULL</code> as a value (column <code>vals</code>). Compare with the plan's <code>Index Searches</code>: how many descents per value did the skip scan make?</p>"
  },
  "c14-3/19:hints/0": {
-  "src": "b0e1a3ae071b",
-  "en": "<code>count(DISTINCT pais)</code> ignores nulls."
+  "src": "6c727092dcfa",
+  "en": "<code>count(DISTINCT country)</code> ignores nulls."
  },
  "c14-3/19:hints/1": {
-  "src": "429253b1d564",
-  "en": "<code>SELECT count(*) FROM (SELECT DISTINCT pais FROM eventos) t</code> counts the null as a group."
+  "src": "f38db8c3ce9e",
+  "en": "<code>SELECT count(*) FROM (SELECT DISTINCT country FROM events) t</code> counts the null as a group."
  },
  "c14-3/19/x0:html": {
-  "src": "ed00d2008278",
-  "en": "<p>There are 5 values (4 countries and the null), and the plan shows <code>Index Searches: 10</code>: two descents per value. The first finds the next value of <code>pais</code> that exists in the index; the second positions at <code>(pais, 4242)</code>. Nulls are also a “value” for skip scan, because they are in the index. This counter is the best way to diagnose a skip scan that got expensive: if <code>Index Searches</code> is in the thousands, create the right index.</p>"
+  "src": "023925c9638f",
+  "en": "<p>There are 5 values (4 countries and the null), and the plan shows <code>Index Searches: 10</code>: two descents per value. The first finds the next value of <code>country</code> that exists in the index; the second positions at <code>(country, 4242)</code>. Nulls are also a “value” for skip scan, because they are in the index. This counter is the best way to diagnose a skip scan that got expensive: if <code>Index Searches</code> is in the thousands, create the right index.</p>"
  },
  "c14-3/20:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
  "c14-3/20:question": {
-  "src": "36a500793c45",
-  "en": "There is an index on <code>(cliente_id, status, criado_em)</code>. Which of these queries makes the <strong>worst</strong> use of the index (reads the largest fraction of it), even in PostgreSQL 18?"
+  "src": "c2279f2f3221",
+  "en": "There is an index on <code>(customer_id, status, created_at)</code>. Which of these queries makes the <strong>worst</strong> use of the index (reads the largest fraction of it), even in PostgreSQL 18?"
  },
  "c14-3/20:why": {
-  "src": "03dc1607557f",
-  "en": "<p>The query with equalities on <code>cliente_id</code> and <code>status</code> is the ideal case (two equalities on the prefix and ordering by the third column). The one that filters <code>cliente_id</code> and <code>criado_em</code> uses <code>cliente_id</code> to bound the range and evaluates <code>criado_em</code> within it, skipping over the <code>status</code> values. The <code>IN</code> one does two descents. The one that only filters <code>criado_em</code> omits the first two columns of the index; a skip scan would need one descent per combination of customer and status, millions of them, so the planner will prefer another path or read everything.</p>"
+  "src": "b426b8ebe705",
+  "en": "<p>The query with equalities on <code>customer_id</code> and <code>status</code> is the ideal case (two equalities on the prefix and ordering by the third column). The one that filters <code>customer_id</code> and <code>created_at</code> uses <code>customer_id</code> to bound the range and evaluates <code>created_at</code> within it, skipping over the <code>status</code> values. The <code>IN</code> one does two descents. The one that only filters <code>created_at</code> omits the first two columns of the index; a skip scan would need one descent per combination of customer and status, millions of them, so the planner will prefer another path or read everything.</p>"
  },
  "c14-3/20:options/C": {
-  "src": "8db70364faeb",
-  "en": "<code>WHERE criado_em &gt; '2025-06-01'</code>, on a table with millions of customers"
+  "src": "841f2fb4450b",
+  "en": "<code>WHERE created_at &gt; '2025-06-01'</code>, on a table with millions of customers"
  },
  "c14-4:title": {
   "src": "9dcda03ba99e",
@@ -606,8 +606,8 @@
   "en": "Partial indexes"
  },
  "c14-4/1:html": {
-  "src": "6cc0b78d445d",
-  "en": "<p>A partial index has a <code>WHERE</code>: only the rows that satisfy the predicate go into the index. The perfect use case is a queue: a huge table in which only a small fraction is “pending”, and the application's queries look for exactly that fraction. In <code>eventos</code>, only the 2 thousand most recent events have <code>processado = false</code>.</p>"
+  "src": "e2ebedf56f23",
+  "en": "<p>A partial index has a <code>WHERE</code>: only the rows that satisfy the predicate go into the index. The perfect use case is a queue: a huge table in which only a small fraction is “pending”, and the application's queries look for exactly that fraction. In <code>events</code>, only the 2 thousand most recent events have <code>processed = false</code>.</p>"
  },
  "c14-4/2:title": {
   "src": "235b6e341255",
@@ -626,12 +626,12 @@
   "en": "What the prover understands and what it doesn't"
  },
  "c14-4/5:sql": {
-  "src": "85871b3b7b30",
-  "en": "CREATE INDEX ix_pendentes ON eventos (criado_em) WHERE NOT processado;\n\n-- equivalent and recognized\nEXPLAIN (COSTS OFF) SELECT * FROM eventos WHERE processado = false AND criado_em > '2025-09-01';\n\n-- semantically the same (the column is NOT NULL), but the prover doesn't know that\nEXPLAIN (COSTS OFF) SELECT * FROM eventos WHERE processado IS NOT TRUE;"
+  "src": "34d6f901d348",
+  "en": "CREATE INDEX ix_pending ON events (created_at) WHERE NOT processed;\n\n-- equivalent and recognized\nEXPLAIN (COSTS OFF) SELECT * FROM events WHERE processed = false AND created_at > '2025-09-01';\n\n-- semantically the same (the column is NOT NULL), but the prover doesn't know that\nEXPLAIN (COSTS OFF) SELECT * FROM events WHERE processed IS NOT TRUE;"
  },
  "c14-4/6:html": {
-  "src": "b7b06c2efc32",
-  "en": "<p><code>processado IS NOT TRUE</code> is also true when <code>processado</code> is null, and the prover doesn't use the column's <code>NOT NULL</code> to conclude that it's the same as <code>NOT processado</code>. The query has to be written in a way that's compatible with the predicate. This also applies to parameters: an index <code>WHERE status = 'pendente'</code> only serves a prepared query with <code>status = $1</code> in a custom plan (with the value known); the generic plan can't use it. The next chapter covers generic plans.</p>"
+  "src": "82674e8a358c",
+  "en": "<p><code>processed IS NOT TRUE</code> is also true when <code>processed</code> is null, and the prover doesn't use the column's <code>NOT NULL</code> to conclude that it's the same as <code>NOT processed</code>. The query has to be written in a way that's compatible with the predicate. This also applies to parameters: an index <code>WHERE status = 'pendente'</code> only serves a prepared query with <code>status = $1</code> in a custom plan (with the value known); the generic plan can't use it. The next chapter covers generic plans.</p>"
  },
  "c14-4/7:num": {
   "src": "92ca2f1402eb",
@@ -642,16 +642,16 @@
   "en": "The queue's partial index"
  },
  "c14-4/7:task": {
-  "src": "827284f8a801",
-  "en": "<p>The reprocessing worker looks for errors that haven't been processed yet. Create a <strong>partial</strong> index that makes this query use an index:</p>\n    <p><code>SELECT id, criado_em FROM eventos WHERE NOT processado AND tipo = 'erro'</code></p>"
+  "src": "d0c9b43cb93a",
+  "en": "<p>The reprocessing worker looks for errors that haven't been processed yet. Create a <strong>partial</strong> index that makes this query use an index:</p>\n    <p><code>SELECT id, created_at FROM events WHERE NOT processed AND type = 'erro'</code></p>"
  },
  "c14-4/7:hints/0": {
   "src": "b51bdcdd879c",
   "en": "The index predicate can be the whole condition, or just the “stable” part."
  },
  "c14-4/7/x0:html": {
-  "src": "465129f4ceec",
-  "en": "<p>With the full predicate, the index has only 10 entries, and the indexed column can be whichever is useful for sorting (here <code>criado_em</code>). Since <code>id</code> isn't in the index, each entry still requires a visit to the heap; with <code>INCLUDE (id)</code> (section 5) the query would become an index-only scan. A more reusable alternative is <code>(tipo) WHERE NOT processado</code>, which serves pending rows of any type. What doesn't work well is <code>(processado)</code> with no predicate: it indexes 200 thousand rows to serve 2 thousand.</p>"
+  "src": "d2d2da9f8c60",
+  "en": "<p>With the full predicate, the index has only 10 entries, and the indexed column can be whichever is useful for sorting (here <code>created_at</code>). Since <code>id</code> isn't in the index, each entry still requires a visit to the heap; with <code>INCLUDE (id)</code> (section 5) the query would become an index-only scan. A more reusable alternative is <code>(type) WHERE NOT processed</code>, which serves pending rows of any type. What doesn't work well is <code>(processed)</code> with no predicate: it indexes 200 thousand rows to serve 2 thousand.</p>"
  },
  "c14-4/8:text": {
   "src": "5c7f6a07808a",
@@ -666,8 +666,8 @@
   "en": "lower(email): the index on the column doesn't help"
  },
  "c14-4/10:sql": {
-  "src": "67eae0c71109",
-  "en": "CREATE INDEX ix_email ON usuarios (email);\n\n-- the expression lower(email) is not the column email: Seq Scan\nEXPLAIN (COSTS OFF) SELECT * FROM usuarios WHERE lower(email) = 'usuario300@email.com';\n\nCREATE INDEX ix_email_lower ON usuarios (lower(email));\nEXPLAIN SELECT * FROM usuarios WHERE lower(email) = 'usuario300@email.com';"
+  "src": "b12058775b5c",
+  "en": "CREATE INDEX ix_email ON users (email);\n\n-- the expression lower(email) is not the column email: Seq Scan\nEXPLAIN (COSTS OFF) SELECT * FROM users WHERE lower(email) = 'usuario300@email.com';\n\nCREATE INDEX ix_email_lower ON users (lower(email));\nEXPLAIN SELECT * FROM users WHERE lower(email) = 'usuario300@email.com';"
  },
  "c14-4/11:html": {
   "src": "fb1ff142283a",
@@ -694,8 +694,8 @@
   "en": "date_trunc on timestamptz is not IMMUTABLE"
  },
  "c14-4/17:html": {
-  "src": "d5ba2936fab9",
-  "en": "<p>“The day” of an instant depends on the time zone: 2025-03-10 02:00 in São Paulo is 2025-03-10 05:00 UTC, but 2025-03-09 22:00 in Los Angeles (already on daylight saving time, UTC−7). An index built with one time zone would give wrong answers to sessions in another. The same goes for <code>criado_em::date</code>. The way out is to fix the time zone in the expression, which makes it immutable: the three-argument version of <code>date_trunc</code> (it has existed since PostgreSQL 12, but has only been immutable since 16) or, in any version, <code>AT TIME ZONE</code>:</p>",
+  "src": "b9d9a3863903",
+  "en": "<p>“The day” of an instant depends on the time zone: 2025-03-10 02:00 in São Paulo is 2025-03-10 05:00 UTC, but 2025-03-09 22:00 in Los Angeles (already on daylight saving time, UTC−7). An index built with one time zone would give wrong answers to sessions in another. The same goes for <code>created_at::date</code>. The way out is to fix the time zone in the expression, which makes it immutable: the three-argument version of <code>date_trunc</code> (it has existed since PostgreSQL 12, but has only been immutable since 16) or, in any version, <code>AT TIME ZONE</code>:</p>",
   "allow": "portuguese"
  },
  "c14-4/18:title": {
@@ -727,8 +727,8 @@
   "en": "Trigger the volatility error"
  },
  "c14-4/21:task": {
-  "src": "1679fcb26ab1",
-  "en": "<p>Try to create, on the <code>eventos</code> table, an index on the event's <strong>date</strong> using a cast of <code>criado_em</code> to <code>date</code>. The goal is to see PostgreSQL refuse with SQLSTATE <code>42P17</code>.</p>"
+  "src": "77d9a36722b3",
+  "en": "<p>Try to create, on the <code>events</code> table, an index on the event's <strong>date</strong> using a cast of <code>created_at</code> to <code>date</code>. The goal is to see PostgreSQL refuse with SQLSTATE <code>42P17</code>.</p>"
  },
  "c14-4/21:hints/0": {
   "src": "4dab9a521f96",
@@ -747,8 +747,8 @@
   "en": "Case-insensitive email lookup"
  },
  "c14-4/22:task": {
-  "src": "1c8eedb04a2e",
-  "en": "<p>Login looks up users like this: <code>SELECT id, nome FROM usuarios WHERE lower(email) = 'usuario4500@email.com'</code>. Create the index that makes this query stop using a <code>Seq Scan</code>.</p>"
+  "src": "c525ee1f7038",
+  "en": "<p>Login looks up users like this: <code>SELECT id, name FROM users WHERE lower(email) = 'usuario4500@email.com'</code>. Create the index that makes this query stop using a <code>Seq Scan</code>.</p>"
  },
  "c14-4/22/x0:html": {
   "src": "e07ed6470038",
@@ -764,8 +764,8 @@
   "allow": "portuguese"
  },
  "c14-4/23:task": {
-  "src": "b9465846b95a",
-  "en": "<p>The daily report uses this query, which converts the instant to local time before extracting the date:</p>\n    <p><code>SELECT count(*) FROM eventos WHERE (criado_em AT TIME ZONE 'America/Sao_Paulo')::date = '2025-03-10'</code></p>\n    <p>Create the index that makes the planner use it.</p>"
+  "src": "5ba5ecb23370",
+  "en": "<p>The daily report uses this query, which converts the instant to local time before extracting the date:</p>\n    <p><code>SELECT count(*) FROM events WHERE (created_at AT TIME ZONE 'America/Sao_Paulo')::date = '2025-03-10'</code></p>\n    <p>Create the index that makes the planner use it.</p>"
  },
  "c14-4/23:hints/0": {
   "src": "5bfb48b23f35",
@@ -776,8 +776,8 @@
   "en": "The index expression must be identical to the query's, in double parentheses."
  },
  "c14-4/23/x0:html": {
-  "src": "ac3fb17dbb3d",
-  "en": "<p>It works because <code>timezone(text, timestamptz)</code> (the function behind <code>AT TIME ZONE</code>) is <code>IMMUTABLE</code>: with the time zone as a constant in the expression, the result depends only on <code>criado_em</code>. Time zone rules are treated as immutable (even though, in real life, governments change daylight saving time; PostgreSQL accepts that risk). An alternative that needs no new index is to rewrite the query as a range: <code>criado_em &gt;= '2025-03-10 00:00-03' AND criado_em &lt; '2025-03-11 00:00-03'</code>, which uses an ordinary index on <code>criado_em</code>. When you control the query, that rewrite is usually better than one more index.</p>"
+  "src": "f36159c72f11",
+  "en": "<p>It works because <code>timezone(text, timestamptz)</code> (the function behind <code>AT TIME ZONE</code>) is <code>IMMUTABLE</code>: with the time zone as a constant in the expression, the result depends only on <code>created_at</code>. Time zone rules are treated as immutable (even though, in real life, governments change daylight saving time; PostgreSQL accepts that risk). An alternative that needs no new index is to rewrite the query as a range: <code>created_at &gt;= '2025-03-10 00:00-03' AND created_at &lt; '2025-03-11 00:00-03'</code>, which uses an ordinary index on <code>created_at</code>. When you control the query, that rewrite is usually better than one more index.</p>"
  },
  "c14-5:title": {
   "src": "8cfe11d511e7",
@@ -792,8 +792,8 @@
   "en": "<p>An <em>index-only scan</em> avoids the heap when two conditions hold: every column the query needs is in the index, and the heap page where the row lives is marked <strong>all-visible</strong> in the <em>visibility map</em> (VM). The VM is a small file, with 2 bits per heap page, maintained by <code>VACUUM</code>: one bit says “every tuple on this page is visible to everyone”, the other, “all are frozen”. Any <code>INSERT</code>, <code>UPDATE</code> or <code>DELETE</code> on a page clears its bit.</p>"
  },
  "c14-5/2:title": {
-  "src": "13e1f6a7a582",
-  "en": "The visibility map of eventos after the setup's VACUUM"
+  "src": "da2db541675d",
+  "en": "The visibility map of events after the setup's VACUUM"
  },
  "c14-5/3:html": {
   "src": "76ee9e0bad99",
@@ -804,20 +804,20 @@
   "en": "Index Only Scan and Heap Fetches"
  },
  "c14-5/4:sql": {
-  "src": "44da7dbfdff9",
-  "en": "CREATE INDEX ix_usuario_data ON eventos (usuario_id, criado_em);\n\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT usuario_id, criado_em FROM eventos WHERE usuario_id = 4242;\n\n-- asking for a column that isn't in the index brings the heap back\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT usuario_id, criado_em, tipo FROM eventos WHERE usuario_id = 4242;"
+  "src": "a00db3c1ac5d",
+  "en": "CREATE INDEX ix_user_date ON events (user_id, created_at);\n\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT user_id, created_at FROM events WHERE user_id = 4242;\n\n-- asking for a column that isn't in the index brings the heap back\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT user_id, created_at, type FROM events WHERE user_id = 4242;"
  },
  "c14-5/5:html": {
-  "src": "402cca4bdf09",
-  "en": "<p>In the first plan, <code>Heap Fetches: 0</code>: no visits to the heap. In the second, <code>tipo</code> isn't in the index and the plan becomes an ordinary <code>Bitmap Heap Scan</code> (or <code>Index Scan</code>). The <code>Heap Fetches</code> line is the most important one in an index-only scan: it counts how many entries landed on pages that weren't all-visible and therefore needed the heap. The bit goes off and on in the <a href=\"#c19-7\">figure in chapter 19</a>, with the same query before and after an <code>UPDATE</code> and a <code>VACUUM</code>.</p>"
+  "src": "af757dbd8fe0",
+  "en": "<p>In the first plan, <code>Heap Fetches: 0</code>: no visits to the heap. In the second, <code>type</code> isn't in the index and the plan becomes an ordinary <code>Bitmap Heap Scan</code> (or <code>Index Scan</code>). The <code>Heap Fetches</code> line is the most important one in an index-only scan: it counts how many entries landed on pages that weren't all-visible and therefore needed the heap. The bit goes off and on in the <a href=\"#c19-7\">figure in chapter 19</a>, with the same query before and after an <code>UPDATE</code> and a <code>VACUUM</code>.</p>"
  },
  "c14-5/6:text": {
   "src": "46419aa4a005",
   "en": "Heap Fetches before and after VACUUM"
  },
  "c14-5/7:html": {
-  "src": "8d27a179d797",
-  "en": "<p>The example below runs outside a transaction (because of <code>VACUUM</code>) and works only with the <code>leituras</code> table, which exists for this purpose. It updates 5% of the rows without changing anything (enough to dirty almost every page), measures the index-only scan, runs <code>VACUUM</code> and measures again. You can run it as many times as you like: the result is always the same.</p>"
+  "src": "b838e118b4ba",
+  "en": "<p>The example below runs outside a transaction (because of <code>VACUUM</code>) and works only with the <code>readings</code> table, which exists for this purpose. It updates 5% of the rows without changing anything (enough to dirty almost every page), measures the index-only scan, runs <code>VACUUM</code> and measures again. You can run it as many times as you like: the result is always the same.</p>"
  },
  "c14-5/8:title": {
   "src": "3023c0b59591",
@@ -844,20 +844,20 @@
   "en": "INCLUDE: columns carried, not sorted"
  },
  "c14-5/12:html": {
-  "src": "33743cb9c1ff",
-  "en": "<p>To cover a query, you can put the extra column in as an index key (<code>(usuario_id, valor)</code>) or as payload, with <code>INCLUDE</code> (PostgreSQL 11+). Columns in <code>INCLUDE</code> live only in the leaves, take no part in the order or in the internal pages, and can't be used to bound the search. They serve two purposes: index-only scans, and unique indexes that need to carry extra columns without those columns entering the uniqueness rule.</p>"
+  "src": "e62ff3b4eb30",
+  "en": "<p>To cover a query, you can put the extra column in as an index key (<code>(user_id, value)</code>) or as payload, with <code>INCLUDE</code> (PostgreSQL 11+). Columns in <code>INCLUDE</code> live only in the leaves, take no part in the order or in the internal pages, and can't be used to bound the search. They serve two purposes: index-only scans, and unique indexes that need to carry extra columns without those columns entering the uniqueness rule.</p>"
  },
  "c14-5/13:title": {
   "src": "5517558af2b4",
   "en": "INCLUDE: the column is in the index, but outside the order"
  },
  "c14-5/13:sql": {
-  "src": "1b8147049c1c",
-  "en": "CREATE INDEX ix_cov ON eventos (usuario_id) INCLUDE (valor);\n\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT sum(valor) FROM eventos WHERE usuario_id = 4242;\n\n-- a condition on the included column: it becomes a Filter, not an Index Cond\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT usuario_id, valor FROM eventos WHERE usuario_id = 4242 AND valor > 100;\n\n-- and the included column isn't sorted: Incremental Sort\nEXPLAIN (COSTS OFF)\nSELECT usuario_id, valor FROM eventos WHERE usuario_id BETWEEN 4000 AND 4100 ORDER BY usuario_id, valor;"
+  "src": "671434aa6142",
+  "en": "CREATE INDEX ix_cov ON events (user_id) INCLUDE (value);\n\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT sum(value) FROM events WHERE user_id = 4242;\n\n-- a condition on the included column: it becomes a Filter, not an Index Cond\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT user_id, value FROM events WHERE user_id = 4242 AND value > 100;\n\n-- and the included column isn't sorted: Incremental Sort\nEXPLAIN (COSTS OFF)\nSELECT user_id, value FROM events WHERE user_id BETWEEN 4000 AND 4100 ORDER BY user_id, value;"
  },
  "c14-5/14:html": {
-  "src": "f7ec1fd81e27",
-  "en": "<p>The condition <code>valor &gt; 100</code> shows up as a <code>Filter</code> inside the <code>Index Only Scan</code>: it's evaluated on the index entry (without going to the heap), but only after the search has already been bounded by <code>usuario_id</code> alone. And sorting by <code>valor</code> needed an <code>Incremental Sort</code>. If you need ordering or lookups by <code>valor</code>, it should be a key, not <code>INCLUDE</code>.</p>"
+  "src": "58d013bbeeb2",
+  "en": "<p>The condition <code>value &gt; 100</code> shows up as a <code>Filter</code> inside the <code>Index Only Scan</code>: it's evaluated on the index entry (without going to the heap), but only after the search has already been bounded by <code>user_id</code> alone. And sorting by <code>value</code> needed an <code>Incremental Sort</code>. If you need ordering or lookups by <code>value</code>, it should be a key, not <code>INCLUDE</code>.</p>"
  },
  "c14-5/15:num": {
   "src": "9de7c5678468",
@@ -868,16 +868,16 @@
   "en": "Index Only Scan by user"
  },
  "c14-5/15:task": {
-  "src": "59afb95b2619",
-  "en": "<p>Create an index that makes this query use an <code>Index Only Scan</code>:</p>\n    <p><code>SELECT usuario_id, tipo FROM eventos WHERE usuario_id = 4242</code></p>"
+  "src": "9e4c6a77862e",
+  "en": "<p>Create an index that makes this query use an <code>Index Only Scan</code>:</p>\n    <p><code>SELECT user_id, type FROM events WHERE user_id = 4242</code></p>"
  },
  "c14-5/15:hints/0": {
   "src": "6bdc220103ff",
   "en": "Every column the query uses (in the <code>SELECT</code> and in the <code>WHERE</code>) must be in the index."
  },
  "c14-5/15/x0:html": {
-  "src": "e2abe81ae874",
-  "en": "<p><code>(usuario_id) INCLUDE (tipo)</code> also works and makes the internal pages a little smaller. The choice between key and <code>INCLUDE</code> depends on other queries: if any of them filters or sorts by <code>tipo</code> within the user, it should be a key. The index-only scan only really works because the setup ran <code>VACUUM</code>; on a freshly loaded table without <code>VACUUM</code>, the plan would still say <code>Index Only Scan</code>, but with <code>Heap Fetches</code> equal to the number of rows.</p>"
+  "src": "35e8a34d169e",
+  "en": "<p><code>(user_id) INCLUDE (type)</code> also works and makes the internal pages a little smaller. The choice between key and <code>INCLUDE</code> depends on other queries: if any of them filters or sorts by <code>type</code> within the user, it should be a key. The index-only scan only really works because the setup ran <code>VACUUM</code>; on a freshly loaded table without <code>VACUUM</code>, the plan would still say <code>Index Only Scan</code>, but with <code>Heap Fetches</code> equal to the number of rows.</p>"
  },
  "c14-5/16:num": {
   "src": "4f752f8ee69c",
@@ -888,16 +888,16 @@
   "en": "Summing without touching the heap"
  },
  "c14-5/16:task": {
-  "src": "6f8b9f60d5fd",
-  "en": "<p>This query sums the purchases of a range of users. Create an index that turns it into an <code>Index Only Scan</code>, using <code>INCLUDE</code> for the column that is only read:</p>\n    <p><code>SELECT usuario_id, sum(valor) FROM eventos WHERE usuario_id BETWEEN 1000 AND 1100 GROUP BY usuario_id</code></p>"
+  "src": "5ee2f1629709",
+  "en": "<p>This query sums the purchases of a range of users. Create an index that turns it into an <code>Index Only Scan</code>, using <code>INCLUDE</code> for the column that is only read:</p>\n    <p><code>SELECT user_id, sum(value) FROM events WHERE user_id BETWEEN 1000 AND 1100 GROUP BY user_id</code></p>"
  },
  "c14-5/16:hints/0": {
-  "src": "58af00d90025",
-  "en": "The search and the grouping are by <code>usuario_id</code>; <code>valor</code> is only summed."
+  "src": "7f575ddda85e",
+  "en": "The search and the grouping are by <code>user_id</code>; <code>value</code> is only summed."
  },
  "c14-5/16/x0:html": {
-  "src": "afaeb9a1c0c6",
-  "en": "<p>Since the index delivers rows sorted by <code>usuario_id</code>, the planner can aggregate with <code>GroupAggregate</code> without sorting. Notice that <code>valor</code> is null in 95% of the rows: the index stores those entries anyway (B-tree indexes nulls), and <code>sum</code> ignores them. If the query were only about purchases, a partial index <code>WHERE valor IS NOT NULL</code> would be 20 times smaller; but then the query would need the same predicate for the planner to be able to use it.</p>"
+  "src": "6476bd79a94b",
+  "en": "<p>Since the index delivers rows sorted by <code>user_id</code>, the planner can aggregate with <code>GroupAggregate</code> without sorting. Notice that <code>value</code> is null in 95% of the rows: the index stores those entries anyway (B-tree indexes nulls), and <code>sum</code> ignores them. If the query were only about purchases, a partial index <code>WHERE value IS NOT NULL</code> would be 20 times smaller; but then the query would need the same predicate for the planner to be able to use it.</p>"
  },
  "c14-5/17:num": {
   "src": "97ca0730c880",
@@ -908,16 +908,16 @@
   "en": "Why did the index-only scan go to the heap?"
  },
  "c14-5/17:task": {
-  "src": "fe3b05c1149a",
-  "en": "<p>In production, an <code>EXPLAIN ANALYZE</code> shows <code>Index Only Scan using ix_pedidos_cliente_status</code> with <code>rows=8000</code> and <code>Heap Fetches: 7950</code>. The table receives thousands of <code>UPDATE</code>s per minute on old rows. Explain what is going on and list two possible actions.</p>"
+  "src": "f9c546606a08",
+  "en": "<p>In production, an <code>EXPLAIN ANALYZE</code> shows <code>Index Only Scan using ix_orders_customer_status</code> with <code>rows=8000</code> and <code>Heap Fetches: 7950</code>. The table receives thousands of <code>UPDATE</code>s per minute on old rows. Explain what is going on and list two possible actions.</p>"
  },
  "c14-5/17:solution": {
-  "src": "49bb0a06ec79",
-  "en": "-- Diagnosis\nSELECT relname, n_tup_upd, n_tup_hot_upd, n_dead_tup, last_autovacuum, last_vacuum\nFROM pg_stat_user_tables WHERE relname = 'pedidos';\nSELECT relpages, relallvisible FROM pg_class WHERE relname = 'pedidos';"
+  "src": "22561d1f4943",
+  "en": "-- Diagnosis\nSELECT relname, n_tup_upd, n_tup_hot_upd, n_dead_tup, last_autovacuum, last_vacuum\nFROM pg_stat_user_tables WHERE relname = 'orders';\nSELECT relpages, relallvisible FROM pg_class WHERE relname = 'orders';"
  },
  "c14-5/17/x0:html": {
-  "src": "9f595fcf9f48",
-  "en": "<p>Almost every entry points to heap pages that aren't all-visible: the <code>UPDATE</code>s cleared the visibility map bits and autovacuum isn't keeping up. The index covers the query, but the visibility check forces 7950 trips to the heap. Actions: (1) make autovacuum more aggressive on this table (<code>ALTER TABLE pedidos SET (autovacuum_vacuum_scale_factor = 0.01)</code>, for example), so the VM gets rebuilt more often; (2) reduce the number of dirtied pages, for example by moving heavily updated columns (counters, access timestamps) into a separate table; (3) accept that, on this table, the index-only scan won't help and don't pay the cost of wide indexes just for it. Compare <code>relallvisible</code> with <code>relpages</code>: that ratio is what the planner uses to estimate the cost.</p>"
+  "src": "fda719cfec39",
+  "en": "<p>Almost every entry points to heap pages that aren't all-visible: the <code>UPDATE</code>s cleared the visibility map bits and autovacuum isn't keeping up. The index covers the query, but the visibility check forces 7950 trips to the heap. Actions: (1) make autovacuum more aggressive on this table (<code>ALTER TABLE orders SET (autovacuum_vacuum_scale_factor = 0.01)</code>, for example), so the VM gets rebuilt more often; (2) reduce the number of dirtied pages, for example by moving heavily updated columns (counters, access timestamps) into a separate table; (3) accept that, on this table, the index-only scan won't help and don't pay the cost of wide indexes just for it. Compare <code>relallvisible</code> with <code>relpages</code>: that ratio is what the planner uses to estimate the cost.</p>"
  },
  "c14-6:title": {
   "src": "f55773181a47",
@@ -932,16 +932,16 @@
   "en": "Constraint and index: two catalogs"
  },
  "c14-6/2:html": {
-  "src": "ebb0fb4c6c25",
-  "en": "<p>There are three unique indexes, but only two show up as constraints (<code>p</code> and <code>u</code>; the <code>n</code> row is the <code>NOT NULL</code> constraint, which PostgreSQL 18 started recording in <code>pg_constraint</code>). The <code>cadastro_cpf_uq</code> index guarantees uniqueness and, being a plain unique index (no predicate or expression), can even be the target of a foreign key: PostgreSQL accepts <code>REFERENCES cadastro (cpf)</code> by looking for a unique index on the columns, although the SQL standard requires a constraint. What it can't be is <code>DEFERRABLE</code>, nor show up as a constraint to tools that read <code>pg_constraint</code>. On the other hand, only indexes can be partial or on expressions: “email unique case-insensitively, only among active users” is an index, not a constraint.</p>"
+  "src": "40db46a6098c",
+  "en": "<p>There are three unique indexes, but only two show up as constraints (<code>p</code> and <code>u</code>; the <code>n</code> row is the <code>NOT NULL</code> constraint, which PostgreSQL 18 started recording in <code>pg_constraint</code>). The <code>registration_cpf_uq</code> index guarantees uniqueness and, being a plain unique index (no predicate or expression), can even be the target of a foreign key: PostgreSQL accepts <code>REFERENCES registration (cpf)</code> by looking for a unique index on the columns, although the SQL standard requires a constraint. What it can't be is <code>DEFERRABLE</code>, nor show up as a constraint to tools that read <code>pg_constraint</code>. On the other hand, only indexes can be partial or on expressions: “email unique case-insensitively, only among active users” is an index, not a constraint.</p>"
  },
  "c14-6/3:title": {
   "src": "2a9cd6f083e7",
   "en": "The uniqueness violation"
  },
  "c14-6/3:sql": {
-  "src": "a44154b6493d",
-  "en": "CREATE TABLE cadastro (id int PRIMARY KEY, email text UNIQUE);\nINSERT INTO cadastro VALUES (1, 'ana@x.com'), (2, 'ANA@x.com');  -- goes through: they are different strings\nCREATE UNIQUE INDEX cadastro_email_ci ON cadastro (lower(email));"
+  "src": "749da16f94f4",
+  "en": "CREATE TABLE registration (id int PRIMARY KEY, email text UNIQUE);\nINSERT INTO registration VALUES (1, 'ana@x.com'), (2, 'ANA@x.com');  -- goes through: they are different strings\nCREATE UNIQUE INDEX registration_email_ci ON registration (lower(email));"
  },
  "c14-6/4:html": {
   "src": "57142f134512",
@@ -960,8 +960,8 @@
   "en": "NULLS DISTINCT (the default) and NULLS NOT DISTINCT"
  },
  "c14-6/7:sql": {
-  "src": "efee2007819f",
-  "en": "CREATE TABLE t1 (codigo text UNIQUE);\nINSERT INTO t1 VALUES (NULL), (NULL);          -- accepted\nSELECT count(*) AS nulos_em_t1 FROM t1;\n\nCREATE TABLE t2 (codigo text UNIQUE NULLS NOT DISTINCT);\nINSERT INTO t2 VALUES (NULL), (NULL);          -- rejected"
+  "src": "7971c45c8289",
+  "en": "CREATE TABLE t1 (code text UNIQUE);\nINSERT INTO t1 VALUES (NULL), (NULL);          -- accepted\nSELECT count(*) AS nulls_in_t1 FROM t1;\n\nCREATE TABLE t2 (code text UNIQUE NULLS NOT DISTINCT);\nINSERT INTO t2 VALUES (NULL), (NULL);          -- rejected"
  },
  "c14-6/8:text": {
   "src": "61072fde1a4a",
@@ -976,8 +976,8 @@
   "en": "ON CONFLICT has to match the partial index"
  },
  "c14-6/10:sql": {
-  "src": "3e6b41d06d6d",
-  "en": "CREATE TABLE conta (id int PRIMARY KEY, email text NOT NULL, ativa boolean NOT NULL);\nCREATE UNIQUE INDEX conta_email_ativa ON conta (email) WHERE ativa;\nINSERT INTO conta VALUES (1, 'a@x', true), (2, 'a@x', false), (3, 'a@x', false);\n\n-- with the predicate: the partial index is the arbiter\nINSERT INTO conta VALUES (4, 'a@x', true) ON CONFLICT (email) WHERE ativa DO NOTHING;\n\n-- without the predicate: error 42P10, no unique index matches (email)\nINSERT INTO conta VALUES (5, 'a@x', true) ON CONFLICT (email) DO NOTHING;"
+  "src": "dc0cd7f4aa41",
+  "en": "CREATE TABLE account (id int PRIMARY KEY, email text NOT NULL, active boolean NOT NULL);\nCREATE UNIQUE INDEX account_email_active ON account (email) WHERE active;\nINSERT INTO account VALUES (1, 'a@x', true), (2, 'a@x', false), (3, 'a@x', false);\n\n-- with the predicate: the partial index is the arbiter\nINSERT INTO account VALUES (4, 'a@x', true) ON CONFLICT (email) WHERE active DO NOTHING;\n\n-- without the predicate: error 42P10, no unique index matches (email)\nINSERT INTO account VALUES (5, 'a@x', true) ON CONFLICT (email) DO NOTHING;"
  },
  "c14-6/11:text": {
   "src": "607115483f0f",
@@ -992,12 +992,12 @@
   "en": "LEFT JOIN removed because of the unique key"
  },
  "c14-6/13:sql": {
-  "src": "6c5c57cacfc5",
-  "en": "-- usuarios.id is the PK: the join doesn't change the result and vanishes from the plan\nEXPLAIN (COSTS OFF)\nSELECT e.id, e.tipo FROM eventos e LEFT JOIN usuarios u ON u.id = e.usuario_id WHERE e.id < 10;\n\n-- contadores.visitas isn't unique: the join has to be executed\nEXPLAIN (COSTS OFF)\nSELECT e.id, e.tipo FROM eventos e LEFT JOIN contadores c ON c.visitas = e.usuario_id WHERE e.id < 10;"
+  "src": "0d23b22667c6",
+  "en": "-- usuarios.id is the PK: the join doesn't change the result and vanishes from the plan\nEXPLAIN (COSTS OFF)\nSELECT e.id, e.type FROM events e LEFT JOIN users u ON u.id = e.user_id WHERE e.id < 10;\n\n-- contadores.visitas isn't unique: the join has to be executed\nEXPLAIN (COSTS OFF)\nSELECT e.id, e.type FROM events e LEFT JOIN counters c ON c.visits = e.user_id WHERE e.id < 10;"
  },
  "c14-6/14:html": {
-  "src": "fec701cfb740",
-  "en": "<p>The first plan has only the scan of <code>eventos</code>. ORMs generate this kind of query all the time (“just in case” joins the screen doesn't use), and join removal only happens when there is a constraint or unique index that proves uniqueness.</p>"
+  "src": "3f0f1b8ffa16",
+  "en": "<p>The first plan has only the scan of <code>events</code>. ORMs generate this kind of query all the time (“just in case” joins the screen doesn't use), and join removal only happens when there is a constraint or unique index that proves uniqueness.</p>"
  },
  "c14-6/15:num": {
   "src": "7b2ad5d56360",
@@ -1008,16 +1008,16 @@
   "en": "Case-insensitive unique email among active users"
  },
  "c14-6/15:task": {
-  "src": "ff2398ae3c9c",
-  "en": "<p>Create a unique index on <code>usuarios</code> that prevents two <strong>active</strong> users from having the same email, ignoring case. Inactive users may repeat emails freely.</p>"
+  "src": "2ddb7a847c07",
+  "en": "<p>Create a unique index on <code>users</code> that prevents two <strong>active</strong> users from having the same email, ignoring case. Inactive users may repeat emails freely.</p>"
  },
  "c14-6/15:hints/0": {
-  "src": "b4559ef0692e",
-  "en": "Three ingredients: <code>UNIQUE</code>, the expression <code>lower(email)</code> and the predicate <code>WHERE ativo</code>."
+  "src": "a0bc5a9652b2",
+  "en": "Three ingredients: <code>UNIQUE</code>, the expression <code>lower(email)</code> and the predicate <code>WHERE active</code>."
  },
  "c14-6/15/x0:html": {
-  "src": "e42344a9b98b",
-  "en": "<p>The check tries to register repeated emails. In the catalog, the index is in <code>pg_index</code>: <code>indexprs</code> holds the expressions and <code>indpred</code> the predicate, in internal form; <code>pg_get_expr</code> converts them to text. This kind of rule can't be a <code>UNIQUE</code> constraint (constraints accept neither expressions nor predicates) and so it can't be the target of a foreign key. With the index created, <code>INSERT … ON CONFLICT (lower(email)) WHERE ativo DO UPDATE …</code> works as an upsert.</p>"
+  "src": "b3d889be1532",
+  "en": "<p>The check tries to register repeated emails. In the catalog, the index is in <code>pg_index</code>: <code>indexprs</code> holds the expressions and <code>indpred</code> the predicate, in internal form; <code>pg_get_expr</code> converts them to text. This kind of rule can't be a <code>UNIQUE</code> constraint (constraints accept neither expressions nor predicates) and so it can't be the target of a foreign key. With the index created, <code>INSERT … ON CONFLICT (lower(email)) WHERE active DO UPDATE …</code> works as an upsert.</p>"
  },
  "c14-6/16:num": {
   "src": "2418af01c72c",
@@ -1028,16 +1028,16 @@
   "en": "Run into the partial uniqueness"
  },
  "c14-6/16:task": {
-  "src": "1bdb415e95da",
-  "en": "<p>Create the index <code>CREATE UNIQUE INDEX ON usuarios (lower(email)) WHERE ativo</code> and then insert an <strong>active</strong> user with the email <code>'USUARIO1@correio.com.br'</code> (user 1 already has that email in lowercase and is active). Fill the other columns with any valid value. The goal is error <code>23505</code>.</p>"
+  "src": "a678cf6eb546",
+  "en": "<p>Create the index <code>CREATE UNIQUE INDEX ON users (lower(email)) WHERE active</code> and then insert an <strong>active</strong> user with the email <code>'USUARIO1@correio.com.br'</code> (user 1 already has that email in lowercase and is active). Fill the other columns with any valid value. The goal is error <code>23505</code>.</p>"
  },
  "c14-6/16:hints/0": {
-  "src": "c74974897e3b",
-  "en": "The columns of <code>usuarios</code>: <code>id, email, nome, uf, criado_em, ativo</code>."
+  "src": "19ca396f4039",
+  "en": "The columns of <code>users</code>: <code>id, email, name, state, created_at, active</code>."
  },
  "c14-6/16:solution": {
-  "src": "1e95ffccb5b6",
-  "en": "CREATE UNIQUE INDEX ON usuarios (lower(email)) WHERE ativo;\nINSERT INTO usuarios VALUES (99999, 'USUARIO1@correio.com.br', 'Test', 'SP', '2025-01-01', true);",
+  "src": "2cd4f31e9c87",
+  "en": "CREATE UNIQUE INDEX ON users (lower(email)) WHERE active;\nINSERT INTO users VALUES (99999, 'USUARIO1@correio.com.br', 'Test', 'SP', '2025-01-01', true);",
   "allow": "literals"
  },
  "c14-6/16/x0:html": {
@@ -1113,8 +1113,8 @@
   "en": "BitmapOr: OR across different columns"
  },
  "c14-7/15:html": {
-  "src": "9b36f2583caf",
-  "en": "<p>Without an index on both columns, an <code>OR</code> across different columns forces a read of the whole table: there is no single range of any index that contains all the answers. With both indexes, <code>BitmapOr</code> unites the two sets. That's why, in queries with <code>OR</code>, a composite index <code>(usuario_id, criado_em)</code> doesn't replace two simple indexes.</p>"
+  "src": "3172f8b67adc",
+  "en": "<p>Without an index on both columns, an <code>OR</code> across different columns forces a read of the whole table: there is no single range of any index that contains all the answers. With both indexes, <code>BitmapOr</code> unites the two sets. That's why, in queries with <code>OR</code>, a composite index <code>(user_id, created_at)</code> doesn't replace two simple indexes.</p>"
  },
  "c14-7/16:label": {
   "src": "86e48f9205c0",
@@ -1125,8 +1125,8 @@
   "en": "One composite index or several simple ones?"
  },
  "c14-7/16/0:html": {
-  "src": "20990e7684ad",
-  "en": "<p><code>BitmapAnd</code> makes single-column indexes combinable, but it isn't free: each index is walked in full over the requested range (the 20 thousand <code>usuario_id &lt; 2000</code> were read to end up with 100), and the result loses its order. For a frequent and selective combination of filters, a composite index is faster. For search screens with optional filters on many columns (the user picks which to fill in), several simple indexes combined through bitmaps are usually the most reasonable strategy.</p>"
+  "src": "8bc725a6bd25",
+  "en": "<p><code>BitmapAnd</code> makes single-column indexes combinable, but it isn't free: each index is walked in full over the requested range (the 20 thousand <code>user_id &lt; 2000</code> were read to end up with 100), and the result loses its order. For a frequent and selective combination of filters, a composite index is faster. For search screens with optional filters on many columns (the user picks which to fill in), several simple indexes combined through bitmaps are usually the most reasonable strategy.</p>"
  },
  "c14-7/17:num": {
   "src": "e815d4ec5460",
@@ -1137,16 +1137,16 @@
   "en": "Make a BitmapAnd appear"
  },
  "c14-7/17:task": {
-  "src": "e15718f19b74",
-  "en": "<p>Create <strong>two single-column indexes</strong> that make the planner combine them with <code>BitmapAnd</code> in this query:</p>\n    <p><code>SELECT * FROM eventos WHERE pais = 'AR' AND tipo = 'compra'</code></p>"
+  "src": "34c5c8c04e04",
+  "en": "<p>Create <strong>two single-column indexes</strong> that make the planner combine them with <code>BitmapAnd</code> in this query:</p>\n    <p><code>SELECT * FROM events WHERE country = 'AR' AND type = 'compra'</code></p>"
  },
  "c14-7/17:hints/0": {
   "src": "503bd850fce2",
   "en": "One index for each column in the <code>WHERE</code>."
  },
  "c14-7/17/x0:html": {
-  "src": "274f67c45647",
-  "en": "<p>Neither condition is selective on its own (10% and 4.5%), but the intersection is small. The planner estimates the size of the intersection by multiplying the selectivities, assuming the columns are independent. If <code>pais</code> and <code>tipo</code> were correlated (for example, purchases almost only in Brazil), that estimate would be wrong. The next chapter shows how to measure and fix that with <code>CREATE STATISTICS</code>.</p>"
+  "src": "99ef235118d2",
+  "en": "<p>Neither condition is selective on its own (10% and 4.5%), but the intersection is small. The planner estimates the size of the intersection by multiplying the selectivities, assuming the columns are independent. If <code>country</code> and <code>type</code> were correlated (for example, purchases almost only in Brazil), that estimate would be wrong. The next chapter shows how to measure and fix that with <code>CREATE STATISTICS</code>.</p>"
  },
  "c14-7/18:num": {
   "src": "52ca9178491f",
@@ -1157,20 +1157,20 @@
   "en": "An OR that uses an index"
  },
  "c14-7/18:task": {
-  "src": "4ba15a6054f8",
-  "en": "<p>Make this query stop reading the whole table:</p>\n    <p><code>SELECT id FROM eventos WHERE usuario_id = 123 OR valor &gt; 505</code></p>"
+  "src": "f13e899b3ec2",
+  "en": "<p>Make this query stop reading the whole table:</p>\n    <p><code>SELECT id FROM events WHERE user_id = 123 OR value &gt; 505</code></p>"
  },
  "c14-7/18:hints/0": {
   "src": "393f8e55137b",
   "en": "An <code>OR</code> across different columns needs an index for each side."
  },
  "c14-7/18:hints/1": {
-  "src": "6cd5ee7f45a5",
-  "en": "For <code>valor &gt; 505</code>, an ordinary index works; a partial index <code>WHERE valor IS NOT NULL</code> would be smaller, but the planner has to prove that <code>valor &gt; 505</code> implies <code>valor IS NOT NULL</code> (it can, because <code>&gt;</code> is strict)."
+  "src": "0b351aeb8199",
+  "en": "For <code>value &gt; 505</code>, an ordinary index works; a partial index <code>WHERE value IS NOT NULL</code> would be smaller, but the planner has to prove that <code>value &gt; 505</code> implies <code>value IS NOT NULL</code> (it can, because <code>&gt;</code> is strict)."
  },
  "c14-7/18/x0:html": {
-  "src": "af7c389421a7",
-  "en": "<p>If either of the two indexes is missing, the plan goes back to a <code>Seq Scan</code>: the index on one side of the <code>OR</code> doesn't help find the rows on the other side. An equivalent rewrite is <code>SELECT id FROM eventos WHERE usuario_id = 123 UNION SELECT id FROM eventos WHERE valor &gt; 505</code>, which is sometimes faster because each branch can use a normal <code>Index Scan</code>. PostgreSQL 18 also started turning some <code>OR</code>s on the <em>same</em> column into <code>= ANY(…)</code>, which allows a single index to be used.</p>"
+  "src": "08a7f1e35eb1",
+  "en": "<p>If either of the two indexes is missing, the plan goes back to a <code>Seq Scan</code>: the index on one side of the <code>OR</code> doesn't help find the rows on the other side. An equivalent rewrite is <code>SELECT id FROM events WHERE user_id = 123 UNION SELECT id FROM events WHERE value &gt; 505</code>, which is sometimes faster because each branch can use a normal <code>Index Scan</code>. PostgreSQL 18 also started turning some <code>OR</code>s on the <em>same</em> column into <code>= ANY(…)</code>, which allows a single index to be used.</p>"
  },
  "c14-8:title": {
   "src": "54975c388381",
@@ -1213,8 +1213,8 @@
   "en": "GIN on an array: containment uses it, = ANY doesn't"
  },
  "c14-8/8:sql": {
-  "src": "2cfff9d83361",
-  "en": "CREATE INDEX ix_tags ON documentos USING gin (tags);\n\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT count(*) FROM documentos WHERE tags @> ARRAY['urgente'];\n\nEXPLAIN (COSTS OFF) SELECT count(*) FROM documentos WHERE tags && ARRAY['urgente', 'interno'];\n\n-- semantically the same as the first, but = ANY isn't an operator of the array_ops opclass\nEXPLAIN (COSTS OFF) SELECT count(*) FROM documentos WHERE 'urgente' = ANY (tags);"
+  "src": "b28f3c97799f",
+  "en": "CREATE INDEX ix_tags ON documents USING gin (tags);\n\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT count(*) FROM documents WHERE tags @> ARRAY['urgente'];\n\nEXPLAIN (COSTS OFF) SELECT count(*) FROM documents WHERE tags && ARRAY['urgente', 'interno'];\n\n-- semantically the same as the first, but = ANY isn't an operator of the array_ops opclass\nEXPLAIN (COSTS OFF) SELECT count(*) FROM documents WHERE 'urgente' = ANY (tags);"
  },
  "c14-8/9:html": {
   "src": "8754d363af34",
@@ -1229,8 +1229,8 @@
   "en": "GIN on jsonb: the operator decides"
  },
  "c14-8/11:sql": {
-  "src": "2f9077911aae",
-  "en": "CREATE INDEX ix_meta      ON documentos USING gin (meta);\nCREATE INDEX ix_meta_path ON documentos USING gin (meta jsonb_path_ops);\n\nSELECT relname, pg_size_pretty(pg_relation_size(oid)) AS tamanho\nFROM pg_class WHERE relname IN ('ix_meta', 'ix_meta_path') ORDER BY relname;\n\nEXPLAIN (COSTS OFF) SELECT count(*) FROM documentos WHERE meta @> '{\"status\": \"rascunho\"}';\n\n-- ->> returns text: GIN has no operator for that\nEXPLAIN (COSTS OFF) SELECT count(*) FROM documentos WHERE meta ->> 'status' = 'rascunho';"
+  "src": "df96df9c362d",
+  "en": "CREATE INDEX ix_meta      ON documents USING gin (meta);\nCREATE INDEX ix_meta_path ON documents USING gin (meta jsonb_path_ops);\n\nSELECT relname, pg_size_pretty(pg_relation_size(oid)) AS size\nFROM pg_class WHERE relname IN ('ix_meta', 'ix_meta_path') ORDER BY relname;\n\nEXPLAIN (COSTS OFF) SELECT count(*) FROM documents WHERE meta @> '{\"status\": \"rascunho\"}';\n\n-- ->> returns text: GIN has no operator for that\nEXPLAIN (COSTS OFF) SELECT count(*) FROM documents WHERE meta ->> 'status' = 'rascunho';"
  },
  "c14-8/12:html": {
   "src": "46ab5f47d084",
@@ -1245,8 +1245,8 @@
   "en": "pg_trgm: LIKE in the middle of the string"
  },
  "c14-8/14:sql": {
-  "src": "a7b65881d7ad",
-  "en": "SELECT show_trgm('Rust');\n\nCREATE INDEX ix_titulo_trgm ON documentos USING gin (titulo gin_trgm_ops);\n\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT id, titulo FROM documentos WHERE titulo ILIKE '%rust 12%';\n\n-- patterns shorter than 3 characters don't produce useful trigrams\nEXPLAIN (COSTS OFF) SELECT id, titulo FROM documentos WHERE titulo LIKE '%Go%';\n\n-- similarity: tolerates typos\nSELECT id, titulo, round(similarity(titulo, 'Tutorial de Rus 1205')::numeric, 3) AS sim\nFROM documentos WHERE titulo % 'Tutorial de Rus 1205'\nORDER BY sim DESC, id LIMIT 3;"
+  "src": "9dfc347091a9",
+  "en": "SELECT show_trgm('Rust');\n\nCREATE INDEX ix_title_trgm ON documents USING gin (title gin_trgm_ops);\n\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT id, title FROM documents WHERE title ILIKE '%rust 12%';\n\n-- patterns shorter than 3 characters don't produce useful trigrams\nEXPLAIN (COSTS OFF) SELECT id, title FROM documents WHERE title LIKE '%Go%';\n\n-- similarity: tolerates typos\nSELECT id, title, round(similarity(title, 'Tutorial de Rus 1205')::numeric, 3) AS sim\nFROM documents WHERE title % 'Tutorial de Rus 1205'\nORDER BY sim DESC, id LIMIT 3;"
  },
  "c14-8/15:html": {
   "src": "94cb042c8087",
@@ -1277,23 +1277,23 @@
   "en": "GiST on ranges"
  },
  "c14-8/20:html": {
-  "src": "91837df8e7c5",
-  "en": "<p>The most valuable use of GiST in applications is the <strong>exclusion constraint</strong>: a generalization of <code>UNIQUE</code> in which “conflict” is defined by arbitrary operators. “No booking of the same room may overlap another” becomes <code>EXCLUDE USING gist (sala WITH =, periodo WITH &amp;&amp;)</code>. The <code>=</code> on <code>int</code> in a GiST index comes from the <code>btree_gist</code> extension, already installed here.</p>"
+  "src": "90e47a4b04a9",
+  "en": "<p>The most valuable use of GiST in applications is the <strong>exclusion constraint</strong>: a generalization of <code>UNIQUE</code> in which “conflict” is defined by arbitrary operators. “No booking of the same room may overlap another” becomes <code>EXCLUDE USING gist (room WITH =, period WITH &amp;&amp;)</code>. The <code>=</code> on <code>int</code> in a GiST index comes from the <code>btree_gist</code> extension, already installed here.</p>"
  },
  "c14-8/21:title": {
   "src": "343f8c7b2e44",
   "en": "Exclusion constraint: no overlapping bookings"
  },
  "c14-8/21:sql": {
-  "src": "9ac8bbd93afd",
-  "en": "ALTER TABLE salas_reservas\n  ADD CONSTRAINT sem_conflito EXCLUDE USING gist (sala WITH =, periodo WITH &&);\n\nSELECT conname, contype, pg_get_constraintdef(oid)\nFROM pg_constraint WHERE conrelid = 'salas_reservas'::regclass AND contype = 'x';\n\n-- room 3 is booked from 08:00 to 08:50 on day 1\n-- touching isn't overlapping: ranges are half-open [start, end)\nINSERT INTO salas_reservas VALUES (99998, 3, tstzrange('2025-01-01 08:50', '2025-01-01 09:00'));\n\n-- overlapping is forbidden\nINSERT INTO salas_reservas VALUES (99999, 3, tstzrange('2025-01-01 08:30', '2025-01-01 09:30'));"
+  "src": "0aaae821be12",
+  "en": "ALTER TABLE room_bookings\n  ADD CONSTRAINT without_conflict EXCLUDE USING gist (room WITH =, period WITH &&);\n\nSELECT conname, contype, pg_get_constraintdef(oid)\nFROM pg_constraint WHERE conrelid = 'room_bookings'::regclass AND contype = 'x';\n\n-- room 3 is booked from 08:00 to 08:50 on day 1\n-- touching isn't overlapping: ranges are half-open [start, end)\nINSERT INTO room_bookings VALUES (99998, 3, tstzrange('2025-01-01 08:50', '2025-01-01 09:00'));\n\n-- overlapping is forbidden\nINSERT INTO room_bookings VALUES (99999, 3, tstzrange('2025-01-01 08:30', '2025-01-01 09:30'));"
  },
  "c14-8/22:html": {
   "src": "68425c01228d",
   "en": "<p>The first insert goes through: the range <code>[08:00, 08:50)</code> doesn't include 08:50, so starting at 08:50 doesn't conflict. The second fails with <code>23P01</code> (<code>exclusion_violation</code>), and the message's <code>DETAIL</code> shows the booking it conflicts with. This guarantee is impossible to get right with a <code>SELECT</code> before the <code>INSERT</code> in the application, because two concurrent transactions can check at the same time and both insert. The constraint does the check in the index, with the same waiting mechanism that <code>UNIQUE</code> uses.</p>"
  },
  "c14-8/23:html": {
-  "src": "eedad13bcc80",
+  "src": "b286a71cec52",
   "en": "<p>GiST also orders by distance: <code>ORDER BY local &lt;-&gt; point LIMIT k</code> is a k-nearest-neighbors (KNN) search that descends the tree through the most promising branches, without computing the distance for every row:</p>",
   "allow": "code"
  },
@@ -1326,8 +1326,8 @@
   "en": "BRIN: the 24 kB index"
  },
  "c14-8/29:sql": {
-  "src": "c7aee4617408",
-  "en": "CREATE INDEX ix_brin  ON eventos USING brin (criado_em);\nCREATE INDEX ix_btree ON eventos (criado_em);\n\nSELECT relname, pg_relation_size(oid) AS bytes, pg_size_pretty(pg_relation_size(oid)) AS tamanho\nFROM pg_class WHERE relname IN ('ix_brin', 'ix_btree') ORDER BY bytes;\n\nDROP INDEX ix_btree;\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT count(*) FROM eventos WHERE criado_em >= '2025-03-01' AND criado_em < '2025-03-08';\n\n-- the contents of the BRIN: one row per range of 128 pages\nSELECT blknum, value FROM brin_page_items(get_raw_page('ix_brin', 2), 'ix_brin') LIMIT 4;"
+  "src": "2f7cf62cdb4c",
+  "en": "CREATE INDEX ix_brin  ON events USING brin (created_at);\nCREATE INDEX ix_btree ON events (created_at);\n\nSELECT relname, pg_relation_size(oid) AS bytes, pg_size_pretty(pg_relation_size(oid)) AS size\nFROM pg_class WHERE relname IN ('ix_brin', 'ix_btree') ORDER BY bytes;\n\nDROP INDEX ix_btree;\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT count(*) FROM events WHERE created_at >= '2025-03-01' AND created_at < '2025-03-08';\n\n-- the contents of the BRIN: one row per range of 128 pages\nSELECT blknum, value FROM brin_page_items(get_raw_page('ix_brin', 2), 'ix_brin') LIMIT 4;"
  },
  "c14-8/30:html": {
   "src": "282b5777bb62",
@@ -1350,7 +1350,7 @@
   "en": "Bloom and other extensions"
  },
  "c14-8/33/0:html": {
-  "src": "9009d24a1004",
+  "src": "d91a4e114099",
   "en": "<p>The <code>bloom</code> extension (from contrib; it ships with PostgreSQL, but isn't created in the loja database) creates a signature index: for each row, a Bloom filter with bits from several columns. It serves equality on any combination of columns with a single index, accepting false positives that the recheck eliminates. It's useful for wide tables with arbitrary equality filters; for everything else, several B-trees combined through bitmaps are usually better. There's also SP-GiST (space-partitioned trees: quadtrees, radix trees for text prefixes and IP addresses) and, outside core, vector indexes (pgvector: HNSW, IVFFlat).</p>"
  },
  "c14-8/34:lang": {
@@ -1362,7 +1362,7 @@
   "en": "SQL (PostgreSQL with contrib)"
  },
  "c14-8/34:text": {
-  "src": "029e6208e2d9",
+  "src": "f8642a5c2815",
   "en": "CREATE EXTENSION bloom;\nCREATE INDEX ix_bloom ON wide_orders USING bloom (c1, c2, c3, c4, c5)\n  WITH (length = 80, col1 = 2, col2 = 2, col3 = 4);\n-- works for WHERE c2 = 10 AND c4 = 7, or any other combination of equalities",
   "allow": "code"
  },
@@ -1375,16 +1375,16 @@
   "en": "Searching for a snippet of the title"
  },
  "c14-8/35:task": {
-  "src": "717b60d68ed8",
-  "en": "<p>The system's search uses <code>ILIKE</code> with wildcards on both sides. Create the index that makes this query stop reading the whole table:</p>\n    <p><code>SELECT id, titulo FROM documentos WHERE titulo ILIKE '%kubernetes 77%'</code></p>"
+  "src": "741911949ac2",
+  "en": "<p>The system's search uses <code>ILIKE</code> with wildcards on both sides. Create the index that makes this query stop reading the whole table:</p>\n    <p><code>SELECT id, title FROM documents WHERE title ILIKE '%kubernetes 77%'</code></p>"
  },
  "c14-8/35:hints/0": {
   "src": "5b63d03f493b",
   "en": "The <code>pg_trgm</code> extension is already installed. You need a GIN (or GiST) with the trigram opclass."
  },
  "c14-8/35/x0:html": {
-  "src": "7bb6ec1d5c0e",
-  "en": "<p><code>gist_trgm_ops</code> would also work, with an index that's smaller and cheaper to update, but slower to read, and with one advantage: only GiST supports <code>ORDER BY titulo &lt;-&gt; 'text'</code> (most similar first) straight from the index. Notice that <code>ILIKE</code> works with the index because the trigrams are extracted in lowercase; the recheck takes care of the exact comparison.</p>",
+  "src": "3a74d9e49072",
+  "en": "<p><code>gist_trgm_ops</code> would also work, with an index that's smaller and cheaper to update, but slower to read, and with one advantage: only GiST supports <code>ORDER BY title &lt;-&gt; 'text'</code> (most similar first) straight from the index. Notice that <code>ILIKE</code> works with the index because the trigrams are extracted in lowercase; the recheck takes care of the exact comparison.</p>",
   "allow": "code"
  },
  "c14-8/36:num": {
@@ -1396,8 +1396,8 @@
   "en": "The author inside the JSON"
  },
  "c14-8/36:task": {
-  "src": "4793544bedbc",
-  "en": "<p>This query filters on a specific field of the <code>jsonb</code>:</p>\n    <p><code>SELECT id FROM documentos WHERE meta -&gt;&gt; 'autor' = 'autor7'</code></p>\n    <p>Create an index it can use <strong>without rewriting the query</strong>.</p>"
+  "src": "0dd9fcbfd6af",
+  "en": "<p>This query filters on a specific field of the <code>jsonb</code>:</p>\n    <p><code>SELECT id FROM documents WHERE meta -&gt;&gt; 'author' = 'autor7'</code></p>\n    <p>Create an index it can use <strong>without rewriting the query</strong>.</p>"
  },
  "c14-8/36:hints/0": {
   "src": "6417ba7b4858",
@@ -1408,8 +1408,8 @@
   "en": "A B-tree expression index: double parentheses."
  },
  "c14-8/36/x0:html": {
-  "src": "d6a9260a42b3",
-  "en": "<p>If you could rewrite the query, <code>WHERE meta @&gt; '{\"autor\": \"autor7\"}'</code> with a GIN on <code>meta</code> would also work, and that same GIN would serve filters on any other key. The choice depends on the access pattern: a hot, fixed field calls for a B-tree expression index (small, supports ranges and ordering); varied filters call for GIN. Note that the expression index gets its own statistics at the next <code>ANALYZE</code>, which improves the planner's estimates for that field.</p>"
+  "src": "a0b8c4304a37",
+  "en": "<p>If you could rewrite the query, <code>WHERE meta @&gt; '{\"author\": \"autor7\"}'</code> with a GIN on <code>meta</code> would also work, and that same GIN would serve filters on any other key. The choice depends on the access pattern: a hot, fixed field calls for a B-tree expression index (small, supports ranges and ordering); varied filters call for GIN. Note that the expression index gets its own statistics at the next <code>ANALYZE</code>, which improves the planner's estimates for that field.</p>"
  },
  "c14-8/37:num": {
   "src": "1a5d98ccd399",
@@ -1420,8 +1420,8 @@
   "en": "The nearest store"
  },
  "c14-8/37:task": {
-  "src": "0a4edf08ff79",
-  "en": "<p>Create the index that makes this query find the 3 nearest stores without sorting the whole table:</p>\n    <p><code>SELECT id, nome FROM lojas ORDER BY local &lt;-&gt; point(10, 10) LIMIT 3</code></p>"
+  "src": "765dc1b768a6",
+  "en": "<p>Create the index that makes this query find the 3 nearest stores without sorting the whole table:</p>\n    <p><code>SELECT id, name FROM stores ORDER BY local &lt;-&gt; point(10, 10) LIMIT 3</code></p>"
  },
  "c14-8/37/x0:html": {
   "src": "cb4222534471",
@@ -1436,11 +1436,11 @@
   "en": "Bookings without conflicts"
  },
  "c14-8/38:task": {
-  "src": "388b955cfc3b",
-  "en": "<p>Add to the <code>salas_reservas</code> table a constraint named <code>reserva_sem_sobreposicao</code> that prevents two bookings of the <strong>same room</strong> with overlapping periods.</p>"
+  "src": "4266edd2c394",
+  "en": "<p>Add to the <code>room_bookings</code> table a constraint named <code>booking_no_overlap</code> that prevents two bookings of the <strong>same room</strong> with overlapping periods.</p>"
  },
  "c14-8/38:hints/0": {
-  "src": "9e0b3fd1dbab",
+  "src": "36d3b0556abd",
   "en": "<code>ALTER TABLE … ADD CONSTRAINT name EXCLUDE USING gist (column WITH operator, …)</code>",
   "allow": "code"
  },
@@ -1449,8 +1449,8 @@
   "en": "Equality for the room, overlap (<code>&amp;&amp;</code>) for the period."
  },
  "c14-8/38/x0:html": {
-  "src": "3df3903802f5",
-  "en": "<p>The order of the columns in the constraint matters for the GiST index it creates, but not for the rule. A common variation: canceled bookings shouldn't block the time slot. Exclusion constraints accept <code>WHERE</code>, like partial indexes: <code>EXCLUDE USING gist (sala WITH =, periodo WITH &amp;&amp;) WHERE (status &lt;&gt; 'canceled')</code>. PostgreSQL 18 also brought <code>WITHOUT OVERLAPS</code> for temporal primary and unique keys, which uses this same mechanism underneath.</p>",
+  "src": "1fd113959f41",
+  "en": "<p>The order of the columns in the constraint matters for the GiST index it creates, but not for the rule. A common variation: canceled bookings shouldn't block the time slot. Exclusion constraints accept <code>WHERE</code>, like partial indexes: <code>EXCLUDE USING gist (room WITH =, period WITH &amp;&amp;) WHERE (status &lt;&gt; 'canceled')</code>. PostgreSQL 18 also brought <code>WITHOUT OVERLAPS</code> for temporal primary and unique keys, which uses this same mechanism underneath.</p>",
   "allow": "code"
  },
  "c14-8/39:num": {
@@ -1462,8 +1462,8 @@
   "en": "A tiny index for dates"
  },
  "c14-8/39:task": {
-  "src": "b9fb70d9ff1b",
-  "en": "<p>The <code>eventos</code> table is append-only and <code>criado_em</code> grows with the physical order. Create on <code>criado_em</code> an index smaller than 100 kB that the planner uses for date-range queries.</p>"
+  "src": "071f5bdab2f3",
+  "en": "<p>The <code>events</code> table is append-only and <code>created_at</code> grows with the physical order. Create on <code>created_at</code> an index smaller than 100 kB that the planner uses for date-range queries.</p>"
  },
  "c14-8/39:hints/0": {
   "src": "ba2da61254e9",
@@ -1522,8 +1522,8 @@
   "en": "WAL generated by 20 thousand INSERTs, with and without indexes"
  },
  "c14-9/3:sql": {
-  "src": "a82a5c23d7c2",
-  "en": "CREATE TABLE sem_ix (id int, a int, b int, c text);\nCREATE TABLE com_ix (id int PRIMARY KEY, a int, b int, c text);\nCREATE INDEX ON com_ix (a);\nCREATE INDEX ON com_ix (b);\nCREATE INDEX ON com_ix (c);\nCREATE INDEX ON com_ix (a, b);\n\nCREATE TEMP TABLE marca (etapa text, lsn pg_lsn);\nINSERT INTO marca VALUES ('start', pg_current_wal_insert_lsn());\nINSERT INTO sem_ix SELECT g, g % 1000, (g * 7) % 5000, 'x' || g FROM generate_series(1, 20000) g;\nINSERT INTO marca VALUES ('no indexes', pg_current_wal_insert_lsn());\nINSERT INTO com_ix SELECT g, g % 1000, (g * 7) % 5000, 'x' || g FROM generate_series(1, 20000) g;\nINSERT INTO marca VALUES ('5 indexes', pg_current_wal_insert_lsn());\n\nSELECT etapa, pg_size_pretty(lsn - lag(lsn) OVER (ORDER BY lsn)) AS wal_gerado FROM marca;\nSELECT pg_size_pretty(pg_relation_size('com_ix')) AS heap, pg_size_pretty(pg_indexes_size('com_ix')) AS indices;",
+  "src": "e2a2527cafff",
+  "en": "CREATE TABLE without_ix (id int, a int, b int, c text);\nCREATE TABLE with_ix (id int PRIMARY KEY, a int, b int, c text);\nCREATE INDEX ON with_ix (a);\nCREATE INDEX ON with_ix (b);\nCREATE INDEX ON with_ix (c);\nCREATE INDEX ON with_ix (a, b);\n\nCREATE TEMP TABLE marks (phase text, lsn pg_lsn);\nINSERT INTO marks VALUES ('start', pg_current_wal_insert_lsn());\nINSERT INTO without_ix SELECT g, g % 1000, (g * 7) % 5000, 'x' || g FROM generate_series(1, 20000) g;\nINSERT INTO marks VALUES ('no indexes', pg_current_wal_insert_lsn());\nINSERT INTO with_ix SELECT g, g % 1000, (g * 7) % 5000, 'x' || g FROM generate_series(1, 20000) g;\nINSERT INTO marks VALUES ('5 indexes', pg_current_wal_insert_lsn());\n\nSELECT phase, pg_size_pretty(lsn - lag(lsn) OVER (ORDER BY lsn)) AS wal_generated FROM marks;\nSELECT pg_size_pretty(pg_relation_size('with_ix')) AS heap, pg_size_pretty(pg_indexes_size('with_ix')) AS indexes;",
   "allow": "literals"
  },
  "c14-9/4:html": {
@@ -1539,16 +1539,16 @@
   "en": "HOT updates and the index that blocks them"
  },
  "c14-9/7:html": {
-  "src": "ca65c58f3ee0",
-  "en": "<p>An <code>UPDATE</code> that doesn't change any indexed column, and whose new version fits on the same page, can be a <strong>HOT update</strong> (<em>heap-only tuple</em>): the new version is chained to the old one within the page, and no index gets a new entry. The indexes keep pointing to the old version, which redirects to the new one. HOT drastically reduces the cost of updates and index bloat. Two conditions: free space on the page (hence the <code>fillfactor = 70</code> of the <code>contadores</code> table) and no indexed column modified.</p>"
+  "src": "20b7b092b8eb",
+  "en": "<p>An <code>UPDATE</code> that doesn't change any indexed column, and whose new version fits on the same page, can be a <strong>HOT update</strong> (<em>heap-only tuple</em>): the new version is chained to the old one within the page, and no index gets a new entry. The indexes keep pointing to the old version, which redirects to the new one. HOT drastically reduces the cost of updates and index bloat. Two conditions: free space on the page (hence the <code>fillfactor = 70</code> of the <code>counters</code> table) and no indexed column modified.</p>"
  },
  "c14-9/8:title": {
-  "src": "c64939109715",
-  "en": "An index on atualizado_em kills HOT updates"
+  "src": "dc3389e265e4",
+  "en": "An index on updated_at kills HOT updates"
  },
  "c14-9/8:sql": {
-  "src": "c6f428393890",
-  "en": "-- snapshot of the transaction's counters, to measure only the difference\nCREATE TEMP TABLE antes AS\n  SELECT n_tup_upd, n_tup_hot_upd FROM pg_stat_xact_user_tables WHERE relname = 'contadores';\n\n-- only visitas changes: the 200 updates can be HOT\nUPDATE contadores SET visitas = visitas + 1 WHERE id % 10 = 0;\nSELECT s.n_tup_upd - a.n_tup_upd AS updates, s.n_tup_hot_upd - a.n_tup_hot_upd AS hot\nFROM pg_stat_xact_user_tables s, antes a WHERE s.relname = 'contadores';\n\n-- now atualizado_em is indexed, and it changes too\nCREATE INDEX ix_atualizado ON contadores (atualizado_em);\nUPDATE antes SET (n_tup_upd, n_tup_hot_upd) =\n  (SELECT n_tup_upd, n_tup_hot_upd FROM pg_stat_xact_user_tables WHERE relname = 'contadores');\nUPDATE contadores SET visitas = visitas + 1, atualizado_em = atualizado_em + interval '1 second'\nWHERE id % 10 = 0;\nSELECT s.n_tup_upd - a.n_tup_upd AS updates, s.n_tup_hot_upd - a.n_tup_hot_upd AS hot\nFROM pg_stat_xact_user_tables s, antes a WHERE s.relname = 'contadores';"
+  "src": "e2b95a3de9fa",
+  "en": "-- snapshot of the transaction's counters, to measure only the difference\nCREATE TEMP TABLE before AS\n  SELECT n_tup_upd, n_tup_hot_upd FROM pg_stat_xact_user_tables WHERE relname = 'counters';\n\n-- only visitas changes: the 200 updates can be HOT\nUPDATE counters SET visits = visits + 1 WHERE id % 10 = 0;\nSELECT s.n_tup_upd - a.n_tup_upd AS updates, s.n_tup_hot_upd - a.n_tup_hot_upd AS hot\nFROM pg_stat_xact_user_tables s, before a WHERE s.relname = 'counters';\n\n-- now updated_at is indexed, and it changes too\nCREATE INDEX ix_updated ON counters (updated_at);\nUPDATE before SET (n_tup_upd, n_tup_hot_upd) =\n  (SELECT n_tup_upd, n_tup_hot_upd FROM pg_stat_xact_user_tables WHERE relname = 'counters');\nUPDATE counters SET visits = visits + 1, updated_at = updated_at + interval '1 second'\nWHERE id % 10 = 0;\nSELECT s.n_tup_upd - a.n_tup_upd AS updates, s.n_tup_hot_upd - a.n_tup_hot_upd AS hot\nFROM pg_stat_xact_user_tables s, before a WHERE s.relname = 'counters';"
  },
  "c14-9/9:html": {
   "src": "4f8e1314421e",
@@ -1587,12 +1587,12 @@
   "en": "Before removing an “unused” index"
  },
  "c14-9/14/0:html": {
-  "src": "9fed3d4b86bb",
-  "en": "<p>(1) Statistics are per server: an index can have zero scans on the primary and be essential on a read replica. (2) A statistics reset zeroes the counters, and the same happens after a crash, an immediate shutdown or a backup/PITR restore: the server only preserves cumulative statistics across a clean shutdown. (3) Monthly and closing jobs use indexes that sit idle for 29 days. (4) Indexes that back constraints (<code>UNIQUE</code>, PK, exclusion) are never “unused”. Here the counters go back to the creation of the loja database, and every example you run adds to them: the numbers above vary.</p>"
+  "src": "6bb893887e00",
+  "en": "<p>(1) Statistics are per server: an index can have zero scans on the primary and be essential on a read replica. (2) A statistics reset zeroes the counters, and the same happens after a crash, an immediate shutdown or a backup/PITR restore: the server only preserves cumulative statistics across a clean shutdown. (3) Monthly and closing jobs use indexes that sit idle for 29 days. (4) Indexes that back constraints (<code>UNIQUE</code>, PK, exclusion) are never “unused”. Here the counters go back to the creation of the store database, and every example you run adds to them: the numbers above vary.</p>"
  },
  "c14-9/15:html": {
-  "src": "6b7eea04706f",
-  "en": "<p>An index is redundant when another index on the same table has the same leading columns: <code>(cliente_id)</code> is covered by <code>(cliente_id, criado_em)</code> for any query that uses only <code>cliente_id</code>. The <code>pedidos_ix</code> table was created with a few such cases. The columns of each index are in <code>pg_index.indkey</code>, an <code>int2vector</code> with the column numbers (<code>attnum</code>):</p>"
+  "src": "898bd6c95586",
+  "en": "<p>An index is redundant when another index on the same table has the same leading columns: <code>(customer_id)</code> is covered by <code>(customer_id, created_at)</code> for any query that uses only <code>customer_id</code>. The <code>orders_ix</code> table was created with a few such cases. The columns of each index are in <code>pg_index.indkey</code>, an <code>int2vector</code> with the column numbers (<code>attnum</code>):</p>"
  },
  "c14-9/16:title": {
   "src": "807e07b89b8d",
@@ -1607,20 +1607,20 @@
   "en": "HOT blocked"
  },
  "c14-9/17:task": {
-  "src": "51f53405a586",
-  "en": "<p>Create an index on <code>contadores (atualizado_em)</code>. Then update <code>visitas = visitas + 1</code> and <code>atualizado_em = atualizado_em + interval '1 minute'</code> on the rows with <code>id &lt;= 100</code>. Return how many updates that statement made and how many of them were HOT, measuring the difference in <code>pg_stat_xact_user_tables</code> before and after the <code>UPDATE</code>, as in the example. Columns: <code>updates</code>, <code>hot</code>.</p>"
+  "src": "a1f95971844b",
+  "en": "<p>Create an index on <code>counters (updated_at)</code>. Then update <code>visits = visits + 1</code> and <code>updated_at = updated_at + interval '1 minute'</code> on the rows with <code>id &lt;= 100</code>. Return how many updates that statement made and how many of them were HOT, measuring the difference in <code>pg_stat_xact_user_tables</code> before and after the <code>UPDATE</code>, as in the example. Columns: <code>updates</code>, <code>hot</code>.</p>"
  },
  "c14-9/17:hints/0": {
-  "src": "f359a6478d27",
-  "en": "Save the counters in a temporary table before the <code>UPDATE</code>: <code>CREATE TEMP TABLE antes AS SELECT n_tup_upd, n_tup_hot_upd FROM pg_stat_xact_user_tables WHERE relname = 'contadores'</code>."
+  "src": "7e0a91e864f8",
+  "en": "Save the counters in a temporary table before the <code>UPDATE</code>: <code>CREATE TEMP TABLE before AS SELECT n_tup_upd, n_tup_hot_upd FROM pg_stat_xact_user_tables WHERE relname = 'counters'</code>."
  },
  "c14-9/17:hints/1": {
-  "src": "298bceb10cff",
-  "en": "After the <code>UPDATE</code>, subtract: <code>SELECT s.n_tup_upd - a.n_tup_upd, s.n_tup_hot_upd - a.n_tup_hot_upd FROM pg_stat_xact_user_tables s, antes a WHERE s.relname = 'contadores'</code>."
+  "src": "b489eb81e218",
+  "en": "After the <code>UPDATE</code>, subtract: <code>SELECT s.n_tup_upd - a.n_tup_upd, s.n_tup_hot_upd - a.n_tup_hot_upd FROM pg_stat_xact_user_tables s, before a WHERE s.relname = 'counters'</code>."
  },
  "c14-9/17/x0:html": {
-  "src": "77c35095b259",
-  "en": "<p>Zero HOT updates out of 100. One subtlety: HOT is blocked if the indexed column <strong>changes value</strong>. A <code>SET atualizado_em = atualizado_em</code> (same value) doesn't prevent HOT, because PostgreSQL compares the old and new values of the indexed columns. Another: the block applies to any index that references the column, including expression indexes and partial index predicates (except BRIN indexes, as of PostgreSQL 16).</p>"
+  "src": "af208d1d8aa4",
+  "en": "<p>Zero HOT updates out of 100. One subtlety: HOT is blocked if the indexed column <strong>changes value</strong>. A <code>SET updated_at = updated_at</code> (same value) doesn't prevent HOT, because PostgreSQL compares the old and new values of the indexed columns. Another: the block applies to any index that references the column, including expression indexes and partial index predicates (except BRIN indexes, as of PostgreSQL 16).</p>"
  },
  "c14-9/18:num": {
   "src": "8c62bada6284",
@@ -1631,8 +1631,8 @@
   "en": "Find the redundant indexes"
  },
  "c14-9/18:task": {
-  "src": "6c0ba67983ed",
-  "en": "<p>On the <code>pedidos_ix</code> table, list the <strong>non-unique</strong> indexes, without expressions and without predicates, whose columns are a prefix of (or equal to) the columns of <strong>another</strong> index on the same table. Two columns, as text: <code>redundante</code> (the name of the redundant index) and <code>coberto_por</code> (the name of the index that makes it redundant).</p>"
+  "src": "79048c56212c",
+  "en": "<p>On the <code>orders_ix</code> table, list the <strong>non-unique</strong> indexes, without expressions and without predicates, whose columns are a prefix of (or equal to) the columns of <strong>another</strong> index on the same table. Two columns, as text: <code>redundant</code> (the name of the redundant index) and <code>covered_by</code> (the name of the index that makes it redundant).</p>"
  },
  "c14-9/18:hints/0": {
   "src": "37ae6373b71a",
@@ -1647,8 +1647,8 @@
   "en": "Filters: <code>NOT a.indisunique</code>, <code>a.indexprs IS NULL</code>, <code>a.indpred IS NULL</code> (and the same for <code>b</code>). Names: <code>indexrelid::regclass::text</code>."
  },
  "c14-9/18/x0:html": {
-  "src": "9126a977bd6a",
-  "en": "<p>The query doesn't catch <code>pedidos_ix_id_uq</code>, which is identical to the primary key: it's unique and was therefore excluded, but it's redundant all the same (two unique indexes on the same columns). Removing redundant indexes takes more care than the query suggests: the larger index is also larger to read, so very hot queries on <code>cliente_id</code> may get a bit slower; the opclass, collation and direction (<code>DESC</code>) must be compatible (<code>indclass</code>, <code>indcollation</code>, <code>indoption</code>); and an index may be there for a foreign key. Use the result as a list of candidates, not as a <code>DROP</code> script.</p>"
+  "src": "50d9a14eefb9",
+  "en": "<p>The query doesn't catch <code>orders_ix_id_uq</code>, which is identical to the primary key: it's unique and was therefore excluded, but it's redundant all the same (two unique indexes on the same columns). Removing redundant indexes takes more care than the query suggests: the larger index is also larger to read, so very hot queries on <code>customer_id</code> may get a bit slower; the opclass, collation and direction (<code>DESC</code>) must be compatible (<code>indclass</code>, <code>indcollation</code>, <code>indoption</code>); and an index may be there for a foreign key. Use the result as a list of candidates, not as a <code>DROP</code> script.</p>"
  },
  "c14-10:title": {
   "src": "8d721662f92a",
@@ -1675,8 +1675,8 @@
   "en": "Forcing the index to check the cost"
  },
  "c14-10/4:sql": {
-  "src": "ff01c9a48f59",
-  "en": "CREATE INDEX ix_tipo ON eventos (tipo);\n\nEXPLAIN (ANALYZE, TIMING OFF, SUMMARY OFF) SELECT * FROM eventos WHERE tipo = 'view';\n\nSET enable_seqscan = off;\nEXPLAIN (ANALYZE, TIMING OFF, SUMMARY OFF) SELECT * FROM eventos WHERE tipo = 'view';\n\n-- and one detail: if the query doesn't need the heap, the index wins even at 70%\nRESET enable_seqscan;\nEXPLAIN (COSTS OFF) SELECT count(*) FROM eventos WHERE tipo = 'view';"
+  "src": "623f8dee524d",
+  "en": "CREATE INDEX ix_type ON events (type);\n\nEXPLAIN (ANALYZE, TIMING OFF, SUMMARY OFF) SELECT * FROM events WHERE type = 'view';\n\nSET enable_seqscan = off;\nEXPLAIN (ANALYZE, TIMING OFF, SUMMARY OFF) SELECT * FROM events WHERE type = 'view';\n\n-- and one detail: if the query doesn't need the heap, the index wins even at 70%\nRESET enable_seqscan;\nEXPLAIN (COSTS OFF) SELECT count(*) FROM events WHERE type = 'view';"
  },
  "c14-10/5:html": {
   "src": "732e23ac9ae7",
@@ -1687,23 +1687,23 @@
   "en": "At what share of the table the index loses"
  },
  "c14-10/6:caption": {
-  "src": "c587410352f0",
-  "en": "An index doesn't lose at a fixed percentage: it loses when reading pieces costs more than reading everything, and that depends on whether the rows sit together. The costs are the ones the planner calculated for <code>eventos</code>, with one path allowed at a time."
+  "src": "4bd7b27a4f71",
+  "en": "An index doesn't lose at a fixed percentage: it loses when reading pieces costs more than reading everything, and that depends on whether the rows sit together. The costs are the ones the planner calculated for <code>events</code>, with one path allowed at a time."
  },
  "c14-10/7:title": {
   "src": "73b1e1ef6985",
   "en": "Small table: 34 products fit on one page"
  },
  "c14-10/8:html": {
-  "src": "b9fa3095cddf",
-  "en": "<p><code>produtos</code> has a PK on <code>id</code> and the plan is still a <code>Seq Scan</code>: the whole table is one page. Reading the index (whose only data page is both root and leaf) and then the heap page would cost two reads instead of one, and the <code>Index Scan</code> cost estimate also includes the descent and the random access to the heap. It isn't a problem to solve.</p>"
+  "src": "3def0dea8dd7",
+  "en": "<p><code>products</code> has a PK on <code>id</code> and the plan is still a <code>Seq Scan</code>: the whole table is one page. Reading the index (whose only data page is both root and leaf) and then the heap page would cost two reads instead of one, and the <code>Index Scan</code> cost estimate also includes the descent and the random access to the heap. It isn't a problem to solve.</p>"
  },
  "c14-10/9:text": {
   "src": "e682dcfdbb87",
   "en": "The condition doesn't match the index"
  },
  "c14-10/10:html": {
-  "src": "a1c231c3a22b",
+  "src": "f310f8fd8f3c",
   "en": "<p>The index stores the column's values; the condition has to be expressed as <code>column operator constant</code> with an operator from the opclass. Any transformation applied to the column breaks that:</p>",
   "allow": "code"
  },
@@ -1712,20 +1712,20 @@
   "en": "Casts, functions and arithmetic on the column"
  },
  "c14-10/11:sql": {
-  "src": "238b5dfea1c1",
-  "en": "CREATE INDEX ix_usuario ON eventos (usuario_id);\nCREATE INDEX ix_data    ON eventos (criado_em);\n\n-- numeric literal: the COLUMN is converted to numeric, and the int index doesn't fit\nEXPLAIN (COSTS OFF) SELECT * FROM eventos WHERE usuario_id = 4242.0;\n\n-- an untyped literal ('4242') is resolved as int: it uses the index\nEXPLAIN (COSTS OFF) SELECT * FROM eventos WHERE usuario_id = '4242';\n\n-- arithmetic on the column\nEXPLAIN (COSTS OFF) SELECT * FROM eventos WHERE usuario_id + 0 = 4242;\n\n-- function on the date column\nEXPLAIN (COSTS OFF) SELECT * FROM eventos WHERE criado_em::date = '2025-03-10';\n\n-- the same question written as a range on the column\nEXPLAIN (COSTS OFF) SELECT * FROM eventos WHERE criado_em >= '2025-03-10' AND criado_em < '2025-03-11';"
+  "src": "d3b06fae33be",
+  "en": "CREATE INDEX ix_user ON events (user_id);\nCREATE INDEX ix_date    ON events (created_at);\n\n-- numeric literal: the COLUMN is converted to numeric, and the int index doesn't fit\nEXPLAIN (COSTS OFF) SELECT * FROM events WHERE user_id = 4242.0;\n\n-- an untyped literal ('4242') is resolved as int: it uses the index\nEXPLAIN (COSTS OFF) SELECT * FROM events WHERE user_id = '4242';\n\n-- arithmetic on the column\nEXPLAIN (COSTS OFF) SELECT * FROM events WHERE user_id + 0 = 4242;\n\n-- function on the date column\nEXPLAIN (COSTS OFF) SELECT * FROM events WHERE created_at::date = '2025-03-10';\n\n-- the same question written as a range on the column\nEXPLAIN (COSTS OFF) SELECT * FROM events WHERE created_at >= '2025-03-10' AND created_at < '2025-03-11';"
  },
  "c14-10/12:html": {
-  "src": "93976f389ae4",
-  "en": "<p>The first case is the most treacherous, because it comes from the application: a driver that sends the parameter as <code>numeric</code> (or <code>float8</code>) changes the type of the comparison. Notice the <code>Filter: ((usuario_id)::numeric = 4242.0)</code>: the cast landed on the column. For <code>int</code> versus <code>bigint</code>, PostgreSQL has cross-type operators in the same opclass family and the index works; for <code>numeric</code>, it doesn't. The general rule is to leave the column “bare” and transform the constant, as in the last query.</p>"
+  "src": "e678ea565b8c",
+  "en": "<p>The first case is the most treacherous, because it comes from the application: a driver that sends the parameter as <code>numeric</code> (or <code>float8</code>) changes the type of the comparison. Notice the <code>Filter: ((user_id)::numeric = 4242.0)</code>: the cast landed on the column. For <code>int</code> versus <code>bigint</code>, PostgreSQL has cross-type operators in the same opclass family and the index works; for <code>numeric</code>, it doesn't. The general rule is to leave the column “bare” and transform the constant, as in the last query.</p>"
  },
  "c14-10/13:title": {
   "src": "9f57e7f13f4a",
   "en": "OR with an unindexed column and LIKE with a leading wildcard"
  },
  "c14-10/14:html": {
-  "src": "06d097de09a8",
-  "en": "<p>In the <code>OR</code>, the rows with <code>valor &gt; 500</code> can be anywhere, and the index on <code>usuario_id</code> can't find them: <code>Seq Scan</code>. In <code>LIKE '%@mail.net'</code>, the suffix isn't a range of the order. Solutions: a trigram index, or an expression index on <code>reverse(email)</code> with the query <code>reverse(email) LIKE reverse('@mail.net') || '%'</code>.</p>"
+  "src": "5ba306c8ef2b",
+  "en": "<p>In the <code>OR</code>, the rows with <code>value &gt; 500</code> can be anywhere, and the index on <code>user_id</code> can't find them: <code>Seq Scan</code>. In <code>LIKE '%@mail.net'</code>, the suffix isn't a range of the order. Solutions: a trigram index, or an expression index on <code>reverse(email)</code> with the query <code>reverse(email) LIKE reverse('@mail.net') || '%'</code>.</p>"
  },
  "c14-10/15:num": {
   "src": "61cba2ad62bf",
@@ -1736,8 +1736,8 @@
   "en": "At what fraction does the planner give up?"
  },
  "c14-10/15:task": {
-  "src": "917e9a9cb406",
-  "en": "<p>Use <code>EXPLAIN</code> with <code>WHERE id BETWEEN 1 AND N</code> (the PK, perfectly correlated) to find out roughly from which <code>N</code> the planner switches from <code>Index Scan</code> to <code>Seq Scan</code>. Test <code>N</code> = 50000, 100000 and 150000. Then return one row with the fraction of the table (from 0 to 1, with 2 decimal places) corresponding to the largest of those three values that still uses the index. Column: <code>fracao</code>.</p>"
+  "src": "030c11a4ae2d",
+  "en": "<p>Use <code>EXPLAIN</code> with <code>WHERE id BETWEEN 1 AND N</code> (the PK, perfectly correlated) to find out roughly from which <code>N</code> the planner switches from <code>Index Scan</code> to <code>Seq Scan</code>. Test <code>N</code> = 50000, 100000 and 150000. Then return one row with the fraction of the table (from 0 to 1, with 2 decimal places) corresponding to the largest of those three values that still uses the index. Column: <code>fraction</code>.</p>"
  },
  "c14-10/15:hints/0": {
   "src": "ddb43f277e0b",
@@ -1748,12 +1748,12 @@
   "en": "The fraction is <code>N / 200000.0</code>, rounded with <code>round(…, 2)</code>."
  },
  "c14-10/15:solution": {
-  "src": "9e00da2f3652",
-  "en": "SELECT round(100000 / 200000.0, 2) AS fracao;"
+  "src": "ac717b8e1e36",
+  "en": "SELECT round(100000 / 200000.0, 2) AS fraction;"
  },
  "c14-10/15/x0:html": {
-  "src": "cdaaa770c26c",
-  "en": "<p>With 100 thousand rows (half the table!) the planner still prefers the <code>Index Scan</code> on the PK, and with 150 thousand it switches to the <code>Seq Scan</code>. For a correlated column, the index leads to consecutive pages and the cost of each page is nearly sequential; the “5 to 10% rule” that goes around doesn't show up in any of the curves of the figure. Repeat the experiment with an index on <code>usuario_id</code> and <code>usuario_id BETWEEN 1 AND N</code>: the planner goes to a bitmap very early (at 30% of the table it is still a bitmap, because it reads the pages in physical order) and switches to a <code>Seq Scan</code> at around half. The bitmap has been touching every page since 2%; what grows from there on is the work of building it and processing each entry.</p>"
+  "src": "e2042e4987fe",
+  "en": "<p>With 100 thousand rows (half the table!) the planner still prefers the <code>Index Scan</code> on the PK, and with 150 thousand it switches to the <code>Seq Scan</code>. For a correlated column, the index leads to consecutive pages and the cost of each page is nearly sequential; the “5 to 10% rule” that goes around doesn't show up in any of the curves of the figure. Repeat the experiment with an index on <code>user_id</code> and <code>user_id BETWEEN 1 AND N</code>: the planner goes to a bitmap very early (at 30% of the table it is still a bitmap, because it reads the pages in physical order) and switches to a <code>Seq Scan</code> at around half. The bitmap has been touching every page since 2%; what grows from there on is the work of building it and processing each entry.</p>"
  },
  "c14-10/16:num": {
   "src": "8c0688772ff6",
@@ -1764,12 +1764,12 @@
   "en": "The driver and the parameter type"
  },
  "c14-10/16:task": {
-  "src": "b0849d25ca0f",
-  "en": "<p>The Node.js application runs <code>SELECT * FROM eventos WHERE usuario_id = $1</code> and passes the parameter as the string <code>'4242'</code>. In another service, an ORM generates <code>WHERE usuario_id = $1::numeric</code>. Using <code>PREPARE</code>, show the plan of each version (after creating an index on <code>usuario_id</code>) and explain the difference.</p>"
+  "src": "8419b4677b09",
+  "en": "<p>The Node.js application runs <code>SELECT * FROM events WHERE user_id = $1</code> and passes the parameter as the string <code>'4242'</code>. In another service, an ORM generates <code>WHERE user_id = $1::numeric</code>. Using <code>PREPARE</code>, show the plan of each version (after creating an index on <code>user_id</code>) and explain the difference.</p>"
  },
  "c14-10/16:solution": {
-  "src": "b3aa5ebeac6f",
-  "en": "CREATE INDEX ix_usuario ON eventos (usuario_id);\n-- no declared type, like the pg driver: the server infers int from the column\nPREPARE q1 AS SELECT * FROM eventos WHERE usuario_id = $1;\nPREPARE q2(numeric) AS SELECT * FROM eventos WHERE usuario_id = $1;\nEXPLAIN (COSTS OFF) EXECUTE q1('4242');\nEXPLAIN (COSTS OFF) EXECUTE q2(4242);\nDEALLOCATE q1;\nDEALLOCATE q2;"
+  "src": "d12e954ef9a7",
+  "en": "CREATE INDEX ix_user ON events (user_id);\n-- no declared type, like the pg driver: the server infers int from the column\nPREPARE q1 AS SELECT * FROM events WHERE user_id = $1;\nPREPARE q2(numeric) AS SELECT * FROM events WHERE user_id = $1;\nEXPLAIN (COSTS OFF) EXECUTE q1('4242');\nEXPLAIN (COSTS OFF) EXECUTE q2(4242);\nDEALLOCATE q1;\nDEALLOCATE q2;"
  },
  "c14-10/16/x0:html": {
   "src": "eaf44752e264",
@@ -1780,8 +1780,8 @@
   "en": "Quick check"
  },
  "c14-10/17:question": {
-  "src": "8b14e6cb194a",
-  "en": "There's an index on <code>pedidos (status)</code>. 95% of orders are <code>'entregue'</code>. What is the most effective way to speed up <code>WHERE status = 'pendente'</code> (0.5% of the rows) and save space?"
+  "src": "f71bc7c08f29",
+  "en": "There's an index on <code>orders (status)</code>. 95% of orders are <code>'entregue'</code>. What is the most effective way to speed up <code>WHERE status = 'pendente'</code> (0.5% of the rows) and save space?"
  },
  "c14-10/17:why": {
   "src": "3ff41749d974",
@@ -1796,8 +1796,8 @@
   "en": "Add <code>status</code> as the first column of every composite index."
  },
  "c14-10/17:options/C": {
-  "src": "b182ea0b844b",
-  "en": "Replace it with the partial index <code>(criado_em) WHERE status = 'pendente'</code> (or another useful column), which contains only the pending ones."
+  "src": "483a4296ffb5",
+  "en": "Replace it with the partial index <code>(created_at) WHERE status = 'pendente'</code> (or another useful column), which contains only the pending ones."
  },
  "c14-10/17:options/D": {
   "src": "ed3cb01d351f",
@@ -1808,8 +1808,8 @@
   "en": "Summary and pitfalls"
  },
  "c14-11/0:html": {
-  "src": "efe236699151",
-  "en": "<ul>\n  <li>PostgreSQL's B-tree has a metapage, internal pages with separator keys and doubly linked leaves that point to the heap by <code>ctid</code>. The height grows with the log base fanout (hundreds): 3 or 4 levels handle millions to billions of rows. <code>pageinspect</code> (<code>bt_metap</code>, <code>bt_page_items</code>, <code>bt_multi_page_stats</code>) shows it all.</li>\n  <li>Since PostgreSQL 13, repeated keys become posting lists (deduplication): indexes on low-cardinality columns get much smaller. It doesn't apply to <code>numeric</code> and nondeterministic collations.</li>\n  <li>B-tree serves <code>=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>BETWEEN</code>, <code>IN</code> (with <code>Index Searches</code> in PG 18), <code>IS NULL</code>, <code>LIKE</code> prefixes (only with byte order: the <code>C</code> collation or <code>text_pattern_ops</code>) and <code>ORDER BY</code> in both directions. <code>ORDER BY … DESC NULLS LAST</code> needs an index declared that way.</li>\n  <li>Composite index: leftmost prefix; equality before range; the ordering column after the equality ones. PG 18's skip scan helps when the omitted column has few values, and shows up as a high <code>Index Searches</code>. <code>Index Searches: 1</code> with many pages is a scan of the whole index.</li>\n  <li>Partial index: the planner has to prove that the <code>WHERE</code> implies the predicate; write the query in a compatible way (<code>NOT processado</code>, not <code>IS NOT TRUE</code>). Expression index: only <code>IMMUTABLE</code> functions; for <code>timestamptz</code>, fix the time zone (3-argument <code>date_trunc</code>, <code>AT TIME ZONE</code>). Run <code>ANALYZE</code> after creating an expression index.</li>\n  <li>Index-only scans depend on the visibility map: look at <code>Heap Fetches</code>. Without <code>VACUUM</code>, “index-only” goes to the heap for every row. <code>INCLUDE</code> carries columns without sorting them.</li>\n  <li><code>UNIQUE</code> and PK are constraints implemented by unique indexes. Partial and expression unique indexes express rules that constraints can't; <code>ON CONFLICT</code> has to repeat the predicate. Uniqueness enables join removal.</li>\n  <li>A bitmap scan reads the heap in physical order and combines indexes with <code>BitmapAnd</code>/<code>BitmapOr</code>; it becomes <code>lossy</code> when the bitmap doesn't fit in <code>work_mem</code>. It loses the index order.</li>\n  <li>GIN for containment (arrays with <code>@&gt;</code>, not <code>= ANY</code>; <code>jsonb</code> with <code>@&gt;</code>, not <code>-&gt;&gt;</code>; trigrams for <code>LIKE '%x%'</code>). GiST for ranges, geometry, exclusion constraints and KNN. BRIN for columns correlated with the physical order: tiny, but lossy. Hash only for <code>=</code>.</li>\n  <li>Every index costs writes, WAL, space and cache. An index on a frequently updated column blocks HOT updates (<code>n_tup_hot_upd</code>). Look for unused indexes (<code>idx_scan</code>, on every server) and redundant ones (prefixes in <code>pg_index.indkey</code>).</li>\n  <li>The planner ignores indexes when the fraction of rows is large, the table is small, the column is inside a function or cast (watch the driver's parameter type), there's an <code>OR</code> with an unindexed column, or the estimate is wrong.</li>\n</ul>"
+  "src": "6575f975407c",
+  "en": "<ul>\n  <li>PostgreSQL's B-tree has a metapage, internal pages with separator keys and doubly linked leaves that point to the heap by <code>ctid</code>. The height grows with the log base fanout (hundreds): 3 or 4 levels handle millions to billions of rows. <code>pageinspect</code> (<code>bt_metap</code>, <code>bt_page_items</code>, <code>bt_multi_page_stats</code>) shows it all.</li>\n  <li>Since PostgreSQL 13, repeated keys become posting lists (deduplication): indexes on low-cardinality columns get much smaller. It doesn't apply to <code>numeric</code> and nondeterministic collations.</li>\n  <li>B-tree serves <code>=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>BETWEEN</code>, <code>IN</code> (with <code>Index Searches</code> in PG 18), <code>IS NULL</code>, <code>LIKE</code> prefixes (only with byte order: the <code>C</code> collation or <code>text_pattern_ops</code>) and <code>ORDER BY</code> in both directions. <code>ORDER BY … DESC NULLS LAST</code> needs an index declared that way.</li>\n  <li>Composite index: leftmost prefix; equality before range; the ordering column after the equality ones. PG 18's skip scan helps when the omitted column has few values, and shows up as a high <code>Index Searches</code>. <code>Index Searches: 1</code> with many pages is a scan of the whole index.</li>\n  <li>Partial index: the planner has to prove that the <code>WHERE</code> implies the predicate; write the query in a compatible way (<code>NOT processed</code>, not <code>IS NOT TRUE</code>). Expression index: only <code>IMMUTABLE</code> functions; for <code>timestamptz</code>, fix the time zone (3-argument <code>date_trunc</code>, <code>AT TIME ZONE</code>). Run <code>ANALYZE</code> after creating an expression index.</li>\n  <li>Index-only scans depend on the visibility map: look at <code>Heap Fetches</code>. Without <code>VACUUM</code>, “index-only” goes to the heap for every row. <code>INCLUDE</code> carries columns without sorting them.</li>\n  <li><code>UNIQUE</code> and PK are constraints implemented by unique indexes. Partial and expression unique indexes express rules that constraints can't; <code>ON CONFLICT</code> has to repeat the predicate. Uniqueness enables join removal.</li>\n  <li>A bitmap scan reads the heap in physical order and combines indexes with <code>BitmapAnd</code>/<code>BitmapOr</code>; it becomes <code>lossy</code> when the bitmap doesn't fit in <code>work_mem</code>. It loses the index order.</li>\n  <li>GIN for containment (arrays with <code>@&gt;</code>, not <code>= ANY</code>; <code>jsonb</code> with <code>@&gt;</code>, not <code>-&gt;&gt;</code>; trigrams for <code>LIKE '%x%'</code>). GiST for ranges, geometry, exclusion constraints and KNN. BRIN for columns correlated with the physical order: tiny, but lossy. Hash only for <code>=</code>.</li>\n  <li>Every index costs writes, WAL, space and cache. An index on a frequently updated column blocks HOT updates (<code>n_tup_hot_upd</code>). Look for unused indexes (<code>idx_scan</code>, on every server) and redundant ones (prefixes in <code>pg_index.indkey</code>).</li>\n  <li>The planner ignores indexes when the fraction of rows is large, the table is small, the column is inside a function or cast (watch the driver's parameter type), there's an <code>OR</code> with an unindexed column, or the estimate is wrong.</li>\n</ul>"
  },
  "c14-11/1:text": {
   "src": "20845be5ae68",

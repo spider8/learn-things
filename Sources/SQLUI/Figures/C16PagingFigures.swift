@@ -52,7 +52,7 @@ private struct DeepPageFigure: View {
     private func strip(_ page: DeepPage) -> some View {
         let font = Theme.scaled(11.5, scale: scale, maxFactor: 1.4), at = CGFloat(page.depth) / CGFloat(SalesTable.rows)
         return VStack(alignment: .leading, spacing: 4) {
-            Text(lang.t("index on (criado_em, id): 120,000 entries, from the oldest to the newest", "índice em (criado_em, id): 120.000 entradas, da mais velha à mais nova"))
+            Text(lang.t("index on (created_at, id): 120,000 entries, from the oldest to the newest", "índice em (created_at, id): 120.000 entradas, da mais velha à mais nova"))
                 .font(font).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
             GeometryReader { proxy in
                 // Por onde o scan entra no índice.
@@ -82,9 +82,9 @@ private struct DeepPageFigure: View {
 
     private func query(_ form: DeepPage.Form, _ page: DeepPage) -> String {
         switch form {
-        case .offset: "ORDER BY criado_em, id\nOFFSET \(page.depth) LIMIT 20"
-        case .keyset: "WHERE (criado_em, id) > ($1, $2)\nORDER BY criado_em, id LIMIT 20"
-        case .expandedOr: "WHERE criado_em > $1 OR (criado_em = $1 AND id > $2)\nORDER BY criado_em, id LIMIT 20"
+        case .offset: "ORDER BY created_at, id\nOFFSET \(page.depth) LIMIT 20"
+        case .keyset: "WHERE (created_at, id) > ($1, $2)\nORDER BY created_at, id LIMIT 20"
+        case .expandedOr: "WHERE created_at > $1 OR (created_at = $1 AND id > $2)\nORDER BY created_at, id LIMIT 20"
         }
     }
 
@@ -113,7 +113,7 @@ private struct PageTurnFigure: View {
         let turn = PageTurn(cursor)
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Second page by", "Segunda página por"), selection: $cursor, options: [
-                (.offset, "OFFSET 5"), (.keyset, "(criado_em, id) <"), (.onlyTime, "criado_em <"),
+                (.offset, "OFFSET 5"), (.keyset, "(created_at, id) <"), (.onlyTime, "created_at <"),
             ])
             FigureSteps(notes: notes(turn), tallest: [2]) { step in
                 VStack(spacing: 12) {
@@ -125,13 +125,13 @@ private struct PageTurnFigure: View {
         }
     }
 
-    private static let first = "SELECT id, criado_em FROM vendas\nORDER BY criado_em DESC, id DESC LIMIT 5"
+    private static let first = "SELECT id, created_at FROM sales\nORDER BY created_at DESC, id DESC LIMIT 5"
 
     private func query(_ cursor: PageTurn.Cursor) -> String {
         switch cursor {
         case .offset: Self.first + " OFFSET 5"
-        case .keyset: "SELECT id, criado_em FROM vendas\nWHERE (criado_em, id) < ('20:53:48', 119996)\nORDER BY criado_em DESC, id DESC LIMIT 5"
-        case .onlyTime: "SELECT id, criado_em FROM vendas\nWHERE criado_em < '20:53:48'\nORDER BY criado_em DESC, id DESC LIMIT 5"
+        case .keyset: "SELECT id, created_at FROM sales\nWHERE (created_at, id) < ('20:53:48', 119996)\nORDER BY created_at DESC, id DESC LIMIT 5"
+        case .onlyTime: "SELECT id, created_at FROM sales\nWHERE created_at < '20:53:48'\nORDER BY created_at DESC, id DESC LIMIT 5"
         }
     }
 

@@ -30,14 +30,14 @@ public struct IndexBuildStory: Sendable {
             moments.append(now)
         }
         func insert(_ row: Int) {
-            add("C", "INSERT INTO pedidos VALUES (\(row))", .request([(Self.table, .table(.rowExclusive))], alone: true)) {
+            add("C", "INSERT INTO orders VALUES (\(row))", .request([(Self.table, .table(.rowExclusive))], alone: true)) {
                 $0.table.append(row)
                 if $0.ready { $0.index.append(row) }
             }
         }
-        add("D", "BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT count(*) FROM produtos", .request([(Self.snapshot, .table(.exclusive))]))
-        add("A", "BEGIN; INSERT INTO pedidos VALUES (6)", .request([(Self.table, .table(.rowExclusive)), (Self.writer, .table(.exclusive))])) { $0.table.append(6) }
-        add("B", "CREATE INDEX CONCURRENTLY ON pedidos (status)",
+        add("D", "BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT count(*) FROM products", .request([(Self.snapshot, .table(.exclusive))]))
+        add("A", "BEGIN; INSERT INTO orders VALUES (6)", .request([(Self.table, .table(.rowExclusive)), (Self.writer, .table(.exclusive))])) { $0.table.append(6) }
+        add("B", "CREATE INDEX CONCURRENTLY ON orders (status)",
             .request([(Self.table, .table(.shareUpdateExclusive)), (Self.writer, .table(.share))])) { $0.exists = true }
         insert(7)
         if cancel == .first {

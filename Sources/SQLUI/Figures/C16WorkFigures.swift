@@ -145,11 +145,11 @@ private struct RoundTripsFigure: View {
         let events: [LaneEvent] = switch way {
         case .loop:
             list + [
-                .message(2, from: app, to: database, "usuario_id = 1", tint: AccessInk.now), .message(3, from: database, to: app, lang.t("1 row", "1 linha"), tint: AccessInk.now),
-                .message(4, from: app, to: database, "usuario_id = 11", tint: AccessInk.now), .message(5, from: database, to: app, lang.t("1 row", "1 linha"), detail: lang.t("and \(lang.number(load.users - 2)) more like this", "e mais \(lang.number(load.users - 2)) assim"), tint: AccessInk.now),
+                .message(2, from: app, to: database, "user_id = 1", tint: AccessInk.now), .message(3, from: database, to: app, lang.t("1 row", "1 linha"), tint: AccessInk.now),
+                .message(4, from: app, to: database, "user_id = 11", tint: AccessInk.now), .message(5, from: database, to: app, lang.t("1 row", "1 linha"), detail: lang.t("and \(lang.number(load.users - 2)) more like this", "e mais \(lang.number(load.users - 2)) assim"), tint: AccessInk.now),
             ]
         case .batch:
-            list + [.message(2, from: app, to: database, "usuario_id = ANY('{1,11,…}')", tint: AccessInk.kept), .message(3, from: database, to: app, lang.t("\(count) rows", "\(count) linhas"), tint: AccessInk.kept)]
+            list + [.message(2, from: app, to: database, "user_id = ANY('{1,11,…}')", tint: AccessInk.kept), .message(3, from: database, to: app, lang.t("\(count) rows", "\(count) linhas"), tint: AccessInk.kept)]
         case .join:
             [.message(0, from: app, to: database, lang.t("users JOIN sales, GROUP BY", "usuarios JOIN vendas, GROUP BY"), tint: AccessInk.kept), .message(1, from: database, to: app, lang.t("\(count) rows", "\(count) linhas"), tint: AccessInk.kept)]
         }
@@ -214,8 +214,8 @@ private struct ParentDeleteFigure: View {
     var body: some View {
         let delete = ParentDelete.all[index], tint = indexed ? AccessInk.kept : AccessInk.wasted
         VStack(spacing: 14) {
-            FigurePicker(label: lang.t("Index on the child", "Índice na filha"), selection: $indexed, options: [(false, lang.t("no index on usuario_id", "sem índice em usuario_id")), (true, lang.t("with the index", "com o índice"))])
-            LiveSQL("DELETE FROM usuarios WHERE id > \(SalesTable.users - delete.rows)", reserving: ["DELETE FROM usuarios WHERE id > 19990"])
+            FigurePicker(label: lang.t("Index on the child", "Índice na filha"), selection: $indexed, options: [(false, lang.t("no index on user_id", "sem índice em user_id")), (true, lang.t("with the index", "com o índice"))])
+            LiveSQL("DELETE FROM users WHERE id > \(SalesTable.users - delete.rows)", reserving: ["DELETE FROM users WHERE id > 19990"])
             SideBySide(minimum: 600, spacing: 18) {
                 plan(delete, tint)
                 checks(delete, tint)
@@ -232,10 +232,10 @@ private struct ParentDeleteFigure: View {
     private func plan(_ delete: ParentDelete, _ tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             caption(lang.t("what the plan shows", "o que o plano mostra"))
-            node("Delete on usuarios", lang.duration(delete.own), AccessInk.table)
-            node("Index Scan using usuarios_pkey", nil, AccessInk.table).padding(.leading, 18 * scale.figureScale)
+            node("Delete on users", lang.duration(delete.own), AccessInk.table)
+            node("Index Scan using users_pkey", nil, AccessInk.table).padding(.leading, 18 * scale.figureScale)
             caption(lang.t("outside the tree, at the end", "fora da árvore, no fim")).padding(.top, 6)
-            node("Trigger … vendas_usuario_id_fkey", lang.duration(delete.trigger(indexed: indexed)), tint, lit: true)
+            node("Trigger … sales_user_id_fkey", lang.duration(delete.trigger(indexed: indexed)), tint, lit: true)
         }
         .frame(maxWidth: 350 * scale.figureScale)
     }
@@ -259,7 +259,7 @@ private struct ParentDeleteFigure: View {
     private func checks(_ delete: ParentDelete, _ tint: Color) -> some View {
         let shown = min(delete.rows, 6), font = Theme.scaled(11.5, scale: scale, maxFactor: 1.35), each = ParentDelete.pagesPerCheck(indexed: indexed)
         return VStack(alignment: .leading, spacing: 6) {
-            caption(indexed ? lang.t("one search in the index of vendas per user", "uma busca no índice de vendas por usuário") : lang.t("one scan of the whole vendas per user", "uma varredura de vendas inteira por usuário"))
+            caption(indexed ? lang.t("one search in the index of sales per user", "uma busca no índice de sales por usuário") : lang.t("one scan of the whole sales per user", "uma varredura de sales inteira por usuário"))
             ForEach(0..<6, id: \.self) { i in
                 HStack(spacing: 8) {
                     Text(verbatim: "\(SalesTable.users - delete.rows + 1 + i)").font(font.monospacedDigit()).foregroundStyle(Theme.secondary).fixedSize()
@@ -279,8 +279,8 @@ private struct ParentDeleteFigure: View {
 
     private func note(_ indexed: Bool) -> String {
         indexed
-            ? lang.t("With an index on `vendas (usuario_id)`, each check goes down to a leaf, finds nothing and ends. **The plan is the same; the trigger's time is what changed.**",
-                     "Com um índice em `vendas (usuario_id)`, cada verificação desce até uma folha, não acha nada e termina. **O plano é o mesmo; o que mudou foi o tempo do gatilho.**")
+            ? lang.t("With an index on `sales (user_id)`, each check goes down to a leaf, finds nothing and ends. **The plan is the same; the trigger's time is what changed.**",
+                     "Com um índice em `sales (user_id)`, cada verificação desce até uma folha, não acha nada e termina. **O plano é o mesmo; o que mudou foi o tempo do gatilho.**")
             : lang.t("For each user deleted, the foreign key asks: is there any sale of this one? Without an index, **the answer is only certain after reading the whole table**.",
                      "Para cada usuário apagado, a chave estrangeira pergunta: há alguma venda deste? Sem índice, **só dá para ter certeza lendo a tabela inteira**.")
     }
@@ -323,7 +323,7 @@ private struct TopNFigure: View {
         let font = Theme.scaled(11.5, scale: scale, maxFactor: 1.4), count = self.count
         let order = switch example {
         case .rare: lang.t("index on total, from the largest to the smallest", "índice em total, do maior para o menor")
-        case .atTheEnd: lang.t("index on criado_em, from the oldest to the newest", "índice em criado_em, da mais velha para a mais nova")
+        case .atTheEnd: lang.t("index on created_at, from the oldest to the newest", "índice em created_at, da mais velha para a mais nova")
         case .rightIndex: lang.t("index on (canal, status, total), only the partner's canceled ones", "índice em (canal, status, total), só as canceladas do parceiro")
         }
         return VStack(alignment: .leading, spacing: 5) {
@@ -362,7 +362,7 @@ private struct TopNFigure: View {
     }
 
     private func query(_ example: FilteredTopN.Case, _ limit: Int) -> String {
-        example == .atTheEnd ? "WHERE status = 'pendente'\nORDER BY criado_em LIMIT \(limit)" : "WHERE status = 'cancelada' AND canal = 'parceiro'\nORDER BY total DESC LIMIT \(limit)"
+        example == .atTheEnd ? "WHERE status = 'pendente'\nORDER BY created_at LIMIT \(limit)" : "WHERE status = 'cancelada' AND channel = 'parceiro'\nORDER BY total DESC LIMIT \(limit)"
     }
 
     private func note(_ example: FilteredTopN.Case) -> String {

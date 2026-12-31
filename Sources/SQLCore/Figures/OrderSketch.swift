@@ -48,22 +48,22 @@ package struct OrderSketch: Sendable {
     package var limited: [Group] { Array(sorted.prefix(2)) }
 
     /// As linhas da consulta, cada uma com a etapa a que pertence.
-    package func query(from table: String = "pedidos") -> [(stage: Stage, text: String)] {
+    package func query(from table: String = "orders") -> [(stage: Stage, text: String)] {
         var lines: [(stage: Stage, text: String)] = [
-            (.select, "SELECT c.uf, count(*) AS pedidos,"), (.select, "       count(DISTINCT c.id) AS clientes"),
-            (.from, "FROM \(table) p"), (.from, "JOIN clientes c ON c.id = p.cliente_id"),
+            (.select, "SELECT c.state, count(*) AS orders,"), (.select, "       count(DISTINCT c.id) AS customers"),
+            (.from, "FROM \(table) p"), (.from, "JOIN customers c ON c.id = p.customer_id"),
         ]
         switch filter {
         case .notCancelled: lines.append((.filter, "WHERE p.status <> 'cancelado'"))
         case .none: break
-        case .alias: lines.append((.filter, "WHERE pedidos >= 2"))
+        case .alias: lines.append((.filter, "WHERE orders >= 2"))
         }
-        lines.append((.group, "GROUP BY c.uf"))
+        lines.append((.group, "GROUP BY c.state"))
         switch having {
         case .count(let least): lines.append((.having, "HAVING count(*) >= \(least)"))
-        case .alias: lines.append((.having, "HAVING pedidos >= 2"))
+        case .alias: lines.append((.having, "HAVING orders >= 2"))
         }
-        return lines + [(.order, "ORDER BY pedidos DESC, c.uf"), (.limit, "LIMIT 2")]
+        return lines + [(.order, "ORDER BY orders DESC, c.state"), (.limit, "LIMIT 2")]
     }
 }
 

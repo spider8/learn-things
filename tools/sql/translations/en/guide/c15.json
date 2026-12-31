@@ -68,16 +68,16 @@
   "en": "The EXPLAIN options"
  },
  "c15-1/11:html": {
-  "src": "02f6cfc31c9f",
-  "en": "<ul>\n  <li><code>ANALYZE</code>: actually runs the query and shows real numbers next to the estimated ones (section 3).</li>\n  <li><code>BUFFERS</code>: pages read, found in cache, dirtied, written. In PostgreSQL 18 it is on by default with <code>ANALYZE</code>.</li>\n  <li><code>COSTS OFF</code>, <code>TIMING OFF</code>, <code>SUMMARY OFF</code>: hide numbers, for stable, readable plans.</li>\n  <li><code>VERBOSE</code>: output columns of each node (<code>Output:</code>), schema-qualified names.</li>\n  <li><code>SETTINGS</code>: lists the parameters that affect planning and differ from their defaults. Essential when you paste a plan into a ticket.</li>\n  <li><code>FORMAT JSON</code> (or <code>YAML</code>, <code>XML</code>): for tools. It is what this chapter's <code>plano()</code> and <code>plano_analyze()</code> functions use.</li>\n  <li><code>GENERIC_PLAN</code> (PG 16+): plans a query with <code>$1</code> without values (section 10). <code>MEMORY</code> and <code>SERIALIZE</code> (PG 17+): planner memory and the cost of converting the result to send it to the client.</li>\n</ul>"
+  "src": "2d213dfcae20",
+  "en": "<ul>\n  <li><code>ANALYZE</code>: actually runs the query and shows real numbers next to the estimated ones (section 3).</li>\n  <li><code>BUFFERS</code>: pages read, found in cache, dirtied, written. In PostgreSQL 18 it is on by default with <code>ANALYZE</code>.</li>\n  <li><code>COSTS OFF</code>, <code>TIMING OFF</code>, <code>SUMMARY OFF</code>: hide numbers, for stable, readable plans.</li>\n  <li><code>VERBOSE</code>: output columns of each node (<code>Output:</code>), schema-qualified names.</li>\n  <li><code>SETTINGS</code>: lists the parameters that affect planning and differ from their defaults. Essential when you paste a plan into a ticket.</li>\n  <li><code>FORMAT JSON</code> (or <code>YAML</code>, <code>XML</code>): for tools. It is what this chapter's <code>plan()</code> and <code>plan_analyze()</code> functions use.</li>\n  <li><code>GENERIC_PLAN</code> (PG 16+): plans a query with <code>$1</code> without values (section 10). <code>MEMORY</code> and <code>SERIALIZE</code> (PG 17+): planner memory and the cost of converting the result to send it to the client.</li>\n</ul>"
  },
  "c15-1/12:title": {
   "src": "9a48bb826f33",
   "en": "VERBOSE, SETTINGS and JSON"
  },
  "c15-1/12:sql": {
-  "src": "ed8a2372a1f2",
-  "en": "EXPLAIN (VERBOSE, COSTS OFF)\nSELECT id, valor * 2 FROM pedidos_g WHERE id = 1;\n\nSET random_page_cost = 1.1;\nEXPLAIN (SETTINGS, COSTS OFF) SELECT * FROM pedidos_g WHERE id = 1;\n\n-- the setup functions return the root node as jsonb\nSELECT plano('SELECT * FROM pedidos_g WHERE id = 1');\nSELECT plano('SELECT * FROM pedidos_g WHERE id = 1') ->> 'Total Cost' AS custo_total;"
+  "src": "0295b6cf42a5",
+  "en": "EXPLAIN (VERBOSE, COSTS OFF)\nSELECT id, value * 2 FROM orders_g WHERE id = 1;\n\nSET random_page_cost = 1.1;\nEXPLAIN (SETTINGS, COSTS OFF) SELECT * FROM orders_g WHERE id = 1;\n\n-- the setup functions return the root node as jsonb\nSELECT plan('SELECT * FROM orders_g WHERE id = 1');\nSELECT plan('SELECT * FROM orders_g WHERE id = 1') ->> 'Total Cost' AS total_cost;"
  },
  "c15-1/13:html": {
   "src": "6950d74609bf",
@@ -92,16 +92,16 @@
   "en": "The root node's numbers"
  },
  "c15-1/14:task": {
-  "src": "b0b81e26af99",
-  "en": "<p>Using the <code>plano()</code> function, return the root node type, the startup cost, the total cost and the estimated rows of the plan for <code>SELECT * FROM pedidos_g ORDER BY valor</code>. Columns: <code>no</code>, <code>startup</code>, <code>total</code>, <code>linhas</code>.</p>"
+  "src": "f94f046ecf5a",
+  "en": "<p>Using the <code>plan()</code> function, return the root node type, the startup cost, the total cost and the estimated rows of the plan for <code>SELECT * FROM orders_g ORDER BY value</code>. Columns: <code>no</code>, <code>startup</code>, <code>total</code>, <code>rows</code>.</p>"
  },
  "c15-1/14:hints/0": {
   "src": "dfacaccc0c23",
   "en": "The JSON keys are <code>\"Node Type\"</code>, <code>\"Startup Cost\"</code>, <code>\"Total Cost\"</code> and <code>\"Plan Rows\"</code>."
  },
  "c15-1/14:hints/1": {
-  "src": "bd41e9672201",
-  "en": "Use <code>-&gt;&gt;</code> to extract text: <code>plano('…') -&gt;&gt; 'Node Type'</code>. To avoid calling the function four times, use a subquery or a CTE."
+  "src": "1dc6866a85bf",
+  "en": "Use <code>-&gt;&gt;</code> to extract text: <code>plan('…') -&gt;&gt; 'Node Type'</code>. To avoid calling the function four times, use a subquery or a CTE."
  },
  "c15-1/14/x0:html": {
   "src": "ea733343ca57",
@@ -201,8 +201,8 @@
   "en": "Redoing the planner's arithmetic"
  },
  "c15-2/7:sql": {
-  "src": "d2e6814860fb",
-  "en": "SELECT relpages, reltuples FROM pg_class WHERE relname = 'pedidos_g';\n\n-- no filter: 1656 pages × 1 + 200000 rows × 0.01\nEXPLAIN SELECT * FROM pedidos_g;\n\n-- one operator per row: + 200000 × 0.0025\nEXPLAIN SELECT * FROM pedidos_g WHERE valor > 500;\n\n-- BETWEEN is two operators (>= and <=)\nEXPLAIN SELECT * FROM pedidos_g WHERE valor BETWEEN 200 AND 300;\n\nSELECT relpages * current_setting('seq_page_cost')::float8\n     + reltuples * current_setting('cpu_tuple_cost')::float8\n     + reltuples * 2 * current_setting('cpu_operator_cost')::float8 AS custo_calculado\nFROM pg_class WHERE relname = 'pedidos_g';"
+  "src": "d2d7f29bb88b",
+  "en": "SELECT relpages, reltuples FROM pg_class WHERE relname = 'orders_g';\n\n-- no filter: 1656 pages × 1 + 200000 rows × 0.01\nEXPLAIN SELECT * FROM orders_g;\n\n-- one operator per row: + 200000 × 0.0025\nEXPLAIN SELECT * FROM orders_g WHERE value > 500;\n\n-- BETWEEN is two operators (>= and <=)\nEXPLAIN SELECT * FROM orders_g WHERE value BETWEEN 200 AND 300;\n\nSELECT relpages * current_setting('seq_page_cost')::float8\n     + reltuples * current_setting('cpu_tuple_cost')::float8\n     + reltuples * 2 * current_setting('cpu_operator_cost')::float8 AS computed_cost\nFROM pg_class WHERE relname = 'orders_g';"
  },
  "c15-2/8:html": {
   "src": "31238f588e2b",
@@ -221,12 +221,12 @@
   "en": "Index Scan: cost grows with rows and with lack of correlation"
  },
  "c15-2/11:sql": {
-  "src": "604db19e0c85",
-  "en": "EXPLAIN SELECT * FROM pedidos_g WHERE id = 1;\nEXPLAIN SELECT * FROM pedidos_g WHERE id < 1000;\n\n-- cliente_id has no correlation with the physical order: bitmap, and a much higher cost per row\nEXPLAIN SELECT * FROM pedidos_g WHERE cliente_id BETWEEN 2000 AND 2120;"
+  "src": "74e9e292e310",
+  "en": "EXPLAIN SELECT * FROM orders_g WHERE id = 1;\nEXPLAIN SELECT * FROM orders_g WHERE id < 1000;\n\n-- customer_id has no correlation with the physical order: bitmap, and a much higher cost per row\nEXPLAIN SELECT * FROM orders_g WHERE customer_id BETWEEN 2000 AND 2120;"
  },
  "c15-2/12:html": {
-  "src": "5c423dfae361",
-  "en": "<p>For <code>id = 1</code>: startup 0.42 (descending the tree) and a total just above 8. For a thousand contiguous ids, the total is close to 40: the heap pages are consecutive. For a range of <code>cliente_id</code> with a similar number of rows, the pages are scattered and the cost per row is much higher.</p>"
+  "src": "18b68c1c1706",
+  "en": "<p>For <code>id = 1</code>: startup 0.42 (descending the tree) and a total just above 8. For a thousand contiguous ids, the total is close to 40: the heap pages are consecutive. For a range of <code>customer_id</code> with a similar number of rows, the pages are scattered and the cost per row is much higher.</p>"
  },
  "c15-2/13:label": {
   "src": "23ff506b610f",
@@ -245,12 +245,12 @@
   "en": "Exercise 2"
  },
  "c15-2/14:title": {
-  "src": "32e4fd5285f1",
-  "en": "The cost of the Seq Scan on clientes_g"
+  "src": "8e532dcc4532",
+  "en": "The cost of the Seq Scan on customers_g"
  },
  "c15-2/14:task": {
-  "src": "17c85941a7fc",
-  "en": "<p>With a query over <code>pg_class</code> and <code>current_setting</code>, compute the estimated total cost of <code>SELECT * FROM clientes_g WHERE segmento = 'pme'</code> (a <code>Seq Scan</code> with one operator in the filter). One column: <code>custo</code>. Check it against <code>EXPLAIN</code>.</p>"
+  "src": "6f8be113ad70",
+  "en": "<p>With a query over <code>pg_class</code> and <code>current_setting</code>, compute the estimated total cost of <code>SELECT * FROM customers_g WHERE segment = 'pme'</code> (a <code>Seq Scan</code> with one operator in the filter). One column: <code>cost</code>. Check it against <code>EXPLAIN</code>.</p>"
  },
  "c15-2/14:hints/0": {
   "src": "a9dc57fe51d4",
@@ -273,21 +273,21 @@
   "en": "The cost of a Limit"
  },
  "c15-2/15:task": {
-  "src": "da878bd13983",
-  "en": "<p>The plan for <code>SELECT * FROM pedidos_g WHERE valor &gt; 500 LIMIT 100</code> has a <code>Limit</code> over a <code>Seq Scan</code>. Using <code>plano()</code>, return the total cost of the <code>Limit</code> (column <code>custo_limit</code>) and the value you get by applying the interpolation rule: <code>child_total_cost × 100 / child_estimated_rows</code> (column <code>calculado</code>), both rounded to 2 decimal places.</p>",
+  "src": "de1494e18a8a",
+  "en": "<p>The plan for <code>SELECT * FROM orders_g WHERE value &gt; 500 LIMIT 100</code> has a <code>Limit</code> over a <code>Seq Scan</code>. Using <code>plan()</code>, return the total cost of the <code>Limit</code> (column <code>limit_cost</code>) and the value you get by applying the interpolation rule: <code>child_total_cost × 100 / child_estimated_rows</code> (column <code>computed</code>), both rounded to 2 decimal places.</p>",
   "allow": "code"
  },
  "c15-2/15:hints/0": {
-  "src": "dc29070acd7c",
-  "en": "The child is the first element of the <code>Plans</code> array: <code>plano('…') -&gt; 'Plans' -&gt; 0</code>."
+  "src": "335bbd394c5a",
+  "en": "The child is the first element of the <code>Plans</code> array: <code>plan('…') -&gt; 'Plans' -&gt; 0</code>."
  },
  "c15-2/15:hints/1": {
   "src": "f7f0879362af",
   "en": "The <code>Seq Scan</code>'s startup is 0, so the interpolation starts from zero."
  },
  "c15-2/15/x0:html": {
-  "src": "9f6e9d873136",
-  "en": "<p>The two columns match: the cost of the <code>Limit</code> is the child's startup plus the fraction <code>100 / rows</code> of the rest. The planner assumes the rows that pass the filter are spread evenly through the table. If the rows with <code>valor &gt; 500</code> were all at the end of the file, the query would read almost everything to find the first 100, and the real cost would be dozens of times the estimate. That is the mechanism behind many “the LIMIT made the query slower” cases.</p>"
+  "src": "8483f9d0307b",
+  "en": "<p>The two columns match: the cost of the <code>Limit</code> is the child's startup plus the fraction <code>100 / rows</code> of the rest. The planner assumes the rows that pass the filter are spread evenly through the table. If the rows with <code>value &gt; 500</code> were all at the end of the file, the query would read almost everything to find the first 100, and the real cost would be dozens of times the estimate. That is the mechanism behind many “the LIMIT made the query slower” cases.</p>"
  },
  "c15-3:title": {
   "src": "9a314f315afc",
@@ -306,8 +306,8 @@
   "en": "Estimated versus actual, with loops"
  },
  "c15-3/3:html": {
-  "src": "003c2355bcdc",
-  "en": "<p>This is the plan from the figure in section 1. Read the estimated/actual pairs node by node. In the <code>Seq Scan</code> on <code>clientes_g</code>, the planner expected about 200 rows and got 2000. That is why it chose a <code>Nested Loop</code>: with few rows on the outer side, fetching each customer's orders through the index looks cheap. The inner side ran <code>loops=2000</code> times, returning 2.07 rows on average each time, 4134 in total (the plan rounds the average, so 2.07 × 2000 gives 4140). Notice too that the inner node's <code>actual time</code> is tiny, but it is per loop; multiplied by 2000 it is a good part of the query's time. Section 5 explains where the estimation error came from and how to fix it.</p>"
+  "src": "2584f47b7ba4",
+  "en": "<p>This is the plan from the figure in section 1. Read the estimated/actual pairs node by node. In the <code>Seq Scan</code> on <code>customers_g</code>, the planner expected about 200 rows and got 2000. That is why it chose a <code>Nested Loop</code>: with few rows on the outer side, fetching each customer's orders through the index looks cheap. The inner side ran <code>loops=2000</code> times, returning 2.07 rows on average each time, 4134 in total (the plan rounds the average, so 2.07 × 2000 gives 4140). Notice too that the inner node's <code>actual time</code> is tiny, but it is per loop; multiplied by 2000 it is a good part of the query's time. Section 5 explains where the estimation error came from and how to fix it.</p>"
  },
  "c15-3/4:label": {
   "src": "f270bd9cc0b8",
@@ -334,8 +334,8 @@
   "en": "Buffers of an UPDATE"
  },
  "c15-3/8:html": {
-  "src": "37583555ab8e",
-  "en": "<p>The <code>CHECKPOINT</code> writes out all dirty pages, so the <code>UPDATE</code> finds clean pages and dirties them (<code>dirtied</code>). The <code>Update</code> node has far more <code>hit</code> than the <code>Seq Scan</code> below it: besides the heap pages, it touches the PK index pages and the free space map: the pages of <code>produtos_g</code> are full, so almost all the new versions go to another page, cannot be HOT and get a new index entry. <code>written</code> shows up when a backend has to evict a dirty page from the cache to make room; seeing it often in read queries points to a small <code>shared_buffers</code> or badly tuned checkpoints.</p>"
+  "src": "418fd210ebd6",
+  "en": "<p>The <code>CHECKPOINT</code> writes out all dirty pages, so the <code>UPDATE</code> finds clean pages and dirties them (<code>dirtied</code>). The <code>Update</code> node has far more <code>hit</code> than the <code>Seq Scan</code> below it: besides the heap pages, it touches the PK index pages and the free space map: the pages of <code>products_g</code> are full, so almost all the new versions go to another page, cannot be HOT and get a new index entry. <code>written</code> shows up when a backend has to evict a dirty page from the cache to make room; seeing it often in read queries points to a small <code>shared_buffers</code> or badly tuned checkpoints.</p>"
  },
  "c15-3/9:text": {
   "src": "838c357fe915",
@@ -386,16 +386,16 @@
   "en": "Loops via JSON"
  },
  "c15-3/14:task": {
-  "src": "a0d7f93777de",
-  "en": "<p>Using <code>plano_analyze()</code> on the same query, return the root node's type (<code>raiz</code>), the type of its second child (<code>interno</code>) and the number of <code>Actual Loops</code> of that second child (<code>loops</code>).</p>"
+  "src": "e589a9335989",
+  "en": "<p>Using <code>plan_analyze()</code> on the same query, return the root node's type (<code>root</code>), the type of its second child (<code>internal</code>) and the number of <code>Actual Loops</code> of that second child (<code>loops</code>).</p>"
  },
  "c15-3/14:hints/0": {
   "src": "ae98508ff5ce",
   "en": "The children are in <code>j -&gt; 'Plans'</code>; the second one is index 1."
  },
  "c15-3/14:hints/1": {
-  "src": "49f0af23b999",
-  "en": "Remember to double the single quotes inside the query string: <code>'Cidade 07'</code> becomes <code>''Cidade 07''</code>."
+  "src": "266dbe36c431",
+  "en": "Remember to double the single quotes inside the query string: <code>'Cidade 07'</code> becomes <code>''City 07''</code>."
  },
  "c15-3/14/x0:html": {
   "src": "b1156d2c7725",
@@ -411,7 +411,7 @@
   "en": "A node shows <code>actual time=0.010..0.015 rows=3.00 loops=50000</code>. Roughly how much does it contribute to the total time?"
  },
  "c15-3/15:why": {
-  "src": "155ff7d634ed",
+  "src": "0f82167b7049",
   "en": "<p>Times and rows are per-loop averages. The node's total time is approximately <code>end_time × loops</code> = 0.015 × 50000 = 750 ms, and it returned 150 thousand rows in total. This is the most common misreading: looking at a small <code>actual time</code> and concluding the node is cheap.</p>",
   "allow": "code"
  },
@@ -440,8 +440,8 @@
   "en": "<p>The planner does not look at the data while planning. It uses what <code>ANALYZE</code> collected: in <code>pg_class</code>, the size of the table; in <code>pg_statistic</code> (readable through the <code>pg_stats</code> view), a summary of each column. <code>ANALYZE</code> reads a <strong>random sample</strong> of <code>300 × default_statistics_target</code> rows (30 thousand, with the default of 100). On large tables, running <code>ANALYZE</code> twice can give slightly different numbers, and the numbers you see in this chapter vary a little from one installation to another.</p>"
  },
  "c15-4/1:title": {
-  "src": "045cf5d14946",
-  "en": "What the planner knows about pedidos_g"
+  "src": "990df1ee0aea",
+  "en": "What the planner knows about orders_g"
  },
  "c15-4/2:html": {
   "src": "f81a8f0d97b2",
@@ -472,8 +472,8 @@
   "en": "Correlation between the order of the values and the physical order of the rows, from -1 to 1. It goes into the cost of an <code>Index Scan</code>."
  },
  "c15-4/4:html": {
-  "src": "bbe21fa04814",
-  "en": "<p>Look at <code>cliente_id</code>: the MCV list has 100 entries with frequencies that drop quickly (customer 1 has about 2% of the orders), and <code>n_distinct</code> is negative and small. Look at <code>status</code> too: 4 values, all in the MCV list, with frequencies that add up to 1.</p>"
+  "src": "4acf3a467ac7",
+  "en": "<p>Look at <code>customer_id</code>: the MCV list has 100 entries with frequencies that drop quickly (customer 1 has about 2% of the orders), and <code>n_distinct</code> is negative and small. Look at <code>status</code> too: 4 values, all in the MCV list, with frequencies that add up to 1.</p>"
  },
  "c15-4/5:text": {
   "src": "2ed7e31f74c3",
@@ -488,8 +488,8 @@
   "en": "status = 'estornado': frequency × rows"
  },
  "c15-4/8:html": {
-  "src": "e207d1b39687",
-  "en": "<p>The <code>most_common_vals::text::text[]</code> trick is needed because the column has the pseudo-type <code>anyarray</code>, which cannot be unnested directly. The <code>EXPLAIN</code> estimate matches the <code>estimativa</code> column. Actual: 200 rows (exactly 0.1%); the 30-thousand-row sample gets the order of magnitude right.</p>"
+  "src": "07136b21ee20",
+  "en": "<p>The <code>most_common_vals::text::text[]</code> trick is needed because the column has the pseudo-type <code>anyarray</code>, which cannot be unnested directly. The <code>EXPLAIN</code> estimate matches the <code>estimate</code> column. Actual: 200 rows (exactly 0.1%); the 30-thousand-row sample gets the order of magnitude right.</p>"
  },
  "c15-4/9:text": {
   "src": "fe920987c2e8",
@@ -505,12 +505,12 @@
   "allow": "code"
  },
  "c15-4/12:title": {
-  "src": "ce8c5f3e2d44",
-  "en": "cliente_id = 50000: outside the MCV list"
+  "src": "15fa7c0b5d1f",
+  "en": "customer_id = 50000: outside the MCV list"
  },
  "c15-4/13:html": {
-  "src": "71aa3c4e4cd8",
-  "en": "<p>The arithmetic matches the plan's <code>rows</code>. The actual value is quite different, and the reason is in the <code>distintos</code> column: <code>ANALYZE</code> estimated something like 44 thousand distinct customers, but the table has 91 thousand. Estimating <code>n_distinct</code> from a sample is notoriously hard when the distribution has a long tail (many values that appear once or twice); PostgreSQL's estimator (Haas and Stokes) tends to underestimate in these cases. Section 6 shows how a larger sample improves this.</p>"
+  "src": "771410d4d5ed",
+  "en": "<p>The arithmetic matches the plan's <code>rows</code>. The actual value is quite different, and the reason is in the <code>distinct_count</code> column: <code>ANALYZE</code> estimated something like 44 thousand distinct customers, but the table has 91 thousand. Estimating <code>n_distinct</code> from a sample is notoriously hard when the distribution has a long tail (many values that appear once or twice); PostgreSQL's estimator (Haas and Stokes) tends to underestimate in these cases. Section 6 shows how a larger sample improves this.</p>"
  },
  "c15-4/14:text": {
   "src": "700b8445c66e",
@@ -530,8 +530,8 @@
   "en": "For <code>&lt;</code>, the planner counts buckets; for <code>=</code>, it looks at the most-common list, and whoever is not on it gets the average."
  },
  "c15-4/17:title": {
-  "src": "e4739c254d06",
-  "en": "valor < 100 from the histogram"
+  "src": "d172a265d8b8",
+  "en": "value < 100 from the histogram"
  },
  "c15-4/18:html": {
   "src": "95bc7d16574f",
@@ -550,8 +550,8 @@
   "en": "The default guesses"
  },
  "c15-4/21:sql": {
-  "src": "53fa320eacdd",
-  "en": "CREATE TABLE sem_stats (id int, v int);\nINSERT INTO sem_stats SELECT g, g % 10 FROM generate_series(1, 50000) g;\n\nEXPLAIN SELECT * FROM sem_stats WHERE v = 3;   -- 0.5%\nEXPLAIN SELECT * FROM sem_stats WHERE v > 3;   -- 1/3\nEXPLAIN SELECT * FROM sem_stats WHERE v BETWEEN 3 AND 5;   -- 0.5% again\n\nANALYZE sem_stats;\nEXPLAIN SELECT * FROM sem_stats WHERE v = 3;   -- ~10%\nEXPLAIN SELECT * FROM sem_stats WHERE v > 3;   -- ~60%\n\n-- a function over the column hides the statistics again\nEXPLAIN SELECT * FROM sem_stats WHERE abs(v) = 3;"
+  "src": "7018327af367",
+  "en": "CREATE TABLE without_stats (id int, v int);\nINSERT INTO without_stats SELECT g, g % 10 FROM generate_series(1, 50000) g;\n\nEXPLAIN SELECT * FROM without_stats WHERE v = 3;   -- 0.5%\nEXPLAIN SELECT * FROM without_stats WHERE v > 3;   -- 1/3\nEXPLAIN SELECT * FROM without_stats WHERE v BETWEEN 3 AND 5;   -- 0.5% again\n\nANALYZE without_stats;\nEXPLAIN SELECT * FROM without_stats WHERE v = 3;   -- ~10%\nEXPLAIN SELECT * FROM without_stats WHERE v > 3;   -- ~60%\n\n-- a function over the column hides the statistics again\nEXPLAIN SELECT * FROM without_stats WHERE abs(v) = 3;"
  },
  "c15-4/22:html": {
   "src": "f674c2b0adf7",
@@ -566,7 +566,7 @@
   "en": "Tables loaded and queried in the same transaction"
  },
  "c15-4/23/0:html": {
-  "src": "49e2ca972596",
+  "src": "21af58daf1c6",
   "en": "<p>A job that does a <code>CREATE TABLE … AS</code> or a bulk <code>INSERT</code> into a temporary table and right after joins against it is planning with guesses: autovacuum does not process temporary tables, and even on regular tables it takes a while to run. An explicit <code>ANALYZE table_name</code> after the load costs milliseconds and prevents absurd plans. The same goes after <code>pg_restore</code> and after upgrades with <code>pg_upgrade</code> (up to PostgreSQL 17, which did not preserve statistics).</p>",
   "allow": "code"
  },
@@ -579,8 +579,8 @@
   "en": "The estimate for a status"
  },
  "c15-4/24:task": {
-  "src": "9812de171a49",
-  "en": "<p>From <code>pg_stats</code> and <code>pg_class</code>, compute how many rows the planner estimates for <code>WHERE status = 'pendente'</code> on <code>pedidos_g</code>, rounded to an integer. One column: <code>estimativa</code>. Check it against <code>EXPLAIN</code>.</p>"
+  "src": "ba5b95cda0e4",
+  "en": "<p>From <code>pg_stats</code> and <code>pg_class</code>, compute how many rows the planner estimates for <code>WHERE status = 'pendente'</code> on <code>orders_g</code>, rounded to an integer. One column: <code>estimate</code>. Check it against <code>EXPLAIN</code>.</p>"
  },
  "c15-4/24:hints/0": {
   "src": "7b9ca5152031",
@@ -603,8 +603,8 @@
   "en": "The estimate for an arbitrary customer"
  },
  "c15-4/25:task": {
-  "src": "b43a922fdfb0",
-  "en": "<p>Compute the selectivity the planner uses for <code>cliente_id = 77777</code> (a value outside the MCV list) and the corresponding row estimate. Two columns: <code>seletividade</code> (rounded to 8 decimal places) and <code>estimativa</code> (rounded to an integer). Check the estimate against <code>EXPLAIN</code>.</p>"
+  "src": "27456e0976db",
+  "en": "<p>Compute the selectivity the planner uses for <code>customer_id = 77777</code> (a value outside the MCV list) and the corresponding row estimate. Two columns: <code>selectivity</code> (rounded to 8 decimal places) and <code>estimate</code> (rounded to an integer). Check the estimate against <code>EXPLAIN</code>.</p>"
  },
  "c15-4/25:hints/0": {
   "src": "00e9161aad84",
@@ -628,28 +628,28 @@
   "en": "Estimated versus actual, in bulk"
  },
  "c15-4/26:task": {
-  "src": "fc80068c6a21",
-  "en": "<p>For each of these filters on <code>pedidos_g</code>, return the filter, the planner's estimate (via <code>plano()</code>) and the actual number of rows: <code>status = 'pago'</code>, <code>valor &lt; 50</code>, <code>cliente_id = 1</code>, <code>cliente_id = 500</code>. Columns: <code>filtro</code> (the filter text exactly as written here, with a space on each side of the operator), <code>estimado</code>, <code>real</code>.</p>"
+  "src": "c8d3d759d0ac",
+  "en": "<p>For each of these filters on <code>orders_g</code>, return the filter, the planner's estimate (via <code>plan()</code>) and the actual number of rows: <code>status = 'pago'</code>, <code>value &lt; 50</code>, <code>customer_id = 1</code>, <code>customer_id = 500</code>. Columns: <code>filter</code> (the filter text exactly as written here, with a space on each side of the operator), <code>estimated</code>, <code>real</code>.</p>"
  },
  "c15-4/26:hints/0": {
-  "src": "63af40d072b2",
-  "en": "Build a list of filters with <code>VALUES</code> and, for each one, call <code>plano('SELECT * FROM pedidos_g WHERE ' || filtro)</code>."
+  "src": "11cb536b4c57",
+  "en": "Build a list of filters with <code>VALUES</code> and, for each one, call <code>plan('SELECT * FROM orders_g WHERE ' || filter)</code>."
  },
  "c15-4/26:hints/1": {
-  "src": "9aee61483ec0",
-  "en": "For the actual count, you need to run dynamic SQL. One way: <code>(plano_analyze('SELECT * FROM pedidos_g WHERE ' || filtro) -&gt;&gt; 'Actual Rows')::numeric</code>."
+  "src": "994ef5f948f0",
+  "en": "For the actual count, you need to run dynamic SQL. One way: <code>(plan_analyze('SELECT * FROM orders_g WHERE ' || filter) -&gt;&gt; 'Actual Rows')::numeric</code>."
  },
  "c15-4/26/x0:html": {
-  "src": "302cd37f4580",
-  "en": "<p>Three of the four come out close; <code>cliente_id = 500</code> does not. It is outside the MCV list (the list of 100 values only goes up to a few hundred), and it falls into the uniform estimate of a few rows, when the actual count is several times larger. This pattern (equality estimates that are good for the top of the MCV list and for the tail, bad for the “middle”) is typical of skewed columns. Note that <code>plano_analyze</code> runs the query: in production, the same technique with <code>EXPLAIN ANALYZE</code> over a batch of queries is a great way to audit estimates.</p>"
+  "src": "70ddf012b65a",
+  "en": "<p>Three of the four come out close; <code>customer_id = 500</code> does not. It is outside the MCV list (the list of 100 values only goes up to a few hundred), and it falls into the uniform estimate of a few rows, when the actual count is several times larger. This pattern (equality estimates that are good for the top of the MCV list and for the tail, bad for the “middle”) is typical of skewed columns. Note that <code>plan_analyze</code> runs the query: in production, the same technique with <code>EXPLAIN ANALYZE</code> over a batch of queries is a great way to audit estimates.</p>"
  },
  "c15-5:title": {
   "src": "837619abe335",
   "en": "Correlated columns and CREATE STATISTICS"
  },
  "c15-5/0:html": {
-  "src": "66e02f783fa8",
-  "en": "<p>The statistics in <code>pg_stats</code> are per column. For a condition on two columns, <code>a = x AND b = y</code>, the planner multiplies the selectivities, assuming the columns are <strong>independent</strong>. When they are not, the error can be huge. In <code>clientes_g</code>, the city determines the state (UF): every customer from <code>'Cidade 07'</code> is in <code>'SC'</code>. The actual selectivity of <code>cidade = 'Cidade 07' AND uf = 'SC'</code> is that of the city alone (2%); the estimated one is 2% × 10% = 0.2%.</p>"
+  "src": "9a9d6a67d430",
+  "en": "<p>The statistics in <code>pg_stats</code> are per column. For a condition on two columns, <code>a = x AND b = y</code>, the planner multiplies the selectivities, assuming the columns are <strong>independent</strong>. When they are not, the error can be huge. In <code>customers_g</code>, the city determines the state (UF): every customer from <code>'Cidade 07'</code> is in <code>'SC'</code>. The actual selectivity of <code>city = 'Cidade 07' AND state = 'SC'</code> is that of the city alone (2%); the estimated one is 2% × 10% = 0.2%.</p>"
  },
  "c15-5/1:title": {
   "src": "829114c5487d",
@@ -664,11 +664,11 @@
   "en": "The independence assumption"
  },
  "c15-5/2:sql": {
-  "src": "7fbd2aaa7ad7",
-  "en": "EXPLAIN SELECT * FROM clientes_g WHERE cidade = 'Cidade 07';\nEXPLAIN SELECT * FROM clientes_g WHERE uf = 'SC';\nEXPLAIN SELECT * FROM clientes_g WHERE cidade = 'Cidade 07' AND uf = 'SC';\nSELECT count(*) AS real FROM clientes_g WHERE cidade = 'Cidade 07' AND uf = 'SC';\n\n-- and the opposite case: incompatible values that never appear together\nEXPLAIN SELECT * FROM clientes_g WHERE cidade = 'Cidade 07' AND uf = 'RJ';"
+  "src": "69f4b7f0e30d",
+  "en": "EXPLAIN SELECT * FROM customers_g WHERE city = 'Cidade 07';\nEXPLAIN SELECT * FROM customers_g WHERE state = 'SC';\nEXPLAIN SELECT * FROM customers_g WHERE city = 'Cidade 07' AND state = 'SC';\nSELECT count(*) AS real FROM customers_g WHERE city = 'Cidade 07' AND state = 'SC';\n\n-- and the opposite case: incompatible values that never appear together\nEXPLAIN SELECT * FROM customers_g WHERE city = 'Cidade 07' AND state = 'RJ';"
  },
  "c15-5/3:html": {
-  "src": "75b0f3463b27",
+  "src": "fc593a54622f",
   "en": "<p>About 2000 for the city, 10 thousand for the state, and close to 200 for both together, when the actual count is 2000. The error is 10x, exactly the inverse of the state's selectivity. And the last query, which returns no rows, gets the same estimate, close to 200. Correlations like this are common: city and state, ZIP code and city, model and make, <code>status</code> and <code>delivery_date IS NULL</code>, <code>tenant_id</code> and almost any other column in a multi-tenant system.</p>",
   "allow": "code"
  },
@@ -709,8 +709,8 @@
   "en": "Before and after CREATE STATISTICS"
  },
  "c15-5/12:html": {
-  "src": "970489e40eda",
-  "en": "<p>Before: a <code>Nested Loop</code> with 2000 loops on the inner side and thousands of buffers. After: the estimate for the scan on <code>clientes_g</code> comes out close to 2000, and the planner switches to a <code>Hash Join</code>, which reads <code>pedidos_g</code> once and probes the hash table of customers. Buffers drop to the sum of the two tables. Notice that nothing in the SQL changed and no index was created: only the planner's knowledge of the data.</p>"
+  "src": "6416c7a5fb8f",
+  "en": "<p>Before: a <code>Nested Loop</code> with 2000 loops on the inner side and thousands of buffers. After: the estimate for the scan on <code>customers_g</code> comes out close to 2000, and the planner switches to a <code>Hash Join</code>, which reads <code>orders_g</code> once and probes the hash table of customers. Buffers drop to the sum of the two tables. Notice that nothing in the SQL changed and no index was created: only the planner's knowledge of the data.</p>"
  },
  "c15-5/13:html": {
   "src": "0fb6c500a684",
@@ -721,8 +721,8 @@
   "en": "The two joins, timed"
  },
  "c15-5/14:sql": {
-  "src": "b936f161f936",
-  "en": "CREATE STATISTICS st_cidade_uf (dependencies, ndistinct, mcv) ON cidade, uf FROM clientes_g;\nANALYZE clientes_g;\n\n-- 2 thousand customers: the planner's choice and then the Nested Loop by force\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF)\nSELECT c.id, p.valor FROM clientes_g c JOIN pedidos_g p ON p.cliente_id = c.id\nWHERE c.cidade = 'Cidade 07' AND c.uf = 'SC';\n\nSET enable_hashjoin = off;\nSET enable_mergejoin = off;\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF)\nSELECT c.id, p.valor FROM clientes_g c JOIN pedidos_g p ON p.cliente_id = c.id\nWHERE c.cidade = 'Cidade 07' AND c.uf = 'SC';\n\n-- 17 thousand customers: the same two plans\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF)\nSELECT c.id, p.valor FROM clientes_g c JOIN pedidos_g p ON p.cliente_id = c.id\nWHERE c.segmento = 'pme';\n\nRESET enable_hashjoin;\nRESET enable_mergejoin;\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF)\nSELECT c.id, p.valor FROM clientes_g c JOIN pedidos_g p ON p.cliente_id = c.id\nWHERE c.segmento = 'pme';"
+  "src": "c94c31697315",
+  "en": "CREATE STATISTICS st_city_state (dependencies, ndistinct, mcv) ON city, state FROM customers_g;\nANALYZE customers_g;\n\n-- 2 thousand customers: the planner's choice and then the Nested Loop by force\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF)\nSELECT c.id, p.value FROM customers_g c JOIN orders_g p ON p.customer_id = c.id\nWHERE c.city = 'Cidade 07' AND c.state = 'SC';\n\nSET enable_hashjoin = off;\nSET enable_mergejoin = off;\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF)\nSELECT c.id, p.value FROM customers_g c JOIN orders_g p ON p.customer_id = c.id\nWHERE c.city = 'Cidade 07' AND c.state = 'SC';\n\n-- 17 thousand customers: the same two plans\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF)\nSELECT c.id, p.value FROM customers_g c JOIN orders_g p ON p.customer_id = c.id\nWHERE c.segment = 'pme';\n\nRESET enable_hashjoin;\nRESET enable_mergejoin;\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF)\nSELECT c.id, p.value FROM customers_g c JOIN orders_g p ON p.customer_id = c.id\nWHERE c.segment = 'pme';"
  },
  "c15-5/15:html": {
   "src": "20e27e19c0dd",
@@ -737,20 +737,20 @@
   "en": "What was collected"
  },
  "c15-5/17:sql": {
-  "src": "d115afa92029",
-  "en": "CREATE STATISTICS st_cidade_uf (dependencies, ndistinct, mcv) ON cidade, uf FROM clientes_g;\nANALYZE clientes_g;\n\n-- definition: columns (by attnum) and kinds (d = ndistinct, f = dependencies, m = mcv)\nSELECT stxname, stxkeys, stxkind FROM pg_statistic_ext WHERE stxrelid = 'clientes_g'::regclass;\n\n-- the collected data, through the readable view\nSELECT statistics_name, attnames, n_distinct::text, dependencies::text\nFROM pg_stats_ext WHERE tablename = 'clientes_g';\n\n-- the most common combinations\nSELECT m.values, round(m.frequency::numeric, 4) AS freq\nFROM pg_statistic_ext s\nJOIN pg_statistic_ext_data d ON d.stxoid = s.oid\nCROSS JOIN LATERAL pg_mcv_list_items(d.stxdmcv) m\nWHERE s.stxname = 'st_cidade_uf'\nORDER BY m.frequency DESC, m.values::text\nLIMIT 5;\n\nEXPLAIN SELECT cidade, uf, count(*) FROM clientes_g GROUP BY cidade, uf;"
+  "src": "c89e340fcafd",
+  "en": "CREATE STATISTICS st_city_state (dependencies, ndistinct, mcv) ON city, state FROM customers_g;\nANALYZE customers_g;\n\n-- definition: columns (by attnum) and kinds (d = ndistinct, f = dependencies, m = mcv)\nSELECT stxname, stxkeys, stxkind FROM pg_statistic_ext WHERE stxrelid = 'customers_g'::regclass;\n\n-- the collected data, through the readable view\nSELECT statistics_name, attnames, n_distinct::text, dependencies::text\nFROM pg_stats_ext WHERE tablename = 'customers_g';\n\n-- the most common combinations\nSELECT m.values, round(m.frequency::numeric, 4) AS freq\nFROM pg_statistic_ext s\nJOIN pg_statistic_ext_data d ON d.stxoid = s.oid\nCROSS JOIN LATERAL pg_mcv_list_items(d.stxdmcv) m\nWHERE s.stxname = 'st_city_state'\nORDER BY m.frequency DESC, m.values::text\nLIMIT 5;\n\nEXPLAIN SELECT city, state, count(*) FROM customers_g GROUP BY city, state;"
  },
  "c15-5/18:html": {
-  "src": "e9ac94758e5f",
-  "en": "<p><code>{\"3 =&gt; 4\": 1.000000}</code>: column 3 (<code>cidade</code>) determines column 4 (<code>uf</code>) in 100% of the sampled rows. <code>{\"3, 4\": 50}</code>: there are 50 distinct combinations, not 50 × 10 = 500 as independence would suggest; <code>GROUP BY</code> now estimates 50 groups. The MCV list carries each (city, state) pair with its frequency.</p>"
+  "src": "cd603ac017a1",
+  "en": "<p><code>{\"3 =&gt; 4\": 1.000000}</code>: column 3 (<code>city</code>) determines column 4 (<code>state</code>) in 100% of the sampled rows. <code>{\"3, 4\": 50}</code>: there are 50 distinct combinations, not 50 × 10 = 500 as independence would suggest; <code>GROUP BY</code> now estimates 50 groups. The MCV list carries each (city, state) pair with its frequency.</p>"
  },
  "c15-5/19:text": {
   "src": "dab8f25436ed",
   "en": "dependencies knows nothing about impossible combinations"
  },
  "c15-5/20:html": {
-  "src": "2e90584d4468",
-  "en": "<p>Functional dependencies only say “when I know <code>a</code>, I know <code>b</code>”; they do not say which <code>b</code>. For <code>cidade = 'Cidade 07' AND uf = 'RJ'</code>, the dependency makes the planner ignore the condition on <code>uf</code> and estimate the city's 2000 rows, when the actual count is zero. The MCV list solves this, because it records the pairs that exist:</p>"
+  "src": "bff10dd21731",
+  "en": "<p>Functional dependencies only say “when I know <code>a</code>, I know <code>b</code>”; they do not say which <code>b</code>. For <code>city = 'Cidade 07' AND state = 'RJ'</code>, the dependency makes the planner ignore the condition on <code>state</code> and estimate the city's 2000 rows, when the actual count is zero. The MCV list solves this, because it records the pairs that exist:</p>"
  },
  "c15-5/21:title": {
   "src": "329f9dd2c12a",
@@ -781,12 +781,17 @@
   "en": "Declare the statistics"
  },
  "c15-5/24:task": {
-  "src": "fd0c4384d3f9",
-  "en": "<p>On <code>clientes_g</code>, create an extended statistics object named <code>st_cid_uf</code> with the kinds <code>dependencies</code> and <code>mcv</code> on <code>(cidade, uf)</code>, and collect the data. The check reads the definition in <code>pg_statistic_ext</code> and the planner's estimate for <code>cidade = 'Cidade 07' AND uf = 'SC'</code>.</p>"
+  "src": "a32fe7013cbd",
+  "en": "<p>On <code>customers_g</code>, create an extended statistics object named <code>st_cid_state</code> with the kinds <code>dependencies</code> and <code>mcv</code> on <code>(city, state)</code>, and collect the data. The check reads the definition in <code>pg_statistic_ext</code> and the planner's estimate for <code>city = 'Cidade 07' AND state = 'SC'</code>.</p>"
+ },
+ "c15-5/24:hints/0": {
+  "src": "1b318b7dd15c",
+  "en": "<code>CREATE STATISTICS name (kind1, kind2) ON col1, col2 FROM table_name;</code>",
+  "allow": "code"
  },
  "c15-5/24:hints/1": {
-  "src": "50f881823b7b",
-  "en": "Without <code>ANALYZE clientes_g</code>, the definition exists but there is no data, and the estimate does not change."
+  "src": "d8add42caaa0",
+  "en": "Without <code>ANALYZE customers_g</code>, the definition exists but there is no data, and the estimate does not change."
  },
  "c15-5/24/x0:html": {
   "src": "7b3d7a24fa16",
@@ -801,20 +806,20 @@
   "en": "Change the plan without touching the query"
  },
  "c15-5/25:task": {
-  "src": "91a8f09ad421",
-  "en": "<p>This query picks a <code>Nested Loop</code> because of a wrong estimate:</p>\n    <p><code>SELECT c.segmento, sum(p.valor) FROM clientes_g c JOIN pedidos_g p ON p.cliente_id = c.id WHERE c.cidade = 'Cidade 07' AND c.uf = 'SC' GROUP BY c.segmento</code></p>\n    <p>Without rewriting the query, without creating indexes and without turning off join types, make the planner choose a <code>Hash Join</code>.</p>"
+  "src": "c30ba204ad8f",
+  "en": "<p>This query picks a <code>Nested Loop</code> because of a wrong estimate:</p>\n    <p><code>SELECT c.segment, sum(p.value) FROM customers_g c JOIN orders_g p ON p.customer_id = c.id WHERE c.city = 'Cidade 07' AND c.state = 'SC' GROUP BY c.segment</code></p>\n    <p>Without rewriting the query, without creating indexes and without turning off join types, make the planner choose a <code>Hash Join</code>.</p>"
  },
  "c15-5/25:hints/0": {
-  "src": "442d5d9c63d1",
-  "en": "The problem is in the estimate for the filter on <code>clientes_g</code>."
+  "src": "7092dc695708",
+  "en": "The problem is in the estimate for the filter on <code>customers_g</code>."
  },
  "c15-5/25:hints/1": {
-  "src": "2e78d5a76477",
-  "en": "Extended statistics on <code>(cidade, uf)</code>, followed by <code>ANALYZE</code>."
+  "src": "b5a93591b22b",
+  "en": "Extended statistics on <code>(city, state)</code>, followed by <code>ANALYZE</code>."
  },
  "c15-5/25/x0:html": {
-  "src": "015ac290b353",
-  "en": "<p>With the estimate fixed, the planner sees that there will be ~2000 executions of the inner side and that it is cheaper to read <code>pedidos_g</code> once. Notice that the check only forbids the <code>Nested Loop</code>: <code>SET enable_nestloop = off</code> would also pass, but it is a patch that affects every query in the session and hides the estimation error instead of fixing it. If the correlation involved an expression (for example, <code>date_trunc('month', criado_em)</code> and <code>status</code>), PostgreSQL 14+ accepts <code>CREATE STATISTICS … ON (expression), column FROM t</code>.</p>",
+  "src": "8d068c8969d0",
+  "en": "<p>With the estimate fixed, the planner sees that there will be ~2000 executions of the inner side and that it is cheaper to read <code>orders_g</code> once. Notice that the check only forbids the <code>Nested Loop</code>: <code>SET enable_nestloop = off</code> would also pass, but it is a patch that affects every query in the session and hides the estimation error instead of fixing it. If the correlation involved an expression (for example, <code>date_trunc('month', created_at)</code> and <code>status</code>), PostgreSQL 14+ accepts <code>CREATE STATISTICS … ON (expression), column FROM t</code>.</p>",
   "allow": "code"
  },
  "c15-5/26:num": {
@@ -826,8 +831,8 @@
   "en": "How many groups?"
  },
  "c15-5/26:task": {
-  "src": "fa09dee4047d",
-  "en": "<p>Without extended statistics, how many groups does the planner estimate for <code>SELECT cidade, uf, count(*) FROM clientes_g GROUP BY cidade, uf</code>? And how many are there? Return both, using <code>plano()</code> for the estimate. Columns: <code>estimado</code>, <code>real</code>.</p>"
+  "src": "1ad9e61f318f",
+  "en": "<p>Without extended statistics, how many groups does the planner estimate for <code>SELECT city, state, count(*) FROM customers_g GROUP BY city, state</code>? And how many are there? Return both, using <code>plan()</code> for the estimate. Columns: <code>estimated</code>, <code>real</code>.</p>"
  },
  "c15-5/26:hints/0": {
   "src": "fcda931f708f",
@@ -850,8 +855,8 @@
   "en": "More statistics for a long-tailed column"
  },
  "c15-6/1:sql": {
-  "src": "75fcbe25a5e7",
-  "en": "-- before: customer 300 is outside the MCV list and gets the uniform estimate\nEXPLAIN SELECT * FROM pedidos_g WHERE cliente_id = 300;\nSELECT count(*) AS real FROM pedidos_g WHERE cliente_id = 300;\n\nALTER TABLE pedidos_g ALTER COLUMN cliente_id SET STATISTICS 1000;\nANALYZE pedidos_g;\n\n-- after: a 300-thousand-row sample (the whole table), MCV list with up to 1000 values\nEXPLAIN SELECT * FROM pedidos_g WHERE cliente_id = 300;\n\nSELECT attname, n_distinct, cardinality(most_common_freqs) AS valores_no_mcv,\n       (SELECT count(DISTINCT cliente_id) FROM pedidos_g) AS distintos_reais\nFROM pg_stats WHERE tablename = 'pedidos_g' AND attname = 'cliente_id';\n\nSELECT attname, attstattarget FROM pg_attribute\nWHERE attrelid = 'pedidos_g'::regclass AND attnum > 0 ORDER BY attnum;"
+  "src": "b80a6f2adea0",
+  "en": "-- before: customer 300 is outside the MCV list and gets the uniform estimate\nEXPLAIN SELECT * FROM orders_g WHERE customer_id = 300;\nSELECT count(*) AS real FROM orders_g WHERE customer_id = 300;\n\nALTER TABLE orders_g ALTER COLUMN customer_id SET STATISTICS 1000;\nANALYZE orders_g;\n\n-- after: a 300-thousand-row sample (the whole table), MCV list with up to 1000 values\nEXPLAIN SELECT * FROM orders_g WHERE customer_id = 300;\n\nSELECT attname, n_distinct, cardinality(most_common_freqs) AS vals_in_mcv,\n       (SELECT count(DISTINCT customer_id) FROM orders_g) AS actual_distinct\nFROM pg_stats WHERE tablename = 'orders_g' AND attname = 'customer_id';\n\nSELECT attname, attstattarget FROM pg_attribute\nWHERE attrelid = 'orders_g'::regclass AND attnum > 0 ORDER BY attnum;"
  },
  "c15-6/2:html": {
   "src": "e0911b733cfc",
@@ -886,8 +891,8 @@
   "en": "Raise a column's statistics"
  },
  "c15-6/8:task": {
-  "src": "07c0e8b07a32",
-  "en": "<p>Set the <code>pedidos_g.cliente_id</code> column to a statistics target of 500 and collect the table's statistics again. The check reads <code>attstattarget</code> and whether the column's MCV list now has more than 100 values.</p>"
+  "src": "aafdf3d391e7",
+  "en": "<p>Set the <code>orders_g.customer_id</code> column to a statistics target of 500 and collect the table's statistics again. The check reads <code>attstattarget</code> and whether the column's MCV list now has more than 100 values.</p>"
  },
  "c15-6/8:hints/0": {
   "src": "0525dd9fa06e",
@@ -906,16 +911,16 @@
   "en": "The n_distinct error"
  },
  "c15-6/9:task": {
-  "src": "ff06536a4a6a",
-  "en": "<p>With the current statistics (changing nothing), return the number of distinct <code>cliente_id</code> values the planner believes exist (converting the negative <code>n_distinct</code> into an absolute number and rounding), the actual number, and the actual/estimated ratio with 1 decimal place. Columns: <code>estimado</code>, <code>real</code>, <code>razao</code>.</p>"
+  "src": "9a81c9d2fb62",
+  "en": "<p>With the current statistics (changing nothing), return the number of distinct <code>customer_id</code> values the planner believes exist (converting the negative <code>n_distinct</code> into an absolute number and rounding), the actual number, and the actual/estimated ratio with 1 decimal place. Columns: <code>estimated</code>, <code>real</code>, <code>ratio</code>.</p>"
  },
  "c15-6/9:hints/0": {
   "src": "0bbdbb20042f",
   "en": "<code>-n_distinct × reltuples</code>, if <code>n_distinct</code> is negative."
  },
  "c15-6/9/x0:html": {
-  "src": "e09fee80d3ab",
-  "en": "<p>The ratio comes out around 2: the planner thinks there are half as many distinct customers as actually exist. Consequences: equality estimates outside the MCV list twice as large as they should be, and estimates for <code>GROUP BY cliente_id</code> and <code>DISTINCT</code> half as large. With 30 thousand rows sampled out of 200 thousand and half the values appearing only once, the estimator has no way of knowing how many “invisible” values exist. This is the classic case for <code>SET STATISTICS</code> or for <code>SET (n_distinct = …)</code>.</p>"
+  "src": "0f3e4a8b4453",
+  "en": "<p>The ratio comes out around 2: the planner thinks there are half as many distinct customers as actually exist. Consequences: equality estimates outside the MCV list twice as large as they should be, and estimates for <code>GROUP BY customer_id</code> and <code>DISTINCT</code> half as large. With 30 thousand rows sampled out of 200 thousand and half the values appearing only once, the estimator has no way of knowing how many “invisible” values exist. This is the classic case for <code>SET STATISTICS</code> or for <code>SET (n_distinct = …)</code>.</p>"
  },
  "c15-7:title": {
   "src": "1021e6961278",
@@ -978,8 +983,8 @@
   "en": "Nested Loop: small outer side, inner side by index"
  },
  "c15-7/5:sql": {
-  "src": "f4598897dcde",
-  "en": "EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT c.nome, p.valor\nFROM pedidos_g p JOIN clientes_g c ON c.id = p.cliente_id\nWHERE p.id < 100;\n\n-- join on an inequality: only the nested loop works\nEXPLAIN (COSTS OFF)\nSELECT pr.id, count(*) FROM produtos_g pr JOIN pedidos_g p ON p.valor BETWEEN pr.preco AND pr.preco + 0.5\nWHERE pr.id <= 3 GROUP BY pr.id;"
+  "src": "cc96d03432bb",
+  "en": "EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT c.name, p.value\nFROM orders_g p JOIN customers_g c ON c.id = p.customer_id\nWHERE p.id < 100;\n\n-- join on an inequality: only the nested loop works\nEXPLAIN (COSTS OFF)\nSELECT pr.id, count(*) FROM products_g pr JOIN orders_g p ON p.value BETWEEN pr.price AND pr.price + 0.5\nWHERE pr.id <= 3 GROUP BY pr.id;"
  },
  "c15-7/6:text": {
   "src": "3ba97fc9d542",
@@ -1010,8 +1015,8 @@
   "en": "Merge Join: the order ORDER BY asks for anyway"
  },
  "c15-7/13:html": {
-  "src": "14fed5ac6e68",
-  "en": "<p>Both sides come from an <code>Index Scan</code> on the join keys, already sorted, and the result comes out sorted by <code>c.id</code>: there is no <code>Sort</code> and no <code>Hash</code>. Notice that the scan on <code>clientes_g</code> returns 99999 rows, not 100000: the merge stops as soon as the <code>pedidos_g</code> side runs out, and the last customer is never read.</p>"
+  "src": "1ad5a9c13f30",
+  "en": "<p>Both sides come from an <code>Index Scan</code> on the join keys, already sorted, and the result comes out sorted by <code>c.id</code>: there is no <code>Sort</code> and no <code>Hash</code>. Notice that the scan on <code>customers_g</code> returns 99999 rows, not 100000: the merge stops as soon as the <code>orders_g</code> side runs out, and the last customer is never read.</p>"
  },
  "c15-7/14:text": {
   "src": "6f890b039269",
@@ -1026,15 +1031,15 @@
   "en": "Memoize with LATERAL"
  },
  "c15-7/17:html": {
-  "src": "cc1bb3d12b36",
-  "en": "<p><code>Hits</code> are the times the result came from the cache; <code>Misses</code>, the times the inner side actually ran (which is exactly the <code>loops</code> of the node below). Because of the skew in <code>cliente_id</code>, hundreds of the 5 thousand orders repeat customers already seen. If the cache does not fit in memory, <code>Evictions</code> show up. A <code>Memoize</code> with many more <code>Misses</code> than the planner predicted is another signature of a badly estimated <code>n_distinct</code>.</p>"
+  "src": "de73e8f6d4f3",
+  "en": "<p><code>Hits</code> are the times the result came from the cache; <code>Misses</code>, the times the inner side actually ran (which is exactly the <code>loops</code> of the node below). Because of the skew in <code>customer_id</code>, hundreds of the 5 thousand orders repeat customers already seen. If the cache does not fit in memory, <code>Evictions</code> show up. A <code>Memoize</code> with many more <code>Misses</code> than the planner predicted is another signature of a badly estimated <code>n_distinct</code>.</p>"
  },
  "c15-7/18:text": {
   "src": "64dc67a689ef",
   "en": "Semi and anti joins"
  },
  "c15-7/19:html": {
-  "src": "73f5f269237f",
+  "src": "fa1b348d4fed",
   "en": "<p><code>EXISTS</code>, <code>IN (subquery)</code> and <code>NOT EXISTS</code> become special joins: the semi join returns each outer row at most once; the anti join returns the ones that have no match. In the plan they show up as <code>Hash Semi Join</code>, <code>Hash Right Anti Join</code>, <code>Nested Loop Semi Join</code> and so on. Sometimes the planner prefers to make the inner side unique (a <code>HashAggregate</code> or <code>Unique</code>) and do a regular join.</p>",
   "allow": "code"
  },
@@ -1047,28 +1052,28 @@
   "en": "Quick check"
  },
  "c15-7/21:question": {
-  "src": "1b37b0150faa",
-  "en": "What plan do you expect for <code>SELECT * FROM clientes_g c JOIN pedidos_g p ON p.cliente_id = c.id WHERE c.id = 42</code>?"
+  "src": "31c7bfc039ca",
+  "en": "What plan do you expect for <code>SELECT * FROM customers_g c JOIN orders_g p ON p.customer_id = c.id WHERE c.id = 42</code>?"
  },
  "c15-7/21:why": {
-  "src": "639248f8dcb5",
-  "en": "<p>The outer side is a single row (PK), so the nested loop runs the inner side once, and that side is an index access. Any other algorithm would have to read at least one of the tables in full. Check it with <code>EXPLAIN</code>: the planner even propagates the condition to the other side (<code>p.cliente_id = 42</code>), because <code>c.id = 42</code> and <code>c.id = p.cliente_id</code> imply it (<em>equivalence classes</em>).</p>"
+  "src": "ed5761d5ad06",
+  "en": "<p>The outer side is a single row (PK), so the nested loop runs the inner side once, and that side is an index access. Any other algorithm would have to read at least one of the tables in full. Check it with <code>EXPLAIN</code>: the planner even propagates the condition to the other side (<code>p.customer_id = 42</code>), because <code>c.id = 42</code> and <code>c.id = p.customer_id</code> imply it (<em>equivalence classes</em>).</p>"
  },
  "c15-7/21:options/A": {
-  "src": "7b22a8df5094",
-  "en": "Hash Join, with <code>clientes_g</code> on the Hash side."
+  "src": "de9faeca2a60",
+  "en": "Hash Join, with <code>customers_g</code> on the Hash side."
  },
  "c15-7/21:options/B": {
   "src": "76bfc8277b09",
   "en": "Merge Join, because both keys have an index."
  },
  "c15-7/21:options/C": {
-  "src": "819eb720601c",
-  "en": "Nested Loop: one row of <code>clientes_g</code> through the PK and its orders through the index on <code>cliente_id</code>."
+  "src": "6f0aec512c35",
+  "en": "Nested Loop: one row of <code>customers_g</code> through the PK and its orders through the index on <code>customer_id</code>."
  },
  "c15-7/21:options/D": {
-  "src": "70c3914566fc",
-  "en": "Seq Scan on both tables and a Hash Join, because <code>pedidos_g</code> is large."
+  "src": "90afcd0ddb4c",
+  "en": "Seq Scan on both tables and a Hash Join, because <code>orders_g</code> is large."
  },
  "c15-7/22:num": {
   "src": "9de7c5678468",
@@ -1079,16 +1084,16 @@
   "en": "A Nested Loop with an index on the inner side"
  },
  "c15-7/22:task": {
-  "src": "0b02deee2175",
-  "en": "<p>This query counts the orders whose value equals the price of product 7:</p>\n    <p><code>SELECT pr.id, count(*) FROM produtos_g pr JOIN pedidos_g p ON p.valor = pr.preco WHERE pr.id = 7 GROUP BY pr.id</code></p>\n    <p>Right now the plan reads all of <code>pedidos_g</code>. Create an index that turns the plan into a <code>Nested Loop</code> whose inner side accesses <code>pedidos_g</code> through an index.</p>"
+  "src": "33f93597dbca",
+  "en": "<p>This query counts the orders whose value equals the price of product 7:</p>\n    <p><code>SELECT pr.id, count(*) FROM products_g pr JOIN orders_g p ON p.value = pr.price WHERE pr.id = 7 GROUP BY pr.id</code></p>\n    <p>Right now the plan reads all of <code>orders_g</code>. Create an index that turns the plan into a <code>Nested Loop</code> whose inner side accesses <code>orders_g</code> through an index.</p>"
  },
  "c15-7/22:hints/0": {
-  "src": "c951b1b3d181",
-  "en": "The outer side is one row (product 7). The inner side needs an index on the <code>pedidos_g</code> column used in the join."
+  "src": "3ef649a6d17e",
+  "en": "The outer side is one row (product 7). The inner side needs an index on the <code>orders_g</code> column used in the join."
  },
  "c15-7/22/x0:html": {
-  "src": "3227b4b60aa5",
-  "en": "<p>Without the index, the best option was a <code>Hash Join</code>: build a hash table with the single product and run the 200 thousand rows of <code>pedidos_g</code> through it. With the index, the nested loop does one index lookup per outer row, and since there is only one, the query touches a handful of pages. This is the “parameterized path” pattern: the inner side receives <code>pr.preco</code> as a parameter (in the plan, <code>Index Cond: (valor = pr.preco)</code>). Joins between a filtered table and a large table live or die by this index.</p>"
+  "src": "bf6b171428d3",
+  "en": "<p>Without the index, the best option was a <code>Hash Join</code>: build a hash table with the single product and run the 200 thousand rows of <code>orders_g</code> through it. With the index, the nested loop does one index lookup per outer row, and since there is only one, the query touches a handful of pages. This is the “parameterized path” pattern: the inner side receives <code>pr.price</code> as a parameter (in the plan, <code>Index Cond: (value = pr.price)</code>). Joins between a filtered table and a large table live or die by this index.</p>"
  },
  "c15-7/23:num": {
   "src": "4f752f8ee69c",
@@ -1099,8 +1104,8 @@
   "en": "How many batches?"
  },
  "c15-7/23:task": {
-  "src": "06c90614b7e6",
-  "en": "<p>With <code>work_mem</code> at <code>'256kB'</code> (use <code>SET</code> before the final query), return the number of batches of the <code>Hash</code> node in the plan for <code>SELECT c.nome, p.valor FROM pedidos_g p JOIN clientes_g c ON c.id = p.cliente_id</code>, obtained via <code>plano_analyze()</code>. One column: <code>batches</code>.</p>"
+  "src": "ce6a385dfe65",
+  "en": "<p>With <code>work_mem</code> at <code>'256kB'</code> (use <code>SET</code> before the final query), return the number of batches of the <code>Hash</code> node in the plan for <code>SELECT c.name, p.value FROM orders_g p JOIN customers_g c ON c.id = p.customer_id</code>, obtained via <code>plan_analyze()</code>. One column: <code>batches</code>.</p>"
  },
  "c15-7/23:hints/0": {
   "src": "ca33c53f66d5",
@@ -1131,20 +1136,20 @@
   "en": "The two strategies"
  },
  "c15-8/2:sql": {
-  "src": "040872d39a79",
-  "en": "-- few groups: HashAggregate\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT segmento, count(*) FROM clientes_g GROUP BY segmento;\n\n-- 91 thousand groups, fits in memory: still HashAggregate\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT cliente_id, count(*) FROM pedidos_g GROUP BY cliente_id;\n\n-- with little memory, the sorted index becomes the best option\nSET work_mem = '256kB';\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT cliente_id, count(*) FROM pedidos_g GROUP BY cliente_id;"
+  "src": "266f90477a23",
+  "en": "-- few groups: HashAggregate\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT segment, count(*) FROM customers_g GROUP BY segment;\n\n-- 91 thousand groups, fits in memory: still HashAggregate\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT customer_id, count(*) FROM orders_g GROUP BY customer_id;\n\n-- with little memory, the sorted index becomes the best option\nSET work_mem = '256kB';\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT customer_id, count(*) FROM orders_g GROUP BY customer_id;"
  },
  "c15-8/3:html": {
-  "src": "78aa09685c41",
-  "en": "<p>In the second plan, <code>Batches: 1</code> and the hash table's memory (a few MB). In the third, with a <code>work_mem</code> of 256 kB, the planner prefers to read the index on <code>cliente_id</code> (already sorted, and index-only) and aggregate as a stream with <code>GroupAggregate</code>. Since PostgreSQL 13, a <code>HashAggregate</code> that does not fit in memory writes groups to disk and reprocesses them in batches (<code>Batches</code>, <code>Disk Usage</code>), as in the next example; before that, it simply went past the <code>work_mem</code> limit when the planner got the number of groups wrong, sometimes until the process ran out of memory.</p>"
+  "src": "efa614839dad",
+  "en": "<p>In the second plan, <code>Batches: 1</code> and the hash table's memory (a few MB). In the third, with a <code>work_mem</code> of 256 kB, the planner prefers to read the index on <code>customer_id</code> (already sorted, and index-only) and aggregate as a stream with <code>GroupAggregate</code>. Since PostgreSQL 13, a <code>HashAggregate</code> that does not fit in memory writes groups to disk and reprocesses them in batches (<code>Batches</code>, <code>Disk Usage</code>), as in the next example; before that, it simply went past the <code>work_mem</code> limit when the planner got the number of groups wrong, sometimes until the process ran out of memory.</p>"
  },
  "c15-8/4:title": {
   "src": "bf5de66f976a",
   "en": "A HashAggregate that spills to disk"
  },
  "c15-8/4:sql": {
-  "src": "4d152ea4310f",
-  "en": "SET work_mem = '256kB';\nSET enable_sort = off;   -- only to force the hash in this experiment\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT nome, count(*) FROM clientes_g GROUP BY nome;"
+  "src": "97020af7098f",
+  "en": "SET work_mem = '256kB';\nSET enable_sort = off;   -- only to force the hash in this experiment\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT name, count(*) FROM customers_g GROUP BY name;"
  },
  "c15-8/5:text": {
   "src": "fbfb93f27e87",
@@ -1163,8 +1168,8 @@
   "en": "quicksort, top-N heapsort and external merge"
  },
  "c15-8/8:sql": {
-  "src": "7eaab5a49490",
-  "en": "-- 1000 rows: in-memory quicksort\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) SELECT * FROM produtos_g ORDER BY preco;\n\n-- 200 thousand rows with the default work_mem (4 MB): disk\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) SELECT * FROM pedidos_g ORDER BY valor;\n\n-- the same 200 thousand, but only the first 10: a 10-element heap\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) SELECT * FROM pedidos_g ORDER BY valor LIMIT 10;\n\n-- more memory: back to quicksort\nSET work_mem = '64MB';\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) SELECT * FROM pedidos_g ORDER BY valor;"
+  "src": "bb5a6334411b",
+  "en": "-- 1000 rows: in-memory quicksort\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) SELECT * FROM products_g ORDER BY price;\n\n-- 200 thousand rows with the default work_mem (4 MB): disk\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) SELECT * FROM orders_g ORDER BY value;\n\n-- the same 200 thousand, but only the first 10: a 10-element heap\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) SELECT * FROM orders_g ORDER BY value LIMIT 10;\n\n-- more memory: back to quicksort\nSET work_mem = '64MB';\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) SELECT * FROM orders_g ORDER BY value;"
  },
  "c15-8/9:html": {
   "src": "2514073e6e3d",
@@ -1191,8 +1196,8 @@
   "en": "Make the sort fit in memory"
  },
  "c15-8/11:task": {
-  "src": "03c50599a131",
-  "en": "<p>The query <code>SELECT * FROM pedidos_g ORDER BY valor</code> sorts on disk. Without creating an index, make the sort happen in memory in this session. The check runs the query with <code>plano_analyze()</code> and reads the <code>Sort Method</code>.</p>"
+  "src": "05a50931c932",
+  "en": "<p>The query <code>SELECT * FROM orders_g ORDER BY value</code> sorts on disk. Without creating an index, make the sort happen in memory in this session. The check runs the query with <code>plan_analyze()</code> and reads the <code>Sort Method</code>.</p>"
  },
  "c15-8/11:hints/0": {
   "src": "8a57d735d67b",
@@ -1203,8 +1208,8 @@
   "en": "Something like 32 MB is enough; try values with <code>EXPLAIN ANALYZE</code>."
  },
  "c15-8/11/x0:html": {
-  "src": "796ebc0c25b7",
-  "en": "<p>The in-memory sort needed about 15 MB for 200 thousand rows of 30 estimated bytes: the per-tuple overhead in memory is large. Another way out, one that needs no memory: an index on <code>valor</code>, which hands over the rows already sorted (but reading 200 thousand rows through an uncorrelated index costs more than sorting). And the best of all, when possible: don't sort 200 thousand rows; paginate with <code>LIMIT</code> and a keyset condition, which becomes a <code>top-N heapsort</code> or an <code>Index Scan</code> that stops early.</p>"
+  "src": "4c8ad09f6041",
+  "en": "<p>The in-memory sort needed about 15 MB for 200 thousand rows of 30 estimated bytes: the per-tuple overhead in memory is large. Another way out, one that needs no memory: an index on <code>value</code>, which hands over the rows already sorted (but reading 200 thousand rows through an uncorrelated index costs more than sorting). And the best of all, when possible: don't sort 200 thousand rows; paginate with <code>LIMIT</code> and a keyset condition, which becomes a <code>top-N heapsort</code> or an <code>Index Scan</code> that stops early.</p>"
  },
  "c15-8/12:num": {
   "src": "7b2ad5d56360",
@@ -1215,8 +1220,8 @@
   "en": "Aggregate as a stream"
  },
  "c15-8/12:task": {
-  "src": "d2e7c1e1edd8",
-  "en": "<p>Without creating indexes, make <code>SELECT cliente_id, count(*) FROM pedidos_g GROUP BY cliente_id</code> use <code>GroupAggregate</code> with no <code>Sort</code> node (reading the existing index on <code>cliente_id</code>). Use only session parameters.</p>"
+  "src": "bd5988c06b4c",
+  "en": "<p>Without creating indexes, make <code>SELECT customer_id, count(*) FROM orders_g GROUP BY customer_id</code> use <code>GroupAggregate</code> with no <code>Sort</code> node (reading the existing index on <code>customer_id</code>). Use only session parameters.</p>"
  },
  "c15-8/12:hints/0": {
   "src": "7c10508d3d83",
@@ -1227,20 +1232,20 @@
   "en": "Lower <code>work_mem</code>, or turn off hash aggregation with the corresponding <code>enable_*</code> parameter."
  },
  "c15-8/12/x0:html": {
-  "src": "5a4db708ae00",
-  "en": "<p>Both solutions work: lowering <code>work_mem</code> makes the hash expensive (it would need batches), and <code>SET enable_hashagg = off</code> discourages it directly. In both cases, the cheapest alternative is the <code>Index Only Scan</code> on <code>pedidos_g_cliente_idx</code>, which already hands over the groupable rows in order. <code>GroupAggregate</code> also has an advantage the cost does not capture well: it returns the first group immediately, which matters for cursors and <code>LIMIT</code>.</p>"
+  "src": "029e67afceac",
+  "en": "<p>Both solutions work: lowering <code>work_mem</code> makes the hash expensive (it would need batches), and <code>SET enable_hashagg = off</code> discourages it directly. In both cases, the cheapest alternative is the <code>Index Only Scan</code> on <code>orders_g_customer_idx</code>, which already hands over the groupable rows in order. <code>GroupAggregate</code> also has an advantage the cost does not capture well: it returns the first group immediately, which matters for cursors and <code>LIMIT</code>.</p>"
  },
  "c15-8/13:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
  "c15-8/13:question": {
-  "src": "ca745b6ccf19",
-  "en": "A report does <code>ORDER BY criado_em DESC LIMIT 50</code> on a 10-million-row table with no index on <code>criado_em</code>. The plan shows <code>Sort Method: top-N heapsort  Memory: 40kB</code>. What is true?"
+  "src": "7e5d032dfc6a",
+  "en": "A report does <code>ORDER BY created_at DESC LIMIT 50</code> on a 10-million-row table with no index on <code>created_at</code>. The plan shows <code>Sort Method: top-N heapsort  Memory: 40kB</code>. What is true?"
  },
  "c15-8/13:why": {
-  "src": "c555ede627f4",
-  "en": "<p>Top-N heapsort is O(n log N) with N = 50 and minimal memory, but it still has to see every row. An index on <code>criado_em</code> would allow an <code>Index Scan Backward</code> that stops after 50 rows: from 10 million rows read down to 50. The cheap sort hides the fact that the scan is the problem.</p>"
+  "src": "74cc3120ab68",
+  "en": "<p>Top-N heapsort is O(n log N) with N = 50 and minimal memory, but it still has to see every row. An index on <code>created_at</code> would allow an <code>Index Scan Backward</code> that stops after 50 rows: from 10 million rows read down to 50. The cheap sort hides the fact that the scan is the problem.</p>"
  },
  "c15-8/13:options/A": {
   "src": "1cfd0a0bda49",
@@ -1251,8 +1256,8 @@
   "en": "The sort went to disk, because 10 million rows don't fit in 40 kB."
  },
  "c15-8/13:options/D": {
-  "src": "d6d2835f6cae",
-  "en": "An index on <code>criado_em</code> would not help, because the sort is already efficient."
+  "src": "a292b03a2aba",
+  "en": "An index on <code>created_at</code> would not help, because the sort is already efficient."
  },
  "c15-8/13:options/B": {
   "src": "81598b8ddc40",
@@ -1271,8 +1276,8 @@
   "en": "Disabling is not forbidding"
  },
  "c15-9/1:sql": {
-  "src": "39701c3ee3ea",
-  "en": "SET enable_seqscan = off;\n\n-- produtos_g has no index on preco: the Seq Scan is the only option, and it shows up marked\nEXPLAIN SELECT * FROM produtos_g WHERE preco > 100;\n\n-- pedidos_g has an index on cliente_id: the planner steers away from the Seq Scan\nEXPLAIN (COSTS OFF) SELECT count(*) FROM pedidos_g WHERE cliente_id > 10;"
+  "src": "44a53e53e3d9",
+  "en": "SET enable_seqscan = off;\n\n-- products_g has no index on price: the Seq Scan is the only option, and it shows up marked\nEXPLAIN SELECT * FROM products_g WHERE price > 100;\n\n-- orders_g has an index on customer_id: the planner steers away from the Seq Scan\nEXPLAIN (COSTS OFF) SELECT count(*) FROM orders_g WHERE customer_id > 10;"
  },
  "c15-9/2:html": {
   "src": "323f41a77260",
@@ -1283,13 +1288,13 @@
   "en": "Comparing three join algorithms on the same query"
  },
  "c15-9/3:sql": {
-  "src": "c953fc014d47",
-  "en": "CREATE TEMP TABLE comparacao (config text, no text, custo numeric, ms numeric);\nINSERT INTO comparacao\nSELECT 'default', j ->> 'Node Type', (j ->> 'Total Cost')::numeric, (j ->> 'Actual Total Time')::numeric\nFROM plano_analyze('SELECT c.nome, p.valor FROM pedidos_g p JOIN clientes_g c ON c.id = p.cliente_id WHERE p.id <= 100000') AS j;\n\nSET enable_hashjoin = off;\nINSERT INTO comparacao\nSELECT 'no hash join', j ->> 'Node Type', (j ->> 'Total Cost')::numeric, (j ->> 'Actual Total Time')::numeric\nFROM plano_analyze('SELECT c.nome, p.valor FROM pedidos_g p JOIN clientes_g c ON c.id = p.cliente_id WHERE p.id <= 100000') AS j;\n\nSET enable_mergejoin = off;\nINSERT INTO comparacao\nSELECT 'no hash or merge', j ->> 'Node Type', (j ->> 'Total Cost')::numeric, (j ->> 'Actual Total Time')::numeric\nFROM plano_analyze('SELECT c.nome, p.valor FROM pedidos_g p JOIN clientes_g c ON c.id = p.cliente_id WHERE p.id <= 100000') AS j;\n\nSELECT * FROM comparacao ORDER BY custo;\n\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT c.nome, p.valor FROM pedidos_g p JOIN clientes_g c ON c.id = p.cliente_id WHERE p.id <= 100000;",
+  "src": "e0efc79ce212",
+  "en": "CREATE TEMP TABLE comparison (config text, no text, cost numeric, ms numeric);\nINSERT INTO comparison\nSELECT 'default', j ->> 'Node Type', (j ->> 'Total Cost')::numeric, (j ->> 'Actual Total Time')::numeric\nFROM plan_analyze('SELECT c.name, p.value FROM orders_g p JOIN customers_g c ON c.id = p.customer_id WHERE p.id <= 100000') AS j;\n\nSET enable_hashjoin = off;\nINSERT INTO comparison\nSELECT 'no hash join', j ->> 'Node Type', (j ->> 'Total Cost')::numeric, (j ->> 'Actual Total Time')::numeric\nFROM plan_analyze('SELECT c.name, p.value FROM orders_g p JOIN customers_g c ON c.id = p.customer_id WHERE p.id <= 100000') AS j;\n\nSET enable_mergejoin = off;\nINSERT INTO comparison\nSELECT 'no hash or merge', j ->> 'Node Type', (j ->> 'Total Cost')::numeric, (j ->> 'Actual Total Time')::numeric\nFROM plan_analyze('SELECT c.name, p.value FROM orders_g p JOIN customers_g c ON c.id = p.customer_id WHERE p.id <= 100000') AS j;\n\nSELECT * FROM comparison ORDER BY cost;\n\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT c.name, p.value FROM orders_g p JOIN customers_g c ON c.id = p.customer_id WHERE p.id <= 100000;",
   "allow": "literals"
  },
  "c15-9/4:html": {
-  "src": "e23ff964d447",
-  "en": "<p>The <code>comparacao</code> table puts together, for each configuration, the chosen join node, the estimated cost and the real time. Without hash join, the planner goes to a <code>Merge Join</code>, with a much higher estimated cost. Without hash or merge, the <code>Nested Loop</code> is what's left, and the last plan shows what that means: 100 thousand executions of the inner side, cushioned by a <code>Memoize</code> that hits the cache for a good share of them, and hundreds of thousands of buffers. Real times vary on every run (and depend on your machine), but their order usually matches that of the costs: the planner was right.</p>"
+  "src": "508145865db1",
+  "en": "<p>The <code>comparison</code> table puts together, for each configuration, the chosen join node, the estimated cost and the real time. Without hash join, the planner goes to a <code>Merge Join</code>, with a much higher estimated cost. Without hash or merge, the <code>Nested Loop</code> is what's left, and the last plan shows what that means: 100 thousand executions of the inner side, cushioned by a <code>Memoize</code> that hits the cache for a good share of them, and hundreds of thousands of buffers. Real times vary on every run (and depend on your machine), but their order usually matches that of the costs: the planner was right.</p>"
  },
  "c15-9/5:label": {
   "src": "f270bd9cc0b8",
@@ -1316,8 +1321,8 @@
   "en": "The same range with different hardware parameters"
  },
  "c15-9/8:sql": {
-  "src": "27c93a01f549",
-  "en": "-- default: bitmap scan\nEXPLAIN SELECT * FROM pedidos_g WHERE cliente_id BETWEEN 2000 AND 9000;\n\n-- SSD: random reads almost as cheap as sequential ones\nSET random_page_cost = 1.1;\nEXPLAIN SELECT * FROM pedidos_g WHERE cliente_id BETWEEN 2000 AND 9000;\n\n-- and what if the planner thinks there is no cache at all?\nSET effective_cache_size = '1MB';\nEXPLAIN SELECT * FROM pedidos_g WHERE cliente_id BETWEEN 2000 AND 9000;"
+  "src": "fa31288dc279",
+  "en": "-- default: bitmap scan\nEXPLAIN SELECT * FROM orders_g WHERE customer_id BETWEEN 2000 AND 9000;\n\n-- SSD: random reads almost as cheap as sequential ones\nSET random_page_cost = 1.1;\nEXPLAIN SELECT * FROM orders_g WHERE customer_id BETWEEN 2000 AND 9000;\n\n-- and what if the planner thinks there is no cache at all?\nSET effective_cache_size = '1MB';\nEXPLAIN SELECT * FROM orders_g WHERE customer_id BETWEEN 2000 AND 9000;"
  },
  "c15-9/9:html": {
   "src": "403e12e18030",
@@ -1332,7 +1337,7 @@
   "en": "What the app turns off (and what changes on a production server)"
  },
  "c15-9/10/0:html": {
-  "src": "801e7ac4535a",
+  "src": "62d005911cd4",
   "en": "<ul>\n  <li><strong>No parallelism.</strong> <code>max_parallel_workers_per_gather = 0</code>: you will never see <code>Gather</code>, <code>Gather Merge</code>, <code>Parallel Seq Scan</code> or <code>Parallel Hash Join</code> here. On a server, a large <code>Seq Scan</code> would probably be parallel, with costs divided among workers, and <code>EXPLAIN ANALYZE</code> would show <code>Workers Planned/Launched</code> and per-worker numbers (<code>loops</code> then counts the processes).</li>\n  <li><strong>No JIT.</strong> The app starts the server with <code>jit = off</code> (and Homebrew's PostgreSQL does not even ship the LLVM provider). On servers, queries above <code>jit_above_cost</code> (100 thousand) show a <code>JIT:</code> section at the end of <code>EXPLAIN ANALYZE</code>, with the compilation time, which sometimes costs more than it saves on OLTP queries.</li>\n  <li><strong>Everything fits in cache.</strong> The loja database is a few megabytes. <code>shared read</code> still means “it was not in <code>shared_buffers</code>”, but the page almost always comes from the operating system's cache, in microseconds; on a server with more data than memory, the difference between <code>hit</code> and <code>read</code> is the difference between nanoseconds and milliseconds. To measure real I/O, use <code>track_io_timing = on</code>, which adds <code>I/O Timings</code> to the plan.</li>\n  <li><strong>A single user, and no autovacuum.</strong> The app starts the server with <code>autovacuum = off</code>, so statistics only change when an example asks for it. Production plans also suffer from concurrency: a contended cache, locks, statistics that go stale while autovacuum hasn't come around.</li>\n</ul>"
  },
  "c15-9/11:num": {
@@ -1344,16 +1349,16 @@
   "en": "Force a Merge Join"
  },
  "c15-9/11:task": {
-  "src": "a8bf6b489b5a",
-  "en": "<p>Using only <code>enable_*</code> parameters, make the planner use a <code>Merge Join</code> for <code>SELECT c.nome, p.valor FROM pedidos_g p JOIN clientes_g c ON c.id = p.cliente_id</code>.</p>"
+  "src": "6dbbbc7e4d4a",
+  "en": "<p>Using only <code>enable_*</code> parameters, make the planner use a <code>Merge Join</code> for <code>SELECT c.name, p.value FROM orders_g p JOIN customers_g c ON c.id = p.customer_id</code>.</p>"
  },
  "c15-9/11:hints/0": {
   "src": "43b3a39f965e",
   "en": "Which algorithm does it use today? Turn that one off."
  },
  "c15-9/11/x0:html": {
-  "src": "6a108807aa12",
-  "en": "<p>With hash join turned off, merge join is the next cheapest because both keys have an index and deliver the inputs sorted without a <code>Sort</code>. Without an index on <code>pedidos_g.cliente_id</code>, the merge join would have to sort 200 thousand rows, and the planner might prefer a nested loop. Run <code>EXPLAIN (ANALYZE)</code> with and without the <code>SET</code> and compare <code>Execution Time</code> and buffers: the merge join reads the orders through the index, in customer order, and so touches many more heap pages than the hash join's <code>Seq Scan</code>.</p>"
+  "src": "e87177593a9e",
+  "en": "<p>With hash join turned off, merge join is the next cheapest because both keys have an index and deliver the inputs sorted without a <code>Sort</code>. Without an index on <code>orders_g.customer_id</code>, the merge join would have to sort 200 thousand rows, and the planner might prefer a nested loop. Run <code>EXPLAIN (ANALYZE)</code> with and without the <code>SET</code> and compare <code>Execution Time</code> and buffers: the merge join reads the orders through the index, in customer order, and so touches many more heap pages than the hash join's <code>Seq Scan</code>.</p>"
  },
  "c15-9/12:num": {
   "src": "e815d4ec5460",
@@ -1364,8 +1369,8 @@
   "en": "A planner that is optimistic about indexes"
  },
  "c15-9/12:task": {
-  "src": "affb0a58a04c",
-  "en": "<p>Without using <code>enable_*</code> parameters and without creating indexes, tune the session's cost model for a server with SSDs so that <code>SELECT * FROM pedidos_g WHERE cliente_id BETWEEN 2000 AND 9000</code> uses an <code>Index Scan</code>.</p>"
+  "src": "421c97149c5b",
+  "en": "<p>Without using <code>enable_*</code> parameters and without creating indexes, tune the session's cost model for a server with SSDs so that <code>SELECT * FROM orders_g WHERE customer_id BETWEEN 2000 AND 9000</code> uses an <code>Index Scan</code>.</p>"
  },
  "c15-9/12:hints/0": {
   "src": "752360bd822b",
@@ -1404,8 +1409,8 @@
   "en": "The switch to the generic plan after the 5th execution"
  },
  "c15-10/4:sql": {
-  "src": "c536504c0f55",
-  "en": "DEALLOCATE ALL;\nPREPARE total_por_status(text) AS SELECT sum(valor) FROM pedidos_g WHERE status = $1;\n\n-- custom plans: the concrete value appears in the plan\nEXPLAIN (COSTS OFF) EXECUTE total_por_status('entregue');\nEXPLAIN (COSTS OFF) EXECUTE total_por_status('estornado');\n\n-- three more executions with the common value\nEXECUTE total_por_status('entregue');\nEXECUTE total_por_status('entregue');\nEXECUTE total_por_status('entregue');\nSELECT name, generic_plans, custom_plans FROM pg_prepared_statements;\n\n-- 6th execution: the generic plan was judged cheap enough and became the plan\nEXPLAIN EXECUTE total_por_status('estornado');\nSELECT name, generic_plans, custom_plans FROM pg_prepared_statements;"
+  "src": "f171bdb0a7d0",
+  "en": "DEALLOCATE ALL;\nPREPARE total_by_status(text) AS SELECT sum(value) FROM orders_g WHERE status = $1;\n\n-- custom plans: the concrete value appears in the plan\nEXPLAIN (COSTS OFF) EXECUTE total_by_status('entregue');\nEXPLAIN (COSTS OFF) EXECUTE total_by_status('estornado');\n\n-- three more executions with the common value\nEXECUTE total_by_status('entregue');\nEXECUTE total_by_status('entregue');\nEXECUTE total_by_status('entregue');\nSELECT name, generic_plans, custom_plans FROM pg_prepared_statements;\n\n-- 6th execution: the generic plan was judged cheap enough and became the plan\nEXPLAIN EXECUTE total_by_status('estornado');\nSELECT name, generic_plans, custom_plans FROM pg_prepared_statements;"
  },
  "c15-10/5:html": {
   "src": "ebdfe31b2633",
@@ -1416,8 +1421,8 @@
   "en": "plan_cache_mode and EXPLAIN (GENERIC_PLAN)"
  },
  "c15-10/6:sql": {
-  "src": "1706bfd8d452",
-  "en": "DEALLOCATE ALL;\nPREPARE total_por_status(text) AS SELECT sum(valor) FROM pedidos_g WHERE status = $1;\nEXECUTE total_por_status('entregue');\nEXECUTE total_por_status('entregue');\nEXECUTE total_por_status('entregue');\nEXECUTE total_por_status('entregue');\nEXECUTE total_por_status('entregue');\n\nSET plan_cache_mode = force_custom_plan;\nEXPLAIN (COSTS OFF) EXECUTE total_por_status('estornado');\n\n-- a query's generic plan, without PREPARE (PostgreSQL 16+)\nEXPLAIN (GENERIC_PLAN) SELECT sum(valor) FROM pedidos_g WHERE status = $1;"
+  "src": "ec91696bb302",
+  "en": "DEALLOCATE ALL;\nPREPARE total_by_status(text) AS SELECT sum(value) FROM orders_g WHERE status = $1;\nEXECUTE total_by_status('entregue');\nEXECUTE total_by_status('entregue');\nEXECUTE total_by_status('entregue');\nEXECUTE total_by_status('entregue');\nEXECUTE total_by_status('entregue');\n\nSET plan_cache_mode = force_custom_plan;\nEXPLAIN (COSTS OFF) EXECUTE total_by_status('estornado');\n\n-- a query's generic plan, without PREPARE (PostgreSQL 16+)\nEXPLAIN (GENERIC_PLAN) SELECT sum(value) FROM orders_g WHERE status = $1;"
  },
  "c15-10/7:html": {
   "src": "168ef7cc4e8c",
@@ -1452,8 +1457,8 @@
   "en": "Who decides the plan?"
  },
  "c15-10/11:task": {
-  "src": "14c1aab8ccd1",
-  "en": "<p>Start with <code>DEALLOCATE ALL</code>. Prepare this section's query, <code>SELECT sum(valor) FROM pedidos_g WHERE status = $1</code>, twice, under the names <code>a</code> and <code>b</code>. In the first five executions, <code>a</code> gets <code>'entregue'</code> four times and <code>'estornado'</code> once; <code>b</code> gets <code>'entregue'</code> three times and <code>'estornado'</code> twice. Then execute each one two more times with <code>'estornado'</code>.</p><p>Before running it, predict which of them switches to the generic plan. At the end, return <code>name</code>, <code>generic_plans</code> and <code>custom_plans</code> from <code>pg_prepared_statements</code>, ordered by <code>name</code>.</p>"
+  "src": "1cb26fafeff3",
+  "en": "<p>Start with <code>DEALLOCATE ALL</code>. Prepare this section's query, <code>SELECT sum(value) FROM orders_g WHERE status = $1</code>, twice, under the names <code>a</code> and <code>b</code>. In the first five executions, <code>a</code> gets <code>'entregue'</code> four times and <code>'estornado'</code> once; <code>b</code> gets <code>'entregue'</code> three times and <code>'estornado'</code> twice. Then execute each one two more times with <code>'estornado'</code>.</p><p>Before running it, predict which of them switches to the generic plan. At the end, return <code>name</code>, <code>generic_plans</code> and <code>custom_plans</code> from <code>pg_prepared_statements</code>, ordered by <code>name</code>.</p>"
  },
  "c15-10/11:hints/0": {
   "src": "7add42a4904b",
@@ -1528,10 +1533,5 @@
   "src": "3d5259bd4340",
   "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/using-explain.html\">Documentation: Using EXPLAIN</a> and <a href=\"https://www.postgresql.org/docs/current/planner-stats-details.html\">How the Planner Uses Statistics</a>, which redoes by hand the selectivity arithmetic from this chapter.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/planner-stats.html\">Statistics Used by the Planner</a> (including extended statistics) and <a href=\"https://www.postgresql.org/docs/current/runtime-config-query.html\">Query Planning</a> (every cost parameter and <code>enable_*</code>).</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/sql-prepare.html\">PREPARE</a>, the “Notes” section, on generic and custom plans.</li>\n  <li>Hubert “depesz” Lubaczewski, <a href=\"https://explain.depesz.com/\">explain.depesz.com</a>, and <a href=\"https://explain.dalibo.com/\">explain.dalibo.com</a>: visualizers that highlight estimation errors per node.</li>\n  <li>Egor Rogov, <a href=\"https://postgrespro.com/community/books/internals\">PostgreSQL 14 Internals</a>, the “Query Execution” part: the best text on PostgreSQL's planner and execution nodes.</li>\n</ul>",
   "allow": "portuguese"
- },
- "c15-5/24:hints/0": {
-  "src": "4702471ee6d3",
-  "en": "<code>CREATE STATISTICS name (kind1, kind2) ON col1, col2 FROM table_name;</code>",
-  "allow": "code"
  }
 }

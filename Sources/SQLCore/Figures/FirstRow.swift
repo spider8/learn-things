@@ -1,4 +1,4 @@
-/// Quanto cada plano da `ped` lê até soltar a primeira linha. Medido com `EXPLAIN (ANALYZE, BUFFERS)` e `LIMIT 1`, com o cache quente.
+/// Quanto cada plano da `ord` lê até soltar a primeira linha. Medido com `EXPLAIN (ANALYZE, BUFFERS)` e `LIMIT 1`, com o cache quente.
 package enum FirstRow: CaseIterable, Sendable {
     case index, incremental, loop, aggregate, sort
 
@@ -6,11 +6,11 @@ package enum FirstRow: CaseIterable, Sendable {
 
     package var sql: String {
         switch self {
-        case .index: "SELECT * FROM ped ORDER BY id LIMIT 1"
-        case .incremental: "SELECT * FROM ped ORDER BY cli_id, valor LIMIT 1"
-        case .loop: "SELECT p.id, c.nome FROM ped p JOIN cli c ON c.id = p.cli_id WHERE c.segmento = 'premium' LIMIT 1"
-        case .aggregate: "SELECT criado, count(*) FROM ped GROUP BY criado LIMIT 1"
-        case .sort: "SELECT * FROM ped ORDER BY valor LIMIT 1"
+        case .index: "SELECT * FROM ord ORDER BY id LIMIT 1"
+        case .incremental: "SELECT * FROM ord ORDER BY cust_id, value LIMIT 1"
+        case .loop: "SELECT p.id, c.name FROM ord p JOIN cust c ON c.id = p.cust_id WHERE c.segment = 'premium' LIMIT 1"
+        case .aggregate: "SELECT created, count(*) FROM ord GROUP BY created LIMIT 1"
+        case .sort: "SELECT * FROM ord ORDER BY value LIMIT 1"
         }
     }
     /// De cima para baixo; o nó que acumula vem marcado.

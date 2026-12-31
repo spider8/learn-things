@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Uma linha da tabela `ruim`, oito bytes por fileira, que é o passo do alinhamento. A pessoa troca a ordem
+/// Uma linha da tabela `bad`, oito bytes por fileira, que é o passo do alinhamento. A pessoa troca a ordem
 /// das colunas e vê os buracos abrirem e fecharem.
 struct TupleLayoutFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -22,7 +22,7 @@ struct TupleLayoutFigure: View {
         VStack(spacing: 14) {
             FlowLayout(spacing: 12) {
                 FigurePicker(label: lang.t("Column order", "Ordem das colunas"), selection: order, options: [
-                    (Order.bad, "ruim"), (.good, "boa"), (.own, lang.t("yours", "a sua")),
+                    (Order.bad, "bad"), (.good, "good"), (.own, lang.t("yours", "a sua")),
                 ])
                 FigureCheck(lang.t("A ninth column, `i boolean`", "Uma nona coluna, `i boolean`"), isOn: extra)
             }

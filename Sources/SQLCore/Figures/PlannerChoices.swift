@@ -1,6 +1,6 @@
 import Foundation
 
-/// O join entre `clientes_g` e `pedidos_g` do capítulo 15, visto pelo planner: quanto custa cada método conforme o
+/// O join entre `customers_g` e `orders_g` do capítulo 15, visto pelo planner: quanto custa cada método conforme o
 /// número de clientes que passam no filtro. Os custos são do servidor, um ponto por tamanho; `PlannerFigureTests` mede
 /// todos de novo.
 public enum JoinCosts {
@@ -28,7 +28,7 @@ public enum JoinCosts {
     /// Onde as duas curvas se encontram.
     public static let crossing = (20...20_000).first { choice(rows: Double($0)) == .hashJoin }!
 
-    /// `cidade = 'Cidade 07' AND uf = 'SC'`: o que o planner espera sem e com estatística do par, e o que existe.
+    /// `city = 'Cidade 07' AND state = 'SC'`: o que o planner espera sem e com estatística do par, e o que existe.
     public static let blindRows = 189, informedRows = 2003, realRows = 2000
     /// As linhas que o join devolve, e as que o planner espera sem a estatística.
     public static let joined = 4134, joinedGuess = 378
@@ -41,7 +41,7 @@ public enum JoinCosts {
     public static let first: [(client: Int, orders: Int)] = [(7, 413), (57, 97), (107, 64)]
 }
 
-/// As 100 mil linhas de `clientes_g` numa grade de cidade por UF, e quantas o planner espera em cada célula conforme o
+/// As 100 mil linhas de `customers_g` numa grade de cidade por UF, e quantas o planner espera em cada célula conforme o
 /// que foi coletado.
 public enum CityStateGrid {
     public enum Knowledge: String, CaseIterable, Sendable { case columns, dependencies, mcv, table }
@@ -76,7 +76,7 @@ public struct PlanCacheRule: Equatable, Sendable {
     public enum Status: String, CaseIterable, Sendable {
         case entregue, pago, pendente, estornado
 
-        /// O custo e as linhas esperadas de `SELECT sum(valor) FROM pedidos_g WHERE status = …`, com o valor à vista.
+        /// O custo e as linhas esperadas de `SELECT sum(value) FROM orders_g WHERE status = …`, com o valor à vista.
         public var cost: Double {
             switch self {
             case .entregue: 4607
@@ -121,8 +121,8 @@ public struct PlanCacheRule: Equatable, Sendable {
     public var goesGeneric: Bool { Self.genericCost < average }
 }
 
-/// O que o `ANALYZE` guardou de duas colunas de `pedidos_g`, e a estimativa que sai dali: o histograma de `valor` e a
-/// lista dos mais comuns de `cliente_id`. A amostra é a de uma instalação; a conta é a do servidor.
+/// O que o `ANALYZE` guardou de duas colunas de `orders_g`, e a estimativa que sai dali: o histograma de `value` e a
+/// lista dos mais comuns de `customer_id`. A amostra é a de uma instalação; a conta é a do servidor.
 public enum OrderStatistics {
     public static let rows = 200_000
 
@@ -142,7 +142,7 @@ public enum OrderStatistics {
         public let estimate: Int
     }
 
-    /// `valor < x`: baldes inteiros, mais a fração do balde cortado.
+    /// `value < x`: baldes inteiros, mais a fração do balde cortado.
     public static func below(_ x: Double, bounds: [Double] = bounds) -> Cut {
         let buckets = bounds.count - 1
         guard x > bounds[0] else { return Cut(full: 0, part: 0, estimate: 0) }
@@ -152,10 +152,10 @@ public enum OrderStatistics {
         return Cut(full: full, part: part, estimate: Int(((Double(full) + part) / Double(buckets) * Double(rows)).rounded()))
     }
 
-    /// Quantas linhas têm `valor < x`: os valores vão de 1,00 a 1.000,99, de centavo em centavo, com duas linhas em cada.
+    /// Quantas linhas têm `value < x`: os valores vão de 1,00 a 1.000,99, de centavo em centavo, com duas linhas em cada.
     public static func realBelow(_ x: Double) -> Int { min(max(Int(((x - 1) * 100).rounded()), 0), 100_000) * 2 }
 
-    // MARK: cliente_id
+    // MARK: customer_id
 
     /// Os 100 clientes mais comuns da amostra, com quantas das 30 mil linhas lidas eram de cada um.
     public static let common: [Int: Int] = [

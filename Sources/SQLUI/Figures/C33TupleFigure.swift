@@ -15,7 +15,7 @@ struct TupleReadingFigure: View {
             VStack(spacing: 8) {
                 FigurePicker(label: lang.t("Tuple", "Tupla"), selection: $tuple, options: (0..<3).map { ($0, "(0,\($0 + 1))") })
                 FigurePicker(label: lang.t("The catalog says", "O catálogo diz"), selection: $catalog, options: [
-                    (.real, lang.t("the truth", "a verdade")), (.wideID, "id bigint"), (.integerName, "nome int4"),
+                    (.real, lang.t("the truth", "a verdade")), (.wideID, "id bigint"), (.integerName, "name int4"),
                 ])
             }
             FigureSteps(notes: notes(reading), pace: .milliseconds(2600)) { step in TupleStage(reading: reading, step: step) }
@@ -34,14 +34,14 @@ struct TupleReadingFigure: View {
         let skipped = field.padding.isEmpty ? "" : field.padding.count == 1 ? lang.t(" Before it, 1 byte is skipped to align.", " Antes dela, 1 byte é pulado para alinhar.")
             : lang.t(" Before it, \(field.padding.count) bytes are skipped to align.", " Antes dela, \(field.padding.count) bytes são pulados para alinhar.")
         switch field.value {
-        case .null: return lang.t("Bit \(name == "ativo" ? 3 : 1) of the null bitmap is 0. `\(name)` is null and takes **no byte at all**.", "O bit \(name == "ativo" ? 3 : 1) do bitmap de nulos é 0. `\(name)` é nula e não ocupa **byte nenhum**.")
+        case .null: return lang.t("Bit \(name == "active" ? 3 : 1) of the null bitmap is 0. `\(name)` is null and takes **no byte at all**.", "O bit \(name == "active" ? 3 : 1) do bitmap de nulos é 0. `\(name)` é nula e não ocupa **byte nenhum**.")
         case .external: return lang.t("The next byte is `01`, which in a text means \"the value is in the TOAST table\". The reading **can't go on**.", "O byte seguinte é `01`, que num texto quer dizer “o valor está na TOAST”. A leitura **não tem como seguir**.")
         case .beyond(let size): return lang.t("The reading fell in the middle of the text, and took its letters for a size: \(Numbers.integer(size, language: lang)) bytes. The tuple ends **long before that**.",
                                               "A leitura caiu no meio do texto e tomou as letras dele por um tamanho: \(Numbers.integer(size, language: lang)) bytes. A tupla acaba **muito antes disso**.")
         case .read(let text):
             if field.column.length == -1 {
-                return lang.t("`nome` has `attlen` −1: the size comes in the data itself. The first byte or bytes say **\(field.bytes.count)**, counting themselves.",
-                              "`nome` tem `attlen` −1: o tamanho vem no próprio dado. O primeiro byte, ou os primeiros, dizem **\(field.bytes.count)**, contando com eles mesmos.")
+                return lang.t("`name` has `attlen` −1: the size comes in the data itself. The first byte or bytes say **\(field.bytes.count)**, counting themselves.",
+                              "`name` tem `attlen` −1: o tamanho vem no próprio dado. O primeiro byte, ou os primeiros, dizem **\(field.bytes.count)**, contando com eles mesmos.")
             }
             let truth = TupleReading(tuple: tuple, catalog: .real).fields.first { $0.column.name == name }
             let wrong = truth?.value != field.value
@@ -90,8 +90,8 @@ private struct TupleStage: View {
     private func tint(_ name: String) -> Color {
         switch name {
         case "id": TokenPalette.identifier
-        case "nome": TokenPalette.string
-        case "ativo": TokenPalette.keyword
+        case "name": TokenPalette.string
+        case "active": TokenPalette.keyword
         default: TokenPalette.number
         }
     }
@@ -114,7 +114,7 @@ private struct TupleStage: View {
                 row([field.column.name, "\(field.column.length)".replacingOccurrences(of: "-", with: "−"), String(field.column.align), done ? value(field) : ""], color: done && field.broken ? Theme.fail : tint(field.column.name), lit: i == step - 1)
             }
             ForEach(reading.fields.count..<4, id: \.self) { i in
-                row([i == 2 ? "ativo" : "total", i == 2 ? "1" : "8", i == 2 ? "c" : "d", step == reading.fields.count ? lang.t("never read", "não é lida") : ""], color: Theme.tertiary, lit: false)
+                row([i == 2 ? "active" : "total", i == 2 ? "1" : "8", i == 2 ? "c" : "d", step == reading.fields.count ? lang.t("never read", "não é lida") : ""], color: Theme.tertiary, lit: false)
             }
         }
         .frame(maxWidth: 400 * k)

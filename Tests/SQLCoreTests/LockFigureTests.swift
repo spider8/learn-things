@@ -76,28 +76,28 @@ extension DatabaseTests {
         let s = try await Sessions(["A", "B"], setup: "")
         for command in LockCommand.allCases {
             _ = try await s.watcher.exec("""
-                DROP TABLE IF EXISTS alvo CASCADE; DROP TABLE IF EXISTS pai; DROP MATERIALIZED VIEW IF EXISTS resumo;
-                CREATE TABLE pai (id int PRIMARY KEY); CREATE TABLE alvo (id int PRIMARY KEY, pai int, CONSTRAINT c CHECK (id > 0) NOT VALID);
-                CREATE MATERIALIZED VIEW resumo AS SELECT id FROM alvo; CREATE UNIQUE INDEX ON resumo (id)
+                DROP TABLE IF EXISTS target CASCADE; DROP TABLE IF EXISTS parent; DROP MATERIALIZED VIEW IF EXISTS summary;
+                CREATE TABLE parent (id int PRIMARY KEY); CREATE TABLE target (id int PRIMARY KEY, parent int, CONSTRAINT c CHECK (id > 0) NOT VALID);
+                CREATE MATERIALIZED VIEW summary AS SELECT id FROM target; CREATE UNIQUE INDEX ON summary (id)
                 """)
-            let target = command == .refreshConcurrently ? "resumo" : "alvo"
+            let target = command == .refreshConcurrently ? "summary" : "target"
             let sql = switch command {
-            case .select: "SELECT * FROM alvo"
-            case .selectForUpdate: "SELECT * FROM alvo FOR UPDATE"
-            case .update: "UPDATE alvo SET pai = 1"
-            case .vacuum: "VACUUM alvo"
-            case .analyze: "ANALYZE alvo"
-            case .createIndexConcurrently: "CREATE INDEX CONCURRENTLY ON alvo (pai)"
-            case .validate: "ALTER TABLE alvo VALIDATE CONSTRAINT c"
-            case .createIndex: "CREATE INDEX ON alvo (pai)"
-            case .addForeignKey: "ALTER TABLE alvo ADD FOREIGN KEY (pai) REFERENCES pai"
-            case .refreshConcurrently: "REFRESH MATERIALIZED VIEW CONCURRENTLY resumo"
-            case .addColumn: "ALTER TABLE alvo ADD COLUMN canal text"
-            case .truncate: "TRUNCATE alvo"
+            case .select: "SELECT * FROM target"
+            case .selectForUpdate: "SELECT * FROM target FOR UPDATE"
+            case .update: "UPDATE target SET parent = 1"
+            case .vacuum: "VACUUM target"
+            case .analyze: "ANALYZE target"
+            case .createIndexConcurrently: "CREATE INDEX CONCURRENTLY ON target (parent)"
+            case .validate: "ALTER TABLE target VALIDATE CONSTRAINT c"
+            case .createIndex: "CREATE INDEX ON target (parent)"
+            case .addForeignKey: "ALTER TABLE target ADD FOREIGN KEY (parent) REFERENCES parent"
+            case .refreshConcurrently: "REFRESH MATERIALIZED VIEW CONCURRENTLY summary"
+            case .addColumn: "ALTER TABLE target ADD COLUMN channel text"
+            case .truncate: "TRUNCATE target"
             }
             // `EXCLUSIVE` deixa passar o `ACCESS SHARE` que `VACUUM` e `ANALYZE` pegam antes, para achar a tabela pelo nome.
             // Um `LOCK TABLE` não alcança uma visão materializada; um `ALTER` nela pega o modo mais forte.
-            _ = try await s.run("A", target == "alvo" ? "BEGIN; LOCK TABLE alvo IN \(command == .select ? "ACCESS EXCLUSIVE" : "EXCLUSIVE") MODE" : "BEGIN; ALTER MATERIALIZED VIEW resumo RENAME COLUMN id TO n; ALTER MATERIALIZED VIEW resumo RENAME COLUMN n TO id")
+            _ = try await s.run("A", target == "target" ? "BEGIN; LOCK TABLE target IN \(command == .select ? "ACCESS EXCLUSIVE" : "EXCLUSIVE") MODE" : "BEGIN; ALTER MATERIALIZED VIEW summary RENAME COLUMN id TO n; ALTER MATERIALIZED VIEW summary RENAME COLUMN n TO id")
             try await s.send("B", sql)
             let asked = try await s.watcher.exec("SELECT mode FROM pg_locks WHERE pid = \(s.pids["B"]!) AND NOT granted AND relation = '\(target)'::regclass").rows
             #expect(asked == [[command.mode.catalogName]], "\(command.name)")
@@ -110,7 +110,7 @@ extension DatabaseTests {
     /// Quatro sessões na mesma linha: quem espera, por quem e por qual lock, até a ordem deixar de ser garantida.
     @Test func theRowQueueIsTheServers() async throws {
         let story = RowWaitStory()
-        let s = try await Sessions(["A", "B", "C", "D"], setup: "CREATE TABLE contas (id int PRIMARY KEY, saldo int); INSERT INTO contas VALUES (1, 999)")
+        let s = try await Sessions(["A", "B", "C", "D"], setup: "CREATE TABLE accounts (id int PRIMARY KEY, balance int); INSERT INTO accounts VALUES (1, 999)")
         for name in s.pids.keys { _ = try await s.run(name, "BEGIN") }
         for (index, step) in story.script.steps.prefix(5).enumerated() {
             if step.sql == "COMMIT" {
@@ -136,7 +136,7 @@ extension DatabaseTests {
             _ = try await s.running[name]!.value
             _ = try await s.run(name, "COMMIT")
         }
-        #expect(try await s.watcher.exec("SELECT saldo FROM contas").rows == [["1003"]])
+        #expect(try await s.watcher.exec("SELECT balance FROM accounts").rows == [["1003"]])
         try await s.close()
     }
 
@@ -179,7 +179,7 @@ extension DatabaseTests {
     /// As duas transferências com o detector cinco vezes mais rápido, e a pausa na mesma proporção.
     @Test(arguments: DeadlockStory.Order.allCases, [0.2, 2]) func theVictimIsTheServers(_ order: DeadlockStory.Order, _ pause: Double) async throws {
         let story = DeadlockStory(order, pause: pause, accounts: ("conta 1", "conta 2"))
-        let s = try await Sessions(["A", "B"], setup: "CREATE TABLE contas (id int PRIMARY KEY, saldo int); INSERT INTO contas VALUES (1, 100), (2, 100)")
+        let s = try await Sessions(["A", "B"], setup: "CREATE TABLE accounts (id int PRIMARY KEY, balance int); INSERT INTO accounts VALUES (1, 100), (2, 100)")
         for name in ["A", "B"] { _ = try await s.run(name, "SET deadlock_timeout = '200ms'; BEGIN") }
         let start = ContinuousClock.now
         for (index, step) in story.script.steps.enumerated() {
@@ -199,7 +199,7 @@ extension DatabaseTests {
             }
         }
         let expected = story.victim == nil ? [["110"], ["90"]] : story.victim == "A" ? [["120"], ["80"]] : [["90"], ["110"]]
-        #expect(try await s.watcher.exec("SELECT saldo FROM contas ORDER BY id").rows == expected)
+        #expect(try await s.watcher.exec("SELECT balance FROM accounts ORDER BY id").rows == expected)
         try await s.close()
     }
 }

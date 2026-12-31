@@ -31,7 +31,7 @@ final class ChapterCards {
         attempts[id]?.showSolution = false
     }
 
-    /// O banco loja foi restaurado: os resultados dos exemplos eram do que não existe mais.
+    /// O banco store foi restaurado: os resultados dos exemplos eram do que não existe mais.
     func forgetExamples() {
         for example in examples.values { example.output = nil }
     }

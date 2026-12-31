@@ -1,5 +1,5 @@
 /// Dois índices com as mesmas colunas em ordens diferentes, e o trecho de cada um que uma consulta lê (capítulo 14).
-/// As posições saem de `EventosTable`; as páginas e as descidas foram medidas, e `AccessFigureTests` mede de novo.
+/// As posições saem de `EventsTable`; as páginas e as descidas foram medidas, e `AccessFigureTests` mede de novo.
 public struct CompositeIndex: Sendable {
     public struct Reading: Sendable {
         public let columns: [String]
@@ -22,19 +22,19 @@ public struct CompositeIndex: Sendable {
 
         public var condition: String {
             switch self {
-            case .both: "tipo = 'compra' AND criado_em >= '2025-06-01' AND criado_em < '2025-06-15'"
-            case .interval: "criado_em >= '2025-06-01' AND criado_em < '2025-06-15'"
-            case .kind: "tipo = 'compra'"
-            case .user: "usuario_id = 4242"
-            case .error: "tipo = 'erro'"
+            case .both: "type = 'compra' AND created_at >= '2025-06-01' AND created_at < '2025-06-15'"
+            case .interval: "created_at >= '2025-06-01' AND created_at < '2025-06-15'"
+            case .kind: "type = 'compra'"
+            case .user: "user_id = 4242"
+            case .error: "type = 'erro'"
             }
         }
-        /// A outra coluna, além de `tipo`.
-        public var partner: String { self == .user || self == .error ? "usuario_id" : "criado_em" }
+        /// A outra coluna, além de `type`.
+        public var partner: String { self == .user || self == .error ? "user_id" : "created_at" }
     }
 
     public let query: Query
-    /// O índice que começa por `tipo` e o que começa pela outra coluna.
+    /// O índice que começa por `type` e o que começa pela outra coluna.
     public let readings: [Reading]
 
     private typealias Table = EventosTable
@@ -75,7 +75,7 @@ public struct CompositeIndex: Sendable {
             spans.append(group.range.lowerBound + first..<group.range.lowerBound + first + count)
         }
         let jumps = query == .interval || query == .user
-        let byKind = Reading(columns: ["tipo", query.partner], groups: groups, read: spans.filter { !$0.isEmpty }, hits: spans.filter { !$0.isEmpty },
+        let byKind = Reading(columns: ["type", query.partner], groups: groups, read: spans.filter { !$0.isEmpty }, hits: spans.filter { !$0.isEmpty },
                              landings: jumps ? zip(groups, spans).flatMap { [$0.range.lowerBound, $1.lowerBound] } : [spans[0].lowerBound],
                              searches: [.interval: 9, .user: 8][query] ?? 1, pages: [.both: 4, .interval: 70, .kind: 38, .user: 25, .error: 4][query]!)
 
@@ -98,7 +98,7 @@ public struct CompositeIndex: Sendable {
             let order = Self.kindsByUser
             hits = Self.runs(read) { order[$0] == .erro }
         }
-        let other = Reading(columns: [query.partner, "tipo"], groups: [(query.partner, whole)], read: [read], hits: hits, landings: [read.lowerBound], searches: 1,
+        let other = Reading(columns: [query.partner, "type"], groups: [(query.partner, whole)], read: [read], hits: hits, landings: [read.lowerBound], searches: 1,
                             pages: [.both: 51, .interval: 42, .kind: 769, .user: 2, .error: 254][query]!)
         readings = [byKind, other]
     }

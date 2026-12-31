@@ -42,7 +42,7 @@ struct StorageStoryTests {
             evicted.append(page)
             wrote.append(dirty)
         }
-        #expect(Array(evicted.prefix(4)) == ["itens 7", "contas 0", "pedidos 3", "contas 1"])
+        #expect(Array(evicted.prefix(4)) == ["items 7", "accounts 0", "orders 3", "accounts 1"])
         #expect(wrote.firstIndex(of: true) == 2)
         #expect(evicted.last == "pg_class 0" && pool.survivors == 0)
 
@@ -99,7 +99,7 @@ extension DatabaseTests {
             let bytes = try await c.exec("SELECT pg_column_size(ROW(\(row)))").rows[0][0]
             #expect(bytes == "\(TupleLayout(columns, nulls: nulls).bytes)", "ROW(\(row))")
         }
-        for (table, columns) in [("ruim", TupleLayout.bad), ("boa", TupleLayout.good)] {
+        for (table, columns) in [("bad", TupleLayout.bad), ("good", TupleLayout.good)] {
             let layout = TupleLayout(columns)
             let real = try await c.exec("SELECT pg_relation_size('c22.\(table)') / 8192, (SELECT count(*) FROM heap_page_items(get_raw_page('c22.\(table)', 0)))").rows[0]
             #expect(real == ["\(layout.pages(rows: 20_000))", "\(layout.perPage)"])
@@ -109,12 +109,12 @@ extension DatabaseTests {
     @Test func thePageHeaderIsTheServers() async throws {
         let c = try Self.grader(fresh: true)
         func header(_ page: Int) async throws -> [String?] {
-            try await c.exec("SELECT lower, upper, flags FROM page_header(get_raw_page('c22.contas', \(page)))").rows[0]
+            try await c.exec("SELECT lower, upper, flags FROM page_header(get_raw_page('c22.accounts', \(page)))").rows[0]
         }
         var last = PageHeader.last
         #expect(try await header(0) == ["\(PageHeader.full.lower)", "\(PageHeader.full.upper)", "4"])
         #expect(try await header(12) == ["\(last.lower)", "\(last.upper)", "4"])
-        _ = try await c.exec("BEGIN; INSERT INTO c22.contas VALUES (2001, 1000, 'titular 2001')")
+        _ = try await c.exec("BEGIN; INSERT INTO c22.accounts VALUES (2001, 1000, 'titular 2001')")
         last.insert()
         #expect(try await header(12) == ["\(last.lower)", "\(last.upper)", "0"])
         _ = try await c.exec("ROLLBACK")
@@ -124,11 +124,11 @@ extension DatabaseTests {
         let c = try Self.grader(fresh: false)
         _ = try await c.exec("""
             BEGIN; SET LOCAL search_path = c22, public; CREATE TABLE figura_docs (LIKE docs INCLUDING ALL);
-            ALTER TABLE figura_docs ALTER corpo SET STORAGE \(strategy.rawValue); INSERT INTO figura_docs SELECT id, titulo, corpo || '' FROM docs
+            ALTER TABLE figura_docs ALTER body SET STORAGE \(strategy.rawValue); INSERT INTO figura_docs SELECT id, title, body || '' FROM docs
             """)
         let rows = try await c.exec("""
-            SELECT d.id, pg_column_size(corpo), i.lp_len, coalesce(k.chunks, 0)
-            FROM figura_docs d LEFT JOIN chunks_toast('figura_docs') k ON k.chunk_id = pg_column_toast_chunk_id(corpo),
+            SELECT d.id, pg_column_size(body), i.lp_len, coalesce(k.chunks, 0)
+            FROM figura_docs d LEFT JOIN chunks_toast('figura_docs') k ON k.chunk_id = pg_column_toast_chunk_id(body),
                  LATERAL heap_page_items(get_raw_page('figura_docs', (d.ctid::text::point)[0]::int)) i
             WHERE i.lp = (d.ctid::text::point)[1] ORDER BY d.id
             """).rows.map { $0.map { $0 ?? "" } }
@@ -157,15 +157,15 @@ extension DatabaseTests {
 
     /// Uma imagem por página na primeira passada depois do checkpoint, e nenhuma na segunda.
     @Test func theImagesAreTheServers() async throws {
-        let s = try await Sessions(["A"], setup: "CREATE TABLE contas (LIKE c22.contas INCLUDING ALL); INSERT INTO contas SELECT * FROM c22.contas ORDER BY id")
+        let s = try await Sessions(["A"], setup: "CREATE TABLE accounts (LIKE c22.accounts INCLUDING ALL); INSERT INTO accounts SELECT * FROM c22.accounts ORDER BY id")
         _ = try await s.watcher.exec("CHECKPOINT")
         var images: [String?] = []
         for _ in 0..<2 {
             let start = try await s.watcher.exec("SELECT pg_current_wal_insert_lsn()").rows[0][0]!
-            _ = try await s.run("A", "UPDATE contas SET saldo = saldo WHERE id % 10 = 0")
+            _ = try await s.run("A", "UPDATE accounts SET balance = balance WHERE id % 10 = 0")
             images.append(try await s.watcher.exec("""
                 SELECT count(*) FROM pg_get_wal_block_info('\(start)', pg_current_wal_lsn())
-                WHERE block_fpi_length > 0 AND relfilenode = pg_relation_filenode('contas') AND relforknumber = 0
+                WHERE block_fpi_length > 0 AND relfilenode = pg_relation_filenode('accounts') AND relforknumber = 0
                 """).rows[0][0])
         }
         #expect(images == ["\(PageImages.count)", "0"])

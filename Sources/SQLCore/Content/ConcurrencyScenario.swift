@@ -44,11 +44,11 @@ public struct ConcurrencyWatch: Equatable, Sendable, Decodable {
 }
 
 /// Um roteiro do laboratório de concorrência (`concurrency.json`): passos em ordem, cada um
-/// numa das sessões. O SQL é o mesmo nos dois idiomas, porque roda no banco loja; só o texto muda.
+/// numa das sessões. O SQL é o mesmo nos dois idiomas, porque roda no banco store; só o texto muda.
 public struct ConcurrencyScenario: Decodable, Sendable, Hashable, Identifiable {
     public struct Step: Decodable, Sendable, Hashable {
         public let side: ConcurrencySide
-        /// `{iso}` vira o nível escolhido; `:lido` vira o valor que a própria sessão leu por último.
+        /// `{iso}` vira o nível escolhido; `:read` vira o valor que a própria sessão leu por último.
         public let sql: String
         public let note: String?
     }

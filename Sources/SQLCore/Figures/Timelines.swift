@@ -24,7 +24,7 @@ public struct DaySpan: Equatable, Hashable, Sendable {
     }
 }
 
-/// O salário do funcionário 8 nas duas dimensões de tempo (`salarios_bitemporal`).
+/// O salário do funcionário 8 nas duas dimensões de tempo (`salaries_bitemporal`).
 public struct SalaryVersion: Identifiable, Equatable, Sendable {
     public let id: Int
     public let salary: Int
@@ -52,7 +52,7 @@ public struct SalaryVersion: Identifiable, Equatable, Sendable {
     }
 }
 
-/// As vigências de preço de um produto (`precos_hist`), e o que as duas restrições temporais respondem.
+/// As vigências de preço de um produto (`price_hist`), e o que as duas restrições temporais respondem.
 public struct PriceHistory: Sendable {
     public struct Price: Equatable, Sendable { public let cents: Int, span: DaySpan }
 

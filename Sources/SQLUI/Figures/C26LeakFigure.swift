@@ -33,8 +33,8 @@ struct LeakFigure: View {
     private var grid: some View {
         Grid(horizontalSpacing: 6, verticalSpacing: 2) {
             GridRow {
-                head("funcionarios", Theme.secondary)
-                if leak.spyFirst { head("1. espia()", Theme.fail); head(lang.t("2. the view", "2. a view"), TokenPalette.identifier) } else { head(lang.t("1. the view", "1. a view"), TokenPalette.identifier); head("2. espia()", Theme.fail) }
+                head("employees", Theme.secondary)
+                if leak.spyFirst { head("1. peek()", Theme.fail); head(lang.t("2. the view", "2. a view"), TokenPalette.identifier) } else { head(lang.t("1. the view", "1. a view"), TokenPalette.identifier); head("2. peek()", Theme.fail) }
             }
             ForEach(BarrierLeak.employees, id: \.self) { employee in
                 GridRow {

@@ -25,7 +25,7 @@ struct JoinGridFigure: View {
             FlowLayout(spacing: 14) {
                 FigureMenu(lang.t("Join", "Junção"), selection: $kind, options: kinds.map { ($0, $0.rawValue) })
                 if kinds.count > 2 {
-                    FigureMenu("ON", selection: $onlyAna, options: [(false, "p.cliente_id = c.id"), (true, "p.cliente_id = c.id AND c.nome = 'Ana'")])
+                    FigureMenu("ON", selection: $onlyAna, options: [(false, "p.customer_id = c.id"), (true, "p.customer_id = c.id AND c.name = 'Ana'")])
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

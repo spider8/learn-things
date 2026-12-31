@@ -40,10 +40,10 @@ package struct CatalogRows: Hashable, Sendable {
     package var sql: String {
         var columns = [
             "id int" + (on.contains(.identity) ? " GENERATED ALWAYS AS IDENTITY" : "") + (on.contains(.primaryKey) ? " PRIMARY KEY" : ""),
-            "cliente_id int" + (on.contains(.notNull) ? " NOT NULL" : "") + (on.contains(.foreignKey) ? " REFERENCES c33.loja_cliente (id)" : ""),
-            "valor numeric(10,2)" + (on.contains(.check) ? " CHECK (valor > 0)" : ""),
+            "customer_id int" + (on.contains(.notNull) ? " NOT NULL" : "") + (on.contains(.foreignKey) ? " REFERENCES c33.store_customer (id)" : ""),
+            "value numeric(10,2)" + (on.contains(.check) ? " CHECK (value > 0)" : ""),
         ]
         if on.contains(.text) { columns.append("obs text") }
-        return "CREATE TABLE c33.pedido (\(columns.joined(separator: ", ")))"
+        return "CREATE TABLE c33.order_no (\(columns.joined(separator: ", ")))"
     }
 }

@@ -27,8 +27,8 @@ struct LockTableTests {
     @Test func theModelWaitsLikeTheRecordings() throws {
         let read = LockMode.table(.accessShare), alter = LockMode.table(.accessExclusive), write = LockMode.table(.rowExclusive)
         let classic = LockScript(sessions: ["A", "B", "C"], [
-            .init("A", "BEGIN", .run), .init("A", "SELECT", .request([("pedidos", read)])),
-            .init("B", "ALTER", .request([("pedidos", alter)], alone: true)), .init("C", "SELECT", .request([("pedidos", read)], alone: true)),
+            .init("A", "BEGIN", .run), .init("A", "SELECT", .request([("orders", read)])),
+            .init("B", "ALTER", .request([("orders", alter)], alone: true)), .init("C", "SELECT", .request([("orders", read)], alone: true)),
             .init("A", "COMMIT", .end), .init("C", "SELECT", .run),
         ])
         // Depois do COMMIT de A, a gravação já mostra B e C prontos; aqui C ainda espera B, que tem a trava.
@@ -37,14 +37,14 @@ struct LockTableTests {
         #expect(classic.moments[5].waiting.isEmpty)
 
         let index = LockScript(sessions: ["A", "B", "C"], [
-            .init("A", "BEGIN", .run), .init("A", "UPDATE", .request([("eventos", write)])),
-            .init("B", "CREATE INDEX", .request([("eventos", .table(.share))], alone: true)), .init("C", "INSERT", .request([("eventos", write)], alone: true)),
+            .init("A", "BEGIN", .run), .init("A", "UPDATE", .request([("events", write)])),
+            .init("B", "CREATE INDEX", .request([("events", .table(.share))], alone: true)), .init("C", "INSERT", .request([("events", write)], alone: true)),
         ])
         #expect(waits(index) == Array(try recorded("c20-lab8").prefix(4)))
         let concurrently = LockScript(sessions: ["A", "B", "C"], [
-            .init("A", "BEGIN", .run), .init("A", "UPDATE", .request([("eventos", write), ("transação de A", .table(.exclusive))])),
-            .init("B", "CIC", .request([("eventos", .table(.shareUpdateExclusive)), ("transação de A", .table(.share))], alone: true)),
-            .init("C", "INSERT", .request([("eventos", write)], alone: true)), .init("A", "COMMIT", .end),
+            .init("A", "BEGIN", .run), .init("A", "UPDATE", .request([("events", write), ("transação de A", .table(.exclusive))])),
+            .init("B", "CIC", .request([("events", .table(.shareUpdateExclusive)), ("transação de A", .table(.share))], alone: true)),
+            .init("C", "INSERT", .request([("events", write)], alone: true)), .init("A", "COMMIT", .end),
         ])
         #expect(waits(concurrently) == Array(try recorded("c20-lab8")[6...10]))
     }
@@ -88,7 +88,7 @@ struct LockTableTests {
 
     @Test(arguments: LockQueueStory.Migration.allCases, LockQueueStory.Opened.allCases)
     func whoStopsInTheQueue(_ migration: LockQueueStory.Migration, _ opened: LockQueueStory.Opened) {
-        let story = LockQueueStory(migration, opened: opened, limited: false, table: "pedidos", transaction: "transação de A")
+        let story = LockQueueStory(migration, opened: opened, limited: false, table: "orders", transaction: "transação de A")
         let expected: [String: [String]] = switch (migration, opened) {
         case (.addColumn, _): ["B": ["A"], "C": ["B"], "D": ["B"], "E": ["B"]]
         case (.createIndex, .report): ["D": ["B"]]
@@ -98,7 +98,7 @@ struct LockTableTests {
         }
         #expect(waits(story.script)[4] == expected)
         #expect(story.script.moments.last?.waiting.isEmpty == true)
-        let limited = LockQueueStory(migration, opened: opened, limited: true, table: "pedidos", transaction: "transação de A")
+        let limited = LockQueueStory(migration, opened: opened, limited: true, table: "orders", transaction: "transação de A")
         #expect(limited.stalled(at: limited.script.steps.count - 1) <= max(LockQueueStory.timeout, expected["B"] == nil ? story.stalled(at: story.script.steps.count - 1) : 0))
     }
 }
@@ -109,18 +109,18 @@ extension DatabaseTests {
         let one = try Self.shared.connect("teste", database: StoreDatabase.gradingName)
         let two = try Self.shared.connect("teste", database: StoreDatabase.gradingName)
         for held in TableLock.allCases {
-            _ = try await one.exec("BEGIN; LOCK TABLE c20.contas IN \(held.name) MODE")
-            let name = try await one.exec("SELECT mode FROM pg_locks WHERE pid = pg_backend_pid() AND relation = 'c20.contas'::regclass").rows
+            _ = try await one.exec("BEGIN; LOCK TABLE c20.accounts IN \(held.name) MODE")
+            let name = try await one.exec("SELECT mode FROM pg_locks WHERE pid = pg_backend_pid() AND relation = 'c20.accounts'::regclass").rows
             #expect(name == [[held.catalogName]])
             for asked in TableLock.allCases {
-                #expect(await refuses(two, "LOCK TABLE c20.contas IN \(asked.name) MODE NOWAIT") == asked.conflicts(with: held), "\(asked.name) com \(held.name)")
+                #expect(await refuses(two, "LOCK TABLE c20.accounts IN \(asked.name) MODE NOWAIT") == asked.conflicts(with: held), "\(asked.name) com \(held.name)")
             }
             _ = try await one.exec("ROLLBACK")
         }
         for held in RowLock.allCases {
-            _ = try await one.exec("BEGIN; SELECT 1 FROM c20.contas WHERE id = 1 \(held.name)")
+            _ = try await one.exec("BEGIN; SELECT 1 FROM c20.accounts WHERE id = 1 \(held.name)")
             for asked in RowLock.allCases {
-                #expect(await refuses(two, "SELECT 1 FROM c20.contas WHERE id = 1 \(asked.name) NOWAIT") == asked.conflicts(with: held), "\(asked.name) com \(held.name)")
+                #expect(await refuses(two, "SELECT 1 FROM c20.accounts WHERE id = 1 \(asked.name) NOWAIT") == asked.conflicts(with: held), "\(asked.name) com \(held.name)")
             }
             _ = try await one.exec("ROLLBACK")
         }

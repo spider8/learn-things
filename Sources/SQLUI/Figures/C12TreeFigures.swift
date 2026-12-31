@@ -174,8 +174,8 @@ private struct StoredTree: View {
 
     private var title: String {
         switch shape {
-        case .adjacency: "pai_id"
-        case .path: "caminho"
+        case .adjacency: "parent_id"
+        case .path: "path"
         case .nested: "lft · rgt"
         case .closure: lang.t("pairs: ancestor → descendant", "pares: ancestral → descendente")
         }

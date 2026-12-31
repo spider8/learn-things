@@ -4,7 +4,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O laboratório de concorrência: duas sessões ao vivo no banco loja, lado a lado numa linha do
+/// O laboratório de concorrência: duas sessões ao vivo no banco store, lado a lado numa linha do
 /// tempo, com as versões físicas da linha disputada.
 struct ConcurrencyView: View {
     @Environment(CourseModel.self) private var app
@@ -446,8 +446,8 @@ struct ConcurrencyInspector: View {
                         .font(Theme.scaled(13, scale: scale))
                     }
                     Text(lang.t(
-                        "Each scenario runs in real transactions against the loja database. When it finishes or restarts, modified values are restored.",
-                        "Cada roteiro roda em transações de verdade no banco loja. Ao terminar, ou ao recomeçar, os valores alterados voltam ao original."
+                        "Each scenario runs in real transactions against the store database. When it finishes or restarts, modified values are restored.",
+                        "Cada roteiro roda em transações de verdade no banco store. Ao terminar, ou ao recomeçar, os valores alterados voltam ao original."
                     ))
                         .font(Theme.scaled(12, scale: scale))
                         .foregroundStyle(Theme.secondary)

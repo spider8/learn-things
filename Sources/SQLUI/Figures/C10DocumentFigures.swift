@@ -22,7 +22,7 @@ enum C10DocumentFigures: String, FigureGroup {
 
 // MARK: O índice invertido
 
-/// Os documentos de `eventos` e as duas classes de operadores do GIN de `jsonb`.
+/// Os documentos de `events` e as duas classes de operadores do GIN de `jsonb`.
 private struct EventIndexFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var of = EventSketch.Class.keysAndValues
@@ -38,8 +38,8 @@ private struct EventIndexFigure: View {
 
     private var shown: [InvertedIndexSketch.Item] {
         switch of {
-        case .keysAndValues: [.init(.key, "device"), .init(.key, "os"), .init(.value, "ios"), .init(.key, "valor"), .init(.key, "origem"), .init(.value, "BR")]
-        case .paths: ["device.os = ios", "device.os = android", "device.os = linux", "origem = ios", "pais = BR"].map { .init(.path, $0) }
+        case .keysAndValues: [.init(.key, "device"), .init(.key, "os"), .init(.value, "ios"), .init(.key, "value"), .init(.key, "origin"), .init(.value, "BR")]
+        case .paths: ["device.os = ios", "device.os = android", "device.os = linux", "origin = ios", "country = BR"].map { .init(.path, $0) }
         }
     }
 
@@ -325,7 +325,7 @@ private struct SearchFigure: View {
             if configuration == .simple { return lang.t("The `simple` dictionary only lowercases. Every word goes on as it is.", "O dicionário `simple` só passa para minúsculas. Toda palavra segue como está.") }
             if gone.isEmpty { return lang.t("The English dictionary takes off the plural and doesn't know the Portuguese stop words: `os` and `não` stay.", "O dicionário do inglês tira o plural e não conhece as stop words do português: `os` e `não` ficam.") }
             return configuration == .noAccent
-                ? lang.t("`unaccent` comes first. `não` becomes `nao`, which is no longer a stop word, and stays.", "O `unaccent` vem antes. `não` vira `nao`, que já não é uma stop word, e fica.")
+                ? lang.t("`unaccent` comes first. `não` becomes `no`, which is no longer a stop word, and stays.", "O `unaccent` vem antes. `não` vira `no`, que já não é uma stop word, e fica.")
                 : lang.t("The dictionary cuts each word down to its stem and throws the stop words away.", "O dicionário reduz cada palavra ao radical e joga fora as stop words.")
         case 2: return lang.t("What is left is the `tsvector`. The numbers don't change: a word that left keeps its place empty.", "O que sobra é o `tsvector`. Os números não mudam: quem saiu deixa o lugar vago.")
         case 3: return lang.t("The search goes through the same dictionary, and comes out as a `tsquery`.", "A busca passa pelo mesmo dicionário e sai como `tsquery`.")
@@ -337,7 +337,7 @@ private struct SearchFigure: View {
         let stems = sketch.configuration == .portuguese || sketch.configuration == .noAccent
         switch query {
         case .cancelamento: return stems
-            ? lang.t("Question 6 says “cancelar” and “cancelados”, never “cancelamento”. All three have the same stem, `cancel`.", "A pergunta 6 diz “cancelar” e “cancelados”, nunca “cancelamento”. As três têm o mesmo radical, `cancel`.")
+            ? lang.t("Question 6 says “cancelar” and “canceled”, never “cancelamento”. All three have the same stem, `cancel`.", "A pergunta 6 diz “cancelar” e “canceled”, nunca “cancelamento”. As três têm o mesmo radical, `cancel`.")
             : lang.t("Here “cancelamento” stays whole, and no question has that word.", "Aqui “cancelamento” continua inteira, e nenhuma pergunta tem essa palavra.")
         case .cartao: return sketch.configuration == .noAccent
             ? lang.t("Both sides lose the accent before the stem is cut, and meet at `carta`.", "Os dois lados perdem o acento antes do radical, e se encontram em `carta`.")
@@ -578,7 +578,7 @@ private struct ExclusionFigure: View {
         Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 5) {
             GridRow {
                 FigureNote(lang.t("booking", "reserva"))
-                FigureTitle("sala_id =", mono: true)
+                FigureTitle("room_id =", mono: true)
                 FigureTitle("&&", mono: true)
                 FigureTitle("-|-", mono: true)
             }

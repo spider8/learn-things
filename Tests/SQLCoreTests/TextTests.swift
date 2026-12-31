@@ -39,7 +39,7 @@ import LearnCore
 }
 
 @Suite struct CompareTests {
-    let fields = [PGField(name: "id", type: 23), PGField(name: "nome", type: 25)]
+    let fields = [PGField(name: "id", type: 23), PGField(name: "name", type: 25)]
 
     @Test func numbersCompareByValue() {
         #expect(ResultCompare.canon("10.50") == ResultCompare.canon("10.5"))
@@ -56,7 +56,7 @@ import LearnCore
         let cmp = ResultCompare.compare(user: off, expected: exp)
         #expect(cmp.kind == .content)
         #expect(cmp.userCells[1] == [1])
-        #expect(cmp.reason.contains("\"nome\""))
+        #expect(cmp.reason.contains("\"name\""))
     }
 
     @Test func verificationColumnsAreNamedAsSuch() {
@@ -66,8 +66,8 @@ import LearnCore
         func reason(_ user: PGResult, _ language: AppLanguage) -> String {
             ResultCompare.compare(user: user, expected: exp, names: false, source: .verification, language: language).reason
         }
-        #expect(reason(off, .pt).contains("na coluna \"nome\" da consulta de verificação"))
-        #expect(reason(off, .en).contains("in column \"nome\" of the verification query"))
+        #expect(reason(off, .pt).contains("na coluna \"name\" da consulta de verificação"))
+        #expect(reason(off, .en).contains("in column \"name\" of the verification query"))
         #expect(!reason(short, .pt).contains("Seu resultado") && !reason(short, .en).contains("Your result"))
         let swapped = PGResult(fields: fields, rows: [["2", "b"], ["1", "a"]])
         #expect(!ResultCompare.compare(user: swapped, expected: exp, ordered: true, source: .verification).reason.contains("ORDER BY"))
@@ -75,7 +75,7 @@ import LearnCore
 
     @Test func columnNames() {
         let exp = PGResult(fields: fields, rows: [])
-        let other = PGResult(fields: [PGField(name: "id", type: 23), PGField(name: "name", type: 25)], rows: [])
+        let other = PGResult(fields: [PGField(name: "id", type: 23), PGField(name: "title", type: 25)], rows: [])
         #expect(ResultCompare.compare(user: other, expected: exp).kind == .names)
         #expect(ResultCompare.compare(user: other, expected: exp, names: false).ok)
     }
@@ -172,8 +172,8 @@ import LearnCore
 
     @Test func wrappedRowsFollowTheHangingIndent() {
         #expect(CodeWrap.rows(of: "FROM t;", width: 48) == 1)
-        #expect(CodeWrap.rows(of: "       pg_column_size(jsonb_build_object('chave_bem_comprida', 1, 'outra', 2)) AS tamanho_em_disco,", width: 48) == 3)
-        #expect(CodeWrap.rows(of: "       count(*)   AS clientes_x_pedidos_com_nome_grande -- um comentário longo que não cabe", width: 48) == 3)
+        #expect(CodeWrap.rows(of: "       pg_column_size(jsonb_build_object('key_bem_comprida', 1, 'outra', 2)) AS size_in_disk,", width: 48) == 3)
+        #expect(CodeWrap.rows(of: "       count(*)   AS customers_x_orders_with_name_big -- um comentário longo que não cabe", width: 48) == 3)
         #expect(CodeWrap.rows(of: Substring(String(repeating: "x", count: 100)), width: 40) == 3)
         // Numa coluna estreita, a continuação de um código bem recuado fica com dois terços da largura.
         #expect(CodeWrap.continuation(indent: 4, width: 60) == 6)

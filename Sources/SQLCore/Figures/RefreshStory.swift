@@ -1,4 +1,4 @@
-/// Os dois jeitos de atualizar a `mv_vendas_dia` do capítulo de views, com alguém querendo ler no meio.
+/// Os dois jeitos de atualizar a `mv_daily_sales` do capítulo de views, com alguém querendo ler no meio.
 public struct RefreshStory: Sendable {
     public enum Mode: String, CaseIterable, Sendable { case swap, concurrently }
 
@@ -18,10 +18,10 @@ public struct RefreshStory: Sendable {
 
     /// - view: o nome do objeto no idioma da tela.
     public init(_ mode: Mode, view: String) {
-        let read = "SELECT receita FROM mv_vendas_dia WHERE …"
+        let read = "SELECT revenue FROM mv_daily_sales WHERE …"
         let lock = LockMode.table(mode == .swap ? .accessExclusive : .exclusive)
         var steps: [LockScript.Step] = [
-            .init("A", "BEGIN; REFRESH MATERIALIZED VIEW\(mode == .swap ? "" : " CONCURRENTLY") mv_vendas_dia", .request([(view, lock)])),
+            .init("A", "BEGIN; REFRESH MATERIALIZED VIEW\(mode == .swap ? "" : " CONCURRENTLY") mv_daily_sales", .request([(view, lock)])),
             .init("B", read, .request([(view, .table(.accessShare))], alone: true)),
             .init("A", "COMMIT", .end),
         ]

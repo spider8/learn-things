@@ -29,7 +29,7 @@ public struct TupleLayout: Sendable {
         public let padding: Int
     }
 
-    /// As colunas das tabelas `ruim` e `boa` do capítulo.
+    /// As colunas das tabelas `bad` e `good` do capítulo.
     public static let bad: [Column] = [.bool("a"), .bigint("b"), .bool("c"), .bigint("d"), .bool("e"), .bigint("f"), .smallint("g"), .timestamptz("h")]
     public static let good: [Column] = [.bigint("b"), .bigint("d"), .bigint("f"), .timestamptz("h"), .smallint("g"), .bool("a"), .bool("c"), .bool("e")]
 

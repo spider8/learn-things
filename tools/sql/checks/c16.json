@@ -4,21 +4,21 @@
    {
     "pt": "contando as páginas lidas pela consulta",
     "en": "counting the pages the query reads",
-    "verify": "CREATE OR REPLACE FUNCTION pg_temp.blocos(consulta text) RETURNS int LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) ' || consulta INTO p;\n  RETURN (p #>> '{0,Plan,Shared Hit Blocks}')::int + (p #>> '{0,Plan,Shared Read Blocks}')::int;\nEND $f$;\nSELECT n < 200 AS le_so_o_necessario, CASE WHEN n >= 200 THEN n END AS paginas FROM (SELECT pg_temp.blocos($q$SELECT cupom, count(*), sum(total) FROM vendas WHERE cupom = 'PROMO3' GROUP BY cupom$q$) AS n) medida;",
+    "verify": "CREATE OR REPLACE FUNCTION pg_temp.blocks(query text) RETURNS int LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) ' || query INTO p;\n  RETURN (p #>> '{0,Plan,Shared Hit Blocks}')::int + (p #>> '{0,Plan,Shared Read Blocks}')::int;\nEND $f$;\nSELECT n < 200 AS reads_only_what_it_needs, CASE WHEN n >= 200 THEN n END AS pages FROM (SELECT pg_temp.blocks($q$SELECT coupon, count(*), sum(total) FROM sales WHERE coupon = 'PROMO3' GROUP BY coupon$q$) AS n) measure;",
     "says": [
-     {"column": "le_so_o_necessario", "pt": "O plano usa o seu índice, mas ele não ajuda a achar o cupom PROMO3: a consulta leu {paginas} páginas, quase a tabela inteira. Com um índice que separa os cupons, são menos de 200.", "en": "The plan uses your index, but the index does not help find the PROMO3 coupon: the query read {paginas} pages, almost the whole table. With an index that keeps the coupons apart, it takes fewer than 200."}
+     {"column": "reads_only_what_it_needs", "pt": "O plano usa o seu índice, mas ele não ajuda a achar o cupom PROMO3: a consulta leu {pages} páginas, quase a tabela inteira. Com um índice que separa os cupons, são menos de 200.", "en": "The plan uses your index, but the index does not help find the PROMO3 coupon: the query read {pages} pages, almost the whole table. With an index that keeps the coupons apart, it takes fewer than 200."}
     ]
    }
   ],
   "rejects": [
-   "CREATE INDEX ON vendas (canal) WHERE cupom IS NOT NULL;",
-   "CREATE INDEX ON vendas (id) WHERE cupom IS NOT NULL;"
+   "CREATE INDEX ON sales (channel) WHERE coupon IS NOT NULL;",
+   "CREATE INDEX ON sales (id) WHERE coupon IS NOT NULL;"
   ],
   "accepts": [
-   "CREATE INDEX ON vendas (cupom);",
-   "CREATE INDEX ON vendas (cupom) INCLUDE (total) WHERE cupom IS NOT NULL;",
-   "CREATE INDEX ON vendas (criado_em) WHERE cupom = 'PROMO3';",
-   "CREATE INDEX ON vendas USING hash (cupom);"
+   "CREATE INDEX ON sales (coupon);",
+   "CREATE INDEX ON sales (coupon) INCLUDE (total) WHERE coupon IS NOT NULL;",
+   "CREATE INDEX ON sales (created_at) WHERE coupon = 'PROMO3';",
+   "CREATE INDEX ON sales USING hash (coupon);"
   ]
  },
  "c16-e2": {
@@ -26,37 +26,37 @@
    {
     "pt": "com vendas à meia-noite do dia 16 e no último segundo do dia 15",
     "en": "with sales at midnight on the 16th and in the last second of the 15th",
-    "setup": "INSERT INTO vendas (id, usuario_id, criado_em, status, total) VALUES (900001, 1, '2025-08-16 00:00:00-03', 'entregue', 10), (900002, 1, '2025-08-15 23:59:59.5-03', 'entregue', 20);"
+    "setup": "INSERT INTO sales (id, user_id, created_at, status, total) VALUES (900001, 1, '2025-08-16 00:00:00-03', 'entregue', 10), (900002, 1, '2025-08-15 23:59:59.5-03', 'entregue', 20);"
    }
   ],
   "set": {
    "forbid": [
-    "criado_em::date",
-    "criado_em)::date",
-    "criado_em AS date",
-    "date(criado_em)",
+    "created_at::date",
+    "created_at)::date",
+    "created_at AS date",
+    "date(created_at)",
     "date_trunc",
     "to_char",
-    "criado_em AT TIME ZONE"
+    "created_at AT TIME ZONE"
    ]
   },
   "rejects": [
-   "SELECT count(*) AS vendas, sum(total) AS receita FROM vendas WHERE criado_em::date = '2025-08-15';",
-   "SELECT count(*) AS vendas, sum(total) AS receita FROM vendas WHERE date(criado_em) = '2025-08-15';",
-   "SELECT count(*) AS vendas, sum(total) AS receita FROM vendas WHERE CAST(criado_em AS date) = date '2025-08-15';",
-   "SELECT count(*) AS vendas, sum(total) AS receita FROM vendas WHERE date_trunc('day', criado_em) = '2025-08-15';",
-   "SELECT count(*) AS vendas, sum(total) AS receita FROM vendas WHERE criado_em BETWEEN '2025-08-15' AND '2025-08-16';",
-   "SELECT count(*) AS vendas, sum(total) AS receita FROM vendas WHERE criado_em BETWEEN '2025-08-15' AND '2025-08-15 23:59:59';"
+   "SELECT count(*) AS sales, sum(total) AS revenue FROM sales WHERE created_at::date = '2025-08-15';",
+   "SELECT count(*) AS sales, sum(total) AS revenue FROM sales WHERE date(created_at) = '2025-08-15';",
+   "SELECT count(*) AS sales, sum(total) AS revenue FROM sales WHERE CAST(created_at AS date) = date '2025-08-15';",
+   "SELECT count(*) AS sales, sum(total) AS revenue FROM sales WHERE date_trunc('day', created_at) = '2025-08-15';",
+   "SELECT count(*) AS sales, sum(total) AS revenue FROM sales WHERE created_at BETWEEN '2025-08-15' AND '2025-08-16';",
+   "SELECT count(*) AS sales, sum(total) AS revenue FROM sales WHERE created_at BETWEEN '2025-08-15' AND '2025-08-15 23:59:59';"
   ],
   "accepts": [
-   "SELECT count(*) AS vendas, sum(total) AS receita FROM vendas WHERE criado_em >= '2025-08-15'::date AND criado_em < '2025-08-15'::date + 1;",
-   "SELECT count(*) AS vendas, sum(total) AS receita FROM vendas WHERE criado_em >= timestamptz '2025-08-15 00:00-03' AND criado_em < timestamptz '2025-08-15 00:00-03' + interval '1 day';"
+   "SELECT count(*) AS sales, sum(total) AS revenue FROM sales WHERE created_at >= '2025-08-15'::date AND created_at < '2025-08-15'::date + 1;",
+   "SELECT count(*) AS sales, sum(total) AS revenue FROM sales WHERE created_at >= timestamptz '2025-08-15 00:00-03' AND created_at < timestamptz '2025-08-15 00:00-03' + interval '1 day';"
   ]
  },
  "c16-e3": {
   "accepts": [
-   "CREATE INDEX ON usuarios (lower(email)) INCLUDE (id, nome);",
-   "CREATE INDEX ON usuarios USING hash (lower(email));"
+   "CREATE INDEX ON users (lower(email)) INCLUDE (id, name);",
+   "CREATE INDEX ON users USING hash (lower(email));"
   ]
  },
  "c16-e5": {
@@ -64,13 +64,13 @@
    {
     "pt": "com uma venda do usuário 4407 que usou o cupom PROMO7",
     "en": "with a sale to user 4407 that used the PROMO7 coupon",
-    "setup": "UPDATE vendas SET cupom = 'PROMO7' WHERE id = (SELECT min(id) FROM vendas WHERE usuario_id = 4407);"
+    "setup": "UPDATE sales SET coupon = 'PROMO7' WHERE id = (SELECT min(id) FROM sales WHERE user_id = 4407);"
    }
   ],
   "set": {
    "forbid": [
-    "OR v.cupom =",
-    "OR cupom =",
+    "OR v.coupon =",
+    "OR coupon =",
     "OR u.email =",
     "OR email =",
     "UNION SELECT",
@@ -79,15 +79,15 @@
    ]
   },
   "rejects": [
-   "SELECT v.id, v.total FROM vendas v JOIN usuarios u ON u.id = v.usuario_id WHERE u.email = 'User4407@Exemplo.com' UNION ALL SELECT v.id, v.total FROM vendas v JOIN usuarios u ON u.id = v.usuario_id WHERE v.cupom = 'PROMO7';",
-   "SELECT v.id, v.total FROM vendas v JOIN usuarios u ON u.id = v.usuario_id WHERE u.email = 'User4407@Exemplo.com' OR v.cupom = 'PROMO7';",
-   "SELECT v.id, v.total FROM vendas v JOIN usuarios u ON u.id = v.usuario_id WHERE v.cupom = 'PROMO7' OR u.email = 'User4407@Exemplo.com';",
-   "SELECT v.id, v.total FROM vendas v JOIN usuarios u ON u.id = v.usuario_id WHERE u.email = 'User4407@Exemplo.com' UNION SELECT v.id, v.total FROM vendas v JOIN usuarios u ON u.id = v.usuario_id WHERE v.cupom = 'PROMO7';"
+   "SELECT v.id, v.total FROM sales v JOIN users u ON u.id = v.user_id WHERE u.email = 'User4407@Exemplo.com' UNION ALL SELECT v.id, v.total FROM sales v JOIN users u ON u.id = v.user_id WHERE v.coupon = 'PROMO7';",
+   "SELECT v.id, v.total FROM sales v JOIN users u ON u.id = v.user_id WHERE u.email = 'User4407@Exemplo.com' OR v.coupon = 'PROMO7';",
+   "SELECT v.id, v.total FROM sales v JOIN users u ON u.id = v.user_id WHERE v.coupon = 'PROMO7' OR u.email = 'User4407@Exemplo.com';",
+   "SELECT v.id, v.total FROM sales v JOIN users u ON u.id = v.user_id WHERE u.email = 'User4407@Exemplo.com' UNION SELECT v.id, v.total FROM sales v JOIN users u ON u.id = v.user_id WHERE v.coupon = 'PROMO7';"
   ],
   "accepts": [
-   "SELECT v.id, v.total FROM vendas v JOIN usuarios u ON u.id = v.usuario_id WHERE v.cupom = 'PROMO7' UNION ALL SELECT v.id, v.total FROM vendas v JOIN usuarios u ON u.id = v.usuario_id WHERE u.email = 'User4407@Exemplo.com' AND (v.cupom <> 'PROMO7' OR v.cupom IS NULL);",
-   "SELECT v.id, v.total FROM vendas v JOIN usuarios u ON u.id = v.usuario_id WHERE u.email = 'User4407@Exemplo.com' UNION ALL SELECT v.id, v.total FROM vendas v JOIN usuarios u ON u.id = v.usuario_id WHERE v.cupom = 'PROMO7' AND u.email <> 'User4407@Exemplo.com';",
-   "WITH alvo AS (SELECT id FROM usuarios WHERE email = 'User4407@Exemplo.com') SELECT id, total FROM vendas WHERE usuario_id IN (SELECT id FROM alvo) UNION ALL SELECT id, total FROM vendas WHERE cupom = 'PROMO7' AND usuario_id NOT IN (SELECT id FROM alvo);"
+   "SELECT v.id, v.total FROM sales v JOIN users u ON u.id = v.user_id WHERE v.coupon = 'PROMO7' UNION ALL SELECT v.id, v.total FROM sales v JOIN users u ON u.id = v.user_id WHERE u.email = 'User4407@Exemplo.com' AND (v.coupon <> 'PROMO7' OR v.coupon IS NULL);",
+   "SELECT v.id, v.total FROM sales v JOIN users u ON u.id = v.user_id WHERE u.email = 'User4407@Exemplo.com' UNION ALL SELECT v.id, v.total FROM sales v JOIN users u ON u.id = v.user_id WHERE v.coupon = 'PROMO7' AND u.email <> 'User4407@Exemplo.com';",
+   "WITH target AS (SELECT id FROM users WHERE email = 'User4407@Exemplo.com') SELECT id, total FROM sales WHERE user_id IN (SELECT id FROM target) UNION ALL SELECT id, total FROM sales WHERE coupon = 'PROMO7' AND user_id NOT IN (SELECT id FROM target);"
   ]
  },
  "c16-e23": {
@@ -95,22 +95,22 @@
    {
     "pt": "conferindo os índices e os tipos de join depois do seu script",
     "en": "checking the indexes and the join types after your script",
-    "setup": "RESET enable_nestloop;\nRESET enable_hashjoin;\nRESET enable_mergejoin;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS nome FROM pg_index\n           WHERE indrelid = ANY ('{importacao,vendas}'::regclass[]) AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{vendas_usuario_id_idx,vendas_criado_em_idx}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.nome); END LOOP;\nEND $$;",
-    "verify": "SELECT 'off' IN (current_setting('enable_nestloop'), current_setting('enable_hashjoin'), current_setting('enable_mergejoin')) AS desligou_join,\n       (SELECT count(*) > 4 FROM pg_index WHERE indrelid IN ('importacao'::regclass, 'vendas'::regclass)) AS criou_indice;",
+    "setup": "RESET enable_nestloop;\nRESET enable_hashjoin;\nRESET enable_mergejoin;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS name FROM pg_index\n           WHERE indrelid = ANY ('{imports,sales}'::regclass[]) AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{sales_user_id_idx,sales_created_at_idx}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.name); END LOOP;\nEND $$;",
+    "verify": "SELECT 'off' IN (current_setting('enable_nestloop'), current_setting('enable_hashjoin'), current_setting('enable_mergejoin')) AS turned_off_join,\n       (SELECT count(*) > 4 FROM pg_index WHERE indrelid IN ('imports'::regclass, 'sales'::regclass)) AS created_index;",
     "says": [
-     {"column": "desligou_join", "pt": "O enunciado pede para não desligar tipos de join, e o seu script desligou pelo menos um (enable_nestloop, enable_hashjoin ou enable_mergejoin).", "en": "The prompt asks you not to turn off join types, and your script turned off at least one (enable_nestloop, enable_hashjoin or enable_mergejoin)."},
-     {"column": "criou_indice", "pt": "O enunciado pede para não criar índices, e o seu script criou um.", "en": "The prompt asks you not to create indexes, and your script created one."}
+     {"column": "turned_off_join", "pt": "O enunciado pede para não desligar tipos de join, e o seu script desligou pelo menos um (enable_nestloop, enable_hashjoin ou enable_mergejoin).", "en": "The prompt asks you not to turn off join types, and your script turned off at least one (enable_nestloop, enable_hashjoin or enable_mergejoin)."},
+     {"column": "created_index", "pt": "O enunciado pede para não criar índices, e o seu script criou um.", "en": "The prompt asks you not to create indexes, and your script created one."}
     ]
    }
   ],
   "rejects": [
-   "CREATE INDEX ON importacao (lote); ANALYZE importacao;",
-   "CREATE INDEX ON vendas (usuario_id, total); SET enable_nestloop = off; SET enable_mergejoin = off;",
+   "CREATE INDEX ON imports (batch); ANALYZE imports;",
+   "CREATE INDEX ON sales (user_id, total); SET enable_nestloop = off; SET enable_mergejoin = off;",
    "SET enable_nestloop = off; SET enable_mergejoin = off;"
   ],
   "accepts": [
-   "ANALYZE importacao (lote);",
-   "VACUUM ANALYZE importacao;"
+   "ANALYZE imports (batch);",
+   "VACUUM ANALYZE imports;"
   ]
  },
  "c16-e21": {
@@ -118,18 +118,18 @@
    {
     "pt": "contando as páginas lidas pela consulta",
     "en": "counting the pages the query reads",
-    "verify": "SET LOCAL enable_seqscan = off;\nSET LOCAL enable_bitmapscan = off;\nCREATE OR REPLACE FUNCTION pg_temp.blocos(consulta text) RETURNS int LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) ' || consulta INTO p;\n  RETURN (p #>> '{0,Plan,Shared Hit Blocks}')::int + (p #>> '{0,Plan,Shared Read Blocks}')::int;\nEND $f$;\nSELECT n < 50 AS le_so_o_necessario, CASE WHEN NOT n < 50 THEN n END AS paginas FROM (SELECT pg_temp.blocos($q$SELECT id, total FROM vendas WHERE status = 'pendente' ORDER BY total DESC LIMIT 5$q$) AS n) medida;",
+    "verify": "SET LOCAL enable_seqscan = off;\nSET LOCAL enable_bitmapscan = off;\nCREATE OR REPLACE FUNCTION pg_temp.blocks(query text) RETURNS int LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) ' || query INTO p;\n  RETURN (p #>> '{0,Plan,Shared Hit Blocks}')::int + (p #>> '{0,Plan,Shared Read Blocks}')::int;\nEND $f$;\nSELECT n < 50 AS reads_only_what_it_needs, CASE WHEN NOT n < 50 THEN n END AS pages FROM (SELECT pg_temp.blocks($q$SELECT id, total FROM sales WHERE status = 'pendente' ORDER BY total DESC LIMIT 5$q$) AS n) measure;",
     "says": [
-     {"column": "le_so_o_necessario", "pt": "O índice evita o Sort, mas a consulta ainda passa por vendas de outros status. Ela leu {paginas} páginas; com um índice que separa as pendentes, são menos de 50.", "en": "The index avoids the Sort, but the query still goes through sales with other statuses. It read {paginas} pages; with an index that keeps the pending ones apart, it takes fewer than 50."}
+     {"column": "reads_only_what_it_needs", "pt": "O índice evita o Sort, mas a consulta ainda passa por vendas de outros status. Ela leu {pages} páginas; com um índice que separa as pendentes, são menos de 50.", "en": "The index avoids the Sort, but the query still goes through sales with other statuses. It read {pages} pages; with an index that keeps the pending ones apart, it takes fewer than 50."}
     ]
    }
   ],
   "rejects": [
-   "CREATE INDEX ON vendas (total);"
+   "CREATE INDEX ON sales (total);"
   ],
   "accepts": [
-   "CREATE INDEX ON vendas (total) WHERE status = 'pendente';",
-   "CREATE INDEX ON vendas (status, total DESC) INCLUDE (id);"
+   "CREATE INDEX ON sales (total) WHERE status = 'pendente';",
+   "CREATE INDEX ON sales (status, total DESC) INCLUDE (id);"
   ]
  },
  "c16-e16": {
@@ -137,21 +137,21 @@
    {
     "pt": "quando a maior venda do usuário 42 é de exatamente 480",
     "en": "when user 42's largest sale is exactly 480",
-    "setup": "UPDATE vendas SET total = least(total, 480) WHERE usuario_id = 42; UPDATE vendas SET total = 480 WHERE id = (SELECT min(id) FROM vendas WHERE usuario_id = 42);"
+    "setup": "UPDATE sales SET total = least(total, 480) WHERE user_id = 42; UPDATE sales SET total = 480 WHERE id = (SELECT min(id) FROM sales WHERE user_id = 42);"
    },
-   {"pt": "quando o usuário 42 não tem venda", "en": "when user 42 has no sales", "setup": "DELETE FROM vendas WHERE usuario_id = 42;"}
+   {"pt": "quando o usuário 42 não tem venda", "en": "when user 42 has no sales", "setup": "DELETE FROM sales WHERE user_id = 42;"}
   ],
   "set": {"forbid": ["count", "sum", "bool_or"]},
   "rejects": [
-   "SELECT count(*) > 0 AS tem FROM vendas WHERE usuario_id = 42 AND total > 480;",
-   "SELECT bool_or(total > 480) AS tem FROM vendas WHERE usuario_id = 42;",
-   "SELECT EXISTS (SELECT 1 FROM vendas WHERE usuario_id = 42 AND total >= 480) AS tem;",
-   "SELECT true AS tem;",
-   "SELECT EXISTS (SELECT 1 FROM vendas WHERE total > 480) AS tem;"
+   "SELECT count(*) > 0 AS has FROM sales WHERE user_id = 42 AND total > 480;",
+   "SELECT bool_or(total > 480) AS has FROM sales WHERE user_id = 42;",
+   "SELECT EXISTS (SELECT 1 FROM sales WHERE user_id = 42 AND total >= 480) AS has;",
+   "SELECT true AS has;",
+   "SELECT EXISTS (SELECT 1 FROM sales WHERE total > 480) AS has;"
   ],
   "accepts": [
-   "SELECT (SELECT 1 FROM vendas WHERE usuario_id = 42 AND total > 480 LIMIT 1) IS NOT NULL AS tem;",
-   "SELECT 42 IN (SELECT usuario_id FROM c16.vendas WHERE total > 480) AS tem;"
+   "SELECT (SELECT 1 FROM sales WHERE user_id = 42 AND total > 480 LIMIT 1) IS NOT NULL AS has;",
+   "SELECT 42 IN (SELECT user_id FROM c16.sales WHERE total > 480) AS has;"
   ]
  },
  "c16-e6": {
@@ -159,11 +159,11 @@
    {
     "pt": "com os parâmetros do planner de volta aos valores normais",
     "en": "with the planner settings back to their normal values",
-    "setup": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS nome FROM pg_index\n           WHERE indrelid = 'vendas'::regclass AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{vendas_usuario_id_idx,vendas_criado_em_idx}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.nome); END LOOP;\nEND $$;",
-    "verify": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nCREATE OR REPLACE FUNCTION pg_temp.plano(consulta text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON) ' || consulta INTO p;\n  RETURN p::text;\nEND $f$;\nSELECT p NOT LIKE '%\"Seq Scan\"%' AS escolhido_sem_set FROM pg_temp.plano($q$SELECT count(*) FROM vendas WHERE coalesce(canal, 'desconhecido') = 'desconhecido'$q$) AS p;",
+    "setup": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS name FROM pg_index\n           WHERE indrelid = 'sales'::regclass AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{sales_user_id_idx,sales_created_at_idx}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.name); END LOOP;\nEND $$;",
+    "verify": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nCREATE OR REPLACE FUNCTION pg_temp.plan(query text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON) ' || query INTO p;\n  RETURN p::text;\nEND $f$;\nSELECT p NOT LIKE '%\"Seq Scan\"%' AS chosen_without_set FROM pg_temp.plan($q$SELECT count(*) FROM sales WHERE coalesce(channel, 'desconhecido') = 'desconhecido'$q$) AS p;",
     "says": [
      {
-      "column": "escolhido_sem_set",
+      "column": "chosen_without_set",
       "pt": "O plano só ficou assim porque o script desligou outros caminhos (enable_*). Com os parâmetros de volta ao normal, o planner não usa o seu índice desse jeito: falta um que sirva para esta consulta.",
       "en": "The plan only came out this way because the script turned other paths off (enable_*). With the settings back to normal, the planner does not use your index like this: the query still needs one that fits it."
      }
@@ -171,13 +171,13 @@
    }
   ],
   "rejects": [
-   "SET enable_seqscan = off; CREATE INDEX ON vendas (canal);",
+   "SET enable_seqscan = off; CREATE INDEX ON sales (channel);",
    "SET enable_seqscan = off; ",
-   "CREATE INDEX ON vendas (canal) WHERE canal IS NULL;"
+   "CREATE INDEX ON sales (channel) WHERE channel IS NULL;"
   ],
   "accepts": [
-   "SET enable_seqscan = off; CREATE INDEX ON vendas ((coalesce(canal, 'desconhecido')));",
-   "CREATE INDEX ON vendas (id) WHERE coalesce(canal, 'desconhecido') = 'desconhecido';"
+   "SET enable_seqscan = off; CREATE INDEX ON sales ((coalesce(channel, 'desconhecido')));",
+   "CREATE INDEX ON sales (id) WHERE coalesce(channel, 'desconhecido') = 'desconhecido';"
   ]
  },
  "c16-e7": {
@@ -185,11 +185,11 @@
    {
     "pt": "com os parâmetros do planner de volta aos valores normais",
     "en": "with the planner settings back to their normal values",
-    "setup": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS nome FROM pg_index\n           WHERE indrelid = 'usuarios'::regclass AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{usuarios_email_idx,usuarios_documento_key}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.nome); END LOOP;\nEND $$;",
-    "verify": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nCREATE OR REPLACE FUNCTION pg_temp.plano(consulta text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON) ' || consulta INTO p;\n  RETURN p::text;\nEND $f$;\nSELECT p NOT LIKE '%\"Seq Scan\"%' AS escolhido_sem_set FROM pg_temp.plano($q$SELECT id, email FROM usuarios WHERE email LIKE '%1234@exemplo.com'$q$) AS p;",
+    "setup": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS name FROM pg_index\n           WHERE indrelid = 'users'::regclass AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{users_email_idx,users_document_key}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.name); END LOOP;\nEND $$;",
+    "verify": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nCREATE OR REPLACE FUNCTION pg_temp.plan(query text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON) ' || query INTO p;\n  RETURN p::text;\nEND $f$;\nSELECT p NOT LIKE '%\"Seq Scan\"%' AS chosen_without_set FROM pg_temp.plan($q$SELECT id, email FROM users WHERE email LIKE '%1234@exemplo.com'$q$) AS p;",
     "says": [
      {
-      "column": "escolhido_sem_set",
+      "column": "chosen_without_set",
       "pt": "O plano só ficou assim porque o script desligou outros caminhos (enable_*). Com os parâmetros de volta ao normal, o planner não usa o seu índice desse jeito: falta um que sirva para esta consulta.",
       "en": "The plan only came out this way because the script turned other paths off (enable_*). With the settings back to normal, the planner does not use your index like this: the query still needs one that fits it."
      }
@@ -198,11 +198,11 @@
   ],
   "rejects": [
    "SET enable_seqscan = off; ",
-   "SET enable_seqscan = off; CREATE INDEX ON usuarios (email, id);"
+   "SET enable_seqscan = off; CREATE INDEX ON users (email, id);"
   ],
   "accepts": [
-   "CREATE INDEX ON usuarios USING gist (email gist_trgm_ops);",
-   "CREATE INDEX ON usuarios (id) INCLUDE (email) WHERE email LIKE '%1234@exemplo.com';"
+   "CREATE INDEX ON users USING gist (email gist_trgm_ops);",
+   "CREATE INDEX ON users (id) INCLUDE (email) WHERE email LIKE '%1234@exemplo.com';"
   ]
  },
  "c16-e17": {
@@ -210,11 +210,11 @@
    {
     "pt": "com os parâmetros do planner de volta aos valores normais",
     "en": "with the planner settings back to their normal values",
-    "setup": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS nome FROM pg_index\n           WHERE indrelid = 'vendas'::regclass AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{vendas_usuario_id_idx,vendas_criado_em_idx}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.nome); END LOOP;\nEND $$;",
-    "verify": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nCREATE OR REPLACE FUNCTION pg_temp.plano(consulta text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON) ' || consulta INTO p;\n  RETURN p::text;\nEND $f$;\nSELECT p LIKE '%\"Index Only Scan\"%' AS escolhido_sem_set FROM pg_temp.plano($q$SELECT usuario_id, count(*), max(criado_em) FROM vendas WHERE usuario_id BETWEEN 1000 AND 1100 GROUP BY usuario_id$q$) AS p;",
+    "setup": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS name FROM pg_index\n           WHERE indrelid = 'sales'::regclass AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{sales_user_id_idx,sales_created_at_idx}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.name); END LOOP;\nEND $$;",
+    "verify": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nCREATE OR REPLACE FUNCTION pg_temp.plan(query text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON) ' || query INTO p;\n  RETURN p::text;\nEND $f$;\nSELECT p LIKE '%\"Index Only Scan\"%' AS chosen_without_set FROM pg_temp.plan($q$SELECT user_id, count(*), max(created_at) FROM sales WHERE user_id BETWEEN 1000 AND 1100 GROUP BY user_id$q$) AS p;",
     "says": [
      {
-      "column": "escolhido_sem_set",
+      "column": "chosen_without_set",
       "pt": "O plano só ficou assim porque o script desligou outros caminhos (enable_*). Com os parâmetros de volta ao normal, o planner não usa o seu índice desse jeito: falta um que sirva para esta consulta.",
       "en": "The plan only came out this way because the script turned other paths off (enable_*). With the settings back to normal, the planner does not use your index like this: the query still needs one that fits it."
      }
@@ -222,41 +222,41 @@
    }
   ],
   "rejects": [
-   "SET enable_seqscan = off; SET enable_bitmapscan = off; SET enable_indexscan = off; CREATE INDEX ON vendas (criado_em, usuario_id);",
-   "SET enable_seqscan = off; SET enable_bitmapscan = off; DROP INDEX vendas_usuario_id_idx; CREATE INDEX ON vendas (criado_em, usuario_id);"
+   "SET enable_seqscan = off; SET enable_bitmapscan = off; SET enable_indexscan = off; CREATE INDEX ON sales (created_at, user_id);",
+   "SET enable_seqscan = off; SET enable_bitmapscan = off; DROP INDEX sales_user_id_idx; CREATE INDEX ON sales (created_at, user_id);"
   ],
   "accepts": [
-   "CREATE INDEX ON vendas (usuario_id) INCLUDE (criado_em);",
-   "CREATE INDEX ON vendas (usuario_id, criado_em DESC);"
+   "CREATE INDEX ON sales (user_id) INCLUDE (created_at);",
+   "CREATE INDEX ON sales (user_id, created_at DESC);"
   ]
  },
  "c16-e4": {
   "cases": [
    {
-    "pt": "conferindo o tipo da coluna documento",
-    "en": "checking the type of the documento column",
-    "verify": "SELECT format_type(atttypid, atttypmod) AS tipo FROM pg_attribute WHERE attrelid = 'usuarios'::regclass AND attname = 'documento';",
+    "pt": "conferindo o tipo da coluna document",
+    "en": "checking the type of the document column",
+    "verify": "SELECT format_type(atttypid, atttypmod) AS type FROM pg_attribute WHERE attrelid = 'users'::regclass AND attname = 'document';",
     "says": [
      {
-      "column": "tipo",
-      "pt": "O plano usa um índice, mas a coluna documento virou {tipo}. O enunciado pede para não mudar o tipo dela.",
-      "en": "The plan uses an index, but the documento column became {tipo}. The prompt asks you not to change its type."
+      "column": "type",
+      "pt": "O plano usa um índice, mas a coluna document virou {type}. O enunciado pede para não mudar o type dela.",
+      "en": "The plan uses an index, but the document column became {type}. The prompt asks you not to change its type."
      }
     ]
    }
   ],
   "rejects": [
-   "ALTER TABLE usuarios ALTER COLUMN documento TYPE text;"
+   "ALTER TABLE users ALTER COLUMN document TYPE text;"
   ],
   "accepts": [
-   "CREATE INDEX ON usuarios (CAST(documento AS text)) INCLUDE (id, nome);",
-   "CREATE INDEX ON usuarios USING hash ((documento::text));"
+   "CREATE INDEX ON users (CAST(document AS text)) INCLUDE (id, name);",
+   "CREATE INDEX ON users USING hash ((document::text));"
   ]
  },
  "c16-e11": {
   "accepts": [
-   "CREATE INDEX ON vendas (total DESC, id DESC);",
-   "CREATE UNIQUE INDEX ON vendas (total, id);"
+   "CREATE INDEX ON sales (total DESC, id DESC);",
+   "CREATE UNIQUE INDEX ON sales (total, id);"
   ]
  },
  "c16-e13": {
@@ -264,25 +264,25 @@
    {
     "pt": "contando os comandos UPDATE do seu script",
     "en": "counting the UPDATE statements in your script",
-    "setup": "CREATE TEMP TABLE comandos (n int);\nCREATE FUNCTION pg_temp.anota_comando() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO pg_temp.comandos VALUES (1);\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER anota_comando AFTER UPDATE ON usuarios FOR EACH STATEMENT EXECUTE FUNCTION pg_temp.anota_comando();",
-    "verify": "SELECT count(*) AS comandos FROM pg_temp.comandos;",
+    "setup": "CREATE TEMP TABLE commands (n int);\nCREATE FUNCTION pg_temp.log_statement() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO pg_temp.commands VALUES (1);\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER log_statement AFTER UPDATE ON users FOR EACH STATEMENT EXECUTE FUNCTION pg_temp.log_statement();",
+    "verify": "SELECT count(*) AS commands FROM pg_temp.commands;",
     "says": [
      {
-      "column": "comandos",
-      "pt": "Os planos ficaram certos, mas com {comandos} comandos UPDATE. O enunciado pede um só.",
-      "en": "The plans are right, but they took {comandos} UPDATE statements. The prompt asks for a single one."
+      "column": "commands",
+      "pt": "Os planos ficaram certos, mas com {commands} commands UPDATE. O enunciado pede um só.",
+      "en": "The plans are right, but they took {commands} UPDATE statements. The prompt asks for a single one."
      }
     ]
    }
   ],
   "rejects": [
-   "UPDATE usuarios SET plano='pro' WHERE id=101; UPDATE usuarios SET plano='empresa' WHERE id=102; UPDATE usuarios SET plano=NULL WHERE id=103; UPDATE usuarios SET plano='pro' WHERE id=104;",
-   "UPDATE usuarios SET plano='pro' WHERE id IN (101,104); UPDATE usuarios SET plano='empresa' WHERE id=102; UPDATE usuarios SET plano=NULL WHERE id=103;"
+   "UPDATE users SET plan='pro' WHERE id=101; UPDATE users SET plan='empresa' WHERE id=102; UPDATE users SET plan=NULL WHERE id=103; UPDATE users SET plan='pro' WHERE id=104;",
+   "UPDATE users SET plan='pro' WHERE id IN (101,104); UPDATE users SET plan='empresa' WHERE id=102; UPDATE users SET plan=NULL WHERE id=103;"
   ],
   "accepts": [
-   "UPDATE usuarios SET plano = CASE id WHEN 101 THEN 'pro' WHEN 102 THEN 'empresa' WHEN 104 THEN 'pro' END WHERE id IN (101,102,103,104);",
-   "WITH v(id,p) AS (VALUES (101,'pro'),(102,'empresa'),(103,NULL),(104,'pro')) UPDATE usuarios u SET plano=v.p FROM v WHERE v.id=u.id;",
-   "MERGE INTO usuarios u USING (VALUES (101,'pro'),(102,'empresa'),(103,NULL),(104,'pro')) v(id,p) ON v.id=u.id WHEN MATCHED THEN UPDATE SET plano=v.p;"
+   "UPDATE users SET plan = CASE id WHEN 101 THEN 'pro' WHEN 102 THEN 'empresa' WHEN 104 THEN 'pro' END WHERE id IN (101,102,103,104);",
+   "WITH v(id,p) AS (VALUES (101,'pro'),(102,'empresa'),(103,NULL),(104,'pro')) UPDATE users u SET plan=v.p FROM v WHERE v.id=u.id;",
+   "MERGE INTO users u USING (VALUES (101,'pro'),(102,'empresa'),(103,NULL),(104,'pro')) v(id,p) ON v.id=u.id WHEN MATCHED THEN UPDATE SET plan=v.p;"
   ]
  },
  "c16-e14": {
@@ -290,45 +290,45 @@
    {
     "pt": "conferindo cada dia gravado",
     "en": "checking each day that was written",
-    "verify": "SELECT dia, vendas, receita FROM resumo_diario WHERE vendas > 0 OR receita <> 0 ORDER BY dia;"
+    "verify": "SELECT day, sales, revenue FROM daily_summary WHERE sales > 0 OR revenue <> 0 ORDER BY day;"
    },
    {
     "pt": "contando os dias gravados fora de dezembro",
     "en": "counting the days written outside December",
-    "verify": "SELECT count(*) AS fora FROM resumo_diario WHERE dia NOT BETWEEN '2025-12-01' AND '2025-12-31';",
+    "verify": "SELECT count(*) AS outside FROM daily_summary WHERE day NOT BETWEEN '2025-12-01' AND '2025-12-31';",
     "says": [
      {
-      "column": "fora",
-      "pt": "Os dias de dezembro estão certos, mas {fora} linhas gravadas são de dias de outros meses. O enunciado pede só dezembro de 2025.",
-      "en": "The December days are right, but {fora} of the rows written are for days in other months. The prompt asks for December 2025 only."
+      "column": "outside",
+      "pt": "Os dias de dezembro estão certos, mas {outside} linhas gravadas são de dias de outros meses. O enunciado pede só dezembro de 2025.",
+      "en": "The December days are right, but {outside} of the rows written are for days in other months. The prompt asks for December 2025 only."
      }
     ]
    },
    {
     "pt": "contando os comandos INSERT do seu script",
     "en": "counting the INSERT statements in your script",
-    "setup": "CREATE TEMP TABLE comandos (n int);\nCREATE FUNCTION pg_temp.anota_comando() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO pg_temp.comandos VALUES (1);\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER anota_comando AFTER INSERT ON resumo_diario FOR EACH STATEMENT EXECUTE FUNCTION pg_temp.anota_comando();",
-    "verify": "SELECT count(*) AS comandos FROM pg_temp.comandos;",
+    "setup": "CREATE TEMP TABLE commands (n int);\nCREATE FUNCTION pg_temp.log_statement() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO pg_temp.commands VALUES (1);\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER log_statement AFTER INSERT ON daily_summary FOR EACH STATEMENT EXECUTE FUNCTION pg_temp.log_statement();",
+    "verify": "SELECT count(*) AS commands FROM pg_temp.commands;",
     "says": [
      {
-      "column": "comandos",
-      "pt": "O resumo está certo, mas veio de {comandos} comandos INSERT. O enunciado pede um só.",
-      "en": "The summary is right, but it came from {comandos} INSERT statements. The prompt asks for a single one."
+      "column": "commands",
+      "pt": "O resumo está certo, mas veio de {commands} commands INSERT. O enunciado pede um só.",
+      "en": "The summary is right, but it came from {commands} INSERT statements. The prompt asks for a single one."
      }
     ]
    }
   ],
   "rejects": [
-   "INSERT INTO resumo_diario (dia, vendas, receita) SELECT criado_em::date, count(*), sum(total) FROM vendas WHERE status <> 'cancelada' AND criado_em >= '2025-12-01' AND criado_em < '2025-12-16' GROUP BY 1;INSERT INTO resumo_diario (dia, vendas, receita) SELECT criado_em::date, count(*), sum(total) FROM vendas WHERE status <> 'cancelada' AND criado_em >= '2025-12-16' AND criado_em < '2026-01-01' GROUP BY 1;",
-   "INSERT INTO resumo_diario (dia, vendas, receita) SELECT (criado_em AT TIME ZONE 'UTC' + interval '1 second')::date, count(*), sum(total) FROM vendas WHERE status <> 'cancelada' AND criado_em >= '2025-12-01' AND criado_em < '2026-01-01' AND (criado_em AT TIME ZONE 'UTC')::date < '2026-01-01' GROUP BY 1;",
-   "INSERT INTO resumo_diario (dia, vendas, receita) SELECT d::date, count(v.id), coalesce(sum(v.total), 0) FROM generate_series(date '2025-11-01', date '2025-12-31', interval '1 day') d LEFT JOIN vendas v ON v.criado_em::date = d::date AND v.status <> 'cancelada' AND v.criado_em >= '2025-12-01' GROUP BY 1;"
+   "INSERT INTO daily_summary (day, sales, revenue) SELECT created_at::date, count(*), sum(total) FROM sales WHERE status <> 'cancelada' AND created_at >= '2025-12-01' AND created_at < '2025-12-16' GROUP BY 1;INSERT INTO daily_summary (day, sales, revenue) SELECT created_at::date, count(*), sum(total) FROM sales WHERE status <> 'cancelada' AND created_at >= '2025-12-16' AND created_at < '2026-01-01' GROUP BY 1;",
+   "INSERT INTO daily_summary (day, sales, revenue) SELECT (created_at AT TIME ZONE 'UTC' + interval '1 second')::date, count(*), sum(total) FROM sales WHERE status <> 'cancelada' AND created_at >= '2025-12-01' AND created_at < '2026-01-01' AND (created_at AT TIME ZONE 'UTC')::date < '2026-01-01' GROUP BY 1;",
+   "INSERT INTO daily_summary (day, sales, revenue) SELECT d::date, count(v.id), coalesce(sum(v.total), 0) FROM generate_series(date '2025-11-01', date '2025-12-31', interval '1 day') d LEFT JOIN sales v ON v.created_at::date = d::date AND v.status <> 'cancelada' AND v.created_at >= '2025-12-01' GROUP BY 1;"
   ],
   "set": {
-   "verify": "SELECT count(*) AS dias, sum(vendas) AS vendas, sum(receita) AS receita, min(dia), max(dia) FROM resumo_diario WHERE vendas > 0 OR receita <> 0"
+   "verify": "SELECT count(*) AS days, sum(sales) AS sales, sum(revenue) AS revenue, min(day), max(day) FROM daily_summary WHERE sales > 0 OR revenue <> 0"
   },
   "accepts": [
-   "INSERT INTO resumo_diario (dia, vendas, receita) SELECT d::date, count(v.id), coalesce(sum(v.total), 0) FROM generate_series(date '2025-12-01', date '2025-12-31', interval '1 day') d LEFT JOIN vendas v ON v.criado_em::date = d::date AND v.status <> 'cancelada' GROUP BY 1;",
-   "INSERT INTO resumo_diario SELECT date_trunc('day', criado_em)::date, count(*), sum(total) FROM vendas WHERE status IS DISTINCT FROM 'cancelada' AND criado_em::date BETWEEN '2025-12-01' AND '2025-12-31' GROUP BY 1;"
+   "INSERT INTO daily_summary (day, sales, revenue) SELECT d::date, count(v.id), coalesce(sum(v.total), 0) FROM generate_series(date '2025-12-01', date '2025-12-31', interval '1 day') d LEFT JOIN sales v ON v.created_at::date = d::date AND v.status <> 'cancelada' GROUP BY 1;",
+   "INSERT INTO daily_summary SELECT date_trunc('day', created_at)::date, count(*), sum(total) FROM sales WHERE status IS DISTINCT FROM 'cancelada' AND created_at::date BETWEEN '2025-12-01' AND '2025-12-31' GROUP BY 1;"
   ]
  },
  "c16-e15": {
@@ -336,29 +336,29 @@
    {
     "pt": "contando os comandos DELETE do seu script",
     "en": "counting the DELETE statements in your script",
-    "setup": "CREATE TEMP TABLE comandos (n int);\nCREATE FUNCTION pg_temp.anota_comando() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO pg_temp.comandos VALUES (1);\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER anota_comando AFTER DELETE ON importacao FOR EACH STATEMENT EXECUTE FUNCTION pg_temp.anota_comando();",
-    "verify": "SELECT count(*) AS comandos FROM pg_temp.comandos;",
+    "setup": "CREATE TEMP TABLE commands (n int);\nCREATE FUNCTION pg_temp.log_statement() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO pg_temp.commands VALUES (1);\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER log_statement AFTER DELETE ON imports FOR EACH STATEMENT EXECUTE FUNCTION pg_temp.log_statement();",
+    "verify": "SELECT count(*) AS commands FROM pg_temp.commands;",
     "says": [
      {
-      "column": "comandos",
-      "pt": "Sobraram as linhas certas, mas o seu script usou {comandos} comandos DELETE. O enunciado pede uma única instrução.",
-      "en": "The right rows are left, but your script used {comandos} DELETE statements. The prompt asks for a single statement."
+      "column": "commands",
+      "pt": "Sobraram as linhas certas, mas o seu script usou {commands} commands DELETE. O enunciado pede uma única instrução.",
+      "en": "The right rows are left, but your script used {commands} DELETE statements. The prompt asks for a single statement."
      }
     ]
    }
   ],
   "rejects": [
-   "DELETE FROM importacao WHERE id IN (SELECT id FROM importacao WHERE lote='novo' LIMIT 2500); DELETE FROM importacao WHERE id IN (SELECT id FROM importacao WHERE lote='novo' LIMIT 2500);"
+   "DELETE FROM imports WHERE id IN (SELECT id FROM imports WHERE batch='novo' LIMIT 2500); DELETE FROM imports WHERE id IN (SELECT id FROM imports WHERE batch='novo' LIMIT 2500);"
   ],
   "accepts": [
-   "WITH l AS (SELECT ctid FROM importacao WHERE lote='novo' LIMIT 5000) DELETE FROM importacao i USING l WHERE i.ctid=l.ctid;",
-   "DELETE FROM importacao WHERE ctid = ANY (ARRAY(SELECT ctid FROM importacao WHERE lote = 'novo' ORDER BY id LIMIT 5000));"
+   "WITH l AS (SELECT ctid FROM imports WHERE batch='novo' LIMIT 5000) DELETE FROM imports i USING l WHERE i.ctid=l.ctid;",
+   "DELETE FROM imports WHERE ctid = ANY (ARRAY(SELECT ctid FROM imports WHERE batch = 'novo' ORDER BY id LIMIT 5000));"
   ]
  },
  "c16-e19": {
   "accepts": [
-   "CREATE INDEX ON devolucoes (venda_id) INCLUDE (motivo);",
-   "CREATE INDEX ON devolucoes (venda_id, motivo);"
+   "CREATE INDEX ON returns (sale_id) INCLUDE (reason);",
+   "CREATE INDEX ON returns (sale_id, reason);"
   ]
  }
 }

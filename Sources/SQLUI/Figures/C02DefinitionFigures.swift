@@ -102,15 +102,15 @@ private struct ReferentialFigure: View {
         let sketch = ReferentialSketch(post: post, comment: comment, deferred: deferred), moments = sketch.moments
         VStack(spacing: 14) {
             FlowLayout(spacing: 14) {
-                FigureMenu("post.autor_id  ON DELETE", selection: $post, options: ReferentialSketch.Action.allCases.map { ($0, $0.rawValue) })
-                FigureMenu("comentario.post_id  ON DELETE", selection: $comment, options: [(.noAction, "NO ACTION"), (.cascade, "CASCADE")])
+                FigureMenu("post.author_id  ON DELETE", selection: $post, options: ReferentialSketch.Action.allCases.map { ($0, $0.rawValue) })
+                FigureMenu("comment.post_id  ON DELETE", selection: $comment, options: [(.noAction, "NO ACTION"), (.cascade, "CASCADE")])
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             FigureCheck(lang.t("both FKs `DEFERRABLE INITIALLY DEFERRED`", "as duas FKs `DEFERRABLE INITIALLY DEFERRED`"), isOn: $deferred)
                 .frame(maxWidth: .infinity, alignment: .leading)
             FigureSteps(notes: moments.indices.map { note(sketch, $0) }, pace: .milliseconds(2400)) { step in
                 VStack(spacing: 16) {
-                    LiveSQL("DELETE FROM autor WHERE id = 1")
+                    LiveSQL("DELETE FROM author WHERE id = 1")
                     tables(moments[step])
                     ruler(moments[step])
                 }
@@ -140,11 +140,11 @@ private struct ReferentialFigure: View {
                         .stroke(RowInk.key.opacity(!now.comments ? 0.15 : !now.posts ? 0.9 : 0.5), style: StrokeStyle(lineWidth: 1.5, dash: now.posts ? [] : [4, 3]))
                 }
                 ForEach(0..<3, id: \.self) { i in
-                    FigureTitle(["autor", "post", "comentario"][i], color: [RowInk.left, RowInk.right, RowInk.work][i], mono: true).fixedSize().position(x: x(i), y: head / 2)
+                    FigureTitle(["author", "post", "comment"][i], color: [RowInk.left, RowInk.right, RowInk.work][i], mono: true).fixedSize().position(x: x(i), y: head / 2)
                 }
                 cell("1 Ana", nil, RowInk.left, now.author, width, height).position(x: x(0), y: y(1))
                 ForEach(posts, id: \.self) { id in
-                    cell("\(id) \(ReferentialSketch.posts[id]!)", now.nulled ? "autor_id NULL" : "autor_id 1", RowInk.right, now.posts, width, height).position(x: x(1), y: postY[id]!)
+                    cell("\(id) \(ReferentialSketch.posts[id]!)", now.nulled ? "author_id NULL" : "author_id 1", RowInk.right, now.posts, width, height).position(x: x(1), y: postY[id]!)
                 }
                 ForEach(Array(comments.enumerated()), id: \.element) { i, id in
                     cell("\(id)", "post_id \(ReferentialSketch.comments[id]!)", RowInk.work, now.comments, width, height).position(x: x(2), y: y(CGFloat(i)))
@@ -239,7 +239,7 @@ private struct AlterCostFigure: View {
     var body: some View {
         let sketch = AlterSketch(command), moments = sketch.moments
         VStack(spacing: 14) {
-            FigureMenu("ALTER TABLE eventos", selection: $command, options: AlterSketch.Command.allCases.map { ($0, title($0)) })
+            FigureMenu("ALTER TABLE events", selection: $command, options: AlterSketch.Command.allCases.map { ($0, title($0)) })
                 .frame(maxWidth: .infinity, alignment: .leading)
             FigureSteps(notes: moments.indices.map { note(sketch, $0) }, pace: .milliseconds(2600)) { step in
                 let now = moments[step], act = now.begun == 0 ? nil : sketch.acts[now.begun - 1]
@@ -247,7 +247,7 @@ private struct AlterCostFigure: View {
                     band(lang.t("catalog", "catálogo"), "pg_attribute, pg_constraint", RowInk.work) { catalog(now) }
                     band(lang.t("table file", "arquivo da tabela"), rewriting ? lang.t("a new file", "um arquivo novo") : lang.t("8 pages", "8 páginas"), RowInk.left) { files(now, act) }
                     band(lang.t("a row from before", "uma linha de antes"), lang.t("as it is on disk", "como está no disco"), RowInk.left) { row(sketch, now) }
-                    band(lang.t("index", "índice"), "eventos_pkey", RowInk.right) { strip(4, lit: 0, tint: RowInk.right, filled: 4, new: rewriting && now.done && now.begun > 0) }
+                    band(lang.t("index", "índice"), "events_pkey", RowInk.right) { strip(4, lit: 0, tint: RowInk.right, filled: 4, new: rewriting && now.done && now.begun > 0) }
                     HStack(alignment: .top, spacing: 10) {
                         price(lang.t("lock", "lock"), act.map { $0.strong ? "ACCESS EXCLUSIVE" : "SHARE UPDATE EXCLUSIVE" } ?? " ", act?.strong == false ? RowInk.kept : RowInk.dropped, on: act != nil)
                         price(lang.t("lasts", "dura"), act.map(duration) ?? " ", act?.cost == .catalog ? RowInk.kept : act?.cost == .scan ? RowInk.key : RowInk.dropped, on: act != nil)
@@ -291,10 +291,10 @@ private struct AlterCostFigure: View {
     private func catalog(_ now: AlterSketch.Moment) -> some View {
         let touched = now.begun > 0
         return FlowLayout(spacing: 5) {
-            ForEach(["id bigint", "tipo text", "criado_em timestamptz"], id: \.self) { RowChip(text: $0, tint: RowInk.work) }
+            ForEach(["id bigint", "type text", "created_at timestamptz"], id: \.self) { RowChip(text: $0, tint: RowInk.work) }
             switch command {
-            case .widen: RowChip(text: touched ? "canal varchar(200)" : "canal varchar(100)", tint: RowInk.work, look: touched ? .lit : .idle)
-            case .toBigint: RowChip(text: touched && now.done ? "nota bigint" : "nota int", tint: RowInk.work, look: touched ? .lit : .idle)
+            case .widen: RowChip(text: touched ? "channel varchar(200)" : "channel varchar(100)", tint: RowInk.work, look: touched ? .lit : .idle)
+            case .toBigint: RowChip(text: touched && now.done ? "rating bigint" : "rating int", tint: RowInk.work, look: touched ? .lit : .idle)
             case .check, .twoSteps: RowChip(text: check(now), tint: RowInk.work, look: .lit).opacity(touched ? 1 : 0)
             default: RowChip(text: fresh, tint: RowInk.work, look: .lit).opacity(touched ? 1 : 0)
             }
@@ -304,15 +304,15 @@ private struct AlterCostFigure: View {
 
     private var fresh: String {
         switch command {
-        case .addColumn: "origem text"
-        case .addConstant: "prioridade int, attmissingval {0}"
+        case .addColumn: "origin text"
+        case .addConstant: "priority int, attmissingval {0}"
         case .addNow: lang.t("visto timestamptz, attmissingval {the instant}", "visto timestamptz, attmissingval {o instante}")
-        default: "ruido float8"
+        default: "noise float8"
         }
     }
 
     private func check(_ now: AlterSketch.Moment) -> String {
-        command == .check || now.begun == 2 && now.done ? "tipo_ok, convalidated true" : "tipo_ok, convalidated false"
+        command == .check || now.begun == 2 && now.done ? "kind_ok, convalidated true" : "kind_ok, convalidated false"
     }
 
     private func files(_ now: AlterSketch.Moment, _ act: AlterSketch.Act?) -> some View {

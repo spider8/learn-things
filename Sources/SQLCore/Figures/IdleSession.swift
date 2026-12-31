@@ -42,7 +42,7 @@ public struct IdleSession: Equatable, Sendable {
 
     public var state: State { frames.isEmpty ? .idle : aborted ? .aborted : .inTransaction }
 
-    /// Os modos em `produtos`, do mais fraco ao mais forte.
+    /// Os modos em `products`, do mais fraco ao mais forte.
     public var locks: [String] { frames.reduce(into: Set<String>()) { $0.formUnion($1.locks) }.sorted() }
 
     /// Um da transação e um de cada subtransação que escreveu.

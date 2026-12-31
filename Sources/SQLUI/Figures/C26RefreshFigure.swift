@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Os dois `REFRESH` da `mv_vendas_dia`: a trava que cada um pede, o que acontece ao arquivo e o que lê quem chega no meio.
+/// Os dois `REFRESH` da `mv_daily_sales`: a trava que cada um pede, o que acontece ao arquivo e o que lê quem chega no meio.
 struct RefreshFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -11,7 +11,7 @@ struct RefreshFigure: View {
     @State private var change = RefreshStory.changes[1]
 
     var body: some View {
-        let story = RefreshStory(mode, view: "mv_vendas_dia")
+        let story = RefreshStory(mode, view: "mv_daily_sales")
         VStack(spacing: 14) {
             PickerRow {
                 FigurePicker(label: "REFRESH", selection: $mode, options: [(.swap, "REFRESH"), (.concurrently, "… CONCURRENTLY")])

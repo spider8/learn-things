@@ -11,7 +11,7 @@ import LearnCore
     @Test func errorNoticeBecomesACompileProblem() throws {
         let exercise = try #require(book.exercises.first)
         let error = PGError(code: "42601", message: "erro de sintaxe em ou próximo a \"FORM\"", hint: "Confira a cláusula.", position: 10)
-        let report = ErrorReport.sql(error, line: 2, exercise: exercise, code: "SELECT *\nFORM produtos;")
+        let report = ErrorReport.sql(error, line: 2, exercise: exercise, code: "SELECT *\nFORM products;")
         #expect(report.course == .sql)
         #expect(report.exercise == exercise.title)
         guard case .compile(let problems) = report.failure else { Issue.record("esperava compile"); return }
@@ -29,22 +29,22 @@ import LearnCore
         var outcome = TestOutcome(index: 0)
         outcome.why = .rows
         outcome.reason = "Faltam 2 linhas."
-        let fields = [PGField(name: "nome", type: 25), PGField(name: "estoque", type: 23)]
+        let fields = [PGField(name: "name", type: 25), PGField(name: "stock", type: 23)]
         outcome.expected = PGResult(fields: fields, rows: [["caneca", "3"], ["lápis", nil]])
         outcome.got = PGResult(fields: fields, rows: [])
         let report = ErrorReport.sql(outcome, test: exercise.tests[0], exercise: exercise, code: "SELECT 1;", language: .pt)
         guard case .test(let failed) = report.failure else { Issue.record("esperava test"); return }
         #expect(failed.name == exercise.tests[0].name)
         #expect(failed.facts.contains(.init("Por que falhou", "Faltam 2 linhas.")))
-        #expect(failed.facts.contains(.init("Linhas esperadas", "nome | estoque\ncaneca | 3\nlápis | NULL")))
-        #expect(failed.facts.contains(.init("Linhas obtidas", "nome | estoque\n(nenhuma linha)")))
+        #expect(failed.facts.contains(.init("Linhas esperadas", "name | stock\ncaneca | 3\nlápis | NULL")))
+        #expect(failed.facts.contains(.init("Linhas obtidas", "name | stock\n(nenhuma linha)")))
         #expect(failed.line == nil)
 
         var broken = TestOutcome(index: 0)
         broken.why = .error
         broken.error = PGError(code: "42703", message: "a coluna \"nme\" não existe", position: 8)
         broken.errorStart = 10
-        let code = "SELECT 1;\nSELECT nme FROM produtos;"
+        let code = "SELECT 1;\nSELECT nme FROM products;"
         let withError = ErrorReport.sql(broken, test: exercise.tests[0], exercise: exercise, code: code, language: .en)
         guard case .test(let failedWithError) = withError.failure else { Issue.record("esperava test"); return }
         #expect(failedWithError.line == 2)
@@ -83,12 +83,12 @@ import LearnCore
         let exercise = try #require(guide.chapters.flatMap(\.exercises).first { $0.check == .plan })
         let plan = try #require(Plan(json: """
         [{"Plan": {"Node Type": "Hash Join", "Plans": [
-          {"Node Type": "Index Scan", "Relation Name": "itens", "Index Name": "itens_pkey"},
-          {"Node Type": "Hash", "Plans": [{"Node Type": "Seq Scan", "Relation Name": "pedidos"}]}
+          {"Node Type": "Index Scan", "Relation Name": "items", "Index Name": "items_pkey"},
+          {"Node Type": "Hash", "Plans": [{"Node Type": "Seq Scan", "Relation Name": "orders"}]}
         ]}}]
         """))
         let report = ErrorReport.sql(GuideVerdict(ok: false, reason: "Ainda não.", user: ScriptRun(), plan: plan), exercise: exercise, code: "", line: nil, language: .pt)
         guard case .test(let failed) = report.failure else { Issue.record("esperava test"); return }
-        #expect(failed.facts.contains(.init("Plano obtido", "Hash Join\n  Index Scan [itens_pkey] on itens\n  Hash\n    Seq Scan on pedidos")))
+        #expect(failed.facts.contains(.init("Plano obtido", "Hash Join\n  Index Scan [items_pkey] on items\n  Hash\n    Seq Scan on orders")))
     }
 }

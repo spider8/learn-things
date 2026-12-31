@@ -1,4 +1,4 @@
-/// O hash join do `c24-x12`: que bits do hash do cliente escolhem o balde e o lote, com cada `work_mem`. Medido na `ped` × `cli`.
+/// O hash join do `c24-x12`: que bits do hash do cliente escolhem o balde e o lote, com cada `work_mem`. Medido na `ord` × `cust`.
 package enum HashBatches: CaseIterable, Sendable {
     case kB64, kB256, kB512, MB1
 

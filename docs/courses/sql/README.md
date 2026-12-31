@@ -30,9 +30,9 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 - **34 practice exercises** in 4 modules, with 179 tests that compare your result, the database state or the plan with the reference solution's.
 - **Execution plan:** `EXPLAIN (ANALYZE, BUFFERS)` drawn as a tree, with indexes and planner settings you switch off and on.
 - **Concurrency lab:** two real sessions on the same rows, 5 scenarios at three isolation levels, plus a free mode.
-- **Query editor** and **Store schema**, both on `loja`, the course's sample store: 8 tables, 13 extensions.
+- **Query editor** and **Store schema**, both on `store`, the course's sample store: 8 tables, 13 extensions.
 
-The tables and columns of `loja` keep their Portuguese names in both languages, because the SQL of the examples and exercises is the same; in English, the schema screen says what each table holds.
+The SQL of the examples and exercises is the same in both languages: names are in English, and the data is in Portuguese (`'entregue'`, `'pago'`). In English, the schema screen says what those values mean.
 
 ## The guide
 
@@ -49,7 +49,7 @@ Chapters are written to be read. The body sits in a serif reading column; code, 
 | Programmability and operations | Functions, procedures and triggers, views, security, zero-downtime migrations, replication and backup, SQL in the application | 198 | 96 |
 | Ecosystem | Dialects (PostgreSQL, MySQL, SQLite, SQL Server), the analytical world (OLAP) | 85 | 50 |
 
-An example's badge says what happens to its changes: *rolled back* (most of them run between `BEGIN` and `ROLLBACK`, so you can edit and rerun freely), *writes to DB* (it ends in `COMMIT`, and **Database ▸ Reset the loja Database…** puts things back) or *script manages tx* (the script has its own `BEGIN`/`COMMIT` or a command that can't run in a transaction). If you add to a *rolled back* example something a rollback can't undo, such as a `VACUUM`, it runs on a disposable copy of `loja`, and the result says so. 184 examples end on purpose with an error, and the card says which one. Chapters that need tables of their own run in their own schema, with `loja` right behind it on the `search_path`.
+An example's badge says what happens to its changes: *rolled back* (most of them run between `BEGIN` and `ROLLBACK`, so you can edit and rerun freely), *writes to DB* (it ends in `COMMIT`, and **Database ▸ Reset the store Database…** puts things back) or *script manages tx* (the script has its own `BEGIN`/`COMMIT` or a command that can't run in a transaction). If you add to a *rolled back* example something a rollback can't undo, such as a `VACUUM`, it runs on a disposable copy of `store`, and the result says so. 184 examples end on purpose with an error, and the card says which one. Chapters that need tables of their own run in their own schema, with `store` right behind it on the `search_path`.
 
 The labs in chapters 18 to 20 (isolation levels, MVCC, locks) and in a few later ones are recordings of sessions A, B and sometimes C on the same database. **Play** or **Next step** replays them one statement at a time, with what each session saw and who waited for whom.
 
@@ -94,21 +94,21 @@ Two real connections to the course's PostgreSQL run a scenario one step at a tim
 | Write skew | each session checks a rule and deactivates a different product | ACID and isolation levels |
 | Deadlock | A locks product 1, B locks product 2, and each asks for the other | Locks |
 
-The scenarios really write to `loja`; when one finishes or restarts, and when you quit, the lab puts the original values back. In **Free** mode you write both sessions yourself, and what you commit stays.
+The scenarios really write to `store`; when one finishes or restarts, and when you quit, the lab puts the original values back. In **Free** mode you write both sessions yourself, and what you commit stays.
 
 ## Query editor and store schema
 
-**Query editor** runs SQL against `loja` with syntax highlighting, either rolled back at the end or committed. Your own `BEGIN`, `COMMIT`, `ROLLBACK` and savepoints count: when the rollback at the end would hide what they do, as with a change of isolation level, the script runs on a copy, and a `BEGIN` without a `COMMIT` is pointed out. **Explain** measures the plan of the last query. The panel lists the tables with their columns and keys (a click puts a name in the editor) and keeps the last 15 scripts you ran.
+**Query editor** runs SQL against `store` with syntax highlighting, either rolled back at the end or committed. Your own `BEGIN`, `COMMIT`, `ROLLBACK` and savepoints count: when the rollback at the end would hide what they do, as with a change of isolation level, the script runs on a copy, and a `BEGIN` without a `COMMIT` is pointed out. **Explain** measures the plan of the last query. The panel lists the tables with their columns and keys (a click puts a name in the editor) and keeps the last 15 scripts you ran.
 
-![Store schema diagram: the eight loja tables and the foreign keys between them](../../screenshots/courses/sql/schema.png)
+![Store schema diagram: the eight store tables and the foreign keys between them](../../screenshots/courses/sql/schema.png)
 
 **Store schema** reads the catalog: for each table, its columns, keys, indexes with their DDL, constraints, the tables that reference it, its size on disk and a sample of the data, plus the tables of the chapter schemas. The **Diagram** tab draws the tables and their foreign keys.
 
 ## The course's PostgreSQL
 
-The first time you open the course it creates its own cluster with the Homebrew `postgres`, in `~/Library/Application Support/LearnThings/sql`, loads `loja` and its extensions, and shows the progress in the sidebar. The server listens only on a Unix socket, with no TCP port, so it doesn't touch any other PostgreSQL you run, and it stops when you quit. It runs without parallel workers, JIT or autovacuum, so plans and statistics match what the text says. Grading never runs in your `loja`: it uses `loja_correcao`, a copy made from a template with `STRATEGY FILE_COPY` and replaced after each grade. **Database ▸ Cancel Running Query** (⌘.) stops a runaway query.
+The first time you open the course it creates its own cluster with the Homebrew `postgres`, in `~/Library/Application Support/LearnThings/sql`, loads `store` and its extensions, and shows the progress in the sidebar. The server listens only on a Unix socket, with no TCP port, so it doesn't touch any other PostgreSQL you run, and it stops when you quit. It runs without parallel workers, JIT or autovacuum, so plans and statistics match what the text says. Grading never runs in your `store`: it uses `store_grading`, a copy made from a template with `STRATEGY FILE_COPY` and replaced after each grade. **Database ▸ Cancel Running Query** (⌘.) stops a runaway query.
 
-When a new version of the app builds these databases in another way, it builds them again the first time you open the course. What you had written in `loja` goes back to the original; your answers and your progress stay.
+When a new version of the app builds these databases in another way, it builds them again the first time you open the course. What you had written in `store` goes back to the original; your answers and your progress stay.
 
 ## How it's checked
 
@@ -138,8 +138,8 @@ node tools/sql/i18n.mjs check
 
 - [`Sources/SQLCore`](../../../Sources/SQLCore) runs the server and the connections, splits scripts, grades and loads the content. It opens the Homebrew libpq with `dlopen`, so the app builds and opens without PostgreSQL installed.
 - [`Sources/SQLUI`](../../../Sources/SQLUI) has the screens: chapters, exercises, the plan, the concurrency lab, the editor and the schema.
-- [`Resources/sql`](../../../Resources/sql) holds the guide, exercises, labs and scenarios in `pt/` and `en/`, and `database.json` with the seed of `loja` and the setup of each chapter.
-- The Portuguese content comes from two HTML sources in [`tools/sql/sources`](../../../tools/sql/sources). The guide was written for PGlite, PostgreSQL in the browser; [`tools/sql/native.mjs`](../../../tools/sql/native.mjs) replaces the passages that are false on a real server, each with its exact count of occurrences, and the extractor writes the JSON:
+- [`Resources/sql`](../../../Resources/sql) holds the guide, exercises, labs and scenarios in `pt/` and `en/`, and `database.json` with the seed of `store` and the setup of each chapter.
+- The Portuguese content comes from [`tools/sql/sources`](../../../tools/sql/sources): `guide.html` has the chapters and `exercises.mjs` the practice exercises. The extractor writes the JSON:
 
 ```bash
 node tools/sql/extract.mjs

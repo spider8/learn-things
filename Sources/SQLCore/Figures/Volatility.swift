@@ -1,4 +1,4 @@
-/// `SELECT count(*) FROM eventos WHERE conta = f()`, com a mesma função prometendo três coisas. Medido no capítulo 25.
+/// `SELECT count(*) FROM events WHERE account = f()`, com a mesma função prometendo três coisas. Medido no capítulo 25.
 package enum Volatility: String, CaseIterable, Sendable {
     case volatile = "VOLATILE", stable = "STABLE", immutable = "IMMUTABLE"
 

@@ -27,12 +27,12 @@ extension DatabaseTests {
 
     @MainActor @Test func setTransactionStillWorksAfterBegin() async throws {
         let (lab, _) = try Self.freeLab()
-        for sql in ["BEGIN;", "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;", "SELECT estoque FROM produtos WHERE id = 1;"] {
+        for sql in ["BEGIN;", "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;", "SELECT stock FROM products WHERE id = 1;"] {
             let entry = try await Self.run(lab, .a, sql)
             #expect(Self.failure(entry) == nil, "\(sql) \(entry.state)")
         }
         // A foto é a da consulta do aluno, e não a de uma leitura do painel.
-        _ = try await Self.run(lab, .b, "UPDATE produtos SET estoque = estoque + 5 WHERE id = 1;")
+        _ = try await Self.run(lab, .b, "UPDATE products SET stock = stock + 5 WHERE id = 1;")
         let again = try await Self.run(lab, .a, "SELECT current_setting('transaction_isolation');")
         guard case .done(let results) = again.state else { return #expect(Bool(false)) }
         #expect(results.last?.rows == [["repeatable read"]])
@@ -45,7 +45,7 @@ extension DatabaseTests {
     @MainActor @Test func aClosedConnectionIsSaidAndTheCommitDoesNotLie() async throws {
         let (lab, _) = try Self.freeLab()
         _ = try await Self.run(lab, .a, "BEGIN;")
-        _ = try await Self.run(lab, .a, "UPDATE produtos SET estoque = 999 WHERE id = 1;")
+        _ = try await Self.run(lab, .a, "UPDATE products SET stock = 999 WHERE id = 1;")
         let pid = try #require(lab.pids[.a])
         _ = try await Self.run(lab, .b, "SELECT pg_terminate_backend(\(pid));")
         #expect(lab.states[.a] == ConcurrencyLab.closed)
@@ -59,9 +59,9 @@ extension DatabaseTests {
 
     @MainActor @Test func aFinishedStatementLeavesTheSessionIdle() async throws {
         let (lab, _) = try Self.freeLab()
-        let index = try await Self.run(lab, .a, "CREATE INDEX CONCURRENTLY sobra_idx ON produtos (estoque);")
+        let index = try await Self.run(lab, .a, "CREATE INDEX CONCURRENTLY leftover_idx ON products (stock);")
         #expect(Self.failure(index) == nil && lab.states[.a] == "idle")
-        _ = try await Self.run(lab, .a, "DROP INDEX CONCURRENTLY sobra_idx;")
+        _ = try await Self.run(lab, .a, "DROP INDEX CONCURRENTLY leftover_idx;")
         await lab.finish()
     }
 
@@ -72,7 +72,7 @@ extension DatabaseTests {
             try ScriptRunner.run(c, "SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY", mode: .commit)
         }
         #expect(set.error == nil)
-        let card = try await db.run(QueryTicket()) { c in try ScriptRunner.run(c, "UPDATE produtos SET estoque = 1 WHERE id = 1", mode: .rollback) }
+        let card = try await db.run(QueryTicket()) { c in try ScriptRunner.run(c, "UPDATE products SET stock = 1 WHERE id = 1", mode: .rollback) }
         #expect(card.error == nil)
     }
 }

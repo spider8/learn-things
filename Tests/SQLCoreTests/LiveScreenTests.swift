@@ -86,7 +86,7 @@ extension DatabaseTests {
         defer { screen.close() }
         let blocks = screen.app.guide.chapters.flatMap(\.sections).flatMap(\.blocks)
         let example = try #require(blocks.lazy.compactMap { if case .example(let e) = $0, e.id == id { e } else { nil } }.first)
-        screen.app.progress.setExampleCode(id, "UPDATE contas SET saldo = 3;", original: example.sql)
+        screen.app.progress.setExampleCode(id, "UPDATE accounts SET balance = 3;", original: example.sql)
         defer { screen.app.progress.setExampleCode(id, example.sql, original: example.sql) }
         try await screen.wait(1)
         let busy = Task { try await screen.app.db.run(QueryTicket(), in: .editor) { c in try c.execNow("SELECT pg_sleep(8)") } }

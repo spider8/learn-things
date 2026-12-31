@@ -1,4 +1,4 @@
-/// O caminho de um valor de `docs.corpo` até o disco: fica como está, comprime e fica, ou vai para a tabela TOAST.
+/// O caminho de um valor de `docs.body` até o disco: fica como está, comprime e fica, ou vai para a tabela TOAST.
 public struct ToastPath: Sendable, Equatable {
     public struct Document: Hashable, Sendable {
         public let id: Int

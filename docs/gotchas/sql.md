@@ -69,7 +69,7 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   e um exercício de Index Only Scan falha. Regra: não usar commit assíncrono.
 - **Escritas revertidas também incham as tabelas, e o planner estima linhas pelo tamanho do
   arquivo.** Depois de muitas correções, `clientes` tinha 3 páginas em vez de 1 e o plano trocava
-  de algoritmo. Regra: corretores rodam em `loja_correcao`, trocado por uma cópia nova do modelo
+  de algoritmo. Regra: corretores rodam em `store_grading`, trocado por uma cópia nova do modelo
   depois de cada correção (`DatabaseService.grade`). Rode todos os testes de um clique num `grade`.
 - **LSNs gravados no setup do capítulo 22 vencem com a reciclagem do WAL.** `refreshWALRanges` regrava a
   faixa depois de cada cópia do modelo, mas cada verificação gasta um segmento de 16 MB, e os 256 MB do
@@ -86,20 +86,19 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   setup seguinte as corrigia e o exercício c16-e23 aceitava a resposta vazia. Regra:
   `StoreDatabase.statements(ofSetup:schema:)` troca o `ANALYZE` nu por um que só passa pelo
   schema do capítulo e por `public`.
-- **Os schemas dos capítulos dividem o mesmo banco e repetem nomes de tabela** (`eventos` está em
+- **Os schemas dos capítulos dividem o mesmo banco e repetem nomes de tabela** (`events` está em
   oito). `pg_class` ou `pg_stats` filtrado só por `relname`/`tablename` traz também as linhas dos
-  outros capítulos. Regra: `oid = 'eventos'::regclass`, ou `schemaname` junto.
+  outros capítulos. Regra: `oid = 'events'::regclass`, ou `schemaname` junto.
 - **O texto de origem descreve o PGlite, não este servidor.** `standalone backend`, `fsync = off`,
-  "sem lz4", "timeouts não disparam", "uma conexão só": tudo falso aqui. Regra: a troca é feita em
-  `adaptations`, em `tools/sql/native.mjs`, cada trecho com a contagem exata de ocorrências;
-  confira o fato no servidor do curso antes de escrever
+  "sem lz4", "timeouts não disparam", "uma conexão só": tudo falso aqui, e já trocado em
+  `tools/sql/sources/guide.html`. Regra: confira o fato no servidor do curso antes de escrever
   (`psql -h "$HOME/Library/Application Support/LearnThings/sql/run" -p 54318`), e rode
   `guideExamplesRunAsAnnounced`, que executa todos os exemplos.
-- **Erro de conteúdo do guia entra em `corrections`, no mesmo `tools/sql/native.mjs`.** O HTML de
-  origem (`tools/sql/sources/`) fica como é; `adapt` aplica `adaptations` (PGlite → servidor) e
-  depois `corrections` (fatos errados no original), cada trecho com a contagem exata. Antes de
-  aceitar um achado de revisão, procure o trecho no HTML: dois "erros" eram só perda do conversor
-  para texto (um `2¹⁴` e uma caixa de aviso).
+- **O guia se edita no próprio `tools/sql/sources/guide.html`, e os exercícios do playground, no
+  `exercises.mjs` ao lado.** Até a 0.7.0 o HTML importado ficava intacto, e `native.mjs` e
+  `chapters/cNN.mjs` o corrigiam a cada build; na troca dos nomes para inglês as edições entraram no
+  HTML. Antes de aceitar um achado de revisão, procure o trecho no HTML: dois "erros" eram só perda do
+  conversor para texto (um `2¹⁴` e uma caixa de aviso).
 - **`lc_time`, `lc_numeric` e `lc_monetary` vinham do locale da máquina do `initdb`.** O guia
   diz que os três são `C` (capítulos 3, 6 e 13); eram `en_US.UTF-8` aqui e seriam `pt_BR` em
   outro Mac. Regra: `configure()` fixa os três em `C`.
@@ -126,7 +125,7 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   contém), com uma resposta errada em `rejects`; `errorExercisesSayMoreThanTheCode` cobra.
 - **`BEGIN`, `COMMIT` e `ROLLBACK` do aluno valem o que ele escreveu, e mesmo assim nada fica.** O `NestedTransaction`
   os cumpre com savepoints dentro da transação que o app desfaz. Só `CALL`, `VACUUM`, `CREATE INDEX CONCURRENTLY` e os
-  outros de `needsNoTx` rodam crus: no exercício, na cópia `loja_correcao`, jogada fora depois; no exemplo, na loja, com
+  outros de `needsNoTx` rodam crus: no exercício, na cópia `store_grading`, jogada fora depois; no exemplo, na loja, com
   o aviso e o botão de restaurar. Regra: nunca pule um comando de transação sem dizer. O caso extra de um exercício
   cru acha o que a rodada anterior criou: no `verify`, procedure vai dentro de um `DO`, e o `setup` limpa antes.
 - **Role, slot, `ALTER ROLE … SET`, `ALTER SYSTEM`, tablespace e outro banco não somem com a cópia.** São do servidor.
@@ -162,7 +161,7 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   não serve de prova de que outro lote foi travado antes (c20-e6).
 - **O detalhe de um teste dos exercícios práticos aparece como texto puro** (`TestResultsView`): sem
   `<code>` nem `<b>`, embora o `i18n.mjs` o confira como HTML.
-- **O laboratório de concorrência muda `loja` de verdade (COMMIT).** Ele devolve os valores no fim
+- **O laboratório de concorrência muda o banco `store` de verdade (COMMIT).** Ele devolve os valores no fim
   do roteiro e ao recomeçar; ao sair, o `applicationShouldTerminate` do Learn Things chama o
   `prepareToQuit` do curso, que espera esse restauro (`concurrencyLab.finish()`) antes de parar o
   servidor, por no máximo 3 s. `willTerminate` não serve: é síncrono.
@@ -225,12 +224,16 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 
 ## Dois idiomas
 
-- **O banco é um só, com nomes em português, nos dois idiomas.** Uma tentativa anterior criou um
-  esquema em inglês (`store`, `customers`, `products`) e um diretório de dados por idioma; o SQL
-  dos exemplos deixava de ser o mesmo e a correção precisava de duas cópias de tudo. Regra: o SQL
-  é idêntico byte a byte entre os idiomas (só comentários e literais que são texto mostrado ao
-  aluno mudam), e o inglês explica o que cada tabela guarda no Esquema. O progresso também é um
+- **O banco é um só, com nomes em inglês e dados em português, nos dois idiomas.** Tabelas, colunas,
+  índices, funções, apelidos e chaves de JSON são em inglês; o que é valor (`'entregue'`, `'pago'`,
+  cidades, produtos) e os comentários do SQL em português ficam em português, e o Esquema diz em
+  inglês o que cada valor quer dizer. Um banco por idioma já foi tentado: o SQL deixava de ser o
+  mesmo e a correção precisava de duas cópias de tudo. Regra: o SQL é idêntico byte a byte entre os
+  idiomas (só comentários e literais que são texto mostrado ao aluno mudam). O progresso também é um
   só: `LearnThings/sql/progresso.json`.
+- **Nome de tabela, coluna ou exercício novo não muda sem entrar no `renames.json`.** A resposta salva
+  usa o nome de antes; `CodeRenames` só troca os que estão em `Resources/<curso>/renames.json`, e uma
+  vez por arquivo.
 - **O inglês não sai do extrator.** `node tools/sql/extract.mjs` escreve `Resources/sql/pt/` e
   depois roda `tools/sql/i18n.mjs build`, que monta `Resources/sql/en/` com a estrutura do
   português e o texto de `tools/sql/translations/en/`. Cada entrada guarda o sha1 do trecho
@@ -299,9 +302,8 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   "SQLCore.PGError erro 1".
 - **A Visão geral tem caminho na barra, como nos outros cursos.** Se o texto rolado aparecer por
   baixo dele, o conserto é no `heroUnderToolbar`, que é de todos, e não tirar o caminho de um curso.
-- **Um desenho nativo no guia é um bloco `drawing`.** Uma edição de `tools/sql/native.mjs`, ou do arquivo do
-  capítulo em `tools/sql/chapters`, põe a marca `<figure class="x-drawing" data-drawing="id" data-title="…">` no
-  lugar do trecho do `guide.html`, e o `SQLUI/Figures` desenha. Teoria nova de um capítulo entra pelo mesmo arquivo.
+- **Um desenho nativo no guia é um bloco `drawing`.** No `guide.html` ele é a marca
+  `<figure class="x-drawing" data-drawing="id" data-title="…">`, e o `SQLUI/Figures` desenha.
 - **"Desfazer ao final" é uma promessa, não um padrão.** O executor passava sozinho para o modo sem
   transação quando via um `COMMIT`, e o editor gravava um `DELETE` com o Desfazer ligado. Regra: quem
   mostra "desfeito" chama o `ScriptRunner.run` com `alwaysUndo`. O modo como veio é só para o que já
@@ -361,8 +363,8 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   folha abria do tamanho da coluna e "Ampliar" não ampliava. Use a janela principal.
 - **`pg_partition_tree` de uma tabela comum volta vazio.** Somar o tamanho por ele dá nulo fora das
   particionadas; o `SchemaCatalog` recorre ao tamanho da própria tabela.
-- **Coluna ou texto novo na loja pede a linha em inglês no `StoreGlossary`.** O banco fica em português
-  nos dois idiomas, e o teste do glossário cobra as colunas e os textos fixos da loja.
+- **Texto novo na loja pede a linha em inglês no `StoreGlossary`.** Os dados ficam em português nos dois
+  idiomas, e o teste do glossário cobra os textos fixos da loja.
 - **O capítulo é uma pilha preguiçosa, e o `@State` de um cartão se perde quando ele sai da vista.** O
   veredito e a saída sumiam ao rolar. O que o cartão mostra fica no `ChapterCards`, criado pela página.
 - **Posição inicial da página vai no `init` do `ScrollPosition`, não num salto depois de aparecer.** Num
@@ -371,7 +373,7 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   no alto (`PagePlace.isAtTop`). A medida do SwiftUI não serve, diz que chegou antes de as linhas de cima crescerem.
 - **O pageinspect mostra as tuplas mortas das execuções anteriores.** O laboratório guarda o próximo xid
   ao começar e esconde o que morreu antes dele. A ordem vem de `age(t_xmin)`, porque o `lp` é reaproveitado.
-- **Os trechos que a correção procura no plano não são texto para o aluno.** "on lojas" é um pedaço de
+- **Os trechos que a correção procura no plano não são texto para o aluno.** "on stores" é um pedaço de
   linha do EXPLAIN; toda recusa de plano passa por `GuideGrader.planTerm`.
 - **O aviso pronto da libpq mistura idiomas.** "WARNING" vem do servidor, em inglês, e "DICA" a biblioteca
   traduz pelo sistema. O `NoticeBox` monta o texto com os campos do resultado, com rótulos em inglês.
@@ -381,8 +383,6 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   `::date` direto passava como se o fuso estivesse no código.
 - **Bloco novo no meio de uma seção desloca as traduções dela.** A chave leva a posição do bloco
   (`c25-10/16`): renumere as seguintes no `cNN.json` antes do `build`, senão todas aparecem como mudadas.
-- **O SVG do `guide.html` já foi corrigido pelo `native.mjs`, e o original não.** Um `find` copiado do original
-  não casa. Regra: `svgFigure(rótulo)` para trocar uma figura, e conferir em `native.mjs` se o trecho foi mexido.
 - **`expect: "Index Scan"` num plano recusa `Index Only Scan`.** E a palavra SubPlan nunca aparece nas linhas que a
   correção lê (`guideLines`). Para exigir que a subconsulta vire join, peça o nó do join (`Hash Join`).
 - **Exercício novo no meio do capítulo muda o número dos seguintes, não o id.** O progresso vai pelo id; as frases que
@@ -407,15 +407,11 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **Tabela `UNLOGGED` volta vazia depois de uma queda.** Não serve para mostrar o que o WAL recupera.
 - **Página do mapa de espaço livre também ganha imagem no WAL quando há checksums.** Contar imagens sem filtrar o fork conta
   páginas a mais. As páginas de catálogo que o planner marca com hint bits também: quantas são muda entre rodadas, e o texto não promete número.
-- **O `native.mjs` corrige o `guide.html` antes dos capítulos.** O `find` de um `cNN.mjs` casa com o texto já
-  corrigido, e um SVG que ele trocou não está mais lá do jeito que o `guide.html` mostra.
 - **Cada figura aparece uma vez só no guia.** Outro capítulo que precise dela põe um link para a seção.
-- **Teste que cria índice ou tabela em `loja_correcao` roda dentro de uma transação desfeita.** Sem isso o que
+- **Teste que cria índice ou tabela em `store_grading` roda dentro de uma transação desfeita.** Sem isso o que
   sobra muda o plano dos testes seguintes. E `RESET ALL` desfaz também o `search_path`.
 - **`Text("\(número)")` agrupa os milhares na língua do Mac.** Num id ou num bloco, use `Text(verbatim:)`.
 - **`chartPlotStyle` com `padding` tira os eixos do lugar do desenho por cima.** Dê a folga no domínio da escala.
-- **Uma edição antiga do `native.mjs` faz a do capítulo casar 0 vezes.** As de lá rodam antes, e o `svgFigure`
-  devolve o texto original. Se a figura sai, apague a edição morta; se a edição é global, adapte a busca.
 - **Bloco posto antes de `<section>` some sem aviso.** Fica fora de qualquer seção e o extrator o ignora. Ponha-o
   antes do `</section>` anterior e procure o id no `guide.json`.
 - **Vários comandos num `exec` são uma transação só.** `VACUUM` e `CREATE INDEX CONCURRENTLY` vão sozinhos.
@@ -451,7 +447,7 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **Onde dois planos custam quase o mesmo, a amostra do `ANALYZE` decide qual sai.** Em 12 bancos montados do zero, a
   solução oficial do c05-e19 foi recusada em 1 e a do c08-e24 em 2, no app e nos testes, pelo mesmo caminho. O
   `StoreDatabase` faz o `ANALYZE` dos capítulos 5, 7 e 8 ler a tabela inteira. Exercício novo de plano pede várias
-  montagens (`loja_modelo` refeito), e não várias correções no mesmo banco. Do 13 em diante a amostra é assunto das aulas.
+  montagens (`store_template` refeito), e não várias correções no mesmo banco. Do 13 em diante a amostra é assunto das aulas.
 - **`COPY … TO STDOUT` deixa a libpq esperando quem leia as linhas.** Sem `PQgetCopyData` até o fim, o `PQgetResult`
   devolve o mesmo estado para sempre, e nem cancelar solta. O `COPY … FROM STDIN` pede `PQputCopyEnd` com erro.
 - **`LEFT JOIN … WHERE p.id IS NULL` não vira anti-join no 18.** O planner só converte quando a coluna testada aparece
@@ -494,7 +490,7 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   `unmetModes`, e o app roda de novo na cópia ou diz. Comando de transação novo entra na tabela do `TransactionTests`, que
   roda cada script na conexão crua e no app e compara resultado, erro e estado.
 - **Depois de um `DatabaseService.grade`, a cópia de correção ainda é trocada em segundo plano.** O teste seguinte achava
-  `loja_correcao` pela metade e falhava com `08006` ou `08001`. O teste que corrige pelo app termina com `resetStore()`. O que
+  `store_grading` pela metade e falhava com `08006` ou `08001`. O teste que corrige pelo app termina com `resetStore()`. O que
   tem o servidor dele e o para no fim espera antes `db.gradingQueue?.value`: a troca derrubou o teste seguinte uma vez em vinte.
 - **O corretor também fala com o servidor.** Os `NOTICE` e `WARNING` do preparo e do `verify` não são do aluno.
 - **O recuo da continuação de uma linha quebrada tem teto.** `CodeWrap.continuation` serve ao editor e à conta da altura do

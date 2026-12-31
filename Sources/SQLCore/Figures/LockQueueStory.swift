@@ -5,10 +5,10 @@ public struct LockQueueStory: Sendable {
 
         public var sql: String {
             switch self {
-            case .addColumn: "ALTER TABLE pedidos ADD COLUMN canal text"
-            case .createIndex: "CREATE INDEX ON pedidos (status)"
-            case .concurrently: "CREATE INDEX CONCURRENTLY ON pedidos (status)"
-            case .validate: "ALTER TABLE pedidos VALIDATE CONSTRAINT canal_nn"
+            case .addColumn: "ALTER TABLE orders ADD COLUMN channel text"
+            case .createIndex: "CREATE INDEX ON orders (status)"
+            case .concurrently: "CREATE INDEX CONCURRENTLY ON orders (status)"
+            case .validate: "ALTER TABLE orders VALIDATE CONSTRAINT channel_nn"
             }
         }
 
@@ -35,8 +35,8 @@ public struct LockQueueStory: Sendable {
 
         public var sql: String {
             switch self {
-            case .report: "BEGIN; SELECT count(*) FROM pedidos"
-            case .update: "BEGIN; UPDATE pedidos SET canal = 'app' WHERE id = 1"
+            case .report: "BEGIN; SELECT count(*) FROM orders"
+            case .update: "BEGIN; UPDATE orders SET channel = 'app' WHERE id = 1"
             }
         }
 
@@ -67,9 +67,9 @@ public struct LockQueueStory: Sendable {
         var steps: [LockScript.Step] = [
             .init("A", opened.sql, .request(first)),
             .init("B", migration.sql, .request(asked)),
-            .init("C", "SELECT * FROM pedidos WHERE id = 7", .request([(table, .table(.accessShare))], alone: true)),
-            .init("D", "UPDATE pedidos SET status = 'pago' WHERE id = 7", .request([(table, .table(.rowExclusive))], alone: true)),
-            .init("E", "SELECT * FROM pedidos WHERE id = 8", .request([(table, .table(.accessShare))], alone: true)),
+            .init("C", "SELECT * FROM orders WHERE id = 7", .request([(table, .table(.accessShare))], alone: true)),
+            .init("D", "UPDATE orders SET status = 'pago' WHERE id = 7", .request([(table, .table(.rowExclusive))], alone: true)),
+            .init("E", "SELECT * FROM orders WHERE id = 8", .request([(table, .table(.accessShare))], alone: true)),
         ]
         var seconds = [-600, 0, 0.5, 1, 1.5]
         let waits = LockScript(sessions: ["A", "B", "C", "D", "E"], steps).moments[1].waiting["B"] != nil

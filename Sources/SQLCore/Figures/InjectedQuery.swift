@@ -18,7 +18,7 @@ public struct InjectedQuery: Sendable {
         case unread(from: String)
     }
 
-    public static let before = "SELECT * FROM clientes WHERE nome = '", after = "'"
+    public static let before = "SELECT * FROM customers WHERE name = '", after = "'"
     public let term: String
     public let reading: Reading
 
@@ -38,7 +38,7 @@ public struct InjectedQuery: Sendable {
 
     public var sql: String { Self.before + term + Self.after }
 
-    /// O comando que o programa queria: `nome` comparado com um valor, e mais nada.
+    /// O comando que o programa queria: `name` comparado com um valor, e mais nada.
     public var isComparison: Bool {
         guard case .parsed(.operation("=", let operands, added: false), extra: []) = reading, case .leaf = operands[1] else { return false }
         return true
@@ -73,7 +73,7 @@ public struct InjectedQuery: Sendable {
             text = Array(sql)
             self.user = user
             // O começo é do programa, e já se sabe o que diz.
-            at = "SELECT * FROM clientes WHERE ".count
+            at = "SELECT * FROM customers WHERE ".count
             ahead = next()
         }
 
@@ -124,7 +124,7 @@ public struct InjectedQuery: Sendable {
         /// Uma aspa que nunca fecha é erro de sintaxe em qualquer gramática.
         func openString() -> String? {
             var rest = self
-            rest.at = "SELECT * FROM clientes WHERE ".count
+            rest.at = "SELECT * FROM customers WHERE ".count
             while let token = rest.next() { if token.kind == .broken { return token.text } }
             return nil
         }

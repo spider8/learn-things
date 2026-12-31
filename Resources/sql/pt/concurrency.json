@@ -5,11 +5,15 @@
       "title": "Venda do mesmo produto",
       "summary": "Dois UPDATE disputam a mesma linha: o segundo espera o primeiro terminar.",
       "watch": {
-        "table": "produtos",
-        "ids": [1],
-        "column": "estoque",
+        "table": "products",
+        "ids": [
+          1
+        ],
+        "column": "stock",
         "kind": "integer",
-        "start": ["12"]
+        "start": [
+          "12"
+        ]
       },
       "steps": [
         {
@@ -22,12 +26,12 @@
         },
         {
           "side": "A",
-          "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 1;",
+          "sql": "UPDATE products SET stock = stock - 1\nWHERE id = 1;",
           "note": "A vende uma unidade do Notebook Pro 14."
         },
         {
           "side": "B",
-          "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 1;",
+          "sql": "UPDATE products SET stock = stock - 1\nWHERE id = 1;",
           "note": "B tenta vender outra unidade do mesmo produto."
         },
         {
@@ -40,7 +44,7 @@
         },
         {
           "side": "A",
-          "sql": "SELECT id, nome, estoque FROM produtos\nWHERE id = 1;",
+          "sql": "SELECT id, name, stock FROM products\nWHERE id = 1;",
           "note": "Quanto sobrou depois das duas vendas?"
         }
       ],
@@ -57,11 +61,15 @@
       "title": "Atualização perdida",
       "summary": "Ler, calcular fora do banco e gravar o número pronto: uma das vendas some.",
       "watch": {
-        "table": "produtos",
-        "ids": [1],
-        "column": "estoque",
+        "table": "products",
+        "ids": [
+          1
+        ],
+        "column": "stock",
         "kind": "integer",
-        "start": ["12"]
+        "start": [
+          "12"
+        ]
       },
       "steps": [
         {
@@ -74,23 +82,23 @@
         },
         {
           "side": "A",
-          "sql": "SELECT estoque FROM produtos WHERE id = 1;",
+          "sql": "SELECT stock FROM products WHERE id = 1;",
           "note": "A lê o estoque para fazer a conta na aplicação."
         },
         {
           "side": "B",
-          "sql": "SELECT estoque FROM produtos WHERE id = 1;",
+          "sql": "SELECT stock FROM products WHERE id = 1;",
           "note": "B lê o mesmo valor."
         },
         {
           "side": "A",
-          "sql": "UPDATE produtos SET estoque = :lido - 1\nWHERE id = 1;",
-          "note": ":lido é o valor que A leu."
+          "sql": "UPDATE products SET stock = :read - 1\nWHERE id = 1;",
+          "note": ":read é o valor que A leu."
         },
         {
           "side": "B",
-          "sql": "UPDATE produtos SET estoque = :lido - 1\nWHERE id = 1;",
-          "note": ":lido é o valor que B leu."
+          "sql": "UPDATE products SET stock = :read - 1\nWHERE id = 1;",
+          "note": ":read é o valor que B leu."
         },
         {
           "side": "A",
@@ -102,11 +110,11 @@
         },
         {
           "side": "A",
-          "sql": "SELECT id, nome, estoque FROM produtos\nWHERE id = 1;",
+          "sql": "SELECT id, name, stock FROM products\nWHERE id = 1;",
           "note": "Duas vendas: o estoque deveria ser 10."
         }
       ],
-      "explanation": "<p>Agora a aplicação lê o estoque, faz a conta do lado de fora e grava o número pronto: o padrão ler, calcular e gravar. As duas sessões leem 12 e as duas querem gravar 11.</p>\n<p>O <code>:lido</code> do <code>UPDATE</code> é trocado pelo valor que a própria sessão leu no passo anterior, como uma aplicação faria com a variável dela.</p>\n<p>A correção não depende do isolamento: faça a conta no banco (<code>estoque = estoque - 1</code>) ou leia com <code>SELECT … FOR UPDATE</code>, que trava a linha já na leitura.</p>",
+      "explanation": "<p>Agora a aplicação lê o estoque, faz a conta do lado de fora e grava o número pronto: o padrão ler, calcular e gravar. As duas sessões leem 12 e as duas querem gravar 11.</p>\n<p>O <code>:read</code> do <code>UPDATE</code> é trocado pelo valor que a própria sessão leu no passo anterior, como uma aplicação faria com a variável dela.</p>\n<p>A correção não depende do isolamento: faça a conta no banco (<code>stock = stock - 1</code>) ou leia com <code>SELECT … FOR UPDATE</code>, que trava a linha já na leitura.</p>",
       "outcomes": {
         "READ COMMITTED": "B espera o lock, mas ao ser liberada grava o 11 que calculou: a venda de A se perde. O estoque termina em 11 depois de duas vendas.",
         "REPEATABLE READ": "B espera e falha com 40001, porque a linha que ela quer alterar mudou depois da sua foto. Nenhuma venda se perde, mas a aplicação precisa repetir a transação.",
@@ -119,11 +127,15 @@
       "title": "Leitura não repetível",
       "summary": "A mesma consulta, na mesma transação, devolve outro valor.",
       "watch": {
-        "table": "produtos",
-        "ids": [1],
-        "column": "estoque",
+        "table": "products",
+        "ids": [
+          1
+        ],
+        "column": "stock",
         "kind": "integer",
-        "start": ["12"]
+        "start": [
+          "12"
+        ]
       },
       "steps": [
         {
@@ -132,17 +144,17 @@
         },
         {
           "side": "A",
-          "sql": "SELECT estoque FROM produtos WHERE id = 1;",
+          "sql": "SELECT stock FROM products WHERE id = 1;",
           "note": "Primeira leitura de A."
         },
         {
           "side": "B",
-          "sql": "UPDATE produtos SET estoque = estoque + 5\nWHERE id = 1;",
+          "sql": "UPDATE products SET stock = stock + 5\nWHERE id = 1;",
           "note": "Chega uma reposição. Sem BEGIN, o UPDATE de B confirma sozinho."
         },
         {
           "side": "A",
-          "sql": "SELECT estoque FROM produtos WHERE id = 1;",
+          "sql": "SELECT stock FROM products WHERE id = 1;",
           "note": "Segunda leitura, na mesma transação."
         },
         {
@@ -151,7 +163,7 @@
         },
         {
           "side": "A",
-          "sql": "SELECT estoque FROM produtos WHERE id = 1;",
+          "sql": "SELECT stock FROM products WHERE id = 1;",
           "note": "Fora da transação, A vê o que está confirmado."
         }
       ],
@@ -168,11 +180,17 @@
       "title": "Write skew",
       "summary": "Cada sessão confere a regra, altera uma linha diferente e a regra quebra.",
       "watch": {
-        "table": "produtos",
-        "ids": [19, 20],
-        "column": "ativo",
+        "table": "products",
+        "ids": [
+          19,
+          20
+        ],
+        "column": "active",
         "kind": "boolean",
-        "start": ["true", "true"]
+        "start": [
+          "true",
+          "true"
+        ]
       },
       "steps": [
         {
@@ -185,22 +203,22 @@
         },
         {
           "side": "A",
-          "sql": "SELECT count(*) FROM produtos\nWHERE categoria_id = 10 AND ativo;",
+          "sql": "SELECT count(*) FROM products\nWHERE category_id = 10 AND active;",
           "note": "Regra: a categoria Escritório precisa de um produto ativo."
         },
         {
           "side": "B",
-          "sql": "SELECT count(*) FROM produtos\nWHERE categoria_id = 10 AND ativo;",
+          "sql": "SELECT count(*) FROM products\nWHERE category_id = 10 AND active;",
           "note": "B confere a mesma regra."
         },
         {
           "side": "A",
-          "sql": "UPDATE produtos SET ativo = false\nWHERE id = 19;",
+          "sql": "UPDATE products SET active = false\nWHERE id = 19;",
           "note": "Há 2 ativos: A tira a cadeira de linha."
         },
         {
           "side": "B",
-          "sql": "UPDATE produtos SET ativo = false\nWHERE id = 20;",
+          "sql": "UPDATE products SET active = false\nWHERE id = 20;",
           "note": "Há 2 ativos: B tira a mesa de linha."
         },
         {
@@ -213,7 +231,7 @@
         },
         {
           "side": "A",
-          "sql": "SELECT count(*) FROM produtos\nWHERE categoria_id = 10 AND ativo;",
+          "sql": "SELECT count(*) FROM products\nWHERE category_id = 10 AND active;",
           "note": "Quantos produtos ativos sobraram?"
         }
       ],
@@ -230,11 +248,17 @@
       "title": "Deadlock",
       "summary": "Cada sessão segura uma linha e pede a da outra.",
       "watch": {
-        "table": "produtos",
-        "ids": [1, 2],
-        "column": "estoque",
+        "table": "products",
+        "ids": [
+          1,
+          2
+        ],
+        "column": "stock",
         "kind": "integer",
-        "start": ["12", "20"]
+        "start": [
+          "12",
+          "20"
+        ]
       },
       "steps": [
         {
@@ -247,22 +271,22 @@
         },
         {
           "side": "A",
-          "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 1;",
+          "sql": "UPDATE products SET stock = stock - 1\nWHERE id = 1;",
           "note": "A trava o produto 1."
         },
         {
           "side": "B",
-          "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 2;",
+          "sql": "UPDATE products SET stock = stock - 1\nWHERE id = 2;",
           "note": "B trava o produto 2."
         },
         {
           "side": "A",
-          "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 2;",
+          "sql": "UPDATE products SET stock = stock - 1\nWHERE id = 2;",
           "note": "A pede o produto 2 e espera B."
         },
         {
           "side": "B",
-          "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 1;",
+          "sql": "UPDATE products SET stock = stock - 1\nWHERE id = 1;",
           "note": "B pede o produto 1 e espera A: ninguém avança."
         },
         {
@@ -285,12 +309,12 @@
   ],
   "free": {
     "title": "Sessões livres",
-    "summary": "Escreva nas duas sessões e veja quem espera quem. O que for confirmado com COMMIT fica no banco loja.",
+    "summary": "Escreva nas duas sessões e veja quem espera quem. O que for confirmado com COMMIT fica no banco store.",
     "outcomes": {
       "READ COMMITTED": "Cada comando vê o que estava confirmado quando começou. É o padrão do PostgreSQL.",
       "REPEATABLE READ": "A transação vê uma foto só, tirada no primeiro comando. Alterar uma linha que mudou depois da foto dá 40001.",
       "SERIALIZABLE": "Como REPEATABLE READ, e o PostgreSQL ainda aborta com 40001 combinações que não teriam um resultado em série."
     },
-    "help": "<p>Cada editor é uma conexão própria ao banco loja. Use <b>BEGIN</b> para abrir uma transação no nível escolhido, rode comandos com <b>Executar</b> (⌘↩) e termine com <b>COMMIT</b> ou <b>ROLLBACK</b>.</p>\n<p>Um comando que precisa de um lock que a outra sessão segura fica esperando, e a outra sessão continua livre. O painel de versões mostra as tuplas do produto escolhido direto da página, com <code>pageinspect</code>.</p>\n<p><b>Recomeçar</b> desfaz as transações abertas e fecha as conexões. O que já foi confirmado fica: para voltar ao original, use Restaurar o banco, no estado do banco na barra.</p>"
+    "help": "<p>Cada editor é uma conexão própria ao banco store. Use <b>BEGIN</b> para abrir uma transação no nível escolhido, rode comandos com <b>Executar</b> (⌘↩) e termine com <b>COMMIT</b> ou <b>ROLLBACK</b>.</p>\n<p>Um comando que precisa de um lock que a outra sessão segura fica esperando, e a outra sessão continua livre. O painel de versões mostra as tuplas do produto escolhido direto da página, com <code>pageinspect</code>.</p>\n<p><b>Recomeçar</b> desfaz as transações abertas e fecha as conexões. O que já foi confirmado fica: para voltar ao original, use Restaurar o banco, no estado do banco na barra.</p>"
   }
 }

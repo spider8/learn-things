@@ -1,8 +1,8 @@
-/// Uma ordenação de 24 valores com pouca memória, e as medidas da mesma escolha nas 200 mil linhas de `ped`.
+/// Uma ordenação de 24 valores com pouca memória, e as medidas da mesma escolha nas 200 mil linhas de `ord`.
 package struct SortRuns: Sendable {
     package enum Memory: CaseIterable, Sendable { case all, some, little, topN }
 
-    /// O que o servidor fez com `ORDER BY valor` neste tamanho de memória, lido do plano e do `trace_sort`.
+    /// O que o servidor fez com `ORDER BY value` neste tamanho de memória, lido do plano e do `trace_sort`.
     package struct Measure: Sendable {
         package let workMem: String
         /// Quantos trechos havia antes de cada passada de junção.

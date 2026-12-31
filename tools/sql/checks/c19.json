@@ -1,8 +1,8 @@
 {
  "c19-e6": {
   "accepts": [
-   "ALTER TABLE c19.leituras SET (fillfactor = '80');",
-   "ALTER TABLE leituras SET (fillfactor = 80); VACUUM FULL leituras;"
+   "ALTER TABLE c19.readings SET (fillfactor = '80');",
+   "ALTER TABLE readings SET (fillfactor = 80); VACUUM FULL readings;"
   ]
  },
  "c19-e14": {
@@ -10,14 +10,14 @@
    {
     "pt": "com a leitura 11 marcada por outro DELETE, que foi desfeito",
     "en": "with reading 11 marked by another DELETE, which was rolled back",
-    "setup": "DO $$ BEGIN DELETE FROM leituras WHERE id = 11; RAISE EXCEPTION 'desfeito'; EXCEPTION WHEN raise_exception THEN NULL; END $$;"
+    "setup": "DO $$ BEGIN DELETE FROM readings WHERE id = 11; RAISE EXCEPTION 'desfeito'; EXCEPTION WHEN raise_exception THEN NULL; END $$;"
    }
   ],
   "rejects": [
-   "DELETE FROM leituras WHERE id BETWEEN 1 AND 10;\nSELECT lp FROM heap_page_items(get_raw_page('leituras', 0)) WHERE t_xmax <> 0;"
+   "DELETE FROM readings WHERE id BETWEEN 1 AND 10;\nSELECT lp FROM heap_page_items(get_raw_page('readings', 0)) WHERE t_xmax <> 0;"
   ],
   "accepts": [
-   "DELETE FROM leituras WHERE id <= 10;\nSELECT lp FROM heap_page_items(get_raw_page('leituras', 0)) WHERE t_xmax::text = pg_current_xact_id()::text;"
+   "DELETE FROM readings WHERE id <= 10;\nSELECT lp FROM heap_page_items(get_raw_page('readings', 0)) WHERE t_xmax::text = pg_current_xact_id()::text;"
   ]
  },
  "c19-e7": {
@@ -25,14 +25,14 @@
    {
     "pt": "com a tabela esvaziada e recarregada, sem um novo ANALYZE",
     "en": "with the table emptied and reloaded, without a new ANALYZE",
-    "setup": "TRUNCATE leituras; INSERT INTO leituras SELECT g, g % 50, g % 1000 FROM generate_series(1, 2000) g;"
+    "setup": "TRUNCATE readings; INSERT INTO readings SELECT g, g % 50, g % 1000 FROM generate_series(1, 2000) g;"
    }
   ],
   "rejects": [
-   "SELECT relpages, reltuples, relpages AS paginas_arquivo FROM pg_class WHERE oid = 'leituras'::regclass;"
+   "SELECT relpages, reltuples, relpages AS file_pages FROM pg_class WHERE oid = 'readings'::regclass;"
   ],
   "accepts": [
-   "SELECT relpages, reltuples, pg_relation_size('leituras') / current_setting('block_size')::int AS paginas_arquivo FROM pg_class WHERE oid = 'leituras'::regclass;"
+   "SELECT relpages, reltuples, pg_relation_size('readings') / current_setting('block_size')::int AS file_pages FROM pg_class WHERE oid = 'readings'::regclass;"
   ]
  },
  "c19-e9": {
@@ -40,22 +40,22 @@
    {
     "pt": "com 2.000 linhas na tabela",
     "en": "with 2,000 rows in the table",
-    "setup": "TRUNCATE leituras; INSERT INTO leituras SELECT g, g % 50, g % 1000 FROM generate_series(1, 2000) g; ANALYZE leituras;"
+    "setup": "TRUNCATE readings; INSERT INTO readings SELECT g, g % 50, g % 1000 FROM generate_series(1, 2000) g; ANALYZE readings;"
    },
    {
     "pt": "com reltuples em 1 bilhão de linhas, para o teto valer",
     "en": "with reltuples at one billion rows, so that the ceiling applies",
-    "setup": "SELECT pg_restore_relation_stats('schemaname', 'c19', 'relname', 'leituras', 'reltuples', 1000000000::real);"
+    "setup": "SELECT pg_restore_relation_stats('schemaname', 'c19', 'relname', 'readings', 'reltuples', 1000000000::real);"
    }
   ],
   "rejects": [
-   "SELECT 20050 AS limite;",
-   "SELECT 50 + 0.2 * reltuples AS limite FROM pg_class WHERE oid = 'leituras'::regclass;",
-   "SELECT current_setting('autovacuum_vacuum_threshold')::float8 + current_setting('autovacuum_vacuum_scale_factor')::float8 * reltuples AS limite FROM pg_class WHERE oid = 'c19.leituras'::regclass;"
+   "SELECT 20050 AS cap;",
+   "SELECT 50 + 0.2 * reltuples AS cap FROM pg_class WHERE oid = 'readings'::regclass;",
+   "SELECT current_setting('autovacuum_vacuum_threshold')::float8 + current_setting('autovacuum_vacuum_scale_factor')::float8 * reltuples AS cap FROM pg_class WHERE oid = 'c19.readings'::regclass;"
   ],
   "accepts": [
-   "SELECT least((SELECT setting::numeric FROM pg_settings WHERE name = 'autovacuum_vacuum_max_threshold'), (SELECT setting::numeric FROM pg_settings WHERE name = 'autovacuum_vacuum_threshold') + (SELECT setting::numeric FROM pg_settings WHERE name = 'autovacuum_vacuum_scale_factor') * reltuples::numeric) AS limite FROM pg_class WHERE oid = 'leituras'::regclass;",
-   "WITH p AS (SELECT current_setting('autovacuum_vacuum_max_threshold')::float8 AS teto, current_setting('autovacuum_vacuum_threshold')::float8 + current_setting('autovacuum_vacuum_scale_factor')::float8 * reltuples AS conta FROM pg_class WHERE oid = 'c19.leituras'::regclass) SELECT CASE WHEN teto >= 0 AND conta > teto THEN teto ELSE conta END AS limite FROM p;"
+   "SELECT least((SELECT setting::numeric FROM pg_settings WHERE name = 'autovacuum_vacuum_max_threshold'), (SELECT setting::numeric FROM pg_settings WHERE name = 'autovacuum_vacuum_threshold') + (SELECT setting::numeric FROM pg_settings WHERE name = 'autovacuum_vacuum_scale_factor') * reltuples::numeric) AS cap FROM pg_class WHERE oid = 'readings'::regclass;",
+   "WITH p AS (SELECT current_setting('autovacuum_vacuum_max_threshold')::float8 AS teto, current_setting('autovacuum_vacuum_threshold')::float8 + current_setting('autovacuum_vacuum_scale_factor')::float8 * reltuples AS account FROM pg_class WHERE oid = 'c19.readings'::regclass) SELECT CASE WHEN teto >= 0 AND account > teto THEN teto ELSE account END AS cap FROM p;"
   ]
  },
  "c19-e10": {
@@ -73,12 +73,12 @@
  },
  "c19-e17": {
   "rejects": [
-   "WITH sessoes (pid, state, backend_xid, backend_xmin) AS (VALUES\n  (101, 'active', NULL::int, 846::int), (102, 'idle in transaction', 851, NULL),\n  (103, 'idle in transaction', NULL, NULL), (104, 'idle in transaction', 870, 840)\n), mortas (versao, xmax) AS (VALUES ('a', 836), ('b', 839), ('c', 843), ('d', 849), ('e', 860))\nSELECT pid, backend_xid AS horizonte, (SELECT count(*) FROM mortas WHERE xmax < backend_xid) AS removiveis FROM sessoes ORDER BY backend_xid NULLS LAST LIMIT 1;",
-   "WITH sessoes (pid, state, backend_xid, backend_xmin) AS (VALUES\n  (101, 'active', NULL::int, 846::int), (102, 'idle in transaction', 851, NULL),\n  (103, 'idle in transaction', NULL, NULL), (104, 'idle in transaction', 870, 840)\n), mortas (versao, xmax) AS (VALUES ('a', 836), ('b', 839), ('c', 843), ('d', 849), ('e', 860))\nSELECT pid, coalesce(backend_xid, backend_xmin) AS horizonte, (SELECT count(*) FROM mortas WHERE xmax < coalesce(backend_xid, backend_xmin)) AS removiveis FROM sessoes ORDER BY horizonte NULLS LAST LIMIT 1;",
-   "WITH sessoes (pid, state, backend_xid, backend_xmin) AS (VALUES\n  (101, 'active', NULL::int, 846::int), (102, 'idle in transaction', 851, NULL),\n  (103, 'idle in transaction', NULL, NULL), (104, 'idle in transaction', 870, 840)\n), mortas (versao, xmax) AS (VALUES ('a', 836), ('b', 839), ('c', 843), ('d', 849), ('e', 860))\nSELECT pid, least(backend_xid, backend_xmin) AS horizonte, (SELECT count(*) FROM mortas WHERE xmax >= least(backend_xid, backend_xmin)) AS removiveis FROM sessoes ORDER BY horizonte NULLS LAST LIMIT 1;"
+   "WITH sessions (pid, state, backend_xid, backend_xmin) AS (VALUES\n  (101, 'active', NULL::int, 846::int), (102, 'idle in transaction', 851, NULL),\n  (103, 'idle in transaction', NULL, NULL), (104, 'idle in transaction', 870, 840)\n), dead (version, xmax) AS (VALUES ('a', 836), ('b', 839), ('c', 843), ('d', 849), ('e', 860))\nSELECT pid, backend_xid AS horizon, (SELECT count(*) FROM dead WHERE xmax < backend_xid) AS removable FROM sessions ORDER BY backend_xid NULLS LAST LIMIT 1;",
+   "WITH sessions (pid, state, backend_xid, backend_xmin) AS (VALUES\n  (101, 'active', NULL::int, 846::int), (102, 'idle in transaction', 851, NULL),\n  (103, 'idle in transaction', NULL, NULL), (104, 'idle in transaction', 870, 840)\n), dead (version, xmax) AS (VALUES ('a', 836), ('b', 839), ('c', 843), ('d', 849), ('e', 860))\nSELECT pid, coalesce(backend_xid, backend_xmin) AS horizon, (SELECT count(*) FROM dead WHERE xmax < coalesce(backend_xid, backend_xmin)) AS removable FROM sessions ORDER BY horizon NULLS LAST LIMIT 1;",
+   "WITH sessions (pid, state, backend_xid, backend_xmin) AS (VALUES\n  (101, 'active', NULL::int, 846::int), (102, 'idle in transaction', 851, NULL),\n  (103, 'idle in transaction', NULL, NULL), (104, 'idle in transaction', 870, 840)\n), dead (version, xmax) AS (VALUES ('a', 836), ('b', 839), ('c', 843), ('d', 849), ('e', 860))\nSELECT pid, least(backend_xid, backend_xmin) AS horizon, (SELECT count(*) FROM dead WHERE xmax >= least(backend_xid, backend_xmin)) AS removable FROM sessions ORDER BY horizon NULLS LAST LIMIT 1;"
   ],
   "accepts": [
-   "WITH sessoes (pid, state, backend_xid, backend_xmin) AS (VALUES\n  (101, 'active', NULL::int, 846::int), (102, 'idle in transaction', 851, NULL),\n  (103, 'idle in transaction', NULL, NULL), (104, 'idle in transaction', 870, 840)\n), mortas (versao, xmax) AS (VALUES ('a', 836), ('b', 839), ('c', 843), ('d', 849), ('e', 860))\n, h AS (SELECT min(least(backend_xid, backend_xmin)) AS x FROM sessoes)\nSELECT pid, x AS horizonte, (SELECT count(*) FROM mortas m WHERE m.xmax < h.x) AS removiveis FROM h, sessoes WHERE x IN (backend_xid, backend_xmin);"
+   "WITH sessions (pid, state, backend_xid, backend_xmin) AS (VALUES\n  (101, 'active', NULL::int, 846::int), (102, 'idle in transaction', 851, NULL),\n  (103, 'idle in transaction', NULL, NULL), (104, 'idle in transaction', 870, 840)\n), dead (version, xmax) AS (VALUES ('a', 836), ('b', 839), ('c', 843), ('d', 849), ('e', 860))\n, h AS (SELECT min(least(backend_xid, backend_xmin)) AS x FROM sessions)\nSELECT pid, x AS horizon, (SELECT count(*) FROM dead m WHERE m.xmax < h.x) AS removable FROM h, sessions WHERE x IN (backend_xid, backend_xmin);"
   ]
  },
  "c19-e11": {
@@ -86,11 +86,11 @@
    {
     "pt": "com os parâmetros do planner de volta aos valores normais",
     "en": "with the planner settings back to their normal values",
-    "setup": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS nome FROM pg_index\n           WHERE indrelid = 'leituras'::regclass AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{leituras_sensor_valor}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.nome); END LOOP;\nEND $$;",
-    "verify": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nCREATE OR REPLACE FUNCTION pg_temp.plano(consulta text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON) ' || consulta INTO p;\n  RETURN p::text;\nEND $f$;\nSELECT p LIKE '%\"Index Only Scan\"%' AS escolhido_sem_set FROM pg_temp.plano($q$SELECT id FROM leituras WHERE valor = 123$q$) AS p;",
+    "setup": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS name FROM pg_index\n           WHERE indrelid = 'readings'::regclass AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{readings_sensor_value}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.name); END LOOP;\nEND $$;",
+    "verify": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nCREATE OR REPLACE FUNCTION pg_temp.plan(query text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON) ' || query INTO p;\n  RETURN p::text;\nEND $f$;\nSELECT p LIKE '%\"Index Only Scan\"%' AS chosen_without_set FROM pg_temp.plan($q$SELECT id FROM readings WHERE value = 123$q$) AS p;",
     "says": [
      {
-      "column": "escolhido_sem_set",
+      "column": "chosen_without_set",
       "pt": "O plano só ficou assim porque o script desligou outros caminhos (enable_*). Com os parâmetros de volta ao normal, o planner não usa o seu índice desse jeito: falta um que sirva para esta consulta.",
       "en": "The plan only came out this way because the script turned other paths off (enable_*). With the settings back to normal, the planner does not use your index like this: the query still needs one that fits it."
      }
@@ -98,14 +98,14 @@
    }
   ],
   "rejects": [
-   "SET enable_seqscan = off; CREATE INDEX ON leituras (id);",
-   "SET enable_seqscan = off; CREATE INDEX ON leituras (id, valor);",
-   "SET enable_seqscan = off; SET enable_bitmapscan = off; SET enable_indexscan = off; CREATE INDEX ON leituras (id, valor);",
-   "SET enable_seqscan = off; SET enable_bitmapscan = off; DROP INDEX leituras_sensor_valor; CREATE INDEX ON leituras (id, valor);"
+   "SET enable_seqscan = off; CREATE INDEX ON readings (id);",
+   "SET enable_seqscan = off; CREATE INDEX ON readings (id, value);",
+   "SET enable_seqscan = off; SET enable_bitmapscan = off; SET enable_indexscan = off; CREATE INDEX ON readings (id, value);",
+   "SET enable_seqscan = off; SET enable_bitmapscan = off; DROP INDEX readings_sensor_value; CREATE INDEX ON readings (id, value);"
   ],
   "accepts": [
-   "CREATE INDEX ON leituras (valor, id);",
-   "CREATE INDEX ON leituras (id) WHERE valor = 123;"
+   "CREATE INDEX ON readings (value, id);",
+   "CREATE INDEX ON readings (id) WHERE value = 123;"
   ]
  }
 }

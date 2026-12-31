@@ -25,7 +25,7 @@ import LearnCore
     /// Uma linha quase certa aparecia três vezes: como a que falta, a que sobra e a que quase bate.
     @Test func eachRowIsCountedOnce() {
         func reason(_ user: [[String]], _ expected: [[String]], _ lang: AppLanguage = .pt) -> String {
-            let columns = ["id", "nome", "total"]
+            let columns = ["id", "name", "total"]
             return ResultCompare.compare(user: result(user, columns: columns), expected: result(expected, columns: columns), language: lang).reason
         }
         let expected = [["1", "a", "10"], ["2", "b", "20"]]
@@ -60,10 +60,10 @@ import LearnCore
     /// comandos com um trigger deixa as linhas como estavam.
     @Test func onlySomeCasesChangeTheRows() {
         func changes(_ setup: String) -> Bool { GuideExercise.Case(title: "", setup: setup, verify: nil, says: []).changesRows }
-        #expect(changes("UPDATE produtos SET preco = 1;"))
-        #expect(changes("DO $$ BEGIN UPDATE produtos SET preco = 1; END $$;"))
+        #expect(changes("UPDATE products SET price = 1;"))
+        #expect(changes("DO $$ BEGIN UPDATE products SET price = 1; END $$;"))
         #expect(!changes("RESET enable_seqscan; DO $$ BEGIN EXECUTE 'DROP INDEX i'; END $$;"))
-        #expect(!changes("CREATE TEMP TABLE c (n int); CREATE FUNCTION pg_temp.f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO c VALUES (1); RETURN NULL; END $$; CREATE TRIGGER t AFTER INSERT ON importacao EXECUTE FUNCTION pg_temp.f();"))
+        #expect(!changes("CREATE TEMP TABLE c (n int); CREATE FUNCTION pg_temp.f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO c VALUES (1); RETURN NULL; END $$; CREATE TRIGGER t AFTER INSERT ON imports EXECUTE FUNCTION pg_temp.f();"))
         #expect(!changes(""))
     }
 
@@ -79,24 +79,24 @@ import LearnCore
 
     /// Os trechos que a correção procura no plano, ditos sem o formato interno das linhas dele.
     @Test func aPlanTermIsSaidInWords() {
-        #expect(GuideGrader.planTerm("on lojas", .pt) == "a leitura da tabela \"lojas\"")
-        #expect(GuideGrader.planTerm("on lojas", .en) == "a read of the table \"lojas\"")
-        #expect(GuideGrader.planTerm("Bitmap Index Scan [eventos_sessao_brin]", .pt) == "\"Bitmap Index Scan\" no índice \"eventos_sessao_brin\"")
-        #expect(GuideGrader.planTerm("Seq Scan on eventos", .pt) == "\"Seq Scan on eventos\"")
+        #expect(GuideGrader.planTerm("on stores", .pt) == "a leitura da tabela \"stores\"")
+        #expect(GuideGrader.planTerm("on stores", .en) == "a read of the table \"stores\"")
+        #expect(GuideGrader.planTerm("Bitmap Index Scan [events_session_brin]", .pt) == "\"Bitmap Index Scan\" no índice \"events_session_brin\"")
+        #expect(GuideGrader.planTerm("Seq Scan on events", .pt) == "\"Seq Scan on events\"")
     }
 
     @Test func theExcerptIsTheStatementAsTyped() {
         #expect(SQLText.excerpt("select 1") == "select 1")
-        #expect(SQLText.excerpt("SELECT id\n  FROM pedidos") == "SELECT id FROM pedidos")
-        let long = SQLText.excerpt("INSERT INTO comentarios_arco VALUES (10, 999, NULL, 'x')")
-        #expect(long.hasPrefix("INSERT INTO comentarios_arco") && long.hasSuffix("…") && long.count <= 41)
+        #expect(SQLText.excerpt("SELECT id\n  FROM orders") == "SELECT id FROM orders")
+        let long = SQLText.excerpt("INSERT INTO comments_arc VALUES (10, 999, NULL, 'x')")
+        #expect(long.hasPrefix("INSERT INTO comments_arc") && long.hasSuffix("…") && long.count <= 41)
     }
 
     @Test func aSentenceIsNotSQL() {
         for sql in ["SELECT 1", "-- nota\nwith a as (select 1) table a", "(SELECT 1) UNION (SELECT 2)", "explain select 1"] {
             #expect(SQLText.looksLikeSQL(sql), "\(sql)")
         }
-        for prose in ["O índice não serve porque a coluna vem depois.", "", "Porque o SELECT lê tudo"] {
+        for prose in ["O índice não serve porque a coluna vem depois.", "", "Porque o SELECT lê everything"] {
             #expect(!SQLText.looksLikeSQL(prose), "\(prose)")
         }
     }

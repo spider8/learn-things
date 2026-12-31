@@ -130,7 +130,7 @@ private struct RollupMarginsFigure: View {
             }
             .frame(maxWidth: 520 * scale.figureScale)
             VStack(alignment: .leading, spacing: 6) {
-                FigureNote(lang.t("Each set, its `GROUPING(mes, metodo)` and how many rows it gives", "Cada conjunto, o `GROUPING(mes, metodo)` dele e quantas linhas ele dá"))
+                FigureNote(lang.t("Each set, its `GROUPING(month, method)` and how many rows it gives", "Cada conjunto, o `GROUPING(month, method)` dele e quantas linhas ele dá"))
                 FlowLayout(spacing: 6) {
                     ForEach(RollupSketch.Level.allCases, id: \.self) { level in
                         let on = sketch.levels.contains(level)
@@ -177,9 +177,9 @@ private struct RollupMarginsFigure: View {
 
     private func set(_ level: RollupSketch.Level) -> String {
         switch level {
-        case .cell: "(mes, metodo)"
-        case .month: "(mes)"
-        case .method: "(metodo)"
+        case .cell: "(month, method)"
+        case .month: "(month)"
+        case .method: "(method)"
         case .total: "()"
         }
     }
@@ -200,7 +200,7 @@ private struct RollupMarginsFigure: View {
         let texts = [picked.month.map { RollupSketch.months[$0] } ?? "NULL", picked.method.map { RollupSketch.methods[$0] } ?? "NULL", "\(amount / 100).\(String(amount % 100 + 100).suffix(2))", "\(level.rawValue)"]
         let tints: [Color?] = [picked.month == nil ? nil : RowInk.key, picked.method == nil ? nil : RowInk.right, tint(level), tint(level)]
         return Grid(horizontalSpacing: 5, verticalSpacing: 4) {
-            GridRow { ForEach(["mes", "metodo", "receita", "GROUPING"], id: \.self) { FigureTitle($0, color: Theme.secondary, mono: true) } }
+            GridRow { ForEach(["month", "method", "revenue", "GROUPING"], id: \.self) { FigureTitle($0, color: Theme.secondary, mono: true) } }
             GridRow {
                 ForEach(0..<4, id: \.self) { i in
                     ValueBox(text: texts[i], tint: tints[i], look: on ? .idle : .gone, width: [88, 64, 82, 70][i], height: 28, size: 12.5)
@@ -224,8 +224,8 @@ private struct RollupMarginsFigure: View {
         }
         switch level {
         case .cell: return total + lang.t(" The chosen row has both values, and `GROUPING` gives 0. Pick a cell on a margin.", " A linha escolhida tem os dois valores, e o `GROUPING` dá 0. Escolha uma célula da margem.")
-        case .month: return total + lang.t(" In the chosen row, the `NULL` in `metodo` means **all methods**.", " Na linha escolhida, o `NULL` em `metodo` quer dizer **todos os métodos**.")
-        case .method: return total + lang.t(" In the chosen row, the `NULL` in `mes` means **all months**.", " Na linha escolhida, o `NULL` em `mes` quer dizer **todos os meses**.")
+        case .month: return total + lang.t(" In the chosen row, the `NULL` in `method` means **all methods**.", " Na linha escolhida, o `NULL` em `method` quer dizer **todos os métodos**.")
+        case .method: return total + lang.t(" In the chosen row, the `NULL` in `month` means **all months**.", " Na linha escolhida, o `NULL` em `month` quer dizer **todos os meses**.")
         case .total: return total + lang.t(" In the chosen row, both `NULL`s mean **all of them**: it is the grand total.", " Na linha escolhida, os dois `NULL` querem dizer **todos**: é o total geral.")
         }
     }
@@ -361,7 +361,7 @@ struct HashOrSortedFigure: View {
                                 ForEach(now.waiting) { RowChip(text: "\($0.key) \($0.value)", tint: tint($0.key)) }
                             } most: { ForEach(GroupingSketch.file.filter { $0.key == "boleto" }) { RowChip(text: "\($0.key) \($0.value)", tint: tint($0.key)) } }
                         }
-                        ChipBox(title: lang.t("result", "resultado"), detail: "metodo, sum(valor)", tint: RowInk.kept) {
+                        ChipBox(title: lang.t("result", "resultado"), detail: "method, sum(value)", tint: RowInk.kept) {
                             ForEach(now.output) { RowChip(text: "\($0.key) \($0.sum)", tint: RowInk.kept) }
                         } most: { ForEach(moments.last!.output) { RowChip(text: "\($0.key) \($0.sum)", tint: RowInk.kept) } }
                     }

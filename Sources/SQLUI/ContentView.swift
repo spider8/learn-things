@@ -25,20 +25,20 @@ struct ContentView: View {
                     }
                 } message: {
                     Text(lang.t(
-                        "This deletes your SQL progress in both Portuguese and English: the code you wrote in exercises and examples, passed tests, viewed hints, quiz answers, read chapters, recent screens, and editor text. The loja database stays intact. This cannot be undone.",
-                        "Isso apaga o progresso de SQL em português e inglês: o código que você escreveu nos exercícios e exemplos, os testes passados, as dicas vistas, as respostas das perguntas, os capítulos lidos, as telas recentes e o texto do editor. O banco loja permanece intacto. Não dá para desfazer."
+                        "This deletes your SQL progress in both Portuguese and English: the code you wrote in exercises and examples, passed tests, viewed hints, quiz answers, read chapters, recent screens, and editor text. The store database stays intact. This cannot be undone.",
+                        "Isso apaga o progresso de SQL em português e inglês: o código que você escreveu nos exercícios e exemplos, os testes passados, as dicas vistas, as respostas das perguntas, os capítulos lidos, as telas recentes e o texto do editor. O banco store permanece intacto. Não dá para desfazer."
                     ) + lang.resetInAppPages)
                 }
-                .confirmationDialog(lang.t("Reset the loja database?", "Restaurar o banco loja?"), isPresented: Bindable(app).confirmingStoreReset) {
+                .confirmationDialog(lang.t("Reset the store database?", "Restaurar o banco store?"), isPresented: Bindable(app).confirmingStoreReset) {
                     Button(lang.t("Reset", "Restaurar"), role: .destructive) { Task { await app.resetStore() } }
                 } message: {
                     Text(app.db.hasFailed
                          ? lang.t(
-                            "The course's PostgreSQL doesn't open. If the app can't repair it, it deletes the course's own data folder (\(app.db.dataFolder)) and creates the server again, which takes about a minute. Everything committed to the loja database is lost, and so is everything your scripts created in this server. Your progress in the guide stays intact, and any other PostgreSQL on this Mac is left alone.",
-                            "O PostgreSQL do curso não abre. Se o app não conseguir consertá-lo, apaga a pasta de dados do próprio curso (\(app.db.dataFolder)) e cria o servidor de novo, o que leva cerca de um minuto. Perde-se tudo o que foi gravado com COMMIT no banco loja e tudo o que seus scripts criaram nesse servidor. Seu progresso no guia continua, e nenhum outro PostgreSQL deste Mac é tocado.")
+                            "The course's PostgreSQL doesn't open. If the app can't repair it, it deletes the course's own data folder (\(app.db.dataFolder)) and creates the server again, which takes about a minute. Everything committed to the store database is lost, and so is everything your scripts created in this server. Your progress in the guide stays intact, and any other PostgreSQL on this Mac is left alone.",
+                            "O PostgreSQL do curso não abre. Se o app não conseguir consertá-lo, apaga a pasta de dados do próprio curso (\(app.db.dataFolder)) e cria o servidor de novo, o que leva cerca de um minuto. Perde-se tudo o que foi gravado com COMMIT no banco store e tudo o que seus scripts criaram nesse servidor. Seu progresso no guia continua, e nenhum outro PostgreSQL deste Mac é tocado.")
                          : lang.t(
-                            "Everything committed to the loja database will be discarded and restored to its original state. So will what your scripts changed in the course's server: roles, parameters, other databases, tablespaces, and replication slots. Your progress in the guide stays intact.",
-                            "Tudo o que foi gravado com COMMIT no banco loja é descartado e ele volta ao estado original. O mesmo vale para o que seus scripts mudaram no servidor do curso: papéis, parâmetros, outros bancos, tablespaces e slots de replicação. Seu progresso no guia continua."))
+                            "Everything committed to the store database will be discarded and restored to its original state. So will what your scripts changed in the course's server: roles, parameters, other databases, tablespaces, and replication slots. Your progress in the guide stays intact.",
+                            "Tudo o que foi gravado com COMMIT no banco store é descartado e ele volta ao estado original. O mesmo vale para o que seus scripts mudaram no servidor do curso: papéis, parâmetros, outros bancos, tablespaces e slots de replicação. Seu progresso no guia continua."))
                 }
         case .inspector: InspectorView(route: nav.route)
         case .path(let width):
@@ -60,7 +60,7 @@ struct ContentView: View {
     }
 }
 
-/// O andamento e o fim de uma restauração do banco loja, na mesma faixa.
+/// O andamento e o fim de uma restauração do banco store, na mesma faixa.
 private struct StoreResetNotice: View {
     @Environment(CourseModel.self) private var app
     let reset: CourseModel.StoreReset
@@ -73,10 +73,10 @@ private struct StoreResetNotice: View {
                 switch reset {
                 case .running:
                     ProgressView().controlSize(.small)
-                    Text(lang.t("Resetting the loja database…", "Restaurando o banco loja…"))
+                    Text(lang.t("Resetting the store database…", "Restaurando o banco store…"))
                 case .done:
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.pass).accessibilityHidden(true)
-                    Text(lang.t("The loja database is back to its original state.", "O banco loja voltou ao estado original."))
+                    Text(lang.t("The store database is back to its original state.", "O banco store voltou ao estado original."))
                 }
                 Spacer(minLength: 0)
             }
@@ -115,14 +115,14 @@ private struct RescueNotice: View {
         let lang = app.language
         return switch rescue {
         case .settings:
-            lang.t("A parameter your scripts had saved kept PostgreSQL from opening, or asked for more memory than this Mac can spare, so the app undid the saved parameters. What you committed to the loja database is still there.",
-                   "Um parâmetro que seus scripts gravaram impedia o PostgreSQL de abrir, ou pedia mais memória do que este Mac pode ceder, e o app desfez os parâmetros gravados. O que você gravou no banco loja continua lá.")
+            lang.t("A parameter your scripts had saved kept PostgreSQL from opening, or asked for more memory than this Mac can spare, so the app undid the saved parameters. What you committed to the store database is still there.",
+                   "Um parâmetro que seus scripts gravaram impedia o PostgreSQL de abrir, ou pedia mais memória do que este Mac pode ceder, e o app desfez os parâmetros gravados. O que você gravou no banco store continua lá.")
         case .loginTrigger:
-            lang.t("An event trigger ON login kept everyone out of the loja database, so the app disabled it. What you committed is still there.",
-                   "Um event trigger ON login não deixava ninguém entrar no banco loja, e o app o desligou. O que você gravou continua lá.")
+            lang.t("An event trigger ON login kept everyone out of the store database, so the app disabled it. What you committed is still there.",
+                   "Um event trigger ON login não deixava ninguém entrar no banco store, e o app o desligou. O que você gravou continua lá.")
         case .store:
-            lang.t("The loja database no longer opened, so the app put it back to its original state. What had been committed to it is lost.",
-                   "O banco loja não abria mais, e o app o voltou ao estado original. O que tinha sido gravado nele se perdeu.")
+            lang.t("The store database no longer opened, so the app put it back to its original state. What had been committed to it is lost.",
+                   "O banco store não abria mais, e o app o voltou ao estado original. O que tinha sido gravado nele se perdeu.")
         }
     }
 }
@@ -181,7 +181,7 @@ private struct DatabaseBanner: View {
                     }
                     Button(lang.t("Try Again", "Tentar de novo")) { Task { await db.start() } }
                     if db.canReset {
-                        Button(lang.t("Reset the loja Database…", "Restaurar o banco loja…")) { app.confirmingStoreReset = true }
+                        Button(lang.t("Reset the store Database…", "Restaurar o banco store…")) { app.confirmingStoreReset = true }
                     }
                 }
                 .buttonStyle(.bordered)

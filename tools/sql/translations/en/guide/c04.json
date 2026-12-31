@@ -44,8 +44,8 @@
   "en": "One query, eight steps"
  },
  "c04-1/7:html": {
-  "src": "e5163cea00aa",
-  "en": "<p>Notice two things. First, the <code>ORDER BY</code> uses <code>pedidos</code>, an alias created in the <code>SELECT</code>: allowed, because sorting happens afterwards. Second, the <code>HAVING</code> repeats <code>count(*)</code> instead of using the alias <code>pedidos</code>: it runs before the <code>SELECT</code>, so the alias does not exist yet. Try replacing <code>HAVING count(*) &gt;= 10</code> with <code>HAVING pedidos &gt;= 10</code> and run it.</p>"
+  "src": "8c8c9492ee6f",
+  "en": "<p>Notice two things. First, the <code>ORDER BY</code> uses <code>orders</code>, an alias created in the <code>SELECT</code>: allowed, because sorting happens afterwards. Second, the <code>HAVING</code> repeats <code>count(*)</code> instead of using the alias <code>orders</code>: it runs before the <code>SELECT</code>, so the alias does not exist yet. Try replacing <code>HAVING count(*) &gt;= 10</code> with <code>HAVING orders &gt;= 10</code> and run it.</p>"
  },
  "c04-1/8:label": {
   "src": "13919213daf3",
@@ -88,8 +88,8 @@
   "en": "The Cartesian product that ON filters"
  },
  "c04-2/1:sql": {
-  "src": "4f90eec6f71c",
-  "en": "-- 3 root categories x 3 root categories = 9 combinations, no ON at all\nSELECT a.nome AS a, b.nome AS b\nFROM categorias a CROSS JOIN categorias b\nWHERE a.pai_id IS NULL AND b.pai_id IS NULL AND a.id < 12 AND b.id < 12\nORDER BY a.id, b.id;"
+  "src": "3d5a42c4b7f1",
+  "en": "-- 3 root categories x 3 root categories = 9 combinations, no ON at all\nSELECT a.name AS a, b.name AS b\nFROM categories a CROSS JOIN categories b\nWHERE a.parent_id IS NULL AND b.parent_id IS NULL AND a.id < 12 AND b.id < 12\nORDER BY a.id, b.id;"
  },
  "c04-2/2:html": {
   "src": "0db78345869b",
@@ -108,8 +108,8 @@
   "en": "Condition in the ON: every customer stays"
  },
  "c04-2/5:sql": {
-  "src": "257bdcc824f3",
-  "en": "-- How many CANCELED orders each customer has (including zero)\nSELECT c.id, c.nome, count(p.id) AS cancelados\nFROM clientes c\nLEFT JOIN pedidos p ON p.cliente_id = c.id AND p.status = 'cancelado'\nGROUP BY c.id, c.nome\nORDER BY cancelados DESC, c.id\nLIMIT 8;"
+  "src": "40ae8df9eb22",
+  "en": "-- How many CANCELED orders each customer has (including zero)\nSELECT c.id, c.name, count(p.id) AS canceled\nFROM customers c\nLEFT JOIN orders p ON p.customer_id = c.id AND p.status = 'cancelado'\nGROUP BY c.id, c.name\nORDER BY canceled DESC, c.id\nLIMIT 8;"
  },
  "c04-2/6:title": {
   "src": "a0e1750b2c6b",
@@ -148,8 +148,8 @@
   "en": "The classic report bug"
  },
  "c04-2/12/0:html": {
-  "src": "c9bdb0de4302",
-  "en": "<p>“Show every product and its 2025 sales” with <code>LEFT JOIN itens_pedido … WHERE pedidos.criado_em &gt;= '2025-01-01'</code> hides precisely the products with no sales, which were the reason for the <code>LEFT JOIN</code>. Filters on the right-hand table of a <code>LEFT JOIN</code> go in the <code>ON</code>, or in an already-filtered subquery.</p>"
+  "src": "576b42a7c94b",
+  "en": "<p>“Show every product and its 2025 sales” with <code>LEFT JOIN order_items … WHERE orders.created_at &gt;= '2025-01-01'</code> hides precisely the products with no sales, which were the reason for the <code>LEFT JOIN</code>. Filters on the right-hand table of a <code>LEFT JOIN</code> go in the <code>ON</code>, or in an already-filtered subquery.</p>"
  },
  "c04-2/13:num": {
   "src": "f5b9babc8778",
@@ -160,20 +160,20 @@
   "en": "Products and their 5-star reviews"
  },
  "c04-2/13:task": {
-  "src": "eac72301057e",
-  "en": "<p>List <strong>all</strong> products with <code>id</code>, <code>nome</code> and the number of reviews with <code>nota = 5</code> each one received (zero for those with none). Three columns: <code>id</code>, <code>nome</code>, <code>cinco_estrelas</code>.</p>"
+  "src": "dcd6705c6902",
+  "en": "<p>List <strong>all</strong> products with <code>id</code>, <code>name</code> and the number of reviews with <code>rating = 5</code> each one received (zero for those with none). Three columns: <code>id</code>, <code>name</code>, <code>five_stars</code>.</p>"
  },
  "c04-2/13:hints/0": {
   "src": "1d1c3db25b3d",
   "en": "The starter code loses products. Which clause runs after the LEFT JOIN and discards the rows padded with NULL?"
  },
  "c04-2/13:hints/1": {
-  "src": "c20ca5095db3",
-  "en": "Move the condition <code>a.nota = 5</code> into the <code>ON</code>."
+  "src": "b386caee7ed6",
+  "en": "Move the condition <code>a.rating = 5</code> into the <code>ON</code>."
  },
  "c04-2/13/x0:html": {
-  "src": "3e90f1422cec",
-  "en": "<p>With the condition in the <code>ON</code>, it takes part in the matching: products without a 5 rating come back with <code>a.id = NULL</code>, and <code>count(a.id)</code> counts zero (unlike <code>count(*)</code>, which would count 1). An equivalent alternative is to aggregate with a filter: <code>count(a.id) FILTER (WHERE a.nota = 5)</code> with the <code>LEFT JOIN</code> without the extra condition.</p>"
+  "src": "0cb44674398e",
+  "en": "<p>With the condition in the <code>ON</code>, it takes part in the matching: products without a 5 rating come back with <code>a.id = NULL</code>, and <code>count(a.id)</code> counts zero (unlike <code>count(*)</code>, which would count 1). An equivalent alternative is to aggregate with a filter: <code>count(a.id) FILTER (WHERE a.rating = 5)</code> with the <code>LEFT JOIN</code> without the extra condition.</p>"
  },
  "c04-2/14:num": {
   "src": "0d7c3f08e1f3",
@@ -184,8 +184,8 @@
   "en": "Customers and December orders"
  },
  "c04-2/14:task": {
-  "src": "dee4af81ebd9",
-  "en": "<p>For each customer (all 30), show <code>nome</code> and how many orders they placed in <strong>December 2025</strong> (Brasília time, which is the session time zone). Customers with no order in December show up with 0. Columns: <code>nome</code>, <code>pedidos_dezembro</code>.</p>",
+  "src": "a1621fdaed87",
+  "en": "<p>For each customer (all 30), show <code>name</code> and how many orders they placed in <strong>December 2025</strong> (Brasília time, which is the session time zone). Customers with no order in December show up with 0. Columns: <code>name</code>, <code>december_orders</code>.</p>",
   "allow": "portuguese"
  },
  "c04-2/14:hints/0": {
@@ -193,12 +193,12 @@
   "en": "The date condition is on the right-hand table of the LEFT JOIN."
  },
  "c04-2/14:hints/1": {
-  "src": "7199355fb45c",
-  "en": "Use a half-open range: <code>p.criado_em &gt;= '2025-12-01' AND p.criado_em &lt; '2026-01-01'</code>, inside the <code>ON</code>."
+  "src": "629624b03ad0",
+  "en": "Use a half-open range: <code>p.created_at &gt;= '2025-12-01' AND p.created_at &lt; '2026-01-01'</code>, inside the <code>ON</code>."
  },
  "c04-2/14/x0:html": {
-  "src": "d303f7758e8b",
-  "en": "<p>Two details. The half-open range (<code>&gt;=</code> start, <code>&lt;</code> end) avoids the mistake of <code>BETWEEN '2025-12-01' AND '2025-12-31'</code>, which would lose everything after 00:00 on the 31st in a <code>timestamptz</code>. And grouping by <code>c.id</code> (not just by <code>nome</code>) protects against two customers with the same name collapsing into a single group.</p>"
+  "src": "825eaf31c194",
+  "en": "<p>Two details. The half-open range (<code>&gt;=</code> start, <code>&lt;</code> end) avoids the mistake of <code>BETWEEN '2025-12-01' AND '2025-12-31'</code>, which would lose everything after 00:00 on the 31st in a <code>timestamptz</code>. And grouping by <code>c.id</code> (not just by <code>name</code>) protects against two customers with the same name collapsing into a single group.</p>"
  },
  "c04-3:title": {
   "src": "9c3d734c1ee0",
@@ -213,8 +213,8 @@
   "en": "NULL in the WHERE vanishes from both lists"
  },
  "c04-3/2:html": {
-  "src": "c93b064a4efb",
-  "en": "<p>The sum of <code>sp</code> and <code>nao_sp</code> does not add up to the total: customers with <code>cidade IS NULL</code> are neither “equal to São Paulo” nor “different from São Paulo”, they are unknown. If the business rule says an unknown city counts as “not SP”, write that: <code>cidade IS DISTINCT FROM 'São Paulo'</code>.</p>",
+  "src": "c85dcf6ee29d",
+  "en": "<p>The sum of <code>sp</code> and <code>not_sp</code> does not add up to the total: customers with <code>city IS NULL</code> are neither “equal to São Paulo” nor “different from São Paulo”, they are unknown. If the business rule says an unknown city counts as “not SP”, write that: <code>city IS DISTINCT FROM 'São Paulo'</code>.</p>",
   "allow": "portuguese"
  },
  "c04-3/3:text": {
@@ -238,12 +238,12 @@
   "en": "Three correct forms"
  },
  "c04-3/7:sql": {
-  "src": "06ee0fb6d579",
-  "en": "-- 1. Repeat the expression\nSELECT id, nome, preco * estoque AS valor_em_estoque\nFROM produtos\nWHERE preco * estoque > 50000\nORDER BY valor_em_estoque DESC;\n\n-- 2. Subquery in the FROM: the alias becomes a real column\nSELECT *\nFROM (SELECT id, nome, preco * estoque AS valor_em_estoque FROM produtos) t\nWHERE valor_em_estoque > 50000\nORDER BY valor_em_estoque DESC;\n\n-- 3. LATERAL: computes per row, still inside the FROM\nSELECT p.id, p.nome, v.valor_em_estoque\nFROM produtos p\nCROSS JOIN LATERAL (SELECT p.preco * p.estoque AS valor_em_estoque) v\nWHERE v.valor_em_estoque > 50000\nORDER BY v.valor_em_estoque DESC;"
+  "src": "997aa3b00967",
+  "en": "-- 1. Repeat the expression\nSELECT id, name, price * stock AS value_in_stock\nFROM products\nWHERE price * stock > 50000\nORDER BY value_in_stock DESC;\n\n-- 2. Subquery in the FROM: the alias becomes a real column\nSELECT *\nFROM (SELECT id, name, price * stock AS value_in_stock FROM products) t\nWHERE value_in_stock > 50000\nORDER BY value_in_stock DESC;\n\n-- 3. LATERAL: computes per row, still inside the FROM\nSELECT p.id, p.name, v.value_in_stock\nFROM products p\nCROSS JOIN LATERAL (SELECT p.price * p.stock AS value_in_stock) v\nWHERE v.value_in_stock > 50000\nORDER BY v.value_in_stock DESC;"
  },
  "c04-3/8:html": {
-  "src": "706ce5126d3d",
-  "en": "<p>The second form is not an exception to the logical order. Each <code>SELECT</code> in parentheses has a full sequence of its own, from <code>FROM</code> to <code>LIMIT</code>, and its result enters the outer <code>FROM</code> as a table. By the time the outer <code>WHERE</code> runs, the inner <code>SELECT</code> has finished, and <code>valor_em_estoque</code> is a column of <code>t</code> like any other. This holds for the result, not for the work: the planner merges the two layers, and the plan shows a single read of <code>produtos</code>, with the arithmetic inside the <code>Filter</code>.</p>"
+  "src": "1e4e0564bca2",
+  "en": "<p>The second form is not an exception to the logical order. Each <code>SELECT</code> in parentheses has a full sequence of its own, from <code>FROM</code> to <code>LIMIT</code>, and its result enters the outer <code>FROM</code> as a table. By the time the outer <code>WHERE</code> runs, the inner <code>SELECT</code> has finished, and <code>value_in_stock</code> is a column of <code>t</code> like any other. This holds for the result, not for the work: the planner merges the two layers, and the plan shows a single read of <code>products</code>, with the arithmetic inside the <code>Filter</code>.</p>"
  },
  "c04-3/9:text": {
   "src": "1223b5b32ffd",
@@ -274,17 +274,17 @@
   "en": "Unknown counts too"
  },
  "c04-3/14:task": {
-  "src": "4c14dff98679",
-  "en": "<p>Count how many customers are <strong>not</strong> from the state of São Paulo, considering that a customer with an unknown (NULL) <code>uf</code> is not from SP either. One column, one row.</p>",
+  "src": "c918855a632a",
+  "en": "<p>Count how many customers are <strong>not</strong> from the state of São Paulo, considering that a customer with an unknown (NULL) <code>state</code> is not from SP either. One column, one row.</p>",
   "allow": "portuguese"
  },
  "c04-3/14:hints/0": {
-  "src": "26a15be45eae",
-  "en": "<code>uf &lt;&gt; 'SP'</code> discards the NULLs. There is an operator that treats NULL as a comparable value."
+  "src": "31619895ccea",
+  "en": "<code>state &lt;&gt; 'SP'</code> discards the NULLs. There is an operator that treats NULL as a comparable value."
  },
  "c04-3/14/x0:html": {
-  "src": "6a9f430d4259",
-  "en": "<p><code>a IS DISTINCT FROM b</code> always returns <code>TRUE</code> or <code>FALSE</code>, never <code>NULL</code>: two NULLs are “not distinct”, and NULL versus a value is “distinct”. A more verbose equivalent: <code>WHERE uf &lt;&gt; 'SP' OR uf IS NULL</code>. Watch out: in PostgreSQL, <code>IS [NOT] DISTINCT FROM</code> cannot use a B-tree index. That matters for the positive form (<code>col IS NOT DISTINCT FROM $1</code>, “equal, counting NULL”), which in frequent queries is usually rewritten as <code>col = $1</code> (or <code>col = $1 OR (col IS NULL AND $1 IS NULL)</code> when the parameter may be null). In a negative filter like this one, which selects almost the whole table, a Seq Scan is the right plan anyway.</p>"
+  "src": "3378ed29eaca",
+  "en": "<p><code>a IS DISTINCT FROM b</code> always returns <code>TRUE</code> or <code>FALSE</code>, never <code>NULL</code>: two NULLs are “not distinct”, and NULL versus a value is “distinct”. A more verbose equivalent: <code>WHERE state &lt;&gt; 'SP' OR state IS NULL</code>. Watch out: in PostgreSQL, <code>IS [NOT] DISTINCT FROM</code> cannot use a B-tree index. That matters for the positive form (<code>col IS NOT DISTINCT FROM $1</code>, “equal, counting NULL”), which in frequent queries is usually rewritten as <code>col = $1</code> (or <code>col = $1 OR (col IS NULL AND $1 IS NULL)</code> when the parameter may be null). In a negative filter like this one, which selects almost the whole table, a Seq Scan is the right plan anyway.</p>"
  },
  "c04-3/15:num": {
   "src": "84b7cbb05181",
@@ -295,8 +295,8 @@
   "en": "Filtering on a computed value"
  },
  "c04-3/15:task": {
-  "src": "f9fb77d2eb12",
-  "en": "<p>List the key (<code>pedido_id</code>, <code>produto_id</code>) and the total value of each order item (<code>quantidade * preco_unitario</code>, column <code>total_item</code>) only for items whose total exceeds 9000. Use the name <code>total_item</code> in the filter; that is, write the query so that the filter can reference the alias. Columns: <code>pedido_id</code>, <code>produto_id</code>, <code>total_item</code>.</p>"
+  "src": "8a008a696cfe",
+  "en": "<p>List the key (<code>order_id</code>, <code>product_id</code>) and the total value of each order item (<code>quantity * unit_price</code>, column <code>total_item</code>) only for items whose total exceeds 9000. Use the name <code>total_item</code> in the filter; that is, write the query so that the filter can reference the alias. Columns: <code>order_id</code>, <code>product_id</code>, <code>total_item</code>.</p>"
  },
  "c04-3/15:hints/0": {
   "src": "c2936d9b1dec",
@@ -319,8 +319,8 @@
   "en": "A column outside the GROUP BY"
  },
  "c04-4/2:html": {
-  "src": "0c7ebd7d0b77",
-  "en": "<p>The message says that <code>c.cidade</code> must appear in the <code>GROUP BY</code> or inside an aggregate function. It makes sense: the state <code>SP</code> has several cities; which one should the database show? MySQL, in old modes, silently picked any one of them. PostgreSQL refuses.</p>"
+  "src": "9d820f01fb01",
+  "en": "<p>The message says that <code>c.city</code> must appear in the <code>GROUP BY</code> or inside an aggregate function. It makes sense: the state <code>SP</code> has several cities; which one should the database show? MySQL, in old modes, silently picked any one of them. PostgreSQL refuses.</p>"
  },
  "c04-4/3:text": {
   "src": "4df3e70267fe",
@@ -335,8 +335,8 @@
   "en": "Grouping by the PK frees the other columns"
  },
  "c04-4/5:sql": {
-  "src": "6acbf847a8d3",
-  "en": "SELECT c.id, c.nome, c.cidade, count(p.id) AS pedidos\nFROM clientes c\nLEFT JOIN pedidos p ON p.cliente_id = c.id\nGROUP BY c.id          -- nome and cidade depend on c.id\nORDER BY pedidos DESC, c.id\nLIMIT 5;"
+  "src": "b9cf881b575f",
+  "en": "SELECT c.id, c.name, c.city, count(p.id) AS orders\nFROM customers c\nLEFT JOIN orders p ON p.customer_id = c.id\nGROUP BY c.id          -- nome and cidade depend on c.id\nORDER BY orders DESC, c.id\nLIMIT 5;"
  },
  "c04-4/6:text": {
   "src": "de12b19d13d5",
@@ -351,8 +351,8 @@
   "en": "WHERE for rows, HAVING for groups"
  },
  "c04-4/8:sql": {
-  "src": "eaf2518faf69",
-  "en": "-- Customers with at least 8 DELIVERED orders, and their average ticket\nSELECT p.cliente_id,\n       count(*)                          AS entregues,\n       round(avg(pg.valor), 2)           AS ticket_medio\nFROM pedidos p\nJOIN pagamentos pg ON pg.pedido_id = p.id\nWHERE p.status = 'entregue'             -- filters rows\nGROUP BY p.cliente_id\nHAVING count(*) >= 8                     -- filters groups\nORDER BY ticket_medio DESC, p.cliente_id;"
+  "src": "5045807bed20",
+  "en": "-- Customers with at least 8 DELIVERED orders, and their average ticket\nSELECT p.customer_id,\n       count(*)                          AS delivered,\n       round(avg(pg.value), 2)           AS avg_ticket\nFROM orders p\nJOIN payments pg ON pg.order_id = p.id\nWHERE p.status = 'entregue'             -- filters rows\nGROUP BY p.customer_id\nHAVING count(*) >= 8                     -- filters groups\nORDER BY avg_ticket DESC, p.customer_id;"
  },
  "c04-4/9:html": {
   "src": "f7ff6375b044",
@@ -363,8 +363,8 @@
   "en": "HAVING without GROUP BY"
  },
  "c04-4/10:sql": {
-  "src": "c5d9ac2fa642",
-  "en": "SELECT count(*) AS produtos_sem_estoque\nFROM produtos\nWHERE estoque = 0\nHAVING count(*) > 0;   -- returns one row, or none"
+  "src": "09f623c1645e",
+  "en": "SELECT count(*) AS products_out_of_stock\nFROM products\nWHERE stock = 0\nHAVING count(*) > 0;   -- returns one row, or none"
  },
  "c04-4/11:label": {
   "src": "13919213daf3",
@@ -375,7 +375,7 @@
   "en": "GROUP BY with an alias and a position"
  },
  "c04-4/11/0:html": {
-  "src": "eaa8ce98d620",
+  "src": "2783e6db3232",
   "en": "<p>The SQL standard does not allow it, but PostgreSQL accepts <code>GROUP BY 1</code> (the position in the output list) and <code>GROUP BY alias_name</code>. It is handy for exploratory queries. In code headed for production, prefer the explicit expression: positions break silently when someone reorders the columns.</p>",
   "allow": "code"
  },
@@ -392,16 +392,16 @@
   "en": "Categories with many active products"
  },
  "c04-4/13:task": {
-  "src": "a769ed506acc",
-  "en": "<p>Show the <code>categoria_id</code> and the number of <strong>active</strong> products for the categories that have at least 4 active products. Columns: <code>categoria_id</code>, <code>ativos</code>.</p>"
+  "src": "c5a631692fcb",
+  "en": "<p>Show the <code>category_id</code> and the number of <strong>active</strong> products for the categories that have at least 4 active products. Columns: <code>category_id</code>, <code>active_count</code>.</p>"
  },
  "c04-4/13:hints/0": {
   "src": "5b1efc53b314",
   "en": "“Active” is a condition on rows; “at least 4” is on groups."
  },
  "c04-4/13/x0:html": {
-  "src": "768a991fd238",
-  "en": "<p>Putting <code>ativo</code> in the <code>HAVING</code> does not even compile (the column is not constant per group). A version that compiles but is more confusing: <code>HAVING count(*) FILTER (WHERE ativo) &gt;= 4</code> without the <code>WHERE</code>; the result changes if you also show the total number of products per category, because then the inactive ones enter the group.</p>"
+  "src": "5103e270eb50",
+  "en": "<p>Putting <code>active</code> in the <code>HAVING</code> does not even compile (the column is not constant per group). A version that compiles but is more confusing: <code>HAVING count(*) FILTER (WHERE active) &gt;= 4</code> without the <code>WHERE</code>; the result changes if you also show the total number of products per category, because then the inactive ones enter the group.</p>"
  },
  "c04-4/14:num": {
   "src": "a986db88d593",
@@ -412,16 +412,16 @@
   "en": "Expensive departments"
  },
  "c04-4/14:task": {
-  "src": "86c7766027ed",
-  "en": "<p>In the <code>funcionarios</code> table, list the departments whose <strong>sum</strong> of salaries exceeds 100,000, considering only employees hired before 2023. Columns: <code>departamento</code>, <code>folha</code> (the sum) and <code>pessoas</code> (the count).</p>"
+  "src": "eee07cd371b3",
+  "en": "<p>In the <code>employees</code> table, list the departments whose <strong>sum</strong> of salaries exceeds 100,000, considering only employees hired before 2023. Columns: <code>department</code>, <code>payroll</code> (the sum) and <code>people</code> (the count).</p>"
  },
  "c04-4/14:hints/0": {
   "src": "293094b2d0d6",
   "en": "The hire date filters rows; the sum filters groups."
  },
  "c04-4/14/x0:html": {
-  "src": "56e816f4b2ca",
-  "en": "<p>If the date condition went into the <code>HAVING</code> (for example, <code>HAVING max(admitido_em) &lt; '2023-01-01'</code>), the question would change: it would be departments in which <em>no one</em> was hired from 2023 on, with the sum of everyone. A different question, a different result.</p>"
+  "src": "aa68645b2df2",
+  "en": "<p>If the date condition went into the <code>HAVING</code> (for example, <code>HAVING max(hired_at) &lt; '2023-01-01'</code>), the question would change: it would be departments in which <em>no one</em> was hired from 2023 on, with the sum of everyone. A different question, a different result.</p>"
  },
  "c04-4/15:num": {
   "src": "f2a01a932e34",
@@ -432,12 +432,12 @@
   "en": "Trigger the grouping error"
  },
  "c04-4/15:task": {
-  "src": "8c740f1568db",
-  "en": "<p>Write a query on <code>pedidos</code> that groups by <code>status</code> and tries to show <code>cupom</code> without aggregating it. The goal is to see PostgreSQL refuse with SQLSTATE <code>42803</code>.</p>"
+  "src": "3bf05ac936bf",
+  "en": "<p>Write a query on <code>orders</code> that groups by <code>status</code> and tries to show <code>coupon</code> without aggregating it. The goal is to see PostgreSQL refuse with SQLSTATE <code>42803</code>.</p>"
  },
  "c04-4/15/x0:html": {
-  "src": "466a5745f4b5",
-  "en": "<p><code>42803</code> is <code>grouping_error</code>. To show something about the coupon per status, pick an aggregation that answers a question: <code>count(cupom)</code> (how many used a coupon), <code>array_agg(DISTINCT cupom)</code> (which coupons), <code>max(cupom)</code> (one representative, in alphabetical order).</p>"
+  "src": "e9569842244b",
+  "en": "<p><code>42803</code> is <code>grouping_error</code>. To show something about the coupon per status, pick an aggregation that answers a question: <code>count(coupon)</code> (how many used a coupon), <code>array_agg(DISTINCT coupon)</code> (which coupons), <code>max(coupon)</code> (one representative, in alphabetical order).</p>"
  },
  "c04-5:title": {
   "src": "8e29b7290f4a",
@@ -484,8 +484,8 @@
   "en": "DISTINCT ON"
  },
  "c04-5/8/0:html": {
-  "src": "60b622e83719",
-  "en": "<p>For “the first of each group”, PostgreSQL has a compact extension: <code>SELECT DISTINCT ON (categoria_id) … ORDER BY categoria_id, preco DESC</code>. It belongs to the <code>DISTINCT</code> step, but it needs the <code>ORDER BY</code> sorting to know which row of each group is “the first”. In practice, the executor sorts first and then discards the repeats (a <code>Sort</code> followed by <code>Unique</code> in the plan). That is why the <code>DISTINCT ON</code> expression has to be the start of the <code>ORDER BY</code>.</p>"
+  "src": "3882497a2c11",
+  "en": "<p>For “the first of each group”, PostgreSQL has a compact extension: <code>SELECT DISTINCT ON (category_id) … ORDER BY category_id, price DESC</code>. It belongs to the <code>DISTINCT</code> step, but it needs the <code>ORDER BY</code> sorting to know which row of each group is “the first”. In practice, the executor sorts first and then discards the repeats (a <code>Sort</code> followed by <code>Unique</code> in the plan). That is why the <code>DISTINCT ON</code> expression has to be the start of the <code>ORDER BY</code>.</p>"
  },
  "c04-5/9:title": {
   "src": "23a92d772db4",
@@ -512,12 +512,12 @@
   "en": "Each customer's most recent order"
  },
  "c04-5/13:task": {
-  "src": "d2fc03021e9d",
-  "en": "<p>For each customer who has orders, show <code>cliente_id</code>, the <code>id</code> of the most recent order (column <code>pedido_id</code>) and that order's <code>criado_em</code>. If there is a tie on the date, keep the highest <code>id</code>.</p>"
+  "src": "4142a3caa23c",
+  "en": "<p>For each customer who has orders, show <code>customer_id</code>, the <code>id</code> of the most recent order (column <code>order_id</code>) and that order's <code>created_at</code>. If there is a tie on the date, keep the highest <code>id</code>.</p>"
  },
  "c04-5/13:hints/0": {
-  "src": "9324763ecede",
-  "en": "Use <code>row_number() OVER (PARTITION BY cliente_id ORDER BY criado_em DESC, id DESC)</code> in a subquery, or <code>DISTINCT ON</code>."
+  "src": "948c6bfa9928",
+  "en": "Use <code>row_number() OVER (PARTITION BY customer_id ORDER BY created_at DESC, id DESC)</code> in a subquery, or <code>DISTINCT ON</code>."
  },
  "c04-5/13/x0:html": {
   "src": "3bb0a307d54a",
@@ -532,8 +532,8 @@
   "en": "Number the states"
  },
  "c04-5/14:task": {
-  "src": "c257d6f9c673",
-  "en": "<p>List the states that have customers, <strong>each one once</strong>, numbered in alphabetical order starting at 1. Ignore customers with no state. Columns: <code>n</code> and <code>uf</code>, sorted by <code>n</code>.</p>"
+  "src": "a32efb37bf6a",
+  "en": "<p>List the states that have customers, <strong>each one once</strong>, numbered in alphabetical order starting at 1. Ignore customers with no state. Columns: <code>n</code> and <code>state</code>, sorted by <code>n</code>.</p>"
  },
  "c04-5/14:hints/0": {
   "src": "344fac9ed72c",
@@ -544,8 +544,8 @@
   "en": "The repeats have to go <em>before</em> the numbering: in an inner level, or in <code>GROUP BY</code>, which runs before the window functions."
  },
  "c04-5/14/x0:html": {
-  "src": "8f495429f5ce",
-  "en": "<p>In the starting code, <code>row_number()</code> gives each customer a different number, and only then does <code>DISTINCT</code> compare the pairs (<code>n</code>, <code>uf</code>). No pair repeats, so it removes nothing. With <code>DISTINCT</code> in the inner layer, the numbering receives one row per state. <code>GROUP BY uf</code> at the same level also works, because the groups are formed before the window functions.</p>"
+  "src": "9d97f6082e31",
+  "en": "<p>In the starting code, <code>row_number()</code> gives each customer a different number, and only then does <code>DISTINCT</code> compare the pairs (<code>n</code>, <code>state</code>). No pair repeats, so it removes nothing. With <code>DISTINCT</code> in the inner layer, the numbering receives one row per state. <code>GROUP BY state</code> at the same level also works, because the groups are formed before the window functions.</p>"
  },
  "c04-5/15:num": {
   "src": "92ca2f1402eb",
@@ -556,16 +556,16 @@
   "en": "Each payment method's share"
  },
  "c04-5/15:task": {
-  "src": "5e57ae4c6ad8",
-  "en": "<p>For each payment <code>metodo</code>, show the total amount paid (<code>total</code>, only payments with <code>pago_em</code> filled in) and that method's percentage share of the grand total (<code>pct</code>, rounded to 1 decimal place). Do it in a single query, without subqueries.</p>"
+  "src": "2e348732c679",
+  "en": "<p>For each payment <code>method</code>, show the total amount paid (<code>total</code>, only payments with <code>paid_at</code> filled in) and that method's percentage share of the grand total (<code>pct</code>, rounded to 1 decimal place). Do it in a single query, without subqueries.</p>"
  },
  "c04-5/15:hints/0": {
   "src": "335c92bb1c8b",
   "en": "Aggregate by method and, over the grouped result, use a window function with an empty window."
  },
  "c04-5/15/x0:html": {
-  "src": "9f2e598ce261",
-  "en": "<p>The inner aggregate (<code>sum(valor)</code>) is computed per group; the outer window function (<code>sum(…) OVER ()</code>) adds those results up across all groups. The logical order is what makes this construction valid: group first, then window.</p>"
+  "src": "4e7af8fb503a",
+  "en": "<p>The inner aggregate (<code>sum(value)</code>) is computed per group; the outer window function (<code>sum(…) OVER ()</code>) adds those results up across all groups. The logical order is what makes this construction valid: group first, then window.</p>"
  },
  "c04-6:title": {
   "src": "480256ed6547",
@@ -600,8 +600,8 @@
   "en": "Physical order changes with an UPDATE"
  },
  "c04-6/6:sql": {
-  "src": "1579147a3dc0",
-  "en": "-- Run it and watch the order. The script runs in a rolled-back transaction.\nSELECT id, nome FROM categorias LIMIT 3;\nUPDATE categorias SET nome = nome WHERE id = 1;  -- creates a new version of row 1 at the end of the table\nSELECT id, nome FROM categorias LIMIT 3;"
+  "src": "71a9b87d391b",
+  "en": "-- Run it and watch the order. The script runs in a rolled-back transaction.\nSELECT id, name FROM categories LIMIT 3;\nUPDATE categories SET name = name WHERE id = 1;  -- creates a new version of row 1 at the end of the table\nSELECT id, name FROM categories LIMIT 3;"
  },
  "c04-6/7:html": {
   "src": "7cdbfb78b290",
@@ -644,8 +644,8 @@
   "en": "The five most expensive products"
  },
  "c04-6/15:task": {
-  "src": "45ab9e27d509",
-  "en": "<p>List the <code>nome</code> and <code>preco</code> of the 5 most expensive products, from most to least expensive. If prices tie, order by ascending <code>id</code>. The row order will be checked.</p>"
+  "src": "152321c1aea6",
+  "en": "<p>List the <code>name</code> and <code>price</code> of the 5 most expensive products, from most to least expensive. If prices tie, order by ascending <code>id</code>. The row order will be checked.</p>"
  },
  "c04-6/15/x0:html": {
   "src": "f6be6ad82baf",
@@ -660,8 +660,8 @@
   "en": "Second page of the catalog"
  },
  "c04-6/16:task": {
-  "src": "3a3d73e48893",
-  "en": "<p>The catalog shows active products sorted by <code>nome</code> (and by <code>id</code> as a tie-breaker), 10 per page. Return the <strong>second page</strong>: columns <code>id</code> and <code>nome</code>.</p>"
+  "src": "473890cc4ab4",
+  "en": "<p>The catalog shows active products sorted by <code>name</code> (and by <code>id</code> as a tie-breaker), 10 per page. Return the <strong>second page</strong>: columns <code>id</code> and <code>name</code>.</p>"
  },
  "c04-6/16:hints/0": {
   "src": "efb83e4b30b2",
@@ -680,8 +680,8 @@
   "en": "Cities tied at the top"
  },
  "c04-6/17:task": {
-  "src": "1073bfceb864",
-  "en": "<p>Which cities have the most customers? Return <code>cidade</code> and <code>clientes</code> for the leading city <strong>and any other city tied with it</strong>. Ignore customers without a city.</p>"
+  "src": "b34eae437755",
+  "en": "<p>Which cities have the most customers? Return <code>city</code> and <code>customers</code> for the leading city <strong>and any other city tied with it</strong>. Ignore customers without a city.</p>"
  },
  "c04-6/17:hints/0": {
   "src": "91e95cdce383",
@@ -708,8 +708,8 @@
   "en": "The filter written last is applied first"
  },
  "c04-7/3:html": {
-  "src": "d89223ad424c",
-  "en": "<p>In the plan, <code>status = 'cancelado'</code> appears as a <code>Filter</code> on the <code>pedidos</code> scan and <code>uf = 'SP'</code> as a filter on the <code>clientes</code> scan: each condition was pushed down to the table it belongs to, before the join, and the subquery <code>(SELECT * FROM pedidos)</code> disappeared from the plan. Compare how many rows go through each point:</p>"
+  "src": "9cb035cbdc20",
+  "en": "<p>In the plan, <code>status = 'cancelado'</code> appears as a <code>Filter</code> on the <code>orders</code> scan and <code>state = 'SP'</code> as a filter on the <code>customers</code> scan: each condition was pushed down to the table it belongs to, before the join, and the subquery <code>(SELECT * FROM orders)</code> disappeared from the plan. Compare how many rows go through each point:</p>"
  },
  "c04-7/4:title": {
   "src": "19d11f067201",
@@ -724,8 +724,8 @@
   "en": "ORDER BY + LIMIT handled by the index"
  },
  "c04-7/6:html": {
-  "src": "910fab1b083c",
-  "en": "<p>There is no <code>Sort</code> node: the index on <code>pedidos(criado_em)</code> is read backwards (<code>Index Scan Backward</code>) and the executor stops after 3 rows. Logically, the query “sorted everything and cut”; physically, it read three index entries.</p>"
+  "src": "d2b3b9312dc2",
+  "en": "<p>There is no <code>Sort</code> node: the index on <code>orders(created_at)</code> is read backwards (<code>Index Scan Backward</code>) and the executor stops after 3 rows. Logically, the query “sorted everything and cut”; physically, it read three index entries.</p>"
  },
  "c04-7/7:label": {
   "src": "f270bd9cc0b8",
@@ -752,12 +752,12 @@
   "en": "Read the plan"
  },
  "c04-7/9:task": {
-  "src": "ea8dc5b7bf8d",
-  "en": "<p>Run <code>EXPLAIN (COSTS OFF)</code> on the query below and answer: in which plan node is the condition <code>pr.preco &gt; 1000</code> applied? And the condition <code>i.quantidade &gt; 1</code>? Does the <code>ORDER BY</code> produce a <code>Sort</code> node?</p>\n    <p><code>SELECT pr.nome, i.quantidade FROM itens_pedido i JOIN produtos pr ON pr.id = i.produto_id WHERE pr.preco &gt; 1000 AND i.quantidade &gt; 1 ORDER BY pr.nome;</code></p>"
+  "src": "db806a155083",
+  "en": "<p>Run <code>EXPLAIN (COSTS OFF)</code> on the query below and answer: in which plan node is the condition <code>pr.price &gt; 1000</code> applied? And the condition <code>i.quantity &gt; 1</code>? Does the <code>ORDER BY</code> produce a <code>Sort</code> node?</p>\n    <p><code>SELECT pr.name, i.quantity FROM order_items i JOIN products pr ON pr.id = i.product_id WHERE pr.price &gt; 1000 AND i.quantity &gt; 1 ORDER BY pr.name;</code></p>"
  },
  "c04-7/9/x0:html": {
-  "src": "2d08a81bb416",
-  "en": "<p>Each condition appears as a <code>Filter</code> on its own table's scan, before the join: <code>preco &gt; 1000</code> on the <code>produtos</code> scan and <code>quantidade &gt; 1</code> on the <code>itens_pedido</code> scan. Since there is no index on <code>produtos(nome)</code> and the join does not preserve that order, the plan ends with a <code>Sort</code> on <code>pr.nome</code>. If you run <code>CREATE INDEX ON produtos (nome)</code> within the same example, the plan probably does not change: with 34 products, sorting in memory is cheaper than any alternative.</p>"
+  "src": "61e14b21ee5a",
+  "en": "<p>Each condition appears as a <code>Filter</code> on its own table's scan, before the join: <code>price &gt; 1000</code> on the <code>products</code> scan and <code>quantity &gt; 1</code> on the <code>order_items</code> scan. Since there is no index on <code>products(name)</code> and the join does not preserve that order, the plan ends with a <code>Sort</code> on <code>pr.name</code>. If you run <code>CREATE INDEX ON products (name)</code> within the same example, the plan probably does not change: with 34 products, sorting in memory is cheaper than any alternative.</p>"
  },
  "c04-7/10:label": {
   "src": "50c498779dda",
@@ -804,8 +804,8 @@
   "en": "Customers above their own state's average"
  },
  "c04-8/1:task": {
-  "src": "bc94761a6389",
-  "en": "<p>List the customers whose number of orders is <strong>greater than the average number of orders per customer in their state (UF)</strong> (count in the average only customers who have at least one order, and ignore customers without a state). Columns: <code>nome</code>, <code>uf</code>, <code>pedidos</code>, <code>media_uf</code> (rounded to 2 decimal places).</p>"
+  "src": "5802f57fb905",
+  "en": "<p>List the customers whose number of orders is <strong>greater than the average number of orders per customer in their state (UF)</strong> (count in the average only customers who have at least one order, and ignore customers without a state). Columns: <code>name</code>, <code>state</code>, <code>orders</code>, <code>state_avg</code> (rounded to 2 decimal places).</p>"
  },
  "c04-8/1:hints/0": {
   "src": "dd37bdb2a050",
@@ -816,8 +816,8 @@
   "en": "You will need an outer layer to filter on the comparison with the window function."
  },
  "c04-8/1/x0:html": {
-  "src": "16b94983945d",
-  "en": "<p>Three steps in sequence: the <code>GROUP BY</code> produces one row per customer; the window function <code>avg(count(*)) OVER (PARTITION BY uf)</code> computes, for each grouped row, the average for its state; and the filter needs an outer layer because window functions cannot appear in the <code>WHERE</code> or the <code>HAVING</code>. The <code>round</code> stays in the output only: comparing with an average that is already rounded goes wrong when the difference is smaller than half a hundredth.</p>"
+  "src": "a6ba0827c84a",
+  "en": "<p>Three steps in sequence: the <code>GROUP BY</code> produces one row per customer; the window function <code>avg(count(*)) OVER (PARTITION BY state)</code> computes, for each grouped row, the average for its state; and the filter needs an outer layer because window functions cannot appear in the <code>WHERE</code> or the <code>HAVING</code>. The <code>round</code> stays in the output only: comparing with an average that is already rounded goes wrong when the difference is smaller than half a hundredth.</p>"
  },
  "c04-8/2:num": {
   "src": "97ca0730c880",
@@ -828,20 +828,20 @@
   "en": "Each category's top month"
  },
  "c04-8/2:task": {
-  "src": "c251b1b97788",
-  "en": "<p>For each product sold, consider the item revenue (<code>quantidade * preco_unitario</code>) in orders that were not canceled. Group by <strong>the product's category</strong> (the product's own <code>categoria_id</code>, without walking up the hierarchy) and by month (<code>date_trunc('month', criado_em)</code>). For each category, return the month with the highest revenue and the revenue. Columns: <code>categoria_id</code>, <code>mes</code> (as a <code>date</code>), <code>receita</code>. If months tie, keep the earliest month.</p>"
+  "src": "4e707eb8c030",
+  "en": "<p>For each product sold, consider the item revenue (<code>quantity * unit_price</code>) in orders that were not canceled. Group by <strong>the product's category</strong> (the product's own <code>category_id</code>, without walking up the hierarchy) and by month (<code>date_trunc('month', created_at)</code>). For each category, return the month with the highest revenue and the revenue. Columns: <code>category_id</code>, <code>month</code> (as a <code>date</code>), <code>revenue</code>. If months tie, keep the earliest month.</p>"
  },
  "c04-8/2:hints/0": {
-  "src": "fbc703b66a37",
-  "en": "Join <code>itens_pedido</code>, <code>pedidos</code> and <code>produtos</code>; <code>WHERE</code> for canceled orders; <code>GROUP BY</code> category and month."
+  "src": "e3775467e822",
+  "en": "Join <code>order_items</code>, <code>orders</code> and <code>products</code>; <code>WHERE</code> for canceled orders; <code>GROUP BY</code> category and month."
  },
  "c04-8/2:hints/1": {
-  "src": "71ac25ff0a46",
-  "en": "For “the top of each group”, <code>DISTINCT ON (categoria_id) … ORDER BY categoria_id, receita DESC, mes</code>."
+  "src": "5954721e4bef",
+  "en": "For “the top of each group”, <code>DISTINCT ON (category_id) … ORDER BY category_id, revenue DESC, month</code>."
  },
  "c04-8/2/x0:html": {
-  "src": "2c85f4d0b9a9",
-  "en": "<p>Here the logical order works in your favor: the <code>GROUP BY</code> produces one row per (category, month), the <code>ORDER BY</code> sorts those grouped rows (and can use the aliases <code>receita</code> and <code>mes</code>), and <code>DISTINCT ON</code> keeps the first one of each category. One subtle point: <code>date_trunc</code> on a <code>timestamptz</code> truncates in the session time zone (<code>America/Sao_Paulo</code>); on a server configured for UTC, orders placed after 9 p.m. on the last day of the month would fall into the next month.</p>"
+  "src": "60e7b78b87dc",
+  "en": "<p>Here the logical order works in your favor: the <code>GROUP BY</code> produces one row per (category, month), the <code>ORDER BY</code> sorts those grouped rows (and can use the aliases <code>revenue</code> and <code>month</code>), and <code>DISTINCT ON</code> keeps the first one of each category. One subtle point: <code>date_trunc</code> on a <code>timestamptz</code> truncates in the session time zone (<code>America/Sao_Paulo</code>); on a server configured for UTC, orders placed after 9 p.m. on the last day of the month would fall into the next month.</p>"
  },
  "c04-9:title": {
   "src": "3c7fd301b5d3",

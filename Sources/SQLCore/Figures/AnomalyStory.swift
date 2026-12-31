@@ -58,16 +58,16 @@ public struct AnomalyStory: Sendable {
         self.anomaly = anomaly
         self.level = level
         let begin = "BEGIN ISOLATION LEVEL \(level.rawValue)"
-        let balance = "SELECT saldo FROM contas WHERE id = "
-        let count = "SELECT count(*) FROM plantao WHERE de_plantao"
-        let totals = "SELECT count(*), sum(saldo) FROM contas"
-        func leave(_ name: String) -> String { "UPDATE plantao SET de_plantao = false WHERE medico = '\(name)'" }
+        let balance = "SELECT balance FROM accounts WHERE id = "
+        let count = "SELECT count(*) FROM on_call_shifts WHERE on_call"
+        let totals = "SELECT count(*), sum(balance) FROM accounts"
+        func leave(_ name: String) -> String { "UPDATE on_call_shifts SET on_call = false WHERE doctor = '\(name)'" }
         let start: [Row]
         switch anomaly {
         case .changingRead:
             start = [Row(name: "Ana", value: 1_000), Row(name: "Bruno", value: 500)]
             steps = [Step(session: "A", sql: balance + "1", act: .one("Ana")),
-                     Step(session: "B", sql: "UPDATE contas SET saldo = 0 WHERE id = 1", act: .set("Ana", 0)),
+                     Step(session: "B", sql: "UPDATE accounts SET balance = 0 WHERE id = 1", act: .set("Ana", 0)),
                      Step(session: "A", sql: balance + "1", act: .one("Ana")),
                      Step(session: "B", sql: "COMMIT", act: .commit),
                      Step(session: "A", sql: balance + "1", act: .one("Ana")),
@@ -75,14 +75,14 @@ public struct AnomalyStory: Sendable {
         case .phantom:
             start = [Row(name: "Ana", value: 1_000), Row(name: "Bruno", value: 500)]
             steps = [Step(session: "A", sql: totals, act: .total),
-                     Step(session: "B", sql: "INSERT INTO contas VALUES (3, 'Carla', 250)", act: .insert(Row(name: "Carla", value: 250))),
+                     Step(session: "B", sql: "INSERT INTO accounts VALUES (3, 'Carla', 250)", act: .insert(Row(name: "Carla", value: 250))),
                      Step(session: "A", sql: totals, act: .total),
                      Step(session: "A", sql: "COMMIT", act: .commit)]
         case .readSkew:
             start = [Row(name: "Ana", value: 100), Row(name: "Bruno", value: 100)]
             steps = [Step(session: "A", sql: balance + "1", act: .one("Ana")),
-                     Step(session: "B", sql: "UPDATE contas SET saldo = saldo - 50 WHERE id = 1", act: .add("Ana", -50)),
-                     Step(session: "B", sql: "UPDATE contas SET saldo = saldo + 50 WHERE id = 2", act: .add("Bruno", 50)),
+                     Step(session: "B", sql: "UPDATE accounts SET balance = balance - 50 WHERE id = 1", act: .add("Ana", -50)),
+                     Step(session: "B", sql: "UPDATE accounts SET balance = balance + 50 WHERE id = 2", act: .add("Bruno", 50)),
                      Step(session: "B", sql: "COMMIT", act: .commit),
                      Step(session: "A", sql: balance + "2", act: .one("Bruno")),
                      Step(session: "A", sql: "COMMIT", act: .commit)]
@@ -90,8 +90,8 @@ public struct AnomalyStory: Sendable {
             start = [Row(name: "Ana", value: 100)]
             steps = [Step(session: "A", sql: balance + "1", act: .one("Ana")),
                      Step(session: "B", sql: balance + "1", act: .one("Ana")),
-                     Step(session: "A", sql: "UPDATE contas SET saldo = 150 WHERE id = 1", act: .set("Ana", 150)),
-                     Step(session: "B", sql: "UPDATE contas SET saldo = 80 WHERE id = 1", act: .set("Ana", 80)),
+                     Step(session: "A", sql: "UPDATE accounts SET balance = 150 WHERE id = 1", act: .set("Ana", 150)),
+                     Step(session: "B", sql: "UPDATE accounts SET balance = 80 WHERE id = 1", act: .set("Ana", 80)),
                      Step(session: "A", sql: "COMMIT", act: .commit),
                      Step(session: "B", sql: "COMMIT", act: .commit)]
         case .writeSkew:

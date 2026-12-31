@@ -20,8 +20,8 @@ public struct ClockSweep: Sendable, Equatable {
     /// O anel de verdade tem 32 páginas (256 kB); aqui, duas.
     public static let ringSize = 2
     public static let opening = [
-        Buffer(page: "pg_class 0", usage: 5), Buffer(page: "contas_pkey 3", usage: 4), Buffer(page: "contas 0", usage: 1),
-        Buffer(page: "pedidos 3", usage: 1, dirty: true), Buffer(page: "contas 1", usage: 2), Buffer(page: "itens 7", usage: 0),
+        Buffer(page: "pg_class 0", usage: 5), Buffer(page: "accounts_pkey 3", usage: 4), Buffer(page: "accounts 0", usage: 1),
+        Buffer(page: "orders 3", usage: 1, dirty: true), Buffer(page: "accounts 1", usage: 2), Buffer(page: "items 7", usage: 0),
     ]
 
     public private(set) var buffers = Self.opening
@@ -39,9 +39,9 @@ public struct ClockSweep: Sendable, Equatable {
         last = .hit(slot)
     }
 
-    /// A varredura pede a próxima página de `grande`.
+    /// A varredura pede a próxima página de `big`.
     public mutating func scan(ring usesRing: Bool) {
-        let next = Buffer(page: "grande \(scanned)", usage: 1, scanned: true)
+        let next = Buffer(page: "big \(scanned)", usage: 1, scanned: true)
         defer { scanned += 1 }
         if usesRing {
             ring.removeAll { !buffers[$0].scanned || buffers[$0].usage > 1 }

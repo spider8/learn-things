@@ -12,9 +12,9 @@ struct PrivilegeFigure: View {
         VStack(spacing: 14) {
             VStack(spacing: 8) {
                 FigurePicker(label: lang.t("Who asks", "Quem pede"), selection: $path.who, options: PrivilegePath.Who.allCases.map {
-                    ($0, $0 == .brunoReading ? lang.t("c27_bruno, after SET ROLE c27_leitura", "c27_bruno, depois de SET ROLE c27_leitura") : $0.rawValue)
+                    ($0, $0 == .brunoReading ? lang.t("c27_bruno, after SET ROLE c27_read", "c27_bruno, depois de SET ROLE c27_read") : $0.rawValue)
                 })
-                FigurePicker(label: lang.t("What they ask", "O que pede"), selection: $path.command, options: [(.number, "SELECT numero"), (.cpf, "SELECT cpf"), (.insert, "INSERT")])
+                FigurePicker(label: lang.t("What they ask", "O que pede"), selection: $path.command, options: [(.number, "SELECT number"), (.cpf, "SELECT cpf"), (.insert, "INSERT")])
             }
             FigureSteps(notes: path.doors.indices.map(note), pace: .milliseconds(2800)) { step in PrivilegeDoors(path: path, step: step) }
                 .id(path)
@@ -27,10 +27,10 @@ struct PrivilegeFigure: View {
         case .identity:
             switch path.who {
             case .superuser: return lang.t("A superuser doesn't go through any ACL. That's why the application shouldn't connect as one.", "Um superusuário não passa por ACL nenhuma. É por isso que a aplicação não deve se conectar como um.")
-            case .ana: return lang.t("Ana inherits from `c27_leitura`: what was granted to either of the two counts.", "Ana herda de `c27_leitura`: vale o que foi concedido a qualquer uma das duas.")
-            case .bruno: return lang.t("Bruno inherits from `c27_escrita`. Bruno is also a member of `c27_leitura`, but **without inheriting**: it would have to be assumed.", "Bruno herda de `c27_escrita`. Também é membro de `c27_leitura`, mas **sem herdar**: teria de assumi-la.")
-            case .brunoReading: return lang.t("After `SET ROLE`, Bruno **is** `c27_leitura`. What came from `c27_escrita` stayed behind.", "Depois do `SET ROLE`, Bruno **é** `c27_leitura`. O que vinha de `c27_escrita` ficou para trás.")
-            case .owner: return lang.t("`c27_dono` owns other tables, but this one belongs to `postgres`. Here it's a role like any other.", "`c27_dono` é dona de outras tabelas, mas esta é de `postgres`. Aqui ela é uma role como as outras.")
+            case .ana: return lang.t("Ana inherits from `c27_read`: what was granted to either of the two counts.", "Ana herda de `c27_read`: vale o que foi concedido a qualquer uma das duas.")
+            case .bruno: return lang.t("Bruno inherits from `c27_write`. Bruno is also a member of `c27_read`, but **without inheriting**: it would have to be assumed.", "Bruno herda de `c27_write`. Também é membro de `c27_read`, mas **sem herdar**: teria de assumi-la.")
+            case .brunoReading: return lang.t("After `SET ROLE`, Bruno **is** `c27_read`. What came from `c27_write` stayed behind.", "Depois do `SET ROLE`, Bruno **é** `c27_read`. O que vinha de `c27_write` ficou para trás.")
+            case .owner: return lang.t("`c27_owner` owns other tables, but this one belongs to `postgres`. Here it's a role like any other.", "`c27_owner` é dona de outras tabelas, mas esta é de `postgres`. Aqui ela é uma role como as outras.")
             default: return lang.t("`\(path.who.rawValue)` doesn't inherit from anyone. Only what was granted to it, or to `PUBLIC`, counts.", "`\(path.who.rawValue)` não herda de ninguém. Só vale o que foi concedido a ela, ou a `PUBLIC`.")
             }
         case .schema:
@@ -39,10 +39,10 @@ struct PrivilegeFigure: View {
             return last ? lang.t("`a` is `INSERT`, and it was granted on the whole table. **Allowed**, without looking at any column.", "`a` é `INSERT`, e foi concedido na tabela inteira. **Permitido**, sem olhar coluna nenhuma.")
                 : lang.t("The table's ACL has no `\(path.command.letter)` for them. It isn't a refusal yet: the privilege may be on the columns.", "A ACL da tabela não tem `\(path.command.letter)` para ela. Ainda não é uma recusa: o privilégio pode estar nas colunas.")
         case .column:
-            if path.allowed { return lang.t("The column `numero` has `r` for `c27_leitura`. **Allowed**.", "A coluna `numero` tem `r` para `c27_leitura`. **Permitido**.") }
+            if path.allowed { return lang.t("The column `number` has `r` for `c27_read`. **Allowed**.", "A coluna `number` tem `r` para `c27_read`. **Permitido**.") }
             return path.command == .cpf
                 ? lang.t("Nobody received `r` on `cpf`. Error **42501**, and `SELECT *` fails for the same reason.", "Ninguém recebeu `r` em `cpf`. Erro **42501**, e o `SELECT *` falha pelo mesmo motivo.")
-                : lang.t("No entry opens for them. Error **42501**: permission denied for table notas_fiscais.", "Nenhuma entrada abre para ela. Erro **42501**: permission denied for table notas_fiscais.")
+                : lang.t("No entry opens for them. Error **42501**: permission denied for table fiscal_invoices.", "Nenhuma entrada abre para ela. Erro **42501**: permission denied for table fiscal_invoices.")
         }
     }
 }

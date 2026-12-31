@@ -4,11 +4,11 @@
    {
     "pt": "conferindo se a FK ainda é a mesma de antes",
     "en": "checking that the FK is still the one from before",
-    "setup": "CREATE TEMP TABLE fk_antes AS SELECT oid FROM pg_constraint WHERE conrelid = 'transferencias'::regclass AND contype = 'f';",
-    "verify": "SELECT c.conname, c.condeferrable, c.condeferred, c.oid IN (SELECT oid FROM fk_antes) AS mesma_fk\nFROM pg_constraint c\nWHERE c.conrelid = 'transferencias'::regclass AND c.contype = 'f'\nORDER BY c.conname;",
+    "setup": "CREATE TEMP TABLE fk_before AS SELECT oid FROM pg_constraint WHERE conrelid = 'transfers'::regclass AND contype = 'f';",
+    "verify": "SELECT c.conname, c.condeferrable, c.condeferred, c.oid IN (SELECT oid FROM fk_before) AS same_fk\nFROM pg_constraint c\nWHERE c.conrelid = 'transfers'::regclass AND c.contype = 'f'\nORDER BY c.conname;",
     "says": [
      {
-      "column": "mesma_fk",
+      "column": "same_fk",
       "pt": "A FK ficou adiável, mas foi recriada. O enunciado pede para mudar a que já existe, sem apagá-la.",
       "en": "The foreign key is deferrable now, but it was recreated. The prompt asks you to change the existing one, without dropping it."
      }
@@ -16,13 +16,13 @@
    }
   ],
   "rejects": [
-   "ALTER TABLE transferencias DROP CONSTRAINT transferencias_de_fkey; ALTER TABLE transferencias ADD CONSTRAINT transferencias_de_fkey FOREIGN KEY (de) REFERENCES contas DEFERRABLE INITIALLY DEFERRED;",
-   "ALTER TABLE transferencias DROP CONSTRAINT transferencias_de_fkey, ADD CONSTRAINT transferencias_de_fkey FOREIGN KEY (de) REFERENCES contas (id) DEFERRABLE INITIALLY DEFERRED;",
-   "ALTER TABLE transferencias ALTER CONSTRAINT transferencias_de_fkey DEFERRABLE;"
+   "ALTER TABLE transfers DROP CONSTRAINT transfers_from_account_fkey; ALTER TABLE transfers ADD CONSTRAINT transfers_from_account_fkey FOREIGN KEY (from_account) REFERENCES accounts DEFERRABLE INITIALLY DEFERRED;",
+   "ALTER TABLE transfers DROP CONSTRAINT transfers_from_account_fkey, ADD CONSTRAINT transfers_from_account_fkey FOREIGN KEY (from_account) REFERENCES accounts (id) DEFERRABLE INITIALLY DEFERRED;",
+   "ALTER TABLE transfers ALTER CONSTRAINT transfers_from_account_fkey DEFERRABLE;"
   ],
   "accepts": [
-   "ALTER TABLE c18.transferencias ALTER CONSTRAINT transferencias_de_fkey INITIALLY DEFERRED;",
-   "ALTER TABLE transferencias ALTER CONSTRAINT transferencias_de_fkey INITIALLY DEFERRED DEFERRABLE;"
+   "ALTER TABLE c18.transfers ALTER CONSTRAINT transfers_from_account_fkey INITIALLY DEFERRED;",
+   "ALTER TABLE transfers ALTER CONSTRAINT transfers_from_account_fkey INITIALLY DEFERRED DEFERRABLE;"
   ]
  },
  "c18-e13": {
@@ -30,49 +30,49 @@
    {
     "pt": "com a Carla podendo pagar e o Bruno não",
     "en": "with Carla able to pay and Bruno not",
-    "setup": "UPDATE contas SET saldo = 100 WHERE id = 2; UPDATE contas SET saldo = 900 WHERE id = 3;"
+    "setup": "UPDATE accounts SET balance = 100 WHERE id = 2; UPDATE accounts SET balance = 900 WHERE id = 3;"
    },
    {
     "pt": "com os dois podendo pagar, um deles com exatamente 300",
     "en": "with both able to pay, one of them with exactly 300",
-    "setup": "UPDATE contas SET saldo = 300 WHERE id = 2; UPDATE contas SET saldo = 900 WHERE id = 3;"
+    "setup": "UPDATE accounts SET balance = 300 WHERE id = 2; UPDATE accounts SET balance = 900 WHERE id = 3;"
    },
    {
     "pt": "contando quantas instruções gravaram as mudanças",
     "en": "counting how many statements wrote the changes",
-    "verify": "SELECT count(DISTINCT x.comando) AS instrucoes FROM (\n  SELECT cmin::text AS comando FROM contas WHERE xmin = pg_current_xact_id()::xid\n  UNION ALL\n  SELECT cmin::text FROM transferencias WHERE xmin = pg_current_xact_id()::xid\n) x;",
+    "verify": "SELECT count(DISTINCT x.command) AS statements FROM (\n  SELECT cmin::text AS command FROM accounts WHERE xmin = pg_current_xact_id()::xid\n  UNION ALL\n  SELECT cmin::text FROM transfers WHERE xmin = pg_current_xact_id()::xid\n) x;",
     "says": [
      {
-      "column": "instrucoes",
-      "pt": "Os saldos e as transferências estão certos, mas vieram de {instrucoes} instruções. O enunciado pede uma só.",
-      "en": "The balances and the transfers are right, but they came from {instrucoes} statements. The prompt asks for a single one."
+      "column": "statements",
+      "pt": "Os saldos e as transferências estão certos, mas vieram de {statements} instruções. O enunciado pede uma só.",
+      "en": "The balances and the transfers are right, but they came from {statements} statements. The prompt asks for a single one."
      }
     ]
    }
   ],
   "rejects": [
-   "UPDATE contas SET saldo = saldo - 300 WHERE id = 2; UPDATE contas SET saldo = saldo + 300 WHERE id = 1; INSERT INTO transferencias (de, para, valor) VALUES (2, 1, 300);",
-   "WITH d AS (UPDATE contas SET saldo = saldo - 300 WHERE id = 2 RETURNING id), c AS (UPDATE contas SET saldo = saldo + 300 WHERE id = 1) INSERT INTO transferencias (de, para, valor) SELECT id, 1, 300 FROM d;",
-   "WITH d AS (UPDATE contas SET saldo = saldo - 300 WHERE id IN (2, 3) AND saldo > 300 RETURNING id), c AS (UPDATE contas SET saldo = saldo + 300 * (SELECT count(*) FROM d) WHERE id = 1) INSERT INTO transferencias (de, para, valor) SELECT id, 1, 300 FROM d;",
-   "WITH d AS (UPDATE contas SET saldo = saldo - 300 WHERE id IN (2, 3) AND saldo >= 300 RETURNING id), c AS (UPDATE contas SET saldo = saldo + 300 WHERE id = 1 AND EXISTS (SELECT 1 FROM d)) INSERT INTO transferencias (de, para, valor) SELECT id, 1, 300 FROM d;",
-   "INSERT INTO transferencias (de, para, valor) SELECT id, 1, 300 FROM contas WHERE id IN (2, 3) AND saldo >= 300; UPDATE contas SET saldo = saldo + 300 * (SELECT count(*) FROM transferencias) WHERE id = 1; UPDATE contas SET saldo = saldo - 300 WHERE id IN (SELECT de FROM transferencias);"
+   "UPDATE accounts SET balance = balance - 300 WHERE id = 2; UPDATE accounts SET balance = balance + 300 WHERE id = 1; INSERT INTO transfers (from_account, to_account, value) VALUES (2, 1, 300);",
+   "WITH d AS (UPDATE accounts SET balance = balance - 300 WHERE id = 2 RETURNING id), c AS (UPDATE accounts SET balance = balance + 300 WHERE id = 1) INSERT INTO transfers (from_account, to_account, value) SELECT id, 1, 300 FROM d;",
+   "WITH d AS (UPDATE accounts SET balance = balance - 300 WHERE id IN (2, 3) AND balance > 300 RETURNING id), c AS (UPDATE accounts SET balance = balance + 300 * (SELECT count(*) FROM d) WHERE id = 1) INSERT INTO transfers (from_account, to_account, value) SELECT id, 1, 300 FROM d;",
+   "WITH d AS (UPDATE accounts SET balance = balance - 300 WHERE id IN (2, 3) AND balance >= 300 RETURNING id), c AS (UPDATE accounts SET balance = balance + 300 WHERE id = 1 AND EXISTS (SELECT 1 FROM d)) INSERT INTO transfers (from_account, to_account, value) SELECT id, 1, 300 FROM d;",
+   "INSERT INTO transfers (from_account, to_account, value) SELECT id, 1, 300 FROM accounts WHERE id IN (2, 3) AND balance >= 300; UPDATE accounts SET balance = balance + 300 * (SELECT count(*) FROM transfers) WHERE id = 1; UPDATE accounts SET balance = balance - 300 WHERE id IN (SELECT from_account FROM transfers);"
   ],
   "accepts": [
-   "WITH d AS (UPDATE contas SET saldo = saldo - 300 WHERE id = ANY (ARRAY[2, 3]) AND saldo >= 300 RETURNING id, 300 AS valor), t AS (INSERT INTO transferencias (de, para, valor) SELECT id, 1, valor FROM d) UPDATE contas SET saldo = saldo + coalesce((SELECT sum(valor) FROM d), 0) WHERE id = 1;",
-   "WITH d AS (UPDATE contas c SET saldo = c.saldo - 300 WHERE c.id IN (2, 3) AND c.saldo - 300 >= 0 RETURNING c.id), a AS (UPDATE contas SET saldo = saldo + (SELECT count(*) * 300 FROM d) WHERE id = 1 RETURNING id), t AS (INSERT INTO transferencias (de, para, valor) SELECT d.id, a.id, 300 FROM d CROSS JOIN a RETURNING *) SELECT * FROM t;"
+   "WITH d AS (UPDATE accounts SET balance = balance - 300 WHERE id = ANY (ARRAY[2, 3]) AND balance >= 300 RETURNING id, 300 AS value), t AS (INSERT INTO transfers (from_account, to_account, value) SELECT id, 1, value FROM d) UPDATE accounts SET balance = balance + coalesce((SELECT sum(value) FROM d), 0) WHERE id = 1;",
+   "WITH d AS (UPDATE accounts c SET balance = c.balance - 300 WHERE c.id IN (2, 3) AND c.balance - 300 >= 0 RETURNING c.id), a AS (UPDATE accounts SET balance = balance + (SELECT count(*) * 300 FROM d) WHERE id = 1 RETURNING id), t AS (INSERT INTO transfers (from_account, to_account, value) SELECT d.id, a.id, 300 FROM d CROSS JOIN a RETURNING *) SELECT * FROM t;"
   ]
  },
  "c18-e4": {
-  "expectOn": "relation \"contas\"[\\s\\S]*\\(3, ",
+  "expectOn": "relation \"accounts\"[\\s\\S]*\\(3, ",
   "expectIn": [
    "\\bupdate\\b"
   ],
   "rejects": [
-   "UPDATE contas SET saldo = -1 WHERE id = 1;"
+   "UPDATE accounts SET balance = -1 WHERE id = 1;"
   ],
   "accepts": [
-   "UPDATE contas SET saldo = -1 WHERE id = 3;",
-   "UPDATE contas SET saldo = -saldo WHERE id = 3 RETURNING *;"
+   "UPDATE accounts SET balance = -1 WHERE id = 3;",
+   "UPDATE accounts SET balance = -balance WHERE id = 3 RETURNING *;"
   ]
  },
  "c18-e9": {
@@ -81,24 +81,24 @@
    "\\brepeatable\\s+read\\b"
   ],
   "rejects": [
-   "SELECT saldo FROM contas WHERE id = 1;\nSET TRANSACTION ISOLATION LEVEL SERIALIZABLE;"
+   "SELECT balance FROM accounts WHERE id = 1;\nSET TRANSACTION ISOLATION LEVEL SERIALIZABLE;"
   ],
   "accepts": [
-   "BEGIN; SELECT * FROM contas; SET TRANSACTION ISOLATION LEVEL REPEATABLE READ; COMMIT;",
-   "SELECT count(*) FROM contas; SET LOCAL transaction_isolation = 'repeatable read';"
+   "BEGIN; SELECT * FROM accounts; SET TRANSACTION ISOLATION LEVEL REPEATABLE READ; COMMIT;",
+   "SELECT count(*) FROM accounts; SET LOCAL transaction_isolation = 'repeatable read';"
   ]
  },
  "c18-e18": {
   "expectOn": "cannot execute INSERT",
   "expectIn": [
-   "\\btransferencias\\b"
+   "\\btransfers\\b"
   ],
   "rejects": [
-   "SET TRANSACTION READ ONLY;\nUPDATE contas SET saldo = 0 WHERE id = 1;"
+   "SET TRANSACTION READ ONLY;\nUPDATE accounts SET balance = 0 WHERE id = 1;"
   ],
   "accepts": [
-   "BEGIN READ ONLY; INSERT INTO transferencias (de, para, valor) VALUES (1, 2, 1); COMMIT;",
-   "START TRANSACTION READ ONLY; INSERT INTO transferencias (de, para, valor) SELECT 1, 2, 1;"
+   "BEGIN READ ONLY; INSERT INTO transfers (from_account, to_account, value) VALUES (1, 2, 1); COMMIT;",
+   "START TRANSACTION READ ONLY; INSERT INTO transfers (from_account, to_account, value) SELECT 1, 2, 1;"
   ]
  },
  "c18-e17": {
@@ -106,37 +106,37 @@
    {
     "pt": "com 4 unidades de MES-003 já em estoque",
     "en": "with 4 units of MES-003 already in stock",
-    "setup": "UPDATE estoque SET quantidade = 4 WHERE sku = 'MES-003';"
+    "setup": "UPDATE stock SET quantity = 4 WHERE sku = 'MES-003';"
    },
    {
     "pt": "contando as linhas que passaram pelo INSERT",
     "en": "counting the rows that went through the INSERT",
-    "setup": "CREATE SEQUENCE linhas_do_insert;\nCREATE FUNCTION pg_temp.anota_linha() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM nextval('linhas_do_insert');\n  RETURN NEW;\nEND $$;\nCREATE TRIGGER anota_linha BEFORE INSERT ON estoque FOR EACH ROW EXECUTE FUNCTION pg_temp.anota_linha();",
-    "verify": "SELECT CASE WHEN is_called THEN last_value ELSE 0 END AS linhas_no_insert FROM linhas_do_insert;",
+    "setup": "CREATE SEQUENCE insert_rows;\nCREATE FUNCTION pg_temp.log_line() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM nextval('insert_rows');\n  RETURN NEW;\nEND $$;\nCREATE TRIGGER log_line BEFORE INSERT ON stock FOR EACH ROW EXECUTE FUNCTION pg_temp.log_line();",
+    "verify": "SELECT CASE WHEN is_called THEN last_value ELSE 0 END AS rows_in_insert FROM insert_rows;",
     "says": [
      {
-      "column": "linhas_no_insert",
-      "pt": "O estoque ficou certo, mas o INSERT recebeu {linhas_no_insert} linha, e não as duas. O exercício pede INSERT … ON CONFLICT para os dois itens: é ele que decide entre inserir e somar.",
-      "en": "The stock is right, but the INSERT received {linhas_no_insert} row, not both. The exercise asks for INSERT … ON CONFLICT for the two items: it is what chooses between inserting and adding."
+      "column": "rows_in_insert",
+      "pt": "O estoque ficou certo, mas o INSERT recebeu {rows_in_insert} linha, e não as duas. O exercício pede INSERT … ON CONFLICT para os dois itens: é ele que decide entre inserir e somar.",
+      "en": "The stock is right, but the INSERT received {rows_in_insert} row, not both. The exercise asks for INSERT … ON CONFLICT for the two items: it is what chooses between inserting and adding."
      }
     ]
    }
   ],
   "rejects": [
-   "UPDATE estoque SET quantidade = quantidade + 6, versao = versao + 1 WHERE sku = 'MES-003'; INSERT INTO estoque (sku, quantidade) VALUES ('LUM-004', 2); SELECT sku, quantidade, versao FROM estoque WHERE sku IN ('MES-003','LUM-004');",
-   "MERGE INTO estoque e USING (VALUES ('MES-003',6),('LUM-004',2)) v(s,q) ON v.s=e.sku WHEN MATCHED THEN UPDATE SET quantidade=e.quantidade+v.q, versao=e.versao+1 WHEN NOT MATCHED THEN INSERT (sku,quantidade) VALUES (v.s,v.q) RETURNING e.sku, e.quantidade, e.versao;",
-   "INSERT INTO estoque (sku, quantidade) VALUES ('MES-003', 6), ('LUM-004', 2) ON CONFLICT (sku) DO UPDATE SET quantidade = EXCLUDED.quantidade, versao = estoque.versao + 1 RETURNING sku, quantidade, versao;",
-   "INSERT INTO estoque (sku, quantidade) VALUES ('MES-003', 6), ('LUM-004', 2) ON CONFLICT (sku) DO UPDATE SET quantidade = estoque.quantidade + EXCLUDED.quantidade RETURNING sku, quantidade, versao;",
-   "INSERT INTO estoque (sku, quantidade) VALUES ('MES-003', 6), ('LUM-004', 2) ON CONFLICT (sku) DO NOTHING RETURNING sku, quantidade, versao;"
+   "UPDATE stock SET quantity = quantity + 6, version = version + 1 WHERE sku = 'MES-003'; INSERT INTO stock (sku, quantity) VALUES ('LUM-004', 2); SELECT sku, quantity, version FROM stock WHERE sku IN ('MES-003','LUM-004');",
+   "MERGE INTO stock e USING (VALUES ('MES-003',6),('LUM-004',2)) v(s,q) ON v.s=e.sku WHEN MATCHED THEN UPDATE SET quantity=e.quantity+v.q, version=e.version+1 WHEN NOT MATCHED THEN INSERT (sku,quantity) VALUES (v.s,v.q) RETURNING e.sku, e.quantity, e.version;",
+   "INSERT INTO stock (sku, quantity) VALUES ('MES-003', 6), ('LUM-004', 2) ON CONFLICT (sku) DO UPDATE SET quantity = EXCLUDED.quantity, version = stock.version + 1 RETURNING sku, quantity, version;",
+   "INSERT INTO stock (sku, quantity) VALUES ('MES-003', 6), ('LUM-004', 2) ON CONFLICT (sku) DO UPDATE SET quantity = stock.quantity + EXCLUDED.quantity RETURNING sku, quantity, version;",
+   "INSERT INTO stock (sku, quantity) VALUES ('MES-003', 6), ('LUM-004', 2) ON CONFLICT (sku) DO NOTHING RETURNING sku, quantity, version;"
   ],
   "accepts": [
-   "INSERT INTO estoque AS e (sku, quantidade) VALUES ('LUM-004', 2), ('MES-003', 6) ON CONFLICT ON CONSTRAINT estoque_pkey DO UPDATE SET (quantidade, versao) = (e.quantidade + EXCLUDED.quantidade, e.versao + 1) RETURNING e.sku, e.quantidade, e.versao;"
+   "INSERT INTO stock AS e (sku, quantity) VALUES ('LUM-004', 2), ('MES-003', 6) ON CONFLICT ON CONSTRAINT stock_pkey DO UPDATE SET (quantity, version) = (e.quantity + EXCLUDED.quantity, e.version + 1) RETURNING e.sku, e.quantity, e.version;"
   ]
  },
  "c18-e12": {
   "rejects": [
-   "SELECT * FROM (VALUES (1, 'ok', 130), (2, 'ok', 80)) AS v (variacao, b, saldo_final);",
-   "SELECT * FROM (VALUES (1, '40001', 150), (2, '40001', 100)) AS v (variacao, b, saldo_final);"
+   "SELECT * FROM (VALUES (1, 'ok', 130), (2, 'ok', 80)) AS v (change, b, final_balance);",
+   "SELECT * FROM (VALUES (1, '40001', 150), (2, '40001', 100)) AS v (change, b, final_balance);"
   ],
   "accepts": [
    "VALUES (2, 'ok', 80), (1, '40001', 150);"
@@ -144,42 +144,42 @@
  },
  "c18-e16": {
   "rejects": [
-   "SELECT 2 AS apagadas, 0 AS id, 0 AS hits;",
-   "SELECT 0 AS apagadas, 1 AS id, 10 AS hits;",
-   "SELECT 1 AS apagadas, 1 AS id, 9 AS hits;"
+   "SELECT 2 AS deleted, 0 AS id, 0 AS hits;",
+   "SELECT 0 AS deleted, 1 AS id, 10 AS hits;",
+   "SELECT 1 AS deleted, 1 AS id, 9 AS hits;"
   ]
  },
  "c18-e21": {
   "rejects": [
-   "SELECT caso, upper(nivel) AS nivel FROM (VALUES (1, 'READ COMMITTED'), (2, 'SERIALIZABLE'), (3, 'SERIALIZABLE'), (4, 'SERIALIZABLE'), (5, 'SERIALIZABLE'), (6, 'SERIALIZABLE')) AS p (caso, nivel) ORDER BY caso;",
-   "SELECT caso, upper(nivel) AS nivel FROM (VALUES (1, 'READ COMMITTED'), (2, 'REPEATABLE READ'), (3, 'REPEATABLE READ'), (4, 'REPEATABLE READ'), (5, 'REPEATABLE READ'), (6, 'SERIALIZABLE')) AS p (caso, nivel) ORDER BY caso;",
-   "SELECT caso, upper(nivel) AS nivel FROM (VALUES (1, 'READ COMMITTED'), (2, 'SERIALIZABLE'), (3, 'REPEATABLE READ'), (4, 'REPEATABLE READ'), (5, 'SERIALIZABLE'), (6, 'SERIALIZABLE')) AS p (caso, nivel) ORDER BY caso;",
-   "SELECT caso, upper(nivel) AS nivel FROM (VALUES (1, 'READ COMMITTED'), (2, 'SERIALIZABLE'), (3, 'REPEATABLE READ'), (4, 'SERIALIZABLE'), (5, 'REPEATABLE READ'), (6, 'REPEATABLE READ')) AS p (caso, nivel) ORDER BY caso;"
+   "SELECT scenario, upper(level) AS level FROM (VALUES (1, 'READ COMMITTED'), (2, 'SERIALIZABLE'), (3, 'SERIALIZABLE'), (4, 'SERIALIZABLE'), (5, 'SERIALIZABLE'), (6, 'SERIALIZABLE')) AS p (scenario, level) ORDER BY scenario;",
+   "SELECT scenario, upper(level) AS level FROM (VALUES (1, 'READ COMMITTED'), (2, 'REPEATABLE READ'), (3, 'REPEATABLE READ'), (4, 'REPEATABLE READ'), (5, 'REPEATABLE READ'), (6, 'SERIALIZABLE')) AS p (scenario, level) ORDER BY scenario;",
+   "SELECT scenario, upper(level) AS level FROM (VALUES (1, 'READ COMMITTED'), (2, 'SERIALIZABLE'), (3, 'REPEATABLE READ'), (4, 'REPEATABLE READ'), (5, 'SERIALIZABLE'), (6, 'SERIALIZABLE')) AS p (scenario, level) ORDER BY scenario;",
+   "SELECT scenario, upper(level) AS level FROM (VALUES (1, 'READ COMMITTED'), (2, 'SERIALIZABLE'), (3, 'REPEATABLE READ'), (4, 'SERIALIZABLE'), (5, 'REPEATABLE READ'), (6, 'REPEATABLE READ')) AS p (scenario, level) ORDER BY scenario;"
   ],
   "accepts": [
-   "SELECT caso, upper(nivel) AS nivel FROM (VALUES (1, 'read committed'), (2, 'serializable'), (3, 'REPEATABLE READ'), (4, 'REPEATABLE READ'), (5, 'REPEATABLE READ'), (6, 'SERIALIZABLE')) AS p (caso, nivel) ORDER BY caso;"
+   "SELECT scenario, upper(level) AS level FROM (VALUES (1, 'read committed'), (2, 'serializable'), (3, 'REPEATABLE READ'), (4, 'REPEATABLE READ'), (5, 'REPEATABLE READ'), (6, 'SERIALIZABLE')) AS p (scenario, level) ORDER BY scenario;"
   ]
  },
  "c18-e1": {
   "cases": [
    {
-    "pt": "lendo também a tabela transferencias",
-    "en": "reading the transferencias table too",
-    "verify": "SELECT de, para, valor FROM transferencias ORDER BY id;",
+    "pt": "lendo também a tabela transfers",
+    "en": "reading the transfers table too",
+    "verify": "SELECT from_account, to_account, value FROM transfers ORDER BY id;",
     "says": [
      {
-      "pt": "Os saldos estão certos, mas transferencias não ficou com uma linha só, de 2 para 1, no valor de 300.",
-      "en": "The balances are right, but transferencias did not end up with a single row, from 2 to 1, worth 300."
+      "pt": "Os saldos estão certos, mas transfers não ficou com uma linha só, de 2 para 1, no valor de 300.",
+      "en": "The balances are right, but transfers did not end up with a single row, from 2 to 1, worth 300."
      }
     ]
    }
   ],
   "rejects": [
-   "UPDATE contas SET saldo = saldo - 300 WHERE id = 2; UPDATE contas SET saldo = saldo + 300 WHERE id = 1; SELECT id, saldo FROM contas;",
-   "UPDATE contas SET saldo = saldo - 300 WHERE id = 2; UPDATE contas SET saldo = saldo + 300 WHERE id = 1; INSERT INTO transferencias (de, para, valor) VALUES (1, 2, 300); SELECT id, saldo FROM contas;"
+   "UPDATE accounts SET balance = balance - 300 WHERE id = 2; UPDATE accounts SET balance = balance + 300 WHERE id = 1; SELECT id, balance FROM accounts;",
+   "UPDATE accounts SET balance = balance - 300 WHERE id = 2; UPDATE accounts SET balance = balance + 300 WHERE id = 1; INSERT INTO transfers (from_account, to_account, value) VALUES (1, 2, 300); SELECT id, balance FROM accounts;"
   ],
   "accepts": [
-   "BEGIN; INSERT INTO transferencias (de, para, valor) VALUES (2, 1, 300.00); UPDATE contas SET saldo = saldo + CASE id WHEN 1 THEN 300 ELSE -300 END WHERE id IN (1,2); SELECT id, saldo FROM contas ORDER BY id; COMMIT;"
+   "BEGIN; INSERT INTO transfers (from_account, to_account, value) VALUES (2, 1, 300.00); UPDATE accounts SET balance = balance + CASE id WHEN 1 THEN 300 ELSE -300 END WHERE id IN (1,2); SELECT id, balance FROM accounts ORDER BY id; COMMIT;"
   ]
  },
  "c18-e2": {
@@ -187,16 +187,16 @@
    {
     "pt": "anotando os débitos que foram desfeitos",
     "en": "noting the debits that were undone",
-    "setup": "CREATE SEQUENCE debitos_do_bruno;\nCREATE TEMP TABLE bruno_antes AS SELECT ctid::text AS versao FROM contas WHERE id = 2;\nCREATE FUNCTION pg_temp.anota_debito() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM nextval('debitos_do_bruno');\n  RETURN NEW;\nEND $$;\nCREATE TRIGGER anota_debito BEFORE UPDATE ON contas FOR EACH ROW WHEN (OLD.id = 2) EXECUTE FUNCTION pg_temp.anota_debito();",
-    "verify": "SELECT (SELECT is_called FROM debitos_do_bruno) AS debitou_o_bruno,\n       (SELECT c.ctid::text = a.versao FROM contas c, bruno_antes a WHERE c.id = 2) AS desfeito_pelo_savepoint;",
+    "setup": "CREATE SEQUENCE bruno_debits;\nCREATE TEMP TABLE bruno_before AS SELECT ctid::text AS version FROM accounts WHERE id = 2;\nCREATE FUNCTION pg_temp.log_debit() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM nextval('bruno_debits');\n  RETURN NEW;\nEND $$;\nCREATE TRIGGER log_debit BEFORE UPDATE ON accounts FOR EACH ROW WHEN (OLD.id = 2) EXECUTE FUNCTION pg_temp.log_debit();",
+    "verify": "SELECT (SELECT is_called FROM bruno_debits) AS bruno_debited,\n       (SELECT c.ctid::text = a.version FROM accounts c, bruno_before a WHERE c.id = 2) AS undone_by_savepoint;",
     "says": [
      {
-      "column": "debitou_o_bruno",
+      "column": "bruno_debited",
       "pt": "Os saldos estão certos, mas o Bruno nunca foi debitado. O exercício pede para debitar, perceber o erro e voltar ao savepoint.",
       "en": "The balances are right, but Bruno was never debited. The exercise asks you to debit, notice the mistake and roll back to the savepoint."
      },
      {
-      "column": "desfeito_pelo_savepoint",
+      "column": "undone_by_savepoint",
       "pt": "Os saldos estão certos, mas o débito do Bruno foi compensado com outra gravação. O exercício pede para desfazê-lo com ROLLBACK TO SAVEPOINT.",
       "en": "The balances are right, but Bruno's debit was offset by another write. The exercise asks you to undo it with ROLLBACK TO SAVEPOINT."
      }
@@ -204,11 +204,11 @@
    }
   ],
   "rejects": [
-   "UPDATE contas SET saldo = saldo - 100 WHERE id = 1; UPDATE contas SET saldo = saldo - 100 WHERE id = 3; SELECT id, saldo FROM contas;",
-   "UPDATE contas SET saldo = saldo - 100 WHERE id = 1; UPDATE contas SET saldo = saldo - 100 WHERE id = 2; UPDATE contas SET saldo = saldo + 100 WHERE id = 2; UPDATE contas SET saldo = saldo - 100 WHERE id = 3; SELECT id, saldo FROM contas;"
+   "UPDATE accounts SET balance = balance - 100 WHERE id = 1; UPDATE accounts SET balance = balance - 100 WHERE id = 3; SELECT id, balance FROM accounts;",
+   "UPDATE accounts SET balance = balance - 100 WHERE id = 1; UPDATE accounts SET balance = balance - 100 WHERE id = 2; UPDATE accounts SET balance = balance + 100 WHERE id = 2; UPDATE accounts SET balance = balance - 100 WHERE id = 3; SELECT id, balance FROM accounts;"
   ],
   "accepts": [
-   "UPDATE contas SET saldo = saldo - 100 WHERE id = 1; SAVEPOINT antes_do_bruno; UPDATE contas SET saldo = saldo - 100 WHERE titular = 'Bruno'; ROLLBACK TO antes_do_bruno; RELEASE antes_do_bruno; UPDATE contas SET saldo = saldo - 100 WHERE id = 3; SELECT id, saldo FROM contas;"
+   "UPDATE accounts SET balance = balance - 100 WHERE id = 1; SAVEPOINT before_bruno; UPDATE accounts SET balance = balance - 100 WHERE holder = 'Bruno'; ROLLBACK TO before_bruno; RELEASE before_bruno; UPDATE accounts SET balance = balance - 100 WHERE id = 3; SELECT id, balance FROM accounts;"
   ]
  },
  "c18-e3": {
@@ -216,19 +216,19 @@
    {
     "pt": "contando também as inserções desfeitas",
     "en": "counting the undone inserts too",
-    "setup": "CREATE SEQUENCE insercoes;\nCREATE FUNCTION pg_temp.anota_insercao() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM nextval('insercoes');\n  RETURN NEW;\nEND $$;\nCREATE TRIGGER anota_insercao BEFORE INSERT ON pessoas FOR EACH ROW EXECUTE FUNCTION pg_temp.anota_insercao();",
-    "verify": "SELECT CASE WHEN is_called THEN last_value ELSE 0 END AS insercoes FROM insercoes;",
+    "setup": "CREATE SEQUENCE inserts;\nCREATE FUNCTION pg_temp.log_insert() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM nextval('inserts');\n  RETURN NEW;\nEND $$;\nCREATE TRIGGER log_insert BEFORE INSERT ON people FOR EACH ROW EXECUTE FUNCTION pg_temp.log_insert();",
+    "verify": "SELECT CASE WHEN is_called THEN last_value ELSE 0 END AS inserts FROM inserts;",
     "says": [
      {
-      "column": "insercoes",
-      "pt": "Quem sobra está certo, mas o seu script inseriu {insercoes} pessoas. O exercício pede cinco inserções, com os savepoints p1 e p2 desfazendo três delas.",
-      "en": "The people left are right, but your script inserted {insercoes}. The exercise asks for five inserts, with savepoints p1 and p2 undoing three of them."
+      "column": "inserts",
+      "pt": "Quem sobra está certo, mas o seu script inseriu {inserts} pessoas. O exercício pede cinco inserções, com os savepoints p1 e p2 desfazendo três delas.",
+      "en": "The people left are right, but your script inserted {inserts}. The exercise asks for five inserts, with savepoints p1 and p2 undoing three of them."
      }
     ]
    }
   ],
   "rejects": [
-   "INSERT INTO pessoas VALUES (20, 'Hugo', NULL), (24, 'Lia', NULL); SELECT id, nome FROM pessoas;"
+   "INSERT INTO people VALUES (20, 'Hugo', NULL), (24, 'Lia', NULL); SELECT id, name FROM people;"
   ]
  },
  "c18-e5": {
@@ -236,24 +236,24 @@
    {
     "pt": "conferindo se a constraint ainda é a mesma de antes",
     "en": "checking that the constraint is still the one from before",
-    "setup": "CREATE TEMP TABLE regra_antes AS SELECT oid FROM pg_constraint WHERE conrelid = 'ranking'::regclass AND contype = 'u';",
-    "verify": "SELECT EXISTS (SELECT 1 FROM pg_constraint JOIN regra_antes USING (oid)) AS mesma_constraint;",
+    "setup": "CREATE TEMP TABLE rule_before AS SELECT oid FROM pg_constraint WHERE conrelid = 'ranking'::regclass AND contype = 'u';",
+    "verify": "SELECT EXISTS (SELECT 1 FROM pg_constraint JOIN rule_before USING (oid)) AS same_constraint;",
     "says": [
      {
-      "column": "mesma_constraint",
-      "pt": "As posições estão certas, mas a constraint UNIQUE (posicao) foi apagada ou trocada. O enunciado pede para não mexer nela.",
-      "en": "The positions are right, but the UNIQUE (posicao) constraint was dropped or replaced. The prompt asks you to leave it alone."
+      "column": "same_constraint",
+      "pt": "As posições estão certas, mas a constraint UNIQUE (position) foi apagada ou trocada. O enunciado pede para não mexer nela.",
+      "en": "The positions are right, but the UNIQUE (position) constraint was dropped or replaced. The prompt asks you to leave it alone."
      }
     ]
    }
   ],
   "rejects": [
-   "ALTER TABLE ranking DROP CONSTRAINT ranking_posicao_key; UPDATE ranking SET posicao = posicao + 1;",
-   "ALTER TABLE ranking DROP CONSTRAINT ranking_posicao_key, ADD CONSTRAINT ranking_posicao_key UNIQUE (posicao) DEFERRABLE; UPDATE ranking SET posicao = posicao + 1;"
+   "ALTER TABLE ranking DROP CONSTRAINT ranking_position_key; UPDATE ranking SET position = position + 1;",
+   "ALTER TABLE ranking DROP CONSTRAINT ranking_position_key, ADD CONSTRAINT ranking_position_key UNIQUE (position) DEFERRABLE; UPDATE ranking SET position = position + 1;"
   ],
   "accepts": [
-   "UPDATE ranking SET posicao = posicao + 100; UPDATE ranking SET posicao = posicao - 99;",
-   "UPDATE ranking SET posicao = 5 WHERE posicao = 4; UPDATE ranking SET posicao = 4 WHERE posicao = 3; UPDATE ranking SET posicao = 3 WHERE posicao = 2; UPDATE ranking SET posicao = 2 WHERE posicao = 1;"
+   "UPDATE ranking SET position = position + 100; UPDATE ranking SET position = position - 99;",
+   "UPDATE ranking SET position = 5 WHERE position = 4; UPDATE ranking SET position = 4 WHERE position = 3; UPDATE ranking SET position = 3 WHERE position = 2; UPDATE ranking SET position = 2 WHERE position = 1;"
   ]
  },
  "c18-e7": {
@@ -261,23 +261,23 @@
    {
     "pt": "contando os comandos UPDATE do seu script",
     "en": "counting the UPDATE statements in your script",
-    "setup": "CREATE TEMP TABLE comandos (n int);\nCREATE FUNCTION pg_temp.anota_comando() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO pg_temp.comandos VALUES (1);\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER anota_comando AFTER UPDATE ON fila FOR EACH STATEMENT EXECUTE FUNCTION pg_temp.anota_comando();",
-    "verify": "SELECT count(*) AS comandos FROM pg_temp.comandos;",
+    "setup": "CREATE TEMP TABLE commands (n int);\nCREATE FUNCTION pg_temp.log_statement() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO pg_temp.commands VALUES (1);\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER log_statement AFTER UPDATE ON queue FOR EACH STATEMENT EXECUTE FUNCTION pg_temp.log_statement();",
+    "verify": "SELECT count(*) AS commands FROM pg_temp.commands;",
     "says": [
      {
-      "column": "comandos",
-      "pt": "A fila ficou certa, mas com {comandos} comandos UPDATE. O enunciado pede um só.",
-      "en": "The queue is right, but it took {comandos} UPDATE statements. The prompt asks for a single one."
+      "column": "commands",
+      "pt": "A fila ficou certa, mas com {commands} commands UPDATE. O enunciado pede um só.",
+      "en": "The queue is right, but it took {commands} UPDATE statements. The prompt asks for a single one."
      }
     ]
    },
    {
     "pt": "repetindo uma posição logo depois do seu script",
     "en": "repeating a position right after your script",
-    "verify": "CREATE FUNCTION pg_temp.repete() RETURNS boolean LANGUAGE plpgsql AS $$\nBEGIN\n  UPDATE fila SET posicao = 1;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN unique_violation THEN RETURN true;\n  WHEN SQLSTATE 'P0999' THEN RETURN false;\nEND $$;\nSELECT pg_temp.repete() AS confere_na_hora;",
+    "verify": "CREATE FUNCTION pg_temp.repeats() RETURNS boolean LANGUAGE plpgsql AS $$\nBEGIN\n  UPDATE queue SET position = 1;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN unique_violation THEN RETURN true;\n  WHEN SQLSTATE 'P0999' THEN RETURN false;\nEND $$;\nSELECT pg_temp.repeats() AS checks_immediately;",
     "says": [
      {
-      "column": "confere_na_hora",
+      "column": "checks_immediately",
       "pt": "A fila ficou certa, mas o script adiou a conferência da constraint com SET CONSTRAINTS. Um único UPDATE funciona sem isso.",
       "en": "The queue is right, but the script postponed the constraint check with SET CONSTRAINTS. A single UPDATE works without it."
      }
@@ -285,12 +285,12 @@
    }
   ],
   "rejects": [
-   "SET CONSTRAINTS ALL DEFERRED; UPDATE fila SET posicao = 3 WHERE paciente = 'Paulo'; UPDATE fila SET posicao = 1 WHERE paciente = 'Renato'; SELECT posicao, paciente FROM fila;",
-   "SET CONSTRAINTS ALL DEFERRED; UPDATE fila SET posicao = 4 - posicao; SELECT posicao, paciente FROM fila;",
-   "UPDATE fila SET posicao = 100 WHERE posicao = 1; UPDATE fila SET posicao = 1 WHERE posicao = 3; UPDATE fila SET posicao = 3 WHERE posicao = 100; SELECT posicao, paciente FROM fila;"
+   "SET CONSTRAINTS ALL DEFERRED; UPDATE queue SET position = 3 WHERE patient = 'Paulo'; UPDATE queue SET position = 1 WHERE patient = 'Renato'; SELECT position, patient FROM queue;",
+   "SET CONSTRAINTS ALL DEFERRED; UPDATE queue SET position = 4 - position; SELECT position, patient FROM queue;",
+   "UPDATE queue SET position = 100 WHERE position = 1; UPDATE queue SET position = 1 WHERE position = 3; UPDATE queue SET position = 3 WHERE position = 100; SELECT position, patient FROM queue;"
   ],
   "accepts": [
-   "UPDATE fila SET posicao = CASE paciente WHEN 'Paulo' THEN 3 ELSE 1 END WHERE paciente IN ('Paulo','Renato'); SELECT posicao, paciente FROM fila;"
+   "UPDATE queue SET position = CASE patient WHEN 'Paulo' THEN 3 ELSE 1 END WHERE patient IN ('Paulo','Renato'); SELECT position, patient FROM queue;"
   ]
  },
  "c18-e10": {
@@ -298,33 +298,33 @@
    {
     "pt": "com a Carla podendo pagar e o Bruno não",
     "en": "with Carla able to pay and Bruno not",
-    "setup": "UPDATE contas SET saldo = 100 WHERE id = 2; UPDATE contas SET saldo = 900 WHERE id = 3;"
+    "setup": "UPDATE accounts SET balance = 100 WHERE id = 2; UPDATE accounts SET balance = 900 WHERE id = 3;"
    },
    {
     "pt": "com os dois podendo pagar, um deles com exatamente 300",
     "en": "with both able to pay, one of them with exactly 300",
-    "setup": "UPDATE contas SET saldo = 300 WHERE id = 2; UPDATE contas SET saldo = 900 WHERE id = 3;"
+    "setup": "UPDATE accounts SET balance = 300 WHERE id = 2; UPDATE accounts SET balance = 900 WHERE id = 3;"
    },
    {
-    "pt": "lendo a tabela contas depois do seu comando",
-    "en": "reading the contas table after your statement",
-    "verify": "SELECT id, saldo FROM contas ORDER BY id;",
+    "pt": "lendo a tabela accounts depois do seu comando",
+    "en": "reading the accounts table after your statement",
+    "verify": "SELECT id, balance FROM accounts ORDER BY id;",
     "says": [
      {
-      "pt": "As linhas devolvidas estão certas, mas a tabela contas não ficou com os débitos gravados.",
-      "en": "The returned rows are right, but the debits were not written to the contas table."
+      "pt": "As linhas devolvidas estão certas, mas a tabela accounts não ficou com os débitos gravados.",
+      "en": "The returned rows are right, but the debits were not written to the accounts table."
      }
     ]
    }
   ],
   "rejects": [
-   "SELECT 2 AS id, 200.00 AS saldo;",
-   "UPDATE contas SET saldo = saldo - 300 WHERE id = 2; SELECT id, saldo FROM contas WHERE id = 2;",
-   "UPDATE contas SET saldo = saldo - 300 WHERE id = 2 RETURNING id, saldo;",
-   "SELECT id, saldo - 300 AS saldo FROM contas WHERE id IN (2,3) AND saldo >= 300;"
+   "SELECT 2 AS id, 200.00 AS balance;",
+   "UPDATE accounts SET balance = balance - 300 WHERE id = 2; SELECT id, balance FROM accounts WHERE id = 2;",
+   "UPDATE accounts SET balance = balance - 300 WHERE id = 2 RETURNING id, balance;",
+   "SELECT id, balance - 300 AS balance FROM accounts WHERE id IN (2,3) AND balance >= 300;"
   ],
   "accepts": [
-   "WITH d AS (UPDATE contas SET saldo = saldo - 300 WHERE id = ANY ('{2,3}') AND saldo - 300 >= 0 RETURNING id, saldo) SELECT * FROM d;"
+   "WITH d AS (UPDATE accounts SET balance = balance - 300 WHERE id = ANY ('{2,3}') AND balance - 300 >= 0 RETURNING id, balance) SELECT * FROM d;"
   ]
  },
  "c18-e11": {
@@ -332,31 +332,31 @@
    {
     "pt": "com CAD-002 já alterado por outra pessoa e CAN-001 ainda na versão lida",
     "en": "with CAD-002 already changed by someone else and CAN-001 still at the version that was read",
-    "setup": "UPDATE estoque SET versao = 2 WHERE sku = 'CAD-002'; UPDATE estoque SET versao = 2 WHERE sku = 'CAN-001';"
+    "setup": "UPDATE stock SET version = 2 WHERE sku = 'CAD-002'; UPDATE stock SET version = 2 WHERE sku = 'CAN-001';"
    },
    {
     "pt": "com os dois itens ainda na versão lida",
     "en": "with both items still at the version that was read",
-    "setup": "UPDATE estoque SET versao = 2 WHERE sku = 'CAN-001';"
+    "setup": "UPDATE stock SET version = 2 WHERE sku = 'CAN-001';"
    },
    {
     "pt": "contando os comandos UPDATE do seu script",
     "en": "counting the UPDATE statements in your script",
-    "setup": "CREATE TEMP TABLE comandos (n int);\nCREATE FUNCTION pg_temp.anota_comando() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO pg_temp.comandos VALUES (1);\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER anota_comando AFTER UPDATE ON estoque FOR EACH STATEMENT EXECUTE FUNCTION pg_temp.anota_comando();",
-    "verify": "SELECT count(*) AS comandos FROM pg_temp.comandos;",
+    "setup": "CREATE TEMP TABLE commands (n int);\nCREATE FUNCTION pg_temp.log_statement() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO pg_temp.commands VALUES (1);\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER log_statement AFTER UPDATE ON stock FOR EACH STATEMENT EXECUTE FUNCTION pg_temp.log_statement();",
+    "verify": "SELECT count(*) AS commands FROM pg_temp.commands;",
     "says": [
      {
-      "column": "comandos",
-      "pt": "O estoque ficou certo, mas com {comandos} comandos UPDATE. O enunciado pede um só.",
-      "en": "The stock is right, but it took {comandos} UPDATE statements. The prompt asks for a single one."
+      "column": "commands",
+      "pt": "O estoque ficou certo, mas com {commands} commands UPDATE. O enunciado pede um só.",
+      "en": "The stock is right, but it took {commands} UPDATE statements. The prompt asks for a single one."
      }
     ]
    }
   ],
   "rejects": [
-   "UPDATE estoque SET quantidade = quantidade - 3, versao = versao + 1 WHERE sku IN ('CAD-002','CAN-001') RETURNING sku, quantidade, versao;",
-   "UPDATE estoque SET quantidade = quantidade - 3, versao = versao + 1 WHERE sku = 'CAD-002' AND versao = 1; UPDATE estoque SET quantidade = quantidade - 3, versao = versao + 1 WHERE sku = 'CAN-001' AND versao = 2; SELECT sku, quantidade, versao FROM estoque WHERE xmin = pg_current_xact_id()::xid;",
-   "CREATE TEMP TABLE mudou (sku text, quantidade int, versao int); WITH a AS (UPDATE estoque SET quantidade = quantidade - 3, versao = versao + 1 WHERE sku = 'CAD-002' AND versao = 1 RETURNING sku, quantidade, versao) INSERT INTO mudou SELECT * FROM a; WITH b AS (UPDATE estoque SET quantidade = quantidade - 3, versao = versao + 1 WHERE sku = 'CAN-001' AND versao = 2 RETURNING sku, quantidade, versao) INSERT INTO mudou SELECT * FROM b; SELECT * FROM mudou;"
+   "UPDATE stock SET quantity = quantity - 3, version = version + 1 WHERE sku IN ('CAD-002','CAN-001') RETURNING sku, quantity, version;",
+   "UPDATE stock SET quantity = quantity - 3, version = version + 1 WHERE sku = 'CAD-002' AND version = 1; UPDATE stock SET quantity = quantity - 3, version = version + 1 WHERE sku = 'CAN-001' AND version = 2; SELECT sku, quantity, version FROM stock WHERE xmin = pg_current_xact_id()::xid;",
+   "CREATE TEMP TABLE has_changed (sku text, quantity int, version int); WITH a AS (UPDATE stock SET quantity = quantity - 3, version = version + 1 WHERE sku = 'CAD-002' AND version = 1 RETURNING sku, quantity, version) INSERT INTO has_changed SELECT * FROM a; WITH b AS (UPDATE stock SET quantity = quantity - 3, version = version + 1 WHERE sku = 'CAN-001' AND version = 2 RETURNING sku, quantity, version) INSERT INTO has_changed SELECT * FROM b; SELECT * FROM has_changed;"
   ]
  }
 }

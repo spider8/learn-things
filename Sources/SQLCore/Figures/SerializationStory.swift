@@ -53,15 +53,15 @@ public struct SerializationStory: Sendable {
         let shifts = story == .otherShifts
         func read(_ session: String) -> (Step, [Item]) {
             let turn = session == "A" ? 1 : 400
-            let sql = shifts ? "SELECT count(*) FROM turnos WHERE turno = \(turn) AND de_plantao" : "SELECT count(*) FROM plantao WHERE de_plantao"
+            let sql = shifts ? "SELECT count(*) FROM turnos WHERE turno = \(turn) AND on_call" : "SELECT count(*) FROM on_call_shifts WHERE on_call"
             let items: [Item] = shifts && indexed ? [.row("Alice \(turn)"), .row("Bob \(turn)"), .leaf(session == "A" ? 1 : 2)] : [.relation]
             return (Step(session: session, sql: sql), items)
         }
         func leave(_ session: String) -> (Step, [Item]) {
             let name = session == "A" ? "Alice" : "Bob", turn = session == "A" ? 1 : 400
             return shifts
-                ? (Step(session: session, sql: "UPDATE turnos SET de_plantao = false WHERE turno = \(turn) AND medico = '\(name)'"), [.row("\(name) \(turn)")])
-                : (Step(session: session, sql: "UPDATE plantao SET de_plantao = false WHERE medico = '\(name)'"), [.row(name)])
+                ? (Step(session: session, sql: "UPDATE turnos SET on_call = false WHERE turno = \(turn) AND doctor = '\(name)'"), [.row("\(name) \(turn)")])
+                : (Step(session: session, sql: "UPDATE on_call_shifts SET on_call = false WHERE doctor = '\(name)'"), [.row(name)])
         }
         var now = Moment(), steps: [Step] = [], moments: [Moment] = []
         func record(_ step: Step) {

@@ -252,9 +252,9 @@ private struct DiffFigure: View {
         let new: [Placed] = pairs.enumerated().compactMap { i, pair in pair.new.map { ($0, i) } }
         return VStack(spacing: 6) {
             HStack {
-                FigureTitle("v1: produtos", color: RowInk.left, mono: true)
+                FigureTitle("v1: products", color: RowInk.left, mono: true)
                 Spacer()
-                FigureTitle("v2: produtos_v2", color: RowInk.right, mono: true)
+                FigureTitle("v2: products_v2", color: RowInk.right, mono: true)
             }
             GeometryReader { box in
                 let y = { (row: Int) in (CGFloat(row) + 0.5) * tall }

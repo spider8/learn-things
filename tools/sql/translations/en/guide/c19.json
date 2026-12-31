@@ -80,8 +80,8 @@
   "en": "INSERT, UPDATE and DELETE seen on the page"
  },
  "c19-1/15:sql": {
-  "src": "fe2b077bd9a8",
-  "en": "DROP TABLE IF EXISTS vida;\nCREATE TABLE vida (id int, v text);\nINSERT INTO vida VALUES (1, 'original');\nSELECT 'after the INSERT' AS etapa, lp, t_xmin, t_xmax, t_ctid FROM heap_page_items(get_raw_page('vida', 0));\nBEGIN;\nUPDATE vida SET v = 'changed' WHERE id = 1;\nSELECT pg_current_xact_id() AS xid_do_update;\nCOMMIT;\nSELECT 'after the UPDATE' AS etapa, lp, t_xmin, t_xmax, t_ctid FROM heap_page_items(get_raw_page('vida', 0));\nDELETE FROM vida WHERE id = 1;\nSELECT 'after the DELETE' AS etapa, lp, t_xmin, t_xmax, t_ctid FROM heap_page_items(get_raw_page('vida', 0));\nSELECT count(*) AS linhas_visiveis FROM vida;",
+  "src": "0d8c3fd21e1e",
+  "en": "DROP TABLE IF EXISTS lifetime;\nCREATE TABLE lifetime (id int, v text);\nINSERT INTO lifetime VALUES (1, 'original');\nSELECT 'after the INSERT' AS phase, lp, t_xmin, t_xmax, t_ctid FROM heap_page_items(get_raw_page('lifetime', 0));\nBEGIN;\nUPDATE lifetime SET v = 'changed' WHERE id = 1;\nSELECT pg_current_xact_id() AS update_xid;\nCOMMIT;\nSELECT 'after the UPDATE' AS phase, lp, t_xmin, t_xmax, t_ctid FROM heap_page_items(get_raw_page('lifetime', 0));\nDELETE FROM lifetime WHERE id = 1;\nSELECT 'after the DELETE' AS phase, lp, t_xmin, t_xmax, t_ctid FROM heap_page_items(get_raw_page('lifetime', 0));\nSELECT count(*) AS visible_rows FROM lifetime;",
   "allow": "literals"
  },
  "c19-1/16:html": {
@@ -117,8 +117,8 @@
   "en": "How many versions, how many alive"
  },
  "c19-1/20:task": {
-  "src": "37c5240e1806",
-  "en": "<p>On page 0 of <code>hist</code>, count the total number of tuples (line pointers with <code>lp_flags = 1</code>) and how many of them were neither deleted nor replaced (<code>t_xmax = 0</code>). One row, two columns: <code>versoes</code>, <code>sem_xmax</code>.</p>"
+  "src": "730094d0900c",
+  "en": "<p>On page 0 of <code>hist</code>, count the total number of tuples (line pointers with <code>lp_flags = 1</code>) and how many of them were neither deleted nor replaced (<code>t_xmax = 0</code>). One row, two columns: <code>versions</code>, <code>without_xmax</code>.</p>"
  },
  "c19-1/20:hints/0": {
   "src": "5f6cf9e9593b",
@@ -161,8 +161,8 @@
   "en": "What a DELETE writes"
  },
  "c19-1/22:task": {
-  "src": "ad43c9af6fcb",
-  "en": "<p>Delete the readings with <code>id</code> 1 through 10 and, in the same transaction, list the <code>lp</code>s on page 0 of <code>leituras</code> whose <code>t_xmax</code> is the current transaction's xid.</p>"
+  "src": "69b1ffa29f8e",
+  "en": "<p>Delete the readings with <code>id</code> 1 through 10 and, in the same transaction, list the <code>lp</code>s on page 0 of <code>readings</code> whose <code>t_xmax</code> is the current transaction's xid.</p>"
  },
  "c19-1/22:hints/0": {
   "src": "3d9cccf5cd61",
@@ -354,21 +354,21 @@
   "en": "The first SELECT writes the hint bits"
  },
  "c19-3/2:sql": {
-  "src": "c8a69d092359",
-  "en": "DROP TABLE IF EXISTS dicas;\nCREATE TABLE dicas (id int, v text);\nBEGIN;\nINSERT INTO dicas VALUES (1, 'committed');\nCOMMIT;\nSELECT 'before reading' AS momento, lp, t_xmin, (heap_tuple_infomask_flags(t_infomask, t_infomask2)).raw_flags\nFROM heap_page_items(get_raw_page('dicas', 0));\nSELECT * FROM dicas;\nSELECT 'after reading' AS momento, lp, t_xmin, (heap_tuple_infomask_flags(t_infomask, t_infomask2)).raw_flags\nFROM heap_page_items(get_raw_page('dicas', 0));",
+  "src": "8bd21815640b",
+  "en": "DROP TABLE IF EXISTS tips;\nCREATE TABLE tips (id int, v text);\nBEGIN;\nINSERT INTO tips VALUES (1, 'committed');\nCOMMIT;\nSELECT 'before reading' AS moment, lp, t_xmin, (heap_tuple_infomask_flags(t_infomask, t_infomask2)).raw_flags\nFROM heap_page_items(get_raw_page('tips', 0));\nSELECT * FROM tips;\nSELECT 'after reading' AS moment, lp, t_xmin, (heap_tuple_infomask_flags(t_infomask, t_infomask2)).raw_flags\nFROM heap_page_items(get_raw_page('tips', 0));",
   "allow": "literals"
  },
  "c19-3/3:html": {
-  "src": "190878d333be",
-  "en": "<p>Right after the <code>INSERT</code>, the tuple only has <code>HEAP_XMAX_INVALID</code> (known at creation: nobody deleted it). The <code>SELECT * FROM dicas</code> had to consult the commit log to find out whether the <code>t_xmin</code> committed, and wrote <code>HEAP_XMIN_COMMITTED</code>. Reading a page can therefore <strong>dirty it</strong> and cause it to be written to disk later.</p>"
+  "src": "ec44cadd3528",
+  "en": "<p>Right after the <code>INSERT</code>, the tuple only has <code>HEAP_XMAX_INVALID</code> (known at creation: nobody deleted it). The <code>SELECT * FROM tips</code> had to consult the commit log to find out whether the <code>t_xmin</code> committed, and wrote <code>HEAP_XMIN_COMMITTED</code>. Reading a page can therefore <strong>dirty it</strong> and cause it to be written to disk later.</p>"
  },
  "c19-3/4:title": {
   "src": "bd0442c38055",
   "en": "An aborted transaction leaves a trace"
  },
  "c19-3/4:sql": {
-  "src": "6cb6a95ba75a",
-  "en": "DROP TABLE IF EXISTS dicas2;\nCREATE TABLE dicas2 (id int, v text);\nINSERT INTO dicas2 VALUES (1, 'survives');\nBEGIN;\nINSERT INTO dicas2 VALUES (2, 'aborted');\nDELETE FROM dicas2 WHERE id = 1;\nROLLBACK;\nSELECT * FROM dicas2;\nSELECT lp, t_xmin, t_xmax, (heap_tuple_infomask_flags(t_infomask, t_infomask2)).raw_flags\nFROM heap_page_items(get_raw_page('dicas2', 0));\nSELECT pg_xact_status(t_xmin::text::xid8) AS status_do_xmin_da_linha_2\nFROM heap_page_items(get_raw_page('dicas2', 0)) WHERE lp = 2;",
+  "src": "2c15a2687d99",
+  "en": "DROP TABLE IF EXISTS tips2;\nCREATE TABLE tips2 (id int, v text);\nINSERT INTO tips2 VALUES (1, 'survives');\nBEGIN;\nINSERT INTO tips2 VALUES (2, 'aborted');\nDELETE FROM tips2 WHERE id = 1;\nROLLBACK;\nSELECT * FROM tips2;\nSELECT lp, t_xmin, t_xmax, (heap_tuple_infomask_flags(t_infomask, t_infomask2)).raw_flags\nFROM heap_page_items(get_raw_page('tips2', 0));\nSELECT pg_xact_status(t_xmin::text::xid8) AS row_2_xmin_status\nFROM heap_page_items(get_raw_page('tips2', 0)) WHERE lp = 2;",
   "allow": "literals"
  },
  "c19-3/5:html": {
@@ -456,8 +456,8 @@
   "en": "A HOT chain and the index that didn't change"
  },
  "c19-4/3:sql": {
-  "src": "733040177c1d",
-  "en": "DROP TABLE IF EXISTS quente;\nCREATE TABLE quente (id int PRIMARY KEY, contador int NOT NULL);\nINSERT INTO quente VALUES (1, 0);\nBEGIN;   -- this script controls the transactions: outside BEGIN, each statement is a transaction\nUPDATE quente SET contador = contador + 1 WHERE id = 1;\nCOMMIT;\nUPDATE quente SET contador = contador + 1 WHERE id = 1;\nUPDATE quente SET contador = contador + 1 WHERE id = 1;\nSELECT lp, t_xmin, t_xmax, t_ctid, (heap_tuple_infomask_flags(t_infomask, t_infomask2)).raw_flags\nFROM heap_page_items(get_raw_page('quente', 0));\nSELECT itemoffset, ctid, data FROM bt_page_items('quente_pkey', 1);"
+  "src": "fd87cdd380f6",
+  "en": "DROP TABLE IF EXISTS hot;\nCREATE TABLE hot (id int PRIMARY KEY, counter int NOT NULL);\nINSERT INTO hot VALUES (1, 0);\nBEGIN;   -- this script controls the transactions: outside BEGIN, each statement is a transaction\nUPDATE hot SET counter = counter + 1 WHERE id = 1;\nCOMMIT;\nUPDATE hot SET counter = counter + 1 WHERE id = 1;\nUPDATE hot SET counter = counter + 1 WHERE id = 1;\nSELECT lp, t_xmin, t_xmax, t_ctid, (heap_tuple_infomask_flags(t_infomask, t_infomask2)).raw_flags\nFROM heap_page_items(get_raw_page('hot', 0));\nSELECT itemoffset, ctid, data FROM bt_page_items('hot_pkey', 1);"
  },
  "c19-4/4:html": {
   "src": "2518ffe7d87a",
@@ -552,12 +552,12 @@
   "en": "Reserving space for HOT"
  },
  "c19-4/20:task": {
-  "src": "cc24edfc06bc",
-  "en": "<p>The <code>leituras</code> table is about to start receiving many <code>UPDATE</code>s of <code>valor</code>. Set its <code>fillfactor</code> to 80.</p>"
+  "src": "a1e82782e2fc",
+  "en": "<p>The <code>readings</code> table is about to start receiving many <code>UPDATE</code>s of <code>value</code>. Set its <code>fillfactor</code> to 80.</p>"
  },
  "c19-4/20/x0:html": {
-  "src": "29a6ce7694a8",
-  "en": "<p>The change only applies to pages filled from now on; the current ones stay full until a <code>VACUUM FULL</code> or <code>CLUSTER</code> rewrites the table. And watch out: <code>valor</code> is part of the <code>leituras_sensor_valor</code> index, so updates of <code>valor</code> will never be HOT, with or without fillfactor. The right adjustment here would be to rethink the index; fillfactor only helps when HOT's condition 1 is already met.</p>"
+  "src": "a720a5ac9481",
+  "en": "<p>The change only applies to pages filled from now on; the current ones stay full until a <code>VACUUM FULL</code> or <code>CLUSTER</code> rewrites the table. And watch out: <code>value</code> is part of the <code>readings_sensor_value</code> index, so updates of <code>value</code> will never be HOT, with or without fillfactor. The right adjustment here would be to rethink the index; fillfactor only helps when HOT's condition 1 is already met.</p>"
  },
  "c19-4/21:num": {
   "src": "31d774355b16",
@@ -568,8 +568,8 @@
   "en": "Index versus heap"
  },
  "c19-4/21:task": {
-  "src": "9e0224ba7a41",
-  "en": "<p>For the <code>hist</code> table, compare the number of entries in the leaf page of the <code>hist_pkey</code> index (page 1) with the number of tuples on page 0 of the heap. One row, two columns: <code>entradas_indice</code>, <code>tuplas_heap</code>.</p>"
+  "src": "f1a338ccf612",
+  "en": "<p>For the <code>hist</code> table, compare the number of entries in the leaf page of the <code>hist_pkey</code> index (page 1) with the number of tuples on page 0 of the heap. One row, two columns: <code>index_entries</code>, <code>tuples_heap</code>.</p>"
  },
  "c19-4/21:hints/0": {
   "src": "7d5bad8f329c",
@@ -584,12 +584,12 @@
   "en": "Quick check"
  },
  "c19-4/22:question": {
-  "src": "19870810e8f7",
+  "src": "e89ebb2257b4",
   "en": "The <code>sessions</code> table has indexes on <code>id</code> (PK), <code>user_id</code> and <code>last_seen_at</code>. The application runs <code>UPDATE sessions SET last_seen_at = now() WHERE id = $1</code> on every request, and the table and indexes bloat quickly. What is the main cause?",
   "allow": "code"
  },
  "c19-4/22:why": {
-  "src": "2be5f039c3ee",
+  "src": "094abf351886",
   "en": "<p>HOT's condition 1 fails: the updated column is indexed. Each update writes a new tuple and an entry in <em>every</em> index, including those on columns that didn't change. If the index on <code>last_seen_at</code> isn't essential, dropping it (and lowering the fillfactor) usually turns almost every update into a HOT update.</p>",
   "allow": "code"
  },
@@ -606,7 +606,7 @@
   "en": "The PK on <code>id</code> forces PostgreSQL to create a new index entry on every update."
  },
  "c19-4/22:options/B": {
-  "src": "4245471dbec5",
+  "src": "0e0cd5af37b9",
   "en": "The index on <code>last_seen_at</code> makes every update change an indexed column, so none is HOT and all three indexes get one entry per update.",
   "allow": "code"
  },
@@ -651,8 +651,8 @@
   "en": "Deleting at the end returns space; at the start, it doesn't"
  },
  "c19-5/8:sql": {
-  "src": "d177646ab044",
-  "en": "DROP TABLE IF EXISTS vac2;\nCREATE TABLE vac2 (id int PRIMARY KEY, v text NOT NULL);\nINSERT INTO vac2 SELECT g, repeat('x', 100) FROM generate_series(1, 20000) g;\nSELECT 'before' AS momento, pg_relation_size('vac2') / 8192 AS paginas;\nDELETE FROM vac2 WHERE id > 15000;\nVACUUM vac2;\nSELECT 'end deleted + VACUUM' AS momento, pg_relation_size('vac2') / 8192 AS paginas;\nDELETE FROM vac2 WHERE id <= 10000;\nVACUUM vac2;\nSELECT 'start deleted + VACUUM' AS momento, pg_relation_size('vac2') / 8192 AS paginas;\nSELECT count(*) AS paginas_vazias\nFROM generate_series(0, pg_relation_size('vac2') / 8192 - 1) AS blk\nWHERE NOT EXISTS (SELECT 1 FROM heap_page_items(get_raw_page('vac2', blk::int)) WHERE lp_flags = 1);\nVACUUM FULL vac2;\nSELECT 'after VACUUM FULL' AS momento, pg_relation_size('vac2') / 8192 AS paginas;",
+  "src": "a6e18f0286ce",
+  "en": "DROP TABLE IF EXISTS vac2;\nCREATE TABLE vac2 (id int PRIMARY KEY, v text NOT NULL);\nINSERT INTO vac2 SELECT g, repeat('x', 100) FROM generate_series(1, 20000) g;\nSELECT 'before' AS moment, pg_relation_size('vac2') / 8192 AS pages;\nDELETE FROM vac2 WHERE id > 15000;\nVACUUM vac2;\nSELECT 'end deleted + VACUUM' AS moment, pg_relation_size('vac2') / 8192 AS pages;\nDELETE FROM vac2 WHERE id <= 10000;\nVACUUM vac2;\nSELECT 'start deleted + VACUUM' AS moment, pg_relation_size('vac2') / 8192 AS pages;\nSELECT count(*) AS empty_pages\nFROM generate_series(0, pg_relation_size('vac2') / 8192 - 1) AS blk\nWHERE NOT EXISTS (SELECT 1 FROM heap_page_items(get_raw_page('vac2', blk::int)) WHERE lp_flags = 1);\nVACUUM FULL vac2;\nSELECT 'after VACUUM FULL' AS moment, pg_relation_size('vac2') / 8192 AS pages;",
   "allow": "literals"
  },
  "c19-5/9:html": {
@@ -712,16 +712,16 @@
   "en": "Pages according to the catalog and according to the file"
  },
  "c19-5/20:task": {
-  "src": "6b572272aead",
-  "en": "<p>For the <code>leituras</code> table, return <code>relpages</code> and <code>reltuples</code> from <code>pg_class</code> and the number of pages computed from the file size (<code>paginas_arquivo</code>).</p>"
+  "src": "2fd887b357e0",
+  "en": "<p>For the <code>readings</code> table, return <code>relpages</code> and <code>reltuples</code> from <code>pg_class</code> and the number of pages computed from the file size (<code>file_pages</code>).</p>"
  },
  "c19-5/20:hints/0": {
   "src": "28d7cf8b1658",
   "en": "<code>pg_relation_size(oid) / 8192</code>, with <code>current_setting('block_size')</code> if you want to be rigorous."
  },
  "c19-5/20:solution": {
-  "src": "e59a73494ba2",
-  "en": "SELECT relpages, reltuples, pg_relation_size(oid) / 8192 AS paginas_arquivo\nFROM pg_class\nWHERE relname = 'leituras' AND relnamespace = 'c19'::regnamespace;"
+  "src": "3bf128aabba7",
+  "en": "SELECT relpages, reltuples, pg_relation_size(oid) / 8192 AS file_pages\nFROM pg_class\nWHERE relname = 'readings' AND relnamespace = 'c19'::regnamespace;"
  },
  "c19-5/20/x0:html": {
   "src": "0336e78829e2",
@@ -852,12 +852,12 @@
   "en": "Exercise 11"
  },
  "c19-6/11:title": {
-  "src": "488ff1dd693c",
-  "en": "The threshold for the leituras table"
+  "src": "234b3f0f5bf4",
+  "en": "The threshold for the readings table"
  },
  "c19-6/11:task": {
-  "src": "b758ce941656",
-  "en": "<p>With the server's current <strong>global</strong> parameters (ignoring per-table settings), compute how many dead tuples the <code>leituras</code> table has to accumulate for autovacuum to trigger a <code>VACUUM</code>. Autovacuum doesn't count the rows: it starts from the estimate in <code>pg_class.reltuples</code>. One column, <code>limite</code>. Also take into account the <code>autovacuum_vacuum_max_threshold</code> ceiling.</p>"
+  "src": "f36f55266e49",
+  "en": "<p>With the server's current <strong>global</strong> parameters (ignoring per-table settings), compute how many dead tuples the <code>readings</code> table has to accumulate for autovacuum to trigger a <code>VACUUM</code>. Autovacuum doesn't count the rows: it starts from the estimate in <code>pg_class.reltuples</code>. One column, <code>cap</code>. Also take into account the <code>autovacuum_vacuum_max_threshold</code> ceiling.</p>"
  },
  "c19-6/11:hints/0": {
   "src": "63b37ef2ab4c",
@@ -940,8 +940,8 @@
   "en": "What the planner knows about the map"
  },
  "c19-7/9:html": {
-  "src": "6f357cf6542c",
-  "en": "<p><code>relallvisible</code> and <code>relallfrozen</code> (the latter new in PostgreSQL 18) are copied from the visibility map by <code>VACUUM</code> and <code>ANALYZE</code>. Those numbers, not the map itself, are what the planner consults when costing an index-only scan. They can be stale: after the previous example, the real map of <code>leituras</code> may have changed without <code>relallvisible</code> following along.</p>"
+  "src": "10d62cabe856",
+  "en": "<p><code>relallvisible</code> and <code>relallfrozen</code> (the latter new in PostgreSQL 18) are copied from the visibility map by <code>VACUUM</code> and <code>ANALYZE</code>. Those numbers, not the map itself, are what the planner consults when costing an index-only scan. They can be stale: after the previous example, the real map of <code>readings</code> may have changed without <code>relallvisible</code> following along.</p>"
  },
  "c19-7/10:title": {
   "src": "0ad7eab60e8e",
@@ -960,20 +960,20 @@
   "en": "An index for an index-only scan"
  },
  "c19-7/12:task": {
-  "src": "b7f78ad4b09f",
-  "en": "<p>The query below runs frequently. Create an index that lets the planner answer it with an <code>Index Only Scan</code>.</p>\n    <p><code>SELECT id FROM leituras WHERE valor = 123;</code></p>"
+  "src": "6bcabd67855a",
+  "en": "<p>The query below runs frequently. Create an index that lets the planner answer it with an <code>Index Only Scan</code>.</p>\n    <p><code>SELECT id FROM readings WHERE value = 123;</code></p>"
  },
  "c19-7/12:hints/0": {
-  "src": "73236ba7e250",
-  "en": "The index needs <code>valor</code> as its search column and must also contain <code>id</code>, which is what the query returns."
+  "src": "845c4adfd5dd",
+  "en": "The index needs <code>value</code> as its search column and must also contain <code>id</code>, which is what the query returns."
  },
  "c19-7/12:hints/1": {
-  "src": "cad49b813a3b",
-  "en": "<code>CREATE INDEX … ON leituras (valor) INCLUDE (id)</code>, or <code>(valor, id)</code>."
+  "src": "a3cd7347f825",
+  "en": "<code>CREATE INDEX … ON readings (value) INCLUDE (id)</code>, or <code>(value, id)</code>."
  },
  "c19-7/12/x0:html": {
-  "src": "eaafa6b40cd3",
-  "en": "<p>With <code>INCLUDE</code>, <code>id</code> lives only in the index leaves, without taking part in the ordering: the index is a bit smaller than <code>(valor, id)</code> and makes it clear that <code>id</code> isn't a search criterion. An index on <code>(valor)</code> alone isn't enough: to return <code>id</code>, the executor would have to go to the heap anyway. And an index-only scan is only cheap if the pages are all-visible; here they are, because the setup ended with <code>VACUUM</code>.</p>"
+  "src": "212648c249f3",
+  "en": "<p>With <code>INCLUDE</code>, <code>id</code> lives only in the index leaves, without taking part in the ordering: the index is a bit smaller than <code>(value, id)</code> and makes it clear that <code>id</code> isn't a search criterion. An index on <code>(value)</code> alone isn't enough: to return <code>id</code>, the executor would have to go to the heap anyway. And an index-only scan is only cheap if the pages are all-visible; here they are, because the setup ended with <code>VACUUM</code>.</p>"
  },
  "c19-8:title": {
   "src": "a4dbd8ea5ec6",
@@ -1084,7 +1084,7 @@
   "en": "SQL"
  },
  "c19-8/10:text": {
-  "src": "2e9725d2dd89",
+  "src": "fd18fedf55dd",
   "en": "-- alert when any database is more than 50% of the way to the shutdown limit\nSELECT datname, age(datfrozenxid) AS age,\n       round(100.0 * age(datfrozenxid) / 2000000000, 1) AS pct_of_limit\nFROM pg_database\nORDER BY 2 DESC;\n\n-- the tables that are holding back datfrozenxid\nSELECT c.oid::regclass, age(c.relfrozenxid), pg_size_pretty(pg_total_relation_size(c.oid)),\n       s.last_autovacuum, s.last_vacuum\nFROM pg_class c LEFT JOIN pg_stat_all_tables s ON s.relid = c.oid\nWHERE c.relkind IN ('r', 'm', 't')\nORDER BY age(c.relfrozenxid) DESC\nLIMIT 20;",
   "allow": "code"
  },
@@ -1109,8 +1109,8 @@
   "en": "How much is left?"
  },
  "c19-8/12:task": {
-  "src": "51f8bddc990b",
-  "en": "<p>A database has <code>age(datfrozenxid) = 1,350,000,000</code>. Using the server's current values of <code>autovacuum_freeze_max_age</code> and <code>vacuum_failsafe_age</code>, return three columns: <code>acima_do_freeze_max</code> (how far the age is already past <code>autovacuum_freeze_max_age</code>), <code>ate_o_failsafe</code> (how much is left until <code>vacuum_failsafe_age</code>) and <code>ate_a_parada</code> (how much is left until 2³¹ − 3,000,000).</p>",
+  "src": "0fb2e5c05d27",
+  "en": "<p>A database has <code>age(datfrozenxid) = 1,350,000,000</code>. Using the server's current values of <code>autovacuum_freeze_max_age</code> and <code>vacuum_failsafe_age</code>, return three columns: <code>above_freeze_max</code> (how far the age is already past <code>autovacuum_freeze_max_age</code>), <code>until_failsafe</code> (how much is left until <code>vacuum_failsafe_age</code>) and <code>until_stop</code> (how much is left until 2³¹ − 3,000,000).</p>",
   "allow": "code"
  },
  "c19-8/12:hints/0": {
@@ -1214,7 +1214,7 @@
   "en": "SQL"
  },
  "c19-9/12:text": {
-  "src": "43dc57ab7106",
+  "src": "ce3429427eac",
   "en": "-- 1. sessions: oldest transactions and snapshots\nSELECT pid, usename, application_name, state,\n       now() - xact_start AS tx_duration, backend_xid, backend_xmin,\n       age(backend_xmin) AS xmin_age, left(query, 60) AS query\nFROM pg_stat_activity\nWHERE (backend_xmin IS NOT NULL OR backend_xid IS NOT NULL) AND pid <> pg_backend_pid()\nORDER BY greatest(age(backend_xmin), age(backend_xid)) DESC;\n\n-- 2. replication slots (CDC, logical replicas, forgotten physical slots)\nSELECT slot_name, slot_type, active, xmin, catalog_xmin,\n       age(xmin) AS xmin_age, age(catalog_xmin) AS catalog_xmin_age\nFROM pg_replication_slots;\n\n-- 3. forgotten prepared transactions\nSELECT gid, prepared, owner, database, age(transaction) AS age FROM pg_prepared_xacts;\n\n-- 4. replicas with hot_standby_feedback: the walsender's backend_xmin\nSELECT application_name, client_addr, backend_xmin, age(backend_xmin)\nFROM pg_stat_replication;",
   "allow": "code"
  },
@@ -1275,8 +1275,8 @@
   "en": "Where is the horizon?"
  },
  "c19-9/17:task": {
-  "src": "52e75c160910",
-  "en": "<p>The editor already brings four sessions of a server, as <code>pg_stat_activity</code> shows them, and the <code>xmax</code> of five versions deleted by transactions that committed. There are no slots, replicas or prepared transactions.</p>\n<p>Return one row with <code>pid</code> (who holds the horizon), <code>horizonte</code> (the horizon) and <code>removiveis</code> (how many of the five versions a <code>VACUUM</code> can remove now).</p>"
+  "src": "ecc23502bf55",
+  "en": "<p>The editor already brings four sessions of a server, as <code>pg_stat_activity</code> shows them, and the <code>xmax</code> of five versions deleted by transactions that committed. There are no slots, replicas or prepared transactions.</p>\n<p>Return one row with <code>pid</code> (who holds the horizon), <code>horizon</code> (the horizon) and <code>removable</code> (how many of the five versions a <code>VACUUM</code> can remove now).</p>"
  },
  "c19-9/17:hints/0": {
   "src": "cf42757c23f2",

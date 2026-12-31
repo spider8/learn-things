@@ -21,8 +21,8 @@ struct BackfillFigure: View {
                 VStack(spacing: 12) {
                     PageMix(parts: parts(now), most: Int((BackfillSpace.before + BackfillSpace.written) / Self.unit))
                     FlowLayout(spacing: 12) {
-                        FigureKey(swatch: .fill(TokenPalette.keyword.opacity(0.75)), text: lang.t("without `nome`", "sem `nome`"))
-                        FigureKey(swatch: .fill(Theme.pass.opacity(0.8)), text: lang.t("with `nome`", "com `nome`"))
+                        FigureKey(swatch: .fill(TokenPalette.keyword.opacity(0.75)), text: lang.t("without `name`", "sem `name`"))
+                        FigureKey(swatch: .fill(Theme.pass.opacity(0.8)), text: lang.t("with `name`", "com `name`"))
                         FigureKey(swatch: .fill(Theme.tertiary.opacity(0.45)), text: now.open ? lang.t("old version, held", "versão antiga, presa") : lang.t("dead rows", "linhas mortas"))
                         FigureKey(swatch: .outline(TokenPalette.keyword.opacity(0.75)), text: lang.t("free", "livre"))
                     }

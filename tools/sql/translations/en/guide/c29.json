@@ -32,8 +32,8 @@
   "en": "Where the WAL is right now"
  },
  "c29-1/5:html": {
-  "src": "3ebd121b7982",
-  "en": "<p>The WAL is split into segments (16 MB files by default) in <code>pg_wal/</code>. The file name encodes the <em>timeline</em> (the first 8 digits) and the position. <code>lsn_inserido</code> is how far the backends have already reserved space; <code>lsn_escrito</code> is how far the WAL has left the buffers. The difference is usually small.</p>"
+  "src": "fd2844d5828d",
+  "en": "<p>The WAL is split into segments (16 MB files by default) in <code>pg_wal/</code>. The file name encodes the <em>timeline</em> (the first 8 digits) and the position. <code>lsn_inserted</code> is how far the backends have already reserved space; <code>lsn_written</code> is how far the WAL has left the buffers. The difference is usually small.</p>"
  },
  "c29-1/6:title": {
   "src": "799cdc86aa96",
@@ -44,8 +44,8 @@
   "en": "Reading the WAL of an UPDATE"
  },
  "c29-1/8:html": {
-  "src": "7a91ddf6a3d4",
-  "en": "<p>The <code>pg_walinspect</code> extension reads WAL records straight from SQL. It only sees WAL already written to disk, which is why the examples below do an explicit <code>COMMIT</code> (and, for that reason, run outside the guide's <code>BEGIN … ROLLBACK</code>: the changes to <code>contas</code> persist, which is harmless here). The starting LSN is kept in a session variable with <code>set_config</code>, which generates no WAL.</p>"
+  "src": "e7caed1de76e",
+  "en": "<p>The <code>pg_walinspect</code> extension reads WAL records straight from SQL. It only sees WAL already written to disk, which is why the examples below do an explicit <code>COMMIT</code> (and, for that reason, run outside the guide's <code>BEGIN … ROLLBACK</code>: the changes to <code>accounts</code> persist, which is harmless here). The starting LSN is kept in a session variable with <code>set_config</code>, which generates no WAL.</p>"
  },
  "c29-1/9:title": {
   "src": "c88409858bbe",
@@ -56,21 +56,21 @@
   "en": "<p>A one-row <code>UPDATE</code> produced kilobytes of WAL. Look at the <code>fpi_length</code> column: almost all of the volume is <em>full page images</em>. On the first modification of a page after a checkpoint, PostgreSQL writes the whole page (8 kB, minus the empty “hole” in the middle) to the WAL, because a page write interrupted by a power failure can leave the page half old, half new (a <em>torn page</em>), and only the complete image makes it possible to rebuild it. That is <code>full_page_writes = on</code>. Look at the records too:</p>"
  },
  "c29-1/11:html": {
-  "src": "6acef7d3f607",
-  "en": "<ul>\n  <li><code>Heap UPDATE</code>: the new row version (with <code>old_off</code> and <code>new_off</code>, the positions in the page).</li>\n  <li><code>Btree INSERT_LEAF</code>: since <code>saldo</code> has an index, the <code>UPDATE</code> couldn't be HOT, and every index on the table got a new entry (the PK too).</li>\n  <li><code>XLOG FPI_FOR_HINT</code> may show up too: these are page images caused by <em>hint bits</em>, and they depend on the page having received one of those shortly before. This database has <code>data_checksums = on</code> (the <code>initdb</code> default as of PostgreSQL 18), and with checksums even setting a hint bit requires logging the page.</li>\n  <li><code>Transaction COMMIT</code>: the record that makes the transaction durable.</li>\n</ul>"
+  "src": "3770ed9cb209",
+  "en": "<ul>\n  <li><code>Heap UPDATE</code>: the new row version (with <code>old_off</code> and <code>new_off</code>, the positions in the page).</li>\n  <li><code>Btree INSERT_LEAF</code>: since <code>balance</code> has an index, the <code>UPDATE</code> couldn't be HOT, and every index on the table got a new entry (the PK too).</li>\n  <li><code>XLOG FPI_FOR_HINT</code> may show up too: these are page images caused by <em>hint bits</em>, and they depend on the page having received one of those shortly before. This database has <code>data_checksums = on</code> (the <code>initdb</code> default as of PostgreSQL 18), and with checksums even setting a hint bit requires logging the page.</li>\n  <li><code>Transaction COMMIT</code>: the record that makes the transaction durable.</li>\n</ul>"
  },
  "c29-1/12:title": {
   "src": "23c98f5209bb",
   "en": "Now a HOT UPDATE, with the page already 'warm'"
  },
  "c29-1/12:sql": {
-  "src": "31135bcff69c",
-  "en": "SELECT set_config('guia.lsn', pg_current_wal_insert_lsn()::text, false) AS inicio;\nBEGIN;\nUPDATE contas SET obs = 'vip account' WHERE id = 2;   -- obs has no index\nCOMMIT;\nSELECT resource_manager AS rmgr, record_type, record_length, fpi_length, description\nFROM pg_get_wal_records_info(current_setting('guia.lsn')::pg_lsn, pg_current_wal_lsn());",
+  "src": "e5fda8a86fbe",
+  "en": "SELECT set_config('guia.lsn', pg_current_wal_insert_lsn()::text, false) AS starts_at;\nBEGIN;\nUPDATE accounts SET obs = 'vip account' WHERE id = 2;   -- obs has no index\nCOMMIT;\nSELECT resource_manager AS rmgr, record_type, record_length, fpi_length, description\nFROM pg_get_wal_records_info(current_setting('guia.lsn')::pg_lsn, pg_current_wal_lsn());",
   "allow": "literals"
  },
  "c29-1/13:html": {
-  "src": "915210a0bf82",
-  "en": "<p>Less than 200 bytes in total, and the <code>HOT_UPDATE</code> alone takes less than 100. With no checkpoint in between, the page already has an image in the WAL; since <code>obs</code> isn't indexed and the new version fit on the same page (the setup created <code>contas</code> with <code>fillfactor = 70</code>, leaving free space on each page), the record is <code>HOT_UPDATE</code>, with nothing in the indexes. The <code>Heap2 PRUNE_ON_ACCESS</code> that appears before it is the opportunistic pruning of the dead version left by the previous example: even page cleanup generates WAL, because the replica has to do the same cleanup. This two-orders-of-magnitude difference explains why checkpoint frequency (<code>checkpoint_timeout</code>, <code>max_wal_size</code>) changes WAL volume so much, and why “extra” indexes cost WAL on every write, which turns into replication bandwidth and archive space.</p>"
+  "src": "3c1c402d2a4f",
+  "en": "<p>Less than 200 bytes in total, and the <code>HOT_UPDATE</code> alone takes less than 100. With no checkpoint in between, the page already has an image in the WAL; since <code>obs</code> isn't indexed and the new version fit on the same page (the setup created <code>accounts</code> with <code>fillfactor = 70</code>, leaving free space on each page), the record is <code>HOT_UPDATE</code>, with nothing in the indexes. The <code>Heap2 PRUNE_ON_ACCESS</code> that appears before it is the opportunistic pruning of the dead version left by the previous example: even page cleanup generates WAL, because the replica has to do the same cleanup. This two-orders-of-magnitude difference explains why checkpoint frequency (<code>checkpoint_timeout</code>, <code>max_wal_size</code>) changes WAL volume so much, and why “extra” indexes cost WAL on every write, which turns into replication bandwidth and archive space.</p>"
  },
  "c29-1/14:title": {
   "src": "a3eab08067aa",
@@ -89,7 +89,7 @@
   "en": "pg_get_wal_stats and pg_stat_wal"
  },
  "c29-1/16/0:html": {
-  "src": "d34df9b815ca",
+  "src": "02c9bf0d4d4f",
   "en": "<p>To understand where a period's WAL comes from, <code>pg_get_wal_stats(start_lsn, end_lsn)</code> groups the records by <em>resource manager</em> (Heap, Btree, Transaction…), with the count, record bytes and FPI bytes. In production, the <code>pg_stat_wal</code> view accumulates <code>wal_records</code>, <code>wal_fpi</code> and <code>wal_bytes</code> for the whole server since the last reset: a high <code>wal_fpi / wal_records</code> ratio is a sign of checkpoints that are too frequent.</p>",
   "allow": "code"
  },
@@ -102,8 +102,8 @@
   "en": "How much WAL between two points?"
  },
  "c29-1/17:task": {
-  "src": "a75d0a14df3b",
-  "en": "<p>An alert shows that the primary is at <code>5A/3C000000</code> and a replica has replayed up to <code>5A/1F000000</code>. Return the lag in bytes (column <code>bytes</code>, a number) and in readable form (<code>legivel</code>, with <code>pg_size_pretty</code>).</p>"
+  "src": "de9d56dd2be2",
+  "en": "<p>An alert shows that the primary is at <code>5A/3C000000</code> and a replica has replayed up to <code>5A/1F000000</code>. Return the lag in bytes (column <code>bytes</code>, a number) and in readable form (<code>readable</code>, with <code>pg_size_pretty</code>).</p>"
  },
  "c29-1/17:hints/0": {
   "src": "538e354c075c",
@@ -194,7 +194,7 @@
   "en": "shell"
  },
  "c29-2/4:text": {
-  "src": "9b716fcfc0d5",
+  "src": "20fcb38abff5",
   "en": "# on the replica's server, with an empty data directory\npg_basebackup -h primary.internal -U replicator -D /var/lib/postgresql/18/main \\\n  --wal-method=stream --checkpoint=fast --progress \\\n  --slot=standby_sp --create-slot \\\n  --write-recovery-conf          # creates standby.signal and primary_conninfo in postgresql.auto.conf\nsystemctl start postgresql",
   "allow": "code"
  },
@@ -227,8 +227,8 @@
   "en": "A slot without a consumer holds WAL"
  },
  "c29-2/9:sql": {
-  "src": "34031e4733b5",
-  "en": "SELECT pg_drop_replication_slot(slot_name) FROM pg_replication_slots WHERE slot_name = 'standby_lento';\nSELECT * FROM pg_create_physical_replication_slot('standby_lento', true);\nINSERT INTO contas SELECT g, 'Load ' || g, 1, repeat('y', 400) FROM generate_series(100001, 120000) g;\nSELECT slot_name, slot_type, active, restart_lsn, wal_status,\n       pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_insert_lsn(), restart_lsn)) AS wal_retido\nFROM pg_replication_slots;\nSELECT pg_drop_replication_slot('standby_lento');",
+  "src": "630579045f0b",
+  "en": "SELECT pg_drop_replication_slot(slot_name) FROM pg_replication_slots WHERE slot_name = 'standby_slow';\nSELECT * FROM pg_create_physical_replication_slot('standby_slow', true);\nINSERT INTO accounts SELECT g, 'Load ' || g, 1, repeat('y', 400) FROM generate_series(100001, 120000) g;\nSELECT slot_name, slot_type, active, restart_lsn, wal_status,\n       pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_insert_lsn(), restart_lsn)) AS wal_retained\nFROM pg_replication_slots;\nSELECT pg_drop_replication_slot('standby_slow');",
   "allow": "literals"
  },
  "c29-2/10:html": {
@@ -264,7 +264,7 @@
   "en": "PostgreSQL"
  },
  "c29-2/14:text": {
-  "src": "e53007f6d5fb",
+  "src": "99f9ecd2dce2",
   "en": "-- on the PRIMARY: state of each connected replica\nSELECT application_name, client_addr, state, sync_state,\n       pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), sent_lsn))   AS not_sent,\n       pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn)) AS not_replayed,\n       write_lag, flush_lag, replay_lag\nFROM pg_stat_replication;\n\n-- on the PRIMARY: WAL retained per slot\nSELECT slot_name, slot_type, active, wal_status,\n       pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)) AS retained,\n       inactive_since\nFROM pg_replication_slots\nORDER BY pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn) DESC;\n\n-- on the REPLICA: how far I've received and replayed\nSELECT pg_is_in_recovery(),\n       pg_last_wal_receive_lsn(), pg_last_wal_replay_lsn(),\n       now() - pg_last_xact_replay_timestamp() AS time_since_last_transaction;",
   "allow": "code"
  },
@@ -293,8 +293,8 @@
   "en": "Which slots are dangerous?"
  },
  "c29-2/19:task": {
-  "src": "949902a53e04",
-  "en": "<p>The <code>slots_foto</code> table is a snapshot of <code>pg_replication_slots</code> taken when the primary was at <code>5A/20000000</code>. List the <strong>inactive</strong> slots retaining more than 1 GB of WAL, with <code>slot_name</code>, <code>slot_type</code> and <code>retido</code> (bytes, a number), from the one retaining the most to the one retaining the least.</p>"
+  "src": "3c0b5225556c",
+  "en": "<p>The <code>slots_snapshot</code> table is a snapshot of <code>pg_replication_slots</code> taken when the primary was at <code>5A/20000000</code>. List the <strong>inactive</strong> slots retaining more than 1 GB of WAL, with <code>slot_name</code>, <code>slot_type</code> and <code>retained</code> (bytes, a number), from the one retaining the most to the one retaining the least.</p>"
  },
  "c29-2/19:hints/0": {
   "src": "0507ce5fe0d1",
@@ -317,8 +317,8 @@
   "en": "<p>The reporting standby is 30 GB behind on <code>replay_lsn</code>, but <code>sent_lsn</code> and <code>flush_lsn</code> are almost caught up. Its slot is <code>active = true</code>. What happens to the primary's disk? And to the replica's disk? What is the likely cause and what do you investigate?</p>"
  },
  "c29-2/20:solution": {
-  "src": "a7633f0fa9b3",
-  "en": "-- on the replica: is replay stopped waiting for queries?\nSELECT pid, now() - query_start AS duracao, wait_event_type, wait_event, left(query, 60)\nFROM pg_stat_activity WHERE state = 'active' ORDER BY query_start;\nSELECT * FROM pg_stat_database_conflicts WHERE datname = current_database();"
+  "src": "769b4683b2f2",
+  "en": "-- on the replica: is replay stopped waiting for queries?\nSELECT pid, now() - query_start AS duration, wait_event_type, wait_event, left(query, 60)\nFROM pg_stat_activity WHERE state = 'active' ORDER BY query_start;\nSELECT * FROM pg_stat_database_conflicts WHERE datname = current_database();"
  },
  "c29-2/20/x0:html": {
   "src": "66b790416a48",
@@ -421,8 +421,8 @@
   "en": "Durability per transaction"
  },
  "c29-3/5:sql": {
-  "src": "96af298acd2a",
-  "en": "SET LOCAL synchronous_commit = off;      -- this transaction doesn't even wait for the local disk\nSELECT current_setting('synchronous_commit') AS nesta_transacao;\nINSERT INTO eventos_sem_pk VALUES (now(), 'page_view', 'losing telemetry is fine');\nSELECT name, setting, enumvals, context FROM pg_settings WHERE name = 'synchronous_commit';",
+  "src": "2b7a070d32f4",
+  "en": "SET LOCAL synchronous_commit = off;      -- this transaction doesn't even wait for the local disk\nSELECT current_setting('synchronous_commit') AS in_this_transaction;\nINSERT INTO events_without_pk VALUES (now(), 'page_view', 'losing telemetry is fine');\nSELECT name, setting, enumvals, context FROM pg_settings WHERE name = 'synchronous_commit';",
   "allow": "literals"
  },
  "c29-3/6:html": {
@@ -450,8 +450,8 @@
   "en": "A cheaper telemetry batch"
  },
  "c29-3/8:task": {
-  "src": "7feb78a592b3",
-  "en": "<p>Make the current transaction (and only it) not wait for the WAL flush at <code>COMMIT</code>, and insert into <code>eventos_sem_pk</code> a <code>'heartbeat'</code> event with <code>quando = '2025-11-03 12:00-03'</code>.</p>"
+  "src": "e74749c33ee3",
+  "en": "<p>Make the current transaction (and only it) not wait for the WAL flush at <code>COMMIT</code>, and insert into <code>events_without_pk</code> a <code>'heartbeat'</code> event with <code>happened_at = '2025-11-03 12:00-03'</code>.</p>"
  },
  "c29-3/8/x0:html": {
   "src": "38936227e766",
@@ -522,7 +522,7 @@
   "en": "TypeScript"
  },
  "c29-4/5:text": {
-  "src": "8617b4cf46bc",
+  "src": "a05d5b2dde85",
   "en": "// after the write, on the primary: the LSN that contains the commit\nconst { rows: [w] } = await primary.query(\"SELECT pg_current_wal_lsn()::text AS lsn\");\nreq.session.minLsn = w.lsn;\n\n// before reading, on a replica: has it replayed up to the token?\nasync function poolForReading(minLsn?: string) {\n  if (!minLsn) return replica;\n  for (let i = 0; i < 5; i++) {\n    const { rows: [r] } = await replica.query(\n      \"SELECT pg_last_wal_replay_lsn() >= $1::pg_lsn AS caught_up\", [minLsn]);\n    if (r.caught_up) return replica;\n    await new Promise((ok) => setTimeout(ok, 20));\n  }\n  return primary;   // the replica is behind: don't risk it\n}",
   "allow": "code"
  },
@@ -559,8 +559,8 @@
   "en": "Which replicas can serve this user?"
  },
  "c29-4/9:task": {
-  "src": "17985cd36c83",
-  "en": "<p>The user has just written, and the session's LSN token is <code>5A/1F7FFF00</code>. In the <code>replicas_foto</code> snapshot, list the replicas that have already replayed up to the token (inclusive), with <code>nome</code> and <code>folga</code> (bytes beyond the token, a number), from the largest margin to the smallest, with <code>nome</code> as the tie-breaker.</p>"
+  "src": "09d89991b583",
+  "en": "<p>The user has just written, and the session's LSN token is <code>5A/1F7FFF00</code>. In the <code>replicas_snapshot</code> snapshot, list the replicas that have already replayed up to the token (inclusive), with <code>name</code> and <code>slack</code> (bytes beyond the token, a number), from the largest margin to the smallest, with <code>name</code> as the tie-breaker.</p>"
  },
  "c29-4/9:hints/0": {
   "src": "1bfd49bec49b",
@@ -579,20 +579,20 @@
   "en": "Lag in bytes and in time"
  },
  "c29-4/10:task": {
-  "src": "06f325df73aa",
-  "en": "<p>The primary is at <code>5A/20000000</code> and the clock reads <code>2025-11-03 14:00:02.100-03</code>. For each replica in <code>replicas_foto</code>, return <code>nome</code>, <code>lag_bytes</code> (a number), <code>lag_tempo</code> (<code>interval</code>) and <code>situacao</code>: <code>'ok'</code> if the lag is under 16 MB <strong>and</strong> under 5 seconds, otherwise <code>'atrasada'</code>.</p>"
+  "src": "dbec6efd6ec5",
+  "en": "<p>The primary is at <code>5A/20000000</code> and the clock reads <code>2025-11-03 14:00:02.100-03</code>. For each replica in <code>replicas_snapshot</code>, return <code>name</code>, <code>lag_bytes</code> (a number), <code>lag_time</code> (<code>interval</code>) and <code>situation</code>: <code>'ok'</code> if the lag is under 16 MB <strong>and</strong> under 5 seconds, otherwise <code>'atrasada'</code>.</p>"
  },
  "c29-4/10:hints/0": {
-  "src": "d0a0969ddc9b",
-  "en": "Bytes: <code>pg_wal_lsn_diff('5A/20000000', replay_lsn)</code>. Time: <code>timestamptz '2025-11-03 14:00:02.100-03' - replay_em</code>."
+  "src": "9fa915dc46db",
+  "en": "Bytes: <code>pg_wal_lsn_diff('5A/20000000', replay_lsn)</code>. Time: <code>timestamptz '2025-11-03 14:00:02.100-03' - replay_at</code>."
  },
  "c29-4/10:hints/1": {
   "src": "2bf10fefe108",
   "en": "Use a <code>CASE</code> with both conditions, or compute in a subquery and classify outside it."
  },
  "c29-4/10/x0:html": {
-  "src": "d3a18dad61f9",
-  "en": "<p>Using both measures together is what works for alerts: bytes catch the replica that fell behind during a write spike; time catches the one that stopped replaying. Remember that <code>replay_em</code>, in real life, comes from <code>pg_last_xact_replay_timestamp()</code>, which is the primary's <em>commit</em> time of the last replayed transaction: on a database with no writes, it ages without the replica being behind. That's why the time lag from <code>pg_stat_replication</code> (<code>replay_lag</code>), measured by the primary, is more reliable.</p>"
+  "src": "eaf7e99646d8",
+  "en": "<p>Using both measures together is what works for alerts: bytes catch the replica that fell behind during a write spike; time catches the one that stopped replaying. Remember that <code>replay_at</code>, in real life, comes from <code>pg_last_xact_replay_timestamp()</code>, which is the primary's <em>commit</em> time of the last replayed transaction: on a database with no writes, it ages without the replica being behind. That's why the time lag from <code>pg_stat_replication</code> (<code>replay_lag</code>), measured by the primary, is more reliable.</p>"
  },
  "c29-5:title": {
   "src": "7e767a0ac76a",
@@ -619,8 +619,8 @@
   "en": "PostgreSQL"
  },
  "c29-5/3:text": {
-  "src": "e8b8c14d3d18",
-  "en": "-- on the publisher (PG 16, for example)\nCREATE PUBLICATION pub_loja FOR TABLE clientes, pedidos, itens_pedido;\n-- on the subscriber (PG 18): the schema must exist beforehand (DDL isn't replicated)\nCREATE SUBSCRIPTION sub_loja\n  CONNECTION 'host=pg16.interno dbname=loja user=replicador'\n  PUBLICATION pub_loja\n  WITH (copy_data = true, streaming = parallel);\n-- monitoring\nSELECT subname, received_lsn, latest_end_lsn, last_msg_receipt_time FROM pg_stat_subscription;\nSELECT * FROM pg_stat_subscription_stats;   -- errors and conflicts (confl_*) per subscription (PG 18)"
+  "src": "a8f18c86622c",
+  "en": "-- on the publisher (PG 16, for example)\nCREATE PUBLICATION store_pub FOR TABLE customers, orders, order_items;\n-- on the subscriber (PG 18): the schema must exist beforehand (DDL isn't replicated)\nCREATE SUBSCRIPTION store_sub\n  CONNECTION 'host=pg16.internal dbname=loja user=replicador'\n  PUBLICATION store_pub\n  WITH (copy_data = true, streaming = parallel);\n-- monitoring\nSELECT subname, received_lsn, latest_end_lsn, last_msg_receipt_time FROM pg_stat_subscription;\nSELECT * FROM pg_stat_subscription_stats;   -- errors and conflicts (confl_*) per subscription (PG 18)"
  },
  "c29-5/4:html": {
   "src": "349c699de413",
@@ -647,16 +647,16 @@
   "en": "relreplident of the chapter's tables"
  },
  "c29-5/10:html": {
-  "src": "6f1dd80d8670",
-  "en": "<p>They are all <code>d</code>. For <code>eventos_sem_pk</code>, that means “no identity”. PostgreSQL protects the publisher: since the table is in a publication that publishes updates and deletes, it <strong>rejects</strong> the <code>UPDATE</code> instead of generating a change the subscriber couldn't apply. This happens even with <code>wal_level = replica</code>, because it is a catalog rule:</p>"
+  "src": "1745228b3809",
+  "en": "<p>They are all <code>d</code>. For <code>events_without_pk</code>, that means “no identity”. PostgreSQL protects the publisher: since the table is in a publication that publishes updates and deletes, it <strong>rejects</strong> the <code>UPDATE</code> instead of generating a change the subscriber couldn't apply. This happens even with <code>wal_level = replica</code>, because it is a catalog rule:</p>"
  },
  "c29-5/11:title": {
   "src": "9fe05d112968",
   "en": "UPDATE on a published table without a replica identity"
  },
  "c29-5/11:sql": {
-  "src": "2fc78823613f",
-  "en": "UPDATE eventos_sem_pk SET detalhe = 'reviewed' WHERE tipo = 'login';",
+  "src": "2747121487a2",
+  "en": "UPDATE events_without_pk SET detail = 'reviewed' WHERE type = 'login';",
   "allow": "literals"
  },
  "c29-5/12:html": {
@@ -668,8 +668,8 @@
   "en": "Two possible fixes"
  },
  "c29-5/13:sql": {
-  "src": "0bfc670acf43",
-  "en": "-- 1. FULL identity: the whole old row goes into the WAL\nALTER TABLE eventos_sem_pk REPLICA IDENTITY FULL;\nUPDATE eventos_sem_pk SET detalhe = 'reviewed' WHERE tipo = 'login';\nSELECT relreplident FROM pg_class WHERE oid = 'eventos_sem_pk'::regclass;\n-- 2. (better) give the table a PK; with this example's ROLLBACK, everything reverts",
+  "src": "4a3ee7a27539",
+  "en": "-- 1. FULL identity: the whole old row goes into the WAL\nALTER TABLE events_without_pk REPLICA IDENTITY FULL;\nUPDATE events_without_pk SET detail = 'reviewed' WHERE type = 'login';\nSELECT relreplident FROM pg_class WHERE oid = 'events_without_pk'::regclass;\n-- 2. (better) give the table a PK; with this example's ROLLBACK, everything reverts",
   "allow": "literals"
  },
  "c29-5/14:title": {
@@ -685,8 +685,8 @@
   "en": "<p>Since PostgreSQL 15, a publication can filter rows (<code>WHERE</code>) and columns. Both interact with the replica identity: to publish updates and deletes, the columns used in the filter and the identity have to be covered, otherwise the subscriber wouldn't know whether the row “entered” or “left” the filter.</p>"
  },
  "c29-5/17:title": {
-  "src": "0bda6bb32da3",
-  "en": "Filter by uf: the column isn't in the identity"
+  "src": "9b8ca766ebf0",
+  "en": "Filter by state: the column isn't in the identity"
  },
  "c29-5/18:html": {
   "src": "80fab2a79004",
@@ -741,12 +741,17 @@
   "en": "Identity through a natural key"
  },
  "c29-5/21:task": {
-  "src": "752c04995466",
-  "en": "<p><code>etiquetas</code> has no PK, but <code>codigo</code> is <code>NOT NULL</code> and unique in practice. Create a unique index <code>etiquetas_codigo_idx</code> on <code>codigo</code> and set it as the table's replica identity.</p>"
+  "src": "592a3b932fc2",
+  "en": "<p><code>labels</code> has no PK, but <code>code</code> is <code>NOT NULL</code> and unique in practice. Create a unique index <code>labels_code_idx</code> on <code>code</code> and set it as the table's replica identity.</p>"
+ },
+ "c29-5/21:hints/0": {
+  "src": "3b2a8a3fa685",
+  "en": "<code>ALTER TABLE … REPLICA IDENTITY USING INDEX index_name</code>.",
+  "allow": "code"
  },
  "c29-5/21/x0:html": {
-  "src": "b742f656a972",
-  "en": "<p><code>pg_index.indisreplident</code> marks the chosen index. In production, on a large table, the index would be built <code>CONCURRENTLY</code> (chapter 29), and <code>ALTER TABLE … REPLICA IDENTITY</code> takes <code>ACCESS EXCLUSIVE</code> for an instant: <code>lock_timeout</code>. If someone ever makes <code>codigo</code> nullable, the <code>ALTER</code> fails, because the identity would no longer be reliable.</p>"
+  "src": "8d505f23e8aa",
+  "en": "<p><code>pg_index.indisreplident</code> marks the chosen index. In production, on a large table, the index would be built <code>CONCURRENTLY</code> (chapter 29), and <code>ALTER TABLE … REPLICA IDENTITY</code> takes <code>ACCESS EXCLUSIVE</code> for an instant: <code>lock_timeout</code>. If someone ever makes <code>code</code> nullable, the <code>ALTER</code> fails, because the identity would no longer be reliable.</p>"
  },
  "c29-5/22:num": {
   "src": "8d6060ede114",
@@ -757,8 +762,8 @@
   "en": "Tables that are going to break"
  },
  "c29-5/22:task": {
-  "src": "0f985016334b",
-  "en": "<p>List the tables that are in some publication that publishes <code>UPDATE</code> or <code>DELETE</code> and that have no way to identify rows: <code>relreplident</code> is <code>'n'</code>, or it is <code>'d'</code> and the table has no PK. Columns: <code>pubname</code>, <code>tabela</code> (the name as text).</p>"
+  "src": "b6cea1239cae",
+  "en": "<p>List the tables that are in some publication that publishes <code>UPDATE</code> or <code>DELETE</code> and that have no way to identify rows: <code>relreplident</code> is <code>'n'</code>, or it is <code>'d'</code> and the table has no PK. Columns: <code>pubname</code>, <code>table_name</code> (the name as text).</p>"
  },
  "c29-5/22:hints/0": {
   "src": "572ded93848f",
@@ -781,8 +786,8 @@
   "en": "An incompatible column list"
  },
  "c29-5/23:task": {
-  "src": "6be7ae178486",
-  "en": "<p>Create a publication of <code>clientes_rep</code> with the column list <code>(email, nome)</code>, publishing all operations, and then run an <code>UPDATE</code> on <code>clientes_rep</code>. The goal is to see error <code>42P10</code>.</p>"
+  "src": "7bf3bb970018",
+  "en": "<p>Create a publication of <code>customers_rep</code> with the column list <code>(email, name)</code>, publishing all operations, and then run an <code>UPDATE</code> on <code>customers_rep</code>. The goal is to see error <code>42P10</code>.</p>"
  },
  "c29-5/23/x0:html": {
   "src": "dd6558283e1d",
@@ -809,8 +814,8 @@
   "en": "shell"
  },
  "c29-6/2:text": {
-  "src": "6414598e6da5",
-  "en": "# custom format (-Fc): compressed, selectively restorable\npg_dump -h db -U backup -d loja -Fc -f loja.dump\n# directory format (-Fd) with 8 processes: the fastest for large databases\npg_dump -h db -U backup -d loja -Fd -j 8 -f loja.dir\n# schema only, or a single table\npg_dump -d loja --schema-only -f schema.sql\npg_dump -d loja -t public.pedidos -Fc -f pedidos.dump\n# roles and tablespaces belong to the cluster, not the database: pg_dumpall\npg_dumpall --globals-only -f globals.sql\n\n# restore: indexes and constraints after the data, in parallel\npg_restore -d loja_new -j 8 --no-owner loja.dir\npg_restore -l loja.dump > toc.txt      # edit the list and restore only part of it:\npg_restore -L toc.txt -d loja_new loja.dump",
+  "src": "6e27b9bc3655",
+  "en": "# custom format (-Fc): compressed, selectively restorable\npg_dump -h db -U backup -d store -Fc -f store.dump\n# directory format (-Fd) with 8 processes: the fastest for large databases\npg_dump -h db -U backup -d store -Fd -j 8 -f store.dir\n# schema only, or a single table\npg_dump -d store --schema-only -f schema.sql\npg_dump -d store -t public.orders -Fc -f orders.dump\n# roles and tablespaces belong to the cluster, not the database: pg_dumpall\npg_dumpall --globals-only -f globals.sql\n\n# restore: indexes and constraints after the data, in parallel\npg_restore -d store_new -j 8 --no-owner store.dir\npg_restore -l store.dump > toc.txt      # edit the list and restore only part of it:\npg_restore -L toc.txt -d store_new store.dump",
   "allow": "code"
  },
  "c29-6/3:html": {
@@ -846,12 +851,12 @@
   "en": "The physical backup protocol, from the inside"
  },
  "c29-6/10:sql": {
-  "src": "8ed594decb5b",
-  "en": "SELECT pg_backup_start('base_semanal', true) AS lsn_inicio;\n-- here a tool would copy $PGDATA (rsync, disk snapshot, pgBackRest...)\nSELECT lsn AS lsn_fim, labelfile FROM pg_backup_stop(false);"
+  "src": "2c50ad65fcfe",
+  "en": "SELECT pg_backup_start('base_semanal', true) AS lsn_start;\n-- here a tool would copy $PGDATA (rsync, disk snapshot, pgBackRest...)\nSELECT lsn AS lsn_end, labelfile FROM pg_backup_stop(false);"
  },
  "c29-6/11:html": {
-  "src": "a47e323102e9",
-  "en": "<p>The <code>labelfile</code> has <code>START WAL LOCATION</code> and <code>CHECKPOINT LOCATION</code>: the restore needs all the WAL from there up to at least <code>lsn_fim</code>. The <code>false</code> parameter of <code>pg_backup_stop</code> says not to wait for WAL archiving; with archiving on, use <code>true</code>. In practice nobody calls these functions by hand: <code>pg_basebackup</code> does the same through the replication protocol, and tools such as pgBackRest, Barman and WAL-G handle parallel copying, compression, encryption, retention, verification and incremental backups. PostgreSQL 17 brought native incremental backup (<code>pg_basebackup --incremental</code>, with <code>summarize_wal = on</code>, and <code>pg_combinebackup</code> to reassemble).</p>"
+  "src": "69b711b47239",
+  "en": "<p>The <code>labelfile</code> has <code>START WAL LOCATION</code> and <code>CHECKPOINT LOCATION</code>: the restore needs all the WAL from there up to at least <code>lsn_end</code>. The <code>false</code> parameter of <code>pg_backup_stop</code> says not to wait for WAL archiving; with archiving on, use <code>true</code>. In practice nobody calls these functions by hand: <code>pg_basebackup</code> does the same through the replication protocol, and tools such as pgBackRest, Barman and WAL-G handle parallel copying, compression, encryption, retention, verification and incremental backups. PostgreSQL 17 brought native incremental backup (<code>pg_basebackup --incremental</code>, with <code>summarize_wal = on</code>, and <code>pg_combinebackup</code> to reassemble).</p>"
  },
  "c29-6/12:head/1": {
   "src": "2e75e228f06c",
@@ -1030,8 +1035,8 @@
   "en": "A restore point before a dangerous migration"
  },
  "c29-7/4:html": {
-  "src": "62ea194d6d99",
-  "en": "<p>With <code>recovery_target_name = 'antes_migration_2025_11_03'</code>, recovery stops exactly there. <code>pg_stat_archiver</code> is all zeros here because archiving is off; in production, a growing <code>failed_count</code> is an urgent alert: WAL that doesn't leave the server piles up in <code>pg_wal/</code> (the same problem as with slots) and widens the loss window.</p>"
+  "src": "665ed4ea671f",
+  "en": "<p>With <code>recovery_target_name = 'before_migration_2025_11_03'</code>, recovery stops exactly there. <code>pg_stat_archiver</code> is all zeros here because archiving is off; in production, a growing <code>failed_count</code> is an urgent alert: WAL that doesn't leave the server piles up in <code>pg_wal/</code> (the same problem as with slots) and widens the loss window.</p>"
  },
  "c29-7/5:label": {
   "src": "13919213daf3",
@@ -1134,8 +1139,8 @@
   "en": "How long does it take to come back?"
  },
  "c29-7/11:task": {
-  "src": "ec964688ec63",
-  "en": "<p>A 2 TB base (use 2 × 1024 × 1024 MB) restored at 400 MB/s. Since the last base backup, 600 GB of WAL (600 × 1024 MB) were generated, replayed at 120 MB/s. Return <code>horas_copia</code>, <code>horas_replay</code> and <code>rto_horas</code>, each rounded to 1 decimal place (compute the total before rounding).</p>"
+  "src": "53bee4533dc7",
+  "en": "<p>A 2 TB base (use 2 × 1024 × 1024 MB) restored at 400 MB/s. Since the last base backup, 600 GB of WAL (600 × 1024 MB) were generated, replayed at 120 MB/s. Return <code>copy_hours</code>, <code>replay_hours</code> and <code>rto_hours</code>, each rounded to 1 decimal place (compute the total before rounding).</p>"
  },
  "c29-7/11:hints/0": {
   "src": "a09bee30a17a",
@@ -1206,8 +1211,8 @@
   "en": "YAML"
  },
  "c29-8/6:text": {
-  "src": "822ee91a7fcf",
-  "en": "# patroni.yml (excerpt)\nscope: loja\nbootstrap:\n  dcs:\n    ttl: 30\n    loop_wait: 10\n    retry_timeout: 10\n    maximum_lag_on_failover: 1048576      # doesn't promote a replica more than 1 MB behind\n    synchronous_mode: true                # Patroni manages synchronous_standby_names\n    postgresql:\n      use_pg_rewind: true                 # the old primary comes back as a replica without a rebuild\n      parameters:\n        wal_level: replica\n        max_slot_wal_keep_size: 100GB\nwatchdog:\n  mode: required\n  device: /dev/watchdog"
+  "src": "7a651c8a2351",
+  "en": "# patroni.yml (excerpt)\nscope: store\nbootstrap:\n  dcs:\n    ttl: 30\n    loop_wait: 10\n    retry_timeout: 10\n    maximum_lag_on_failover: 1048576      # doesn't promote a replica more than 1 MB behind\n    synchronous_mode: true                # Patroni manages synchronous_standby_names\n    postgresql:\n      use_pg_rewind: true                 # the old primary comes back as a replica without a rebuild\n      parameters:\n        wal_level: replica\n        max_slot_wal_keep_size: 100GB\nwatchdog:\n  mode: required\n  device: /dev/watchdog"
  },
  "c29-8/7:html": {
   "src": "b2d63edecc34",
@@ -1230,7 +1235,7 @@
   "en": "haproxy.cfg"
  },
  "c29-8/10:text": {
-  "src": "7636808d5505",
+  "src": "f37e23317f92",
   "en": "listen primary\n    bind *:5000\n    option httpchk GET /primary\n    http-check expect status 200\n    default-server inter 3s fall 3 rise 2 on-marked-down shutdown-sessions\n    server pg1 10.0.0.11:5432 check port 8008\n    server pg2 10.0.0.12:5432 check port 8008\n    server pg3 10.0.0.13:5432 check port 8008",
   "allow": "code"
  },
@@ -1251,8 +1256,8 @@
   "en": "The primary's health check"
  },
  "c29-8/13:task": {
-  "src": "703a3408b404",
-  "en": "<p>A proxy will consider a node fit to receive writes when a query returns <code>true</code>. Write that query, with a column <code>aceita_escrita</code>, that is true only on a server that isn't in recovery and doesn't have <code>default_transaction_read_only</code> turned on.</p>"
+  "src": "350bbcf64f11",
+  "en": "<p>A proxy will consider a node fit to receive writes when a query returns <code>true</code>. Write that query, with a column <code>accepts_write</code>, that is true only on a server that isn't in recovery and doesn't have <code>default_transaction_read_only</code> turned on.</p>"
  },
  "c29-8/13:hints/0": {
   "src": "7f90eac63b8b",
@@ -1367,13 +1372,13 @@
   "en": "A sequence adjustment script"
  },
  "c29-9/9:task": {
-  "src": "af9ac43601c7",
-  "en": "<p>For each sequence in the <code>c29</code> schema, generate a row with the statement that adjusts it on the new server: <code>SELECT setval('c29.sequence_name', last_value, true);</code>, using the current <code>last_value</code>. One column, <code>comando</code>, ordered by the sequence name. Ignore sequences not used yet (null <code>last_value</code>). The starter code creates one of them: keep that line and write your query after it.</p>",
+  "src": "73e57ea86203",
+  "en": "<p>For each sequence in the <code>c29</code> schema, generate a row with the statement that adjusts it on the new server: <code>SELECT setval('c29.sequence_name', last_value, true);</code>, using the current <code>last_value</code>. One column, <code>command</code>, ordered by the sequence name. Ignore sequences not used yet (null <code>last_value</code>). The starter code creates one of them: keep that line and write your query after it.</p>",
   "allow": "code"
  },
  "c29-9/9:starter": {
-  "src": "15688f15f21a",
-  "en": "CREATE SEQUENCE c29.protocolos;\n\n-- your query:\n"
+  "src": "3fad9797a341",
+  "en": "CREATE SEQUENCE c29.protocols;\n\n-- your query:\n"
  },
  "c29-9/9/x0:html": {
   "src": "8f736089e61c",
@@ -1426,10 +1431,5 @@
  "c29-10/2:html": {
   "src": "ae8a476b1046",
   "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/wal-intro.html\">Documentation: Reliability and the Write-Ahead Log</a> and <a href=\"https://www.postgresql.org/docs/current/pgwalinspect.html\">pg_walinspect</a>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/warm-standby.html\">Documentation: Log-Shipping Standby Servers</a> (streaming, slots, synchronous replication) and <a href=\"https://www.postgresql.org/docs/current/logical-replication.html\">Logical Replication</a>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/continuous-archiving.html\">Documentation: Continuous Archiving and Point-in-Time Recovery</a>.</li>\n  <li><a href=\"https://patroni.readthedocs.io/\">Patroni documentation</a> and the <a href=\"https://pgbackrest.org/user-guide.html\">pgBackRest user guide</a>.</li>\n  <li>Martin Kleppmann, <em>Designing Data-Intensive Applications</em>, chapter 5 (replication, lag and read guarantees).</li>\n</ul>"
- },
- "c29-5/21:hints/0": {
-  "src": "df3b6cf15b54",
-  "en": "<code>ALTER TABLE … REPLICA IDENTITY USING INDEX index_name</code>.",
-  "allow": "code"
  }
 }

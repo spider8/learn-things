@@ -672,7 +672,7 @@ está em `docs/explique-meu-erro.md`.
 - **Um diagrama é um desenho nativo, não caracteres alinhados.** Nos cursos de peças e em Rust, Go e Shell é
   um bloco ```` ```figure <id> ```` com a legenda numa linha dentro (a busca a lê). O id é um caso de um enum
   `FigureGroup` em `<Curso>UI/Figures`, listado em `<Curso>Figures.swift`. As peças de desenho são as de
-  `LearnUI/Figures`. No SQL a marca é um `<figure class="x-drawing">` nas edições de `tools/sql/chapters`, e o
+  `LearnUI/Figures`. No SQL a marca é um `<figure class="x-drawing">` no `tools/sql/sources/guide.html`, e o
   desenho mora em `SQLUI/Figures`. Rust, Go e Shell têm ainda as cercas `memoria`, `cola`, `pastas` e
   `alinhamento`. O `FigureTests` recusa cerca sem linguagem, traço de desenho, id repetido e figura citada em
   um idioma só.

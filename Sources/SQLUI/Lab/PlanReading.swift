@@ -260,8 +260,8 @@ enum PlanReading {
         }
         if nodes.contains(where: { ["Hash", "Sort", "Aggregate", "Incremental Sort"].contains($0.nodeType) }) {
             return p(lang.t(
-                "This plan needs so little memory that not even the smallest \(code("work_mem")) in the inspector changes it. To see a sort spill to disk, measure \(code("SELECT * FROM c16.vendas ORDER BY total")), with 120,000 rows, and move work_mem up and down.",
-                "Este plano usa tão pouca memória que nem o menor \(code("work_mem")) ao lado muda alguma coisa. Para ver uma ordenação ir para o disco, meça \(code("SELECT * FROM c16.vendas ORDER BY total")), com 120.000 linhas, e aumente e diminua o work_mem."
+                "This plan needs so little memory that not even the smallest \(code("work_mem")) in the inspector changes it. To see a sort spill to disk, measure \(code("SELECT * FROM c16.sales ORDER BY total")), with 120,000 rows, and move work_mem up and down.",
+                "Este plano usa tão pouca memória que nem o menor \(code("work_mem")) ao lado muda alguma coisa. Para ver uma ordenação ir para o disco, meça \(code("SELECT * FROM c16.sales ORDER BY total")), com 120.000 linhas, e aumente e diminua o work_mem."
             ))
         }
         return p(lang.t(

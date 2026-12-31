@@ -37,7 +37,7 @@ import LearnCore
         shared.info.setups[id] != nil ? "\(id), public" : "public"
     }
 
-    /// Como no app: os corretores usam `loja_correcao`, e correções de plano pegam uma cópia nova.
+    /// Como no app: os corretores usam `store_grading`, e correções de plano pegam uma cópia nova.
     static func grader(fresh: Bool) throws -> PGConnection {
         if fresh { try shared.renewGradingCopy() }
         return try shared.connect("teste", database: StoreDatabase.gradingName)
@@ -57,13 +57,13 @@ import LearnCore
     @Test func runsAScriptAndAPlan() async throws {
         let c = try Self.shared.connect("teste")
         let run = try await c.perform { c in
-            try ScriptRunner.tryRun(c, "SELECT ctid, id, nome FROM categorias WHERE id <= 3 ORDER BY id; UPDATE categorias SET nome = nome WHERE id = 2;")
+            try ScriptRunner.tryRun(c, "SELECT ctid, id, name FROM categories WHERE id <= 3 ORDER BY id; UPDATE categories SET name = name WHERE id = 2;")
         }
         #expect(run.error == nil)
         #expect(run.statements.count == 2)
         #expect(run.statements[0].result?.rows.count == 3)
         #expect(run.statements[1].command == "UPDATE 1")
-        let plan = try await c.perform { c in try ScriptRunner.tryRun(c, "SELECT * FROM pedidos p JOIN clientes c ON c.id = p.cliente_id") }.plan
+        let plan = try await c.perform { c in try ScriptRunner.tryRun(c, "SELECT * FROM orders p JOIN customers c ON c.id = p.customer_id") }.plan
         #expect(plan?.root.flattened.contains { $0.node.nodeType.contains("Join") || $0.node.nodeType == "Nested Loop" } == true)
         #expect(plan?.executionTime != nil)
     }
@@ -73,10 +73,10 @@ import LearnCore
     @Test func undoHoldsEvenWithCommitInTheScript() async throws {
         let c = try Self.grader(fresh: false)
         func pagamentos() async throws -> String? {
-            try await c.perform { c in try c.execNow("SELECT count(*) FROM pagamentos").result.rows[0][0] }
+            try await c.perform { c in try c.execNow("SELECT count(*) FROM payments").result.rows[0][0] }
         }
         let before = try await pagamentos()
-        for script in ["DELETE FROM pagamentos;\nCOMMIT;", "BEGIN; DELETE FROM pagamentos; COMMIT;", "DELETE FROM pagamentos; COMMIT; VACUUM pagamentos;"] {
+        for script in ["DELETE FROM payments;\nCOMMIT;", "BEGIN; DELETE FROM payments; COMMIT;", "DELETE FROM payments; COMMIT; VACUUM payments;"] {
             let run = try await c.perform { c in try ScriptRunner.run(c, script, mode: .rollback, alwaysUndo: true) }
             #expect(run.mode == .rollback && !run.kept)
             #expect(run.statements.contains { $0.command.hasPrefix("DELETE") })
@@ -85,17 +85,17 @@ import LearnCore
         }
     }
 
-    private static let undoneUpdate = "BEGIN; UPDATE produtos SET estoque = 7 WHERE id = 1; ROLLBACK; "
-    static let stockIsSeven = "SELECT estoque = 7 FROM produtos WHERE id = 1"
+    private static let undoneUpdate = "BEGIN; UPDATE products SET stock = 7 WHERE id = 1; ROLLBACK; "
+    static let stockIsSeven = "SELECT stock = 7 FROM products WHERE id = 1"
 
     /// O ROLLBACK do aluno desfaz o que ele mandou desfazer, dentro da transação do app ou fora dela.
     @Test(arguments: [
         ("\(undoneUpdate)\(stockIsSeven)", "f"),
-        ("UPDATE produtos SET estoque = 7 WHERE id = 1; BEGIN; UPDATE produtos SET estoque = 9 WHERE id = 1; ROLLBACK; \(stockIsSeven)", "t"),
-        ("BEGIN; UPDATE produtos SET estoque = 7 WHERE id = 1; SAVEPOINT s; UPDATE produtos SET estoque = 9 WHERE id = 1; ROLLBACK TO s; COMMIT; \(stockIsSeven)", "t"),
-        ("\(undoneUpdate)BEGIN; UPDATE produtos SET estoque = 7 WHERE id = 1; COMMIT; \(stockIsSeven)", "t"),
-        ("\(undoneUpdate)VACUUM produtos; \(stockIsSeven)", "f"),
-        ("BEGIN; UPDATE produtos SET estoque = 7 WHERE id = 1; COMMIT; VACUUM produtos; \(stockIsSeven)", "t"),
+        ("UPDATE products SET stock = 7 WHERE id = 1; BEGIN; UPDATE products SET stock = 9 WHERE id = 1; ROLLBACK; \(stockIsSeven)", "t"),
+        ("BEGIN; UPDATE products SET stock = 7 WHERE id = 1; SAVEPOINT s; UPDATE products SET stock = 9 WHERE id = 1; ROLLBACK TO s; COMMIT; \(stockIsSeven)", "t"),
+        ("\(undoneUpdate)BEGIN; UPDATE products SET stock = 7 WHERE id = 1; COMMIT; \(stockIsSeven)", "t"),
+        ("\(undoneUpdate)VACUUM products; \(stockIsSeven)", "f"),
+        ("BEGIN; UPDATE products SET stock = 7 WHERE id = 1; COMMIT; VACUUM products; \(stockIsSeven)", "t"),
     ]) func theScriptsTransactionsCount(_ sql: String, _ seven: String) async throws {
         let c = try Self.grader(fresh: true)
         let run = try await c.perform { c in try ScriptRunner.run(c, sql, nestsTx: true) }
@@ -117,8 +117,8 @@ import LearnCore
         #expect(loose.notices == ["WARNING:  there is no transaction in progress", "WARNING:  there is already a transaction in progress"])
         let late = try await c.perform { c in
             try ScriptRunner.run(c, """
-                CREATE TABLE mae (id int PRIMARY KEY); CREATE TABLE filha (mae_id int REFERENCES mae DEFERRABLE INITIALLY DEFERRED);
-                BEGIN; INSERT INTO filha VALUES (1); INSERT INTO mae VALUES (1); COMMIT;
+                CREATE TABLE mother (id int PRIMARY KEY); CREATE TABLE filha (mother_id int REFERENCES mother DEFERRABLE INITIALLY DEFERRED);
+                BEGIN; INSERT INTO filha VALUES (1); INSERT INTO mother VALUES (1); COMMIT;
                 BEGIN; INSERT INTO filha VALUES (2); COMMIT;
                 """, nestsTx: true)
         }
@@ -129,7 +129,7 @@ import LearnCore
     @Test func aDiscardedCopyLeavesNothingInTheServer() async throws {
         let c = try Self.grader(fresh: true)
         let (before, run) = try await c.perform { c in
-            (try ServerState(c), try ScriptRunner.run(c, "BEGIN; CREATE ROLE sobra; COMMIT; ALTER SYSTEM SET work_mem = '5MB'; VACUUM produtos; SET lock_timeout = '3s';", nestsTx: true))
+            (try ServerState(c), try ScriptRunner.run(c, "BEGIN; CREATE ROLE leftover; COMMIT; ALTER SYSTEM SET work_mem = '5MB'; VACUUM products; SET lock_timeout = '3s';", nestsTx: true))
         }
         #expect(run.error == nil && run.kept)
         #expect(try await c.perform { c in try c.execNow("SHOW lock_timeout").result.rows } == [["0"]], "o SET ficou na sessão")
@@ -153,7 +153,7 @@ import LearnCore
         let c = try Self.shared.connect("teste")
         for _ in 1...2 {
             let run = try await c.perform { c in
-                try ScriptRunner.run(c, "PREPARE sobra AS SELECT 1; EXECUTE sobra; SELECT pg_advisory_lock(4242);", mode: .rollback)
+                try ScriptRunner.run(c, "PREPARE leftover AS SELECT 1; EXECUTE leftover; SELECT pg_advisory_lock(4242);", mode: .rollback)
             }
             #expect(run.error == nil)
         }
@@ -165,12 +165,12 @@ import LearnCore
 
     /// O plano de uma escrita é medido sobre as linhas que ela achou, não sobre as que sobraram.
     @Test(arguments: [
-        ("DELETE FROM itens_pedido WHERE pedido_id = 1", "Delete"),
-        ("DELETE FROM itens_pedido RETURNING *", "Delete"),
-        ("UPDATE produtos SET estoque = estoque + 1", "Update"),
-        ("INSERT INTO categorias (id, nome) VALUES (9001, 'Nova')", "Insert"),
-        ("WITH d AS (DELETE FROM itens_pedido RETURNING *) SELECT count(*) FROM d", "Aggregate"),
-        ("SELECT 1; UPDATE produtos SET estoque = 0; SHOW work_mem", "Update"),
+        ("DELETE FROM order_items WHERE order_id = 1", "Delete"),
+        ("DELETE FROM order_items RETURNING *", "Delete"),
+        ("UPDATE products SET stock = stock + 1", "Update"),
+        ("INSERT INTO categories (id, name) VALUES (9001, 'Nova')", "Insert"),
+        ("WITH d AS (DELETE FROM order_items RETURNING *) SELECT count(*) FROM d", "Aggregate"),
+        ("SELECT 1; UPDATE products SET stock = 0; SHOW work_mem", "Update"),
     ]) func writesHaveAPlan(_ sql: String, _ root: String) async throws {
         let c = try Self.grader(fresh: false)
         let run = try await c.perform { c in try ScriptRunner.tryRun(c, sql) }
@@ -179,7 +179,7 @@ import LearnCore
         #expect(plan.root.displayName == root)
         let read = plan.root.flattened.map(\.node).last?.actualRows ?? 0
         #expect(read > 0, "mediu depois de o comando já ter rodado")
-        let left = try await c.perform { c in try c.execNow("SELECT count(*) FROM itens_pedido WHERE pedido_id = 1").result.rows[0][0] }
+        let left = try await c.perform { c in try c.execNow("SELECT count(*) FROM order_items WHERE order_id = 1").result.rows[0][0] }
         #expect(left != "0")
     }
 
@@ -201,7 +201,7 @@ import LearnCore
     /// Um comando sem linhas depois da consulta continua sem plano.
     @Test func aScriptThatEndsInDDLHasNoPlan() async throws {
         let c = try Self.grader(fresh: false)
-        let run = try await c.perform { c in try ScriptRunner.tryRun(c, "SELECT 1; CREATE TABLE sem_plano (id int)") }
+        let run = try await c.perform { c in try ScriptRunner.tryRun(c, "SELECT 1; CREATE TABLE without_plan (id int)") }
         #expect(run.error == nil && run.plan == nil && run.planError == nil)
     }
 
@@ -222,7 +222,7 @@ import LearnCore
 
     @Test func errorsCarrySQLStateAndPosition() async throws {
         let c = try Self.shared.connect("teste")
-        let run = try await c.perform { c in try ScriptRunner.run(c, "SELECT 1;\nSELECT nada FROM produtos;") }
+        let run = try await c.perform { c in try ScriptRunner.run(c, "SELECT 1;\nSELECT nothing FROM products;") }
         #expect(run.error?.code == "42703")
         #expect(run.error?.position != nil)
         #expect(run.errorStatement?.start == 10)

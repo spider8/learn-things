@@ -31,7 +31,7 @@ struct FanOutFigure: View {
     /// Outro pai com um valor que já existe: o que o `sum(DISTINCT)` perde.
     let twin: FanOutSketch.Parent
     /// As tabelas: o filho que são vários por pai, o pai, o filho com o valor.
-    var tables = (many: "itens_pedido", parent: "pedidos", value: "pagamentos")
+    var tables = (many: "order_items", parent: "orders", value: "payments")
     @State private var way = FanOutSketch.Way.joinAll
     @State private var repeated = false
 
@@ -59,13 +59,13 @@ struct FanOutFigure: View {
 
     private var query: [(part: Int?, text: String)] {
         let distinct = way == .distinct ? "DISTINCT " : ""
-        let select: [(Int?, String)] = [(3, "SELECT sum(\(distinct)pg.valor),"), (3, "       avg(\(distinct)pg.valor)")]
+        let select: [(Int?, String)] = [(3, "SELECT sum(\(distinct)pg.value),"), (3, "       avg(\(distinct)pg.value)")]
         let filter: (Int?, String) = (0, "WHERE p.id IN (\((parents.map(\.id) + (repeated ? [twin.id] : [])).map(String.init).joined(separator: ", ")))")
         if way == .aggregateFirst {
-            return [(nil, "WITH i AS ("), (1, "  SELECT pedido_id, count(*)"), (1, "  FROM \(tables.many)"), (1, "  GROUP BY pedido_id"), (nil, ")")] + select
-                + [(0, "FROM \(tables.parent) p"), (2, "JOIN i ON i.pedido_id = p.id"), (2, "JOIN \(tables.value) pg"), (2, "  ON pg.pedido_id = p.id"), filter]
+            return [(nil, "WITH i AS ("), (1, "  SELECT order_id, count(*)"), (1, "  FROM \(tables.many)"), (1, "  GROUP BY order_id"), (nil, ")")] + select
+                + [(0, "FROM \(tables.parent) p"), (2, "JOIN i ON i.order_id = p.id"), (2, "JOIN \(tables.value) pg"), (2, "  ON pg.order_id = p.id"), filter]
         }
-        return select + [(0, "FROM \(tables.parent) p"), (1, "JOIN \(tables.many) i"), (1, "  ON i.pedido_id = p.id"), (2, "JOIN \(tables.value) pg"), (2, "  ON pg.pedido_id = p.id"), filter]
+        return select + [(0, "FROM \(tables.parent) p"), (1, "JOIN \(tables.many) i"), (1, "  ON i.order_id = p.id"), (2, "JOIN \(tables.value) pg"), (2, "  ON pg.order_id = p.id"), filter]
     }
 
     private func bars(_ sketch: FanOutSketch, _ step: Int) -> some View {

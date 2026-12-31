@@ -4,18 +4,18 @@ import SQLCore
 /// O subtítulo de um nó sem tabela nem índice usa o primeiro detalhe; um número vai com a unidade.
 @Test func planSubtitleGivesBareNumbersAUnit() throws {
     let json = """
-    [{"Plan": {"Node Type": "Hash Join", "Hash Cond": "(i.pedido_id = p.id)", "Plans": [
-      {"Node Type": "Seq Scan", "Relation Name": "itens", "Alias": "i"},
+    [{"Plan": {"Node Type": "Hash Join", "Hash Cond": "(i.order_id = p.id)", "Plans": [
+      {"Node Type": "Seq Scan", "Relation Name": "items", "Alias": "i"},
       {"Node Type": "Hash", "Hash Buckets": 1024, "Peak Memory Usage": 9, "Plans": [
         {"Node Type": "Gather", "Workers Launched": 2, "Plans": [
-          {"Node Type": "Seq Scan", "Relation Name": "pedidos", "Alias": "p"}
+          {"Node Type": "Seq Scan", "Relation Name": "orders", "Alias": "p"}
         ]}
       ]}
     ]}}]
     """
     let plan = try #require(Plan(json: json))
     let subtitles = plan.root.flattened.map(\.node.subtitle)
-    #expect(subtitles == ["(i.pedido_id = p.id)", "itens i", "9 kB", "2 workers", "pedidos p"])
+    #expect(subtitles == ["(i.order_id = p.id)", "items i", "9 kB", "2 workers", "orders p"])
 }
 
 /// Quem parou de ser lido por causa de um Limit não errou a estimativa; quem está abaixo do Sort
@@ -45,7 +45,7 @@ struct MeasuredPlanTests {
         try #require(Plan(json: json)).root.flattened.map(\.node)
     }
 
-    /// `SELECT count(*) FROM itens_pedido a JOIN itens_pedido b ON a.produto_id = b.produto_id`: 600 linhas
+    /// `SELECT count(*) FROM order_items a JOIN order_items b ON a.product_id = b.product_id`: 600 linhas
     /// guardadas, e 10.977 lidas, porque o Merge Join volta atrás a cada chave repetida.
     @Test func rowsReadAgainByAMergeJoinAreNotAnEstimateError() throws {
         let nodes = try nodes(Self.merge)

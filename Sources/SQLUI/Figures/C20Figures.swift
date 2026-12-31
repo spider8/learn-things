@@ -33,7 +33,7 @@ private struct LockQueueFigure: View {
 
     var body: some View {
         let story = LockQueueStory(migration, opened: opened, limited: limited,
-                                   table: lang.t("table pedidos", "tabela pedidos"), transaction: lang.t("transaction of A", "transação de A"))
+                                   table: lang.t("table orders", "tabela orders"), transaction: lang.t("transaction of A", "transação de A"))
         VStack(spacing: 14) {
             VStack(spacing: 8) {
                 FigurePicker(label: lang.t("Migration", "Migração"), selection: $migration, options: [
@@ -99,8 +99,8 @@ private struct LockQueueFigure: View {
         switch step {
         case 0:
             return opened == .report
-                ? lang.t("A report read `pedidos` and left the transaction open. Its `ACCESS SHARE` stays until the `COMMIT`.",
-                         "Um relatório leu `pedidos` e deixou a transação aberta. O `ACCESS SHARE` dele fica até o `COMMIT`.")
+                ? lang.t("A report read `orders` and left the transaction open. Its `ACCESS SHARE` stays until the `COMMIT`.",
+                         "Um relatório leu `orders` e deixou a transação aberta. O `ACCESS SHARE` dele fica até o `COMMIT`.")
                 : lang.t("A transaction of the app changed a row and is still open. Its `ROW EXCLUSIVE` on the table stays until the `COMMIT`.",
                          "Uma transação da aplicação mudou uma linha e continua aberta. O `ROW EXCLUSIVE` dela na tabela fica até o `COMMIT`.")
         case 1:

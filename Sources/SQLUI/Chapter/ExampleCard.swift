@@ -75,7 +75,7 @@ struct ExampleCard: View {
                 .help(lang.t("Runs inside BEGIN and ROLLBACK: edit and run freely, nothing is persisted.", "Roda entre BEGIN e ROLLBACK: edite e rode à vontade, nada fica gravado."))
         case .commit:
             Pill(text: lang.t("writes to DB", "grava no banco"), color: Theme.warn, symbol: "externaldrive")
-                .help(lang.t("Ends with COMMIT: changes stay in the loja database. To restore, use Reset the loja Database in the Database menu.", "Termina em COMMIT: as alterações ficam no banco loja. Para voltar ao original, use Restaurar o banco, no menu do banco."))
+                .help(lang.t("Ends with COMMIT: changes stay in the store database. To restore, use Reset the store Database in the Database menu.", "Termina em COMMIT: as alterações ficam no banco store. Para voltar ao original, use Restaurar o banco, no menu do banco."))
         case .raw:
             Pill(text: lang.t("script manages tx", "o script controla a transação"), color: Theme.warn, symbol: "arrow.left.arrow.right")
                 .help(lang.t("This script includes its own BEGIN/COMMIT or a command that cannot run inside a transaction, so it runs as-is and committed changes stay.", "O script tem BEGIN/COMMIT próprios ou um comando que não roda em transação, então roda como está e o que ele gravar fica no banco."))
@@ -181,8 +181,8 @@ struct ExampleCard: View {
         let lang = app.language
         return HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: "externaldrive").foregroundStyle(Theme.warn).accessibilityHidden(true)
-            Text(lang.t("This script committed. Whatever it changed and didn't undo is still in the loja database, for the next examples too.",
-                        "Este script fez COMMIT. O que ele mudou e não desfez continua no banco loja, inclusive para os próximos exemplos."))
+            Text(lang.t("This script committed. Whatever it changed and didn't undo is still in the store database, for the next examples too.",
+                        "Este script fez COMMIT. O que ele mudou e não desfez continua no banco store, inclusive para os próximos exemplos."))
                 .font(Theme.scaled(12, scale: scale))
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)

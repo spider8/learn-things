@@ -4,14 +4,14 @@
    {
     "pt": "com dois clientes sem UF",
     "en": "with two customers without a state",
-    "setup": "UPDATE clientes SET uf = NULL WHERE id IN (1, 2);"
+    "setup": "UPDATE customers SET state = NULL WHERE id IN (1, 2);"
    }
   ],
   "rejects": [
-   "SELECT uf, count(*) AS n FROM clientes GROUP BY uf HAVING count(*) > 1;"
+   "SELECT state, count(*) AS n FROM customers GROUP BY state HAVING count(*) > 1;"
   ],
   "accepts": [
-   "SELECT DISTINCT uf, count(*) OVER (PARTITION BY uf) AS n FROM clientes WHERE uf IS NOT NULL AND uf IN (SELECT uf FROM clientes GROUP BY uf HAVING count(*) > 1);"
+   "SELECT DISTINCT state, count(*) OVER (PARTITION BY state) AS n FROM customers WHERE state IS NOT NULL AND state IN (SELECT state FROM customers GROUP BY state HAVING count(*) > 1);"
   ]
  },
  "c01-e7": {
@@ -19,69 +19,69 @@
    {
     "pt": "com dois livros de mesmo nome e mesmo preço",
     "en": "with two books that share name and price",
-    "setup": "INSERT INTO produtos (id, nome, categoria_id, preco) VALUES (101, 'SQL Performance Explained', 12, 199.00);"
+    "setup": "INSERT INTO products (id, name, category_id, price) VALUES (101, 'SQL Performance Explained', 12, 199.00);"
    },
    {
     "pt": "com um livro de exatamente 250,00",
     "en": "with a book that costs exactly 250.00",
-    "setup": "INSERT INTO produtos (id, nome, categoria_id, preco) VALUES (101, 'Learning SQL', 12, 250.00);"
+    "setup": "INSERT INTO products (id, name, category_id, price) VALUES (101, 'Learning SQL', 12, 250.00);"
    }
   ],
   "rejects": [
-   "SELECT nome, preco FROM produtos WHERE categoria_id = 12 AND preco < 250;",
-   "SELECT DISTINCT nome, preco FROM produtos WHERE categoria_id = 12 AND preco <= 250;",
-   "SELECT DISTINCT id, nome, preco FROM produtos WHERE categoria_id = 12 AND preco < 250;"
+   "SELECT name, price FROM products WHERE category_id = 12 AND price < 250;",
+   "SELECT DISTINCT name, price FROM products WHERE category_id = 12 AND price <= 250;",
+   "SELECT DISTINCT id, name, price FROM products WHERE category_id = 12 AND price < 250;"
   ],
   "accepts": [
-   "SELECT nome, preco FROM produtos WHERE categoria_id = 12 AND preco < 250 GROUP BY nome, preco;",
-   "SELECT nome, preco FROM produtos WHERE categoria_id = 12 INTERSECT SELECT nome, preco FROM produtos WHERE preco < 250 AND categoria_id = 12;"
+   "SELECT name, price FROM products WHERE category_id = 12 AND price < 250 GROUP BY name, price;",
+   "SELECT name, price FROM products WHERE category_id = 12 INTERSECT SELECT name, price FROM products WHERE price < 250 AND category_id = 12;"
   ]
  },
  "c01-e20": {
-  "expectOn": "table \"clientes\" violates[\\s\\S]*Key \\(id\\)=\\(1\\) is still referenced",
+  "expectOn": "table \"customers\" violates[\\s\\S]*Key \\(id\\)=\\(1\\) is still referenced",
   "cases": [
    {
     "pt": "quando o cliente 1 não é a primeira linha da tabela",
     "en": "when customer 1 is not the first row of the table",
-    "setup": "UPDATE clientes SET nome = nome WHERE id = 1;"
+    "setup": "UPDATE customers SET name = name WHERE id = 1;"
    }
   ],
   "rejects": [
-   "DELETE FROM produtos WHERE id = 1;",
-   "DELETE FROM clientes WHERE id = 2;",
-   "DELETE FROM categorias WHERE id = 1;",
-   "DELETE FROM clientes;",
-   "DELETE FROM clientes WHERE id = 999;"
+   "DELETE FROM products WHERE id = 1;",
+   "DELETE FROM customers WHERE id = 2;",
+   "DELETE FROM categories WHERE id = 1;",
+   "DELETE FROM customers;",
+   "DELETE FROM customers WHERE id = 999;"
   ],
   "accepts": [
-   "DELETE FROM public.clientes AS c WHERE c.email = 'ana.souza@email.com';",
-   "DELETE FROM clientes WHERE nome = 'Ana Souza' RETURNING id;"
+   "DELETE FROM public.customers AS c WHERE c.email = 'ana.souza@email.com';",
+   "DELETE FROM customers WHERE name = 'Ana Souza' RETURNING id;"
   ]
  },
  "c01-e21": {
-  "expectOn": "clientes_email_key",
+  "expectOn": "customers_email_key",
   "rejects": [
-   "INSERT INTO clientes (id, nome, email) VALUES (1, 'x', 'x@x.com');",
-   "INSERT INTO clientes (id, nome, email, criado_em) VALUES (1, 'Ana Clone', 'ana.clone@email.com', '2025-10-01');",
-   "INSERT INTO categorias (id, nome) VALUES (100, 'Livros');"
+   "INSERT INTO customers (id, name, email) VALUES (1, 'x', 'x@x.com');",
+   "INSERT INTO customers (id, name, email, created_at) VALUES (1, 'Ana Clone', 'ana.clone@email.com', '2025-10-01');",
+   "INSERT INTO categories (id, name) VALUES (100, 'Livros');"
   ],
   "accepts": [
-   "INSERT INTO clientes SELECT 100, nome, email, cidade, uf, criado_em, NULL FROM clientes WHERE id = 2;",
-   "INSERT INTO clientes (email, id, nome, criado_em) SELECT email, 100, 'x', now() FROM clientes WHERE id = 5;"
+   "INSERT INTO customers SELECT 100, name, email, city, state, created_at, NULL FROM customers WHERE id = 2;",
+   "INSERT INTO customers (email, id, name, created_at) SELECT email, 100, 'x', now() FROM customers WHERE id = 5;"
   ]
  },
  "c01-e22": {
-  "expectOn": "column \"cliente_id\" of relation \"pedidos\"[\\s\\S]*\\(5000, null, ",
+  "expectOn": "column \"customer_id\" of relation \"orders\"[\\s\\S]*\\(5000, null, ",
   "rejects": [
-   "INSERT INTO pedidos (id, cliente_id) VALUES (1, 1);",
-   "INSERT INTO pedidos (id, cliente_id, status) VALUES (5000, 1, 'pendente');",
-   "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES (NULL, 1, '2025-06-01', 'pendente');",
-   "UPDATE pedidos SET cliente_id = NULL WHERE id = 1;",
-   "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES (5000, 999, '2025-06-01', 'pendente');"
+   "INSERT INTO orders (id, customer_id) VALUES (1, 1);",
+   "INSERT INTO orders (id, customer_id, status) VALUES (5000, 1, 'pendente');",
+   "INSERT INTO orders (id, customer_id, created_at, status) VALUES (NULL, 1, '2025-06-01', 'pendente');",
+   "UPDATE orders SET customer_id = NULL WHERE id = 1;",
+   "INSERT INTO orders (id, customer_id, created_at, status) VALUES (5000, 999, '2025-06-01', 'pendente');"
   ],
   "accepts": [
-   "INSERT INTO pedidos (id, criado_em, status) VALUES (5000, '2025-06-01', 'pago');",
-   "INSERT INTO pedidos VALUES (5000, NULL, now(), 'pendente', NULL);"
+   "INSERT INTO orders (id, created_at, status) VALUES (5000, '2025-06-01', 'pago');",
+   "INSERT INTO orders VALUES (5000, NULL, now(), 'pendente', NULL);"
   ]
  },
  "c01-e23": {
@@ -89,47 +89,47 @@
    {
     "pt": "com uma coluna sem valores repetidos, mas com um NULL",
     "en": "with a column that has no repeated values but has a NULL",
-    "setup": "UPDATE clientes SET cidade = CASE WHEN id <> 21 THEN 'Cidade ' || id END;"
+    "setup": "UPDATE customers SET city = CASE WHEN id <> 21 THEN 'Cidade ' || id END;"
    },
    {
     "pt": "com dois clientes de mesmo nome",
     "en": "with two customers who share a name",
-    "setup": "UPDATE clientes SET nome = 'Ana Souza' WHERE id IN (1, 2);"
+    "setup": "UPDATE customers SET name = 'Ana Souza' WHERE id IN (1, 2);"
    }
   ],
   "rejects": [
-   "SELECT key AS coluna, count(DISTINCT value) AS distintos, count(*) FILTER (WHERE value IS NULL) AS nulos, count(DISTINCT value) = count(value) AS unica FROM clientes c, jsonb_each_text(to_jsonb(c)) GROUP BY key;",
-   "SELECT e.key AS coluna,\n       count(DISTINCT e.value) AS distintos,\n       count(*) FILTER (WHERE e.value IS NULL) AS nulos,\n       count(e.value) = count(*) AS unica\nFROM clientes c\nCROSS JOIN LATERAL jsonb_each_text(to_jsonb(c)) AS e\nGROUP BY e.key;"
+   "SELECT key AS column_name, count(DISTINCT value) AS distinct_count, count(*) FILTER (WHERE value IS NULL) AS nulls, count(DISTINCT value) = count(value) AS is_unique FROM customers c, jsonb_each_text(to_jsonb(c)) GROUP BY key;",
+   "SELECT e.key AS column_name,\n       count(DISTINCT e.value) AS distinct_count,\n       count(*) FILTER (WHERE e.value IS NULL) AS nulls,\n       count(e.value) = count(*) AS is_unique\nFROM customers c\nCROSS JOIN LATERAL jsonb_each_text(to_jsonb(c)) AS e\nGROUP BY e.key;"
   ],
   "accepts": [
-   "SELECT key AS coluna, count(DISTINCT value) AS distintos, count(*) - count(value) AS nulos, count(DISTINCT value) = count(value) AND bool_and(value IS NOT NULL) AS unica FROM clientes c, json_each_text(row_to_json(c)) GROUP BY key ORDER BY key;"
+   "SELECT key AS column_name, count(DISTINCT value) AS distinct_count, count(*) - count(value) AS nulls, count(DISTINCT value) = count(value) AND bool_and(value IS NOT NULL) AS is_unique FROM customers c, json_each_text(row_to_json(c)) GROUP BY key ORDER BY key;"
   ]
  },
  "c01-e1": {
   "cases": [
    {
-    "pt": "com uma tabela pedidos também em outro schema",
-    "en": "with a pedidos table in another schema too",
-    "setup": "CREATE SCHEMA filial; CREATE TABLE filial.pedidos (id int, total numeric);"
+    "pt": "com uma tabela orders também em outro schema",
+    "en": "with a orders table in another schema too",
+    "setup": "CREATE SCHEMA branch; CREATE TABLE branch.orders (id int, total numeric);"
    }
   ],
   "rejects": [
-   "SELECT (SELECT count(*) FROM information_schema.columns WHERE table_name = 'pedidos') AS grau, (SELECT count(*) FROM pedidos) AS cardinalidade;"
+   "SELECT (SELECT count(*) FROM information_schema.columns WHERE table_name = 'orders') AS degree, (SELECT count(*) FROM orders) AS cardinality;"
   ],
   "accepts": [
-   "SELECT count(*) AS grau, (SELECT count(*) FROM public.pedidos) AS cardinalidade FROM information_schema.columns WHERE (table_schema, table_name) = ('public', 'pedidos');"
+   "SELECT count(*) AS degree, (SELECT count(*) FROM public.orders) AS cardinality FROM information_schema.columns WHERE (table_schema, table_name) = ('public', 'pedidos');"
   ]
  },
  "c01-e6": {
   "set": {
-   "verify": "SELECT conname, contype, (SELECT string_agg(attname, ', ' ORDER BY attname) FROM pg_attribute WHERE attrelid = conrelid AND attnum = ANY (conkey)) AS colunas\nFROM pg_constraint\nWHERE conrelid = 'public.funcionarios'::regclass AND contype IN ('p', 'u')\nORDER BY conname;"
+   "verify": "SELECT conname, contype, (SELECT string_agg(attname, ', ' ORDER BY attname) FROM pg_attribute WHERE attrelid = conrelid AND attnum = ANY (conkey)) AS columns\nFROM pg_constraint\nWHERE conrelid = 'public.employees'::regclass AND contype IN ('p', 'u')\nORDER BY conname;"
   },
   "accepts": [
-   "ALTER TABLE public.funcionarios ADD CONSTRAINT funcionarios_nome_key UNIQUE NULLS NOT DISTINCT (nome);",
-   "ALTER TABLE funcionarios ADD CONSTRAINT funcionarios_nome_key UNIQUE (nome) INCLUDE (id);"
+   "ALTER TABLE public.employees ADD CONSTRAINT employees_name_key UNIQUE NULLS NOT DISTINCT (name);",
+   "ALTER TABLE employees ADD CONSTRAINT employees_name_key UNIQUE (name) INCLUDE (id);"
   ],
   "rejects": [
-   "ALTER TABLE funcionarios ADD CONSTRAINT funcionarios_nome_key UNIQUE (nome, id);"
+   "ALTER TABLE employees ADD CONSTRAINT employees_name_key UNIQUE (name, id);"
   ]
  },
  "c01-e10": {
@@ -137,48 +137,48 @@
    {
     "pt": "com pedidos de todos os clientes em janeiro e em dezembro de 2024",
     "en": "with orders from every customer in January and December 2024",
-    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) SELECT 90000 + row_number() OVER (), c.id, d.dia, 'entregue' FROM clientes c CROSS JOIN (VALUES (timestamptz '2024-01-15 12:00-03'), (timestamptz '2024-12-15 12:00-03')) AS d(dia);"
+    "setup": "INSERT INTO orders (id, customer_id, created_at, status) SELECT 90000 + row_number() OVER (), c.id, d.day, 'entregue' FROM customers c CROSS JOIN (VALUES (timestamptz '2024-01-15 12:00-03'), (timestamptz '2024-12-15 12:00-03')) AS d(day);"
    },
    {
     "pt": "com pedidos à meia-noite de 1º de janeiro e de 1º de dezembro de 2025",
     "en": "with orders at midnight on January 1 and December 1, 2025",
-    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES\n  (2001, 30, '2025-01-01 00:00-03', 'entregue'),\n  (2002, 30, '2025-12-01 00:00-03', 'entregue');"
+    "setup": "INSERT INTO orders (id, customer_id, created_at, status) VALUES\n  (2001, 30, '2025-01-01 00:00-03', 'entregue'),\n  (2002, 30, '2025-12-01 00:00-03', 'entregue');"
    },
    {
     "pt": "com pedidos à meia-noite de 1º de fevereiro de 2025 e de 1º de janeiro de 2026",
     "en": "with orders at midnight on February 1, 2025 and January 1, 2026",
-    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) SELECT 90000 + row_number() OVER (), c.id, d.dia, 'entregue' FROM clientes c CROSS JOIN (VALUES (timestamptz '2025-02-01 00:00-03'), (timestamptz '2026-01-01 00:00-03')) AS d(dia);"
+    "setup": "INSERT INTO orders (id, customer_id, created_at, status) SELECT 90000 + row_number() OVER (), c.id, d.day, 'entregue' FROM customers c CROSS JOIN (VALUES (timestamptz '2025-02-01 00:00-03'), (timestamptz '2026-01-01 00:00-03')) AS d(day);"
    }
   ],
   "rejects": [
-   "SELECT cliente_id FROM pedidos WHERE extract(month FROM criado_em) = 1 INTERSECT SELECT cliente_id FROM pedidos WHERE extract(month FROM criado_em) = 12;",
-   "SELECT cliente_id FROM pedidos WHERE criado_em < '2025-02-01' INTERSECT SELECT cliente_id FROM pedidos WHERE criado_em >= '2025-12-01';",
-   "SELECT cliente_id FROM pedidos WHERE criado_em > '2025-01-01' AND criado_em < '2025-02-01'\nINTERSECT\nSELECT cliente_id FROM pedidos WHERE criado_em >= '2025-12-01' AND criado_em < '2026-01-01';",
-   "SELECT cliente_id FROM pedidos WHERE criado_em >= '2025-01-01' AND criado_em <= '2025-02-01'\nINTERSECT\nSELECT cliente_id FROM pedidos WHERE criado_em >= '2025-12-01' AND criado_em < '2026-01-01';"
+   "SELECT customer_id FROM orders WHERE extract(month FROM created_at) = 1 INTERSECT SELECT customer_id FROM orders WHERE extract(month FROM created_at) = 12;",
+   "SELECT customer_id FROM orders WHERE created_at < '2025-02-01' INTERSECT SELECT customer_id FROM orders WHERE created_at >= '2025-12-01';",
+   "SELECT customer_id FROM orders WHERE created_at > '2025-01-01' AND created_at < '2025-02-01'\nINTERSECT\nSELECT customer_id FROM orders WHERE created_at >= '2025-12-01' AND created_at < '2026-01-01';",
+   "SELECT customer_id FROM orders WHERE created_at >= '2025-01-01' AND created_at <= '2025-02-01'\nINTERSECT\nSELECT customer_id FROM orders WHERE created_at >= '2025-12-01' AND created_at < '2026-01-01';"
   ],
   "accepts": [
-   "SELECT cliente_id FROM pedidos WHERE date_trunc('month', criado_em) = '2025-01-01' INTERSECT SELECT cliente_id FROM pedidos WHERE to_char(criado_em, 'YYYY-MM') = '2025-12';"
+   "SELECT customer_id FROM orders WHERE date_trunc('month', created_at) = '2025-01-01' INTERSECT SELECT customer_id FROM orders WHERE to_char(created_at, 'YYYY-MM') = '2025-12';"
   ]
  },
  "c01-e19": {
   "cases": [
    {
-    "pt": "conferindo o NOT NULL de cliente_id",
-    "en": "checking the NOT NULL on cliente_id",
-    "verify": "SELECT attname, attnotnull FROM pg_attribute WHERE attrelid = 'cupom_cliente'::regclass AND attnum > 0 AND NOT attisdropped ORDER BY attname;"
+    "pt": "conferindo o NOT NULL de customer_id",
+    "en": "checking the NOT NULL on customer_id",
+    "verify": "SELECT attname, attnotnull FROM pg_attribute WHERE attrelid = 'coupon_customer'::regclass AND attnum > 0 AND NOT attisdropped ORDER BY attname;"
    }
   ],
   "rejects": [
-   "CREATE TABLE cupom_cliente (\n  cliente_id int,\n  cupom      text,\n  UNIQUE NULLS NOT DISTINCT (cliente_id, cupom)\n);",
-   "CREATE TABLE cupom_cliente (cliente_id int NOT NULL, cupom text, UNIQUE (cliente_id, cupom));",
-   "CREATE TABLE cupom_cliente (cliente_id int NOT NULL, cupom text, UNIQUE NULLS NOT DISTINCT (cupom));"
+   "CREATE TABLE coupon_customer (\n  customer_id int,\n  coupon      text,\n  UNIQUE NULLS NOT DISTINCT (customer_id, coupon)\n);",
+   "CREATE TABLE coupon_customer (customer_id int NOT NULL, coupon text, UNIQUE (customer_id, coupon));",
+   "CREATE TABLE coupon_customer (customer_id int NOT NULL, coupon text, UNIQUE NULLS NOT DISTINCT (coupon));"
   ],
   "set": {
-   "verify": "CREATE OR REPLACE FUNCTION pg_temp.tenta(comando text) RETURNS text LANGUAGE plpgsql AS $f$\nBEGIN\n  EXECUTE comando;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN check_violation THEN RETURN 'recusado pelo CHECK';\n  WHEN foreign_key_violation THEN RETURN 'recusado pela FK';\n  WHEN integrity_constraint_violation THEN RETURN 'recusado';\nEND $f$;\nSELECT caso, pg_temp.tenta('INSERT INTO cupom_cliente (cliente_id, cupom) VALUES ' || linhas) AS resultado\nFROM (VALUES\n  (1, 'o mesmo cupom duas vezes para um cliente', '(1, ''A''), (1, ''A'')'),\n  (2, 'dois NULL de cupom para um cliente', '(1, NULL), (1, NULL)'),\n  (3, 'o mesmo cupom para dois clientes', '(1, ''A''), (2, ''A'')'),\n  (4, 'NULL de cupom para dois clientes', '(1, NULL), (2, NULL)'),\n  (5, 'dois cupons para um cliente', '(1, ''A''), (1, ''B''), (1, NULL)')\n) AS t(ordem, caso, linhas)\nORDER BY ordem;"
+   "verify": "CREATE OR REPLACE FUNCTION pg_temp.try(command text) RETURNS text LANGUAGE plpgsql AS $f$\nBEGIN\n  EXECUTE command;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN check_violation THEN RETURN 'recusado pelo CHECK';\n  WHEN foreign_key_violation THEN RETURN 'recusado pela FK';\n  WHEN integrity_constraint_violation THEN RETURN 'recusado';\nEND $f$;\nSELECT scenario, pg_temp.try('INSERT INTO coupon_customer (customer_id, coupon) VALUES ' || rows) AS result\nFROM (VALUES\n  (1, 'o mesmo cupom duas vezes para um cliente', '(1, ''A''), (1, ''A'')'),\n  (2, 'dois NULL de cupom para um cliente', '(1, NULL), (1, NULL)'),\n  (3, 'o mesmo cupom para dois clientes', '(1, ''A''), (2, ''A'')'),\n  (4, 'NULL de cupom para dois clientes', '(1, NULL), (2, NULL)'),\n  (5, 'dois cupons para um cliente', '(1, ''A''), (1, ''B''), (1, NULL)')\n) AS t(sort_order, scenario, rows)\nORDER BY sort_order;"
   },
   "accepts": [
-   "CREATE TABLE cupom_cliente (cliente_id int NOT NULL, cupom text, UNIQUE NULLS NOT DISTINCT (cupom, cliente_id));",
-   "CREATE TABLE cupom_cliente (cliente_id int NOT NULL, cupom text); CREATE UNIQUE INDEX ON cupom_cliente (cliente_id, cupom) NULLS NOT DISTINCT;"
+   "CREATE TABLE coupon_customer (customer_id int NOT NULL, coupon text, UNIQUE NULLS NOT DISTINCT (coupon, customer_id));",
+   "CREATE TABLE coupon_customer (customer_id int NOT NULL, coupon text); CREATE UNIQUE INDEX ON coupon_customer (customer_id, coupon) NULLS NOT DISTINCT;"
   ]
  }
 }

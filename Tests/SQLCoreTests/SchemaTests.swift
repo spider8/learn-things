@@ -20,37 +20,30 @@ extension DatabaseTests {
                     #expect(run.error == nil, "\(schema).\(table.name)")
                 }
             }
-            return (try SchemaCatalog.tables(c, schema: "c05"), try SchemaCatalog.detail(c, schema: "public", table: "itens_pedido"),
+            return (try SchemaCatalog.tables(c, schema: "c05"), try SchemaCatalog.detail(c, schema: "public", table: "order_items"),
                     try SchemaCatalog.tables(c, schema: "public"))
         }
-        #expect(chapter.first { $0.name == "metas" }?.columns == ["mes", "uf", "meta"])
-        #expect(items.columns.prefix(2).map(\.key) == ["PK, FK → pedidos", "PK, FK → produtos"])
+        #expect(chapter.first { $0.name == "goals" }?.columns == ["month", "state", "goal"])
+        #expect(items.columns.prefix(2).map(\.key) == ["PK, FK → orders", "PK, FK → products"])
         #expect(store.map(\.name) == Self.shared.info.storeTables.map(\.name).sorted())
         #expect(store.allSatisfy { $0.rows > 0 && $0.bytes > 0 })
     }
 
-    /// Toda coluna da loja que não é inglês tem significado, e todo texto explicado existe nos dados.
+    /// Todo texto explicado existe nos dados.
     @Test func theGlossaryCoversTheStore() async throws {
-        let same: Set = ["id", "email", "status", "tags"]
-        for table in Self.shared.info.storeTables {
-            #expect(StoreGlossary.table(table.name) != nil, "\(table.name)")
-            for column in table.columns where !same.contains(column.name) {
-                #expect(StoreGlossary.column(column.name) != nil, "\(table.name).\(column.name)")
-            }
-        }
         let c = try Self.shared.connect("teste")
         try await c.perform { c in
             for table in Self.shared.info.storeTables {
                 for (column, values) in StoreGlossary.values(of: table.name) {
                     let texts = switch column {
-                    case "tags": "SELECT unnest(tags) FROM public.produtos"
-                    case "atributos": "SELECT unnest(ARRAY[key, value]) FROM public.produtos, jsonb_each_text(atributos)"
+                    case "tags": "SELECT unnest(tags) FROM public.products"
+                    case "attributes": "SELECT unnest(ARRAY[key, value]) FROM public.products, jsonb_each_text(attributes)"
                     default: "SELECT \(column) FROM public.\(table.name)"
                     }
                     let found = Set(try c.execNow(texts).result.rows.compactMap { $0[0] })
                     #expect(Set(values.map(\.text)).subtracting(found).isEmpty, "\(table.name).\(column)")
                     // O nome de um produto pode já estar em inglês; estes são todos explicados.
-                    if ["status", "metodo", "departamento", "cupom", "comentario"].contains(column) || table.name == "categorias" {
+                    if ["status", "method", "department", "coupon", "comment"].contains(column) || table.name == "categories" {
                         #expect(found.subtracting(values.map(\.text)).isEmpty, "\(table.name).\(column)")
                     }
                 }
@@ -65,9 +58,9 @@ extension DatabaseTests {
         func check(_ code: String) async throws -> GuideVerdict {
             try await c.perform { c in try GuideGrader.check(c, exercise, code: code, searchPath: "c03, public", language: .pt) }
         }
-        let renamed = try await check("SELECT id, coalesce(nullif(concat_ws('/', cidade, uf), ''), 'desconhecido') AS onde FROM clientes")
+        let renamed = try await check("SELECT id, coalesce(nullif(concat_ws('/', city, state), ''), 'desconhecido') AS place FROM customers")
         #expect(renamed.ok)
-        #expect(renamed.note?.contains("\"local\" em vez de \"onde\"") == true)
+        #expect(renamed.note?.contains("\"location\" em vez de \"place\"") == true)
         let same = try await check(exercise.solution)
         #expect(same.ok && same.note == nil)
     }

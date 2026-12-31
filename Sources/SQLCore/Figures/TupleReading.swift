@@ -1,6 +1,6 @@
 import Foundation
 
-/// Uma tupla de `c33.amostra` lida pelo que o catálogo diz de cada coluna, como `heap_deform_tuple` faz.
+/// Uma tupla de `c33.sample` lida pelo que o catálogo diz de cada coluna, como `heap_deform_tuple` faz.
 package struct TupleReading: Hashable, Sendable {
     package enum Catalog: CaseIterable, Sendable { case real, wideID, integerName }
 
@@ -39,8 +39,8 @@ package struct TupleReading: Hashable, Sendable {
         self.bytes = bytes
         let columns = [
             catalog == .wideID ? Column(name: "id", type: "bigint", length: 8, align: "d") : Column(name: "id", type: "int4", length: 4, align: "i"),
-            catalog == .integerName ? Column(name: "nome", type: "int4", length: 4, align: "i") : Column(name: "nome", type: "text", length: -1, align: "i"),
-            Column(name: "ativo", type: "bool", length: 1, align: "c"),
+            catalog == .integerName ? Column(name: "name", type: "int4", length: 4, align: "i") : Column(name: "name", type: "text", length: -1, align: "i"),
+            Column(name: "active", type: "bool", length: 1, align: "c"),
             Column(name: "total", type: "bigint", length: 8, align: "d"),
         ]
         var at = 0, fields: [Field] = []

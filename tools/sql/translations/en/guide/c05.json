@@ -32,8 +32,8 @@
   "en": "The size of the product"
  },
  "c05-1/4:html": {
-  "src": "796e73b76d1c",
-  "en": "<p>The product of 30 customers and 34 products has 1,020 rows. The join of customers with orders, on the other hand, returns exactly the number of orders: each order has <strong>one</strong> customer (it is a <code>NOT NULL</code> FK), so each row of <code>pedidos</code> matches exactly one row of <code>clientes</code>. This is the reasoning you should do before every join: <em>for each row on the left, how many rows on the right match?</em></p>"
+  "src": "262fc27ad55a",
+  "en": "<p>The product of 30 customers and 34 products has 1,020 rows. The join of customers with orders, on the other hand, returns exactly the number of orders: each order has <strong>one</strong> customer (it is a <code>NOT NULL</code> FK), so each row of <code>orders</code> matches exactly one row of <code>customers</code>. This is the reasoning you should do before every join: <em>for each row on the left, how many rows on the right match?</em></p>"
  },
  "c05-1/5:html": {
   "src": "8cbf54675026",
@@ -80,8 +80,8 @@
   "en": "A single-table condition in the ON of an INNER JOIN"
  },
  "c05-1/16:html": {
-  "src": "f2f61c62e8dd",
-  "en": "<p>Notice that <code>uf = 'RJ'</code> appears as a <code>Filter</code> on the <code>clientes</code> scan, not as a join condition.</p>"
+  "src": "27ec768627b7",
+  "en": "<p>Notice that <code>state = 'RJ'</code> appears as a <code>Filter</code> on the <code>customers</code> scan, not as a join condition.</p>"
  },
  "c05-1/17:num": {
   "src": "f5b9babc8778",
@@ -92,16 +92,16 @@
   "en": "Out-of-stock products and their category"
  },
  "c05-1/17:task": {
-  "src": "748cc73338ae",
-  "en": "<p>List the products with <code>estoque = 0</code>, showing <code>produto</code> (the product name) and <code>categoria</code> (the category name).</p>"
+  "src": "50a91675db4a",
+  "en": "<p>List the products with <code>stock = 0</code>, showing <code>product</code> (the product name) and <code>category</code> (the category name).</p>"
  },
  "c05-1/17:hints/0": {
-  "src": "74707d49825e",
-  "en": "Join <code>produtos</code> with <code>categorias</code> on <code>categoria_id</code>; both have a <code>nome</code> column, so use aliases."
+  "src": "c6fd474d5b5c",
+  "en": "Join <code>products</code> with <code>categories</code> on <code>category_id</code>; both have a <code>name</code> column, so use aliases."
  },
  "c05-1/17/x0:html": {
-  "src": "4955515681c5",
-  "en": "<p>This is an N:1 join toward the parent: each product has exactly one category (<code>categoria_id NOT NULL</code> with an FK), so the number of rows is the number of out-of-stock products. This is the “safe” join: if the result had more rows than out-of-stock products, something would be wrong with the condition.</p>"
+  "src": "f43237836362",
+  "en": "<p>This is an N:1 join toward the parent: each product has exactly one category (<code>category_id NOT NULL</code> with an FK), so the number of rows is the number of out-of-stock products. This is the “safe” join: if the result had more rows than out-of-stock products, something would be wrong with the condition.</p>"
  },
  "c05-1/18:num": {
   "src": "0d7c3f08e1f3",
@@ -112,8 +112,8 @@
   "en": "Target matrix"
  },
  "c05-1/18:task": {
-  "src": "ca413e314da2",
-  "en": "<p>Management wants a grid with <strong>every combination</strong> of root category (categories with <code>pai_id IS NULL</code>) and quarter of 2025 (1 to 4). Return <code>categoria</code> (name) and <code>trimestre</code> (integer). There should be 16 rows.</p>"
+  "src": "3170501df846",
+  "en": "<p>Management wants a grid with <strong>every combination</strong> of root category (categories with <code>parent_id IS NULL</code>) and quarter of 2025 (1 to 4). Return <code>category</code> (name) and <code>quarter</code> (integer). There should be 16 rows.</p>"
  },
  "c05-1/18:hints/0": {
   "src": "bf2eea60e55c",
@@ -172,8 +172,8 @@
   "en": "LEFT JOIN written, Right Join in the plan"
  },
  "c05-2/6:html": {
-  "src": "059c37710572",
-  "en": "<p>Read the plan like this: <code>clientes</code> went into the <code>Hash</code> (it is the smaller table), <code>pedidos</code> is scanned and probed against the hash, and “Right” indicates that the preserved side is the one inside the hash. The customers no order probed are emitted at the end, with <code>NULL</code>. The result is the same as your <code>LEFT JOIN</code>; only the physical role of the tables changed.</p>"
+  "src": "bd806f53d4eb",
+  "en": "<p>Read the plan like this: <code>customers</code> went into the <code>Hash</code> (it is the smaller table), <code>orders</code> is scanned and probed against the hash, and “Right” indicates that the preserved side is the one inside the hash. The customers no order probed are emitted at the end, with <code>NULL</code>. The result is the same as your <code>LEFT JOIN</code>; only the physical role of the tables changed.</p>"
  },
  "c05-2/7:text": {
   "src": "b94791888f23",
@@ -184,20 +184,20 @@
   "en": "<p>Chapter 4 showed that filters on the <em>right-hand</em> table of a <code>LEFT JOIN</code> belong in the <code>ON</code>. The reverse case is just as treacherous: a condition in the <code>ON</code> on the <em>preserved</em> table does not remove rows from it. It only prevents the match, and the row comes back with <code>NULL</code>s.</p>"
  },
  "c05-2/9:title": {
-  "src": "0ceacedd61b1",
-  "en": "c.uf = 'SP' in the ON does not filter clientes"
+  "src": "f1569b585dc4",
+  "en": "c.uf = 'SP' in the ON does not filter customers"
  },
  "c05-2/10:html": {
-  "src": "2e72abed6ffe",
-  "en": "<p>Bruno (RJ) appears with <code>pedido = NULL</code>, even though he has orders: the condition <code>c.uf = 'SP'</code> failed for all of his pairs, so he was left “unmatched” and returned by the <code>LEFT</code>. If the intent was “only customers from SP”, the condition goes in the <code>WHERE</code>. If the intent was “all customers, but only bring the orders of those from SP”, the query is correct, just odd to read.</p>"
+  "src": "6d866aa6ed70",
+  "en": "<p>Bruno (RJ) appears with <code>purchase = NULL</code>, even though he has orders: the condition <code>c.state = 'SP'</code> failed for all of his pairs, so he was left “unmatched” and returned by the <code>LEFT</code>. If the intent was “only customers from SP”, the condition goes in the <code>WHERE</code>. If the intent was “all customers, but only bring the orders of those from SP”, the query is correct, just odd to read.</p>"
  },
  "c05-2/11:text": {
   "src": "d0421dba9a93",
   "en": "Chaining LEFT and INNER: the INNER undoes the LEFT"
  },
  "c05-2/12:html": {
-  "src": "c21edda8e95f",
-  "en": "<p>Joins are evaluated left to right (unless there are parentheses). In <code>clientes LEFT JOIN pedidos … JOIN pagamentos …</code>, the second join receives the rows of the first, including the customers with no order, with <code>p.id = NULL</code>. The condition <code>pg.pedido_id = p.id</code> yields <code>NULL</code> for them, and the <code>INNER JOIN</code> discards them. The <code>LEFT</code> was canceled without any warning.</p>"
+  "src": "17c267ff2335",
+  "en": "<p>Joins are evaluated left to right (unless there are parentheses). In <code>customers LEFT JOIN orders … JOIN payments …</code>, the second join receives the rows of the first, including the customers with no order, with <code>p.id = NULL</code>. The condition <code>pg.order_id = p.id</code> yields <code>NULL</code> for them, and the <code>INNER JOIN</code> discards them. The <code>LEFT</code> was canceled without any warning.</p>"
  },
  "c05-2/13:title": {
   "src": "781f2fdd47fb",
@@ -212,37 +212,37 @@
   "en": "FULL OUTER JOIN: reconciling two sets"
  },
  "c05-2/16:html": {
-  "src": "08954f01b6dc",
-  "en": "<p><code>FULL JOIN</code> is the reconciliation tool: targets against actuals, system stock against a physical count, bank statement against ledger entries. What exists on both sides matches; what exists on only one side shows up with <code>NULL</code> on the other. The chapter's <code>metas</code> table has targets by month and state for October and November; compare it with actual revenue.</p>"
+  "src": "eec20748d251",
+  "en": "<p><code>FULL JOIN</code> is the reconciliation tool: targets against actuals, system stock against a physical count, bank statement against ledger entries. What exists on both sides matches; what exists on only one side shows up with <code>NULL</code> on the other. The chapter's <code>goals</code> table has targets by month and state for October and November; compare it with actual revenue.</p>"
  },
  "c05-2/17:title": {
   "src": "c27262121a6a",
   "en": "Targets against actuals"
  },
  "c05-2/17:sql": {
-  "src": "4263911ba572",
-  "en": "WITH realizado AS (\n  SELECT date_trunc('month', p.criado_em)::date AS mes, c.uf, sum(pg.valor) AS valor\n  FROM pedidos p\n  JOIN clientes c    ON c.id = p.cliente_id\n  JOIN pagamentos pg ON pg.pedido_id = p.id\n  WHERE pg.pago_em IS NOT NULL\n    AND p.criado_em >= '2025-10-01' AND p.criado_em < '2025-12-01'\n  GROUP BY 1, 2\n)\nSELECT COALESCE(m.mes, r.mes) AS mes,\n       COALESCE(m.uf, r.uf)   AS uf,\n       m.meta, r.valor AS realizado,\n       CASE WHEN m.meta IS NULL THEN 'no target'\n            WHEN r.valor IS NULL THEN 'no sales'\n            WHEN r.valor >= m.meta THEN 'met'\n            ELSE 'below' END AS situacao\nFROM metas m\nFULL JOIN realizado r ON r.mes = m.mes AND r.uf = m.uf\nORDER BY mes, uf;",
+  "src": "0f73606dcf03",
+  "en": "WITH actual AS (\n  SELECT date_trunc('month', p.created_at)::date AS month, c.state, sum(pg.value) AS value\n  FROM orders p\n  JOIN customers c    ON c.id = p.customer_id\n  JOIN payments pg ON pg.order_id = p.id\n  WHERE pg.paid_at IS NOT NULL\n    AND p.created_at >= '2025-10-01' AND p.created_at < '2025-12-01'\n  GROUP BY 1, 2\n)\nSELECT COALESCE(m.month, r.month) AS month,\n       COALESCE(m.state, r.state)   AS state,\n       m.goal, r.value AS actual,\n       CASE WHEN m.goal IS NULL THEN 'no target'\n            WHEN r.value IS NULL THEN 'no sales'\n            WHEN r.value >= m.goal THEN 'met'\n            ELSE 'below' END AS situation\nFROM goals m\nFULL JOIN actual r ON r.month = m.month AND r.state = m.state\nORDER BY month, state;",
   "allow": "literals"
  },
  "c05-2/18:html": {
-  "src": "69496cf8a812",
-  "en": "<p>Look at the keys: <code>m.uf</code> is <code>NULL</code> in the rows that exist only in <code>realizado</code>, and <code>r.uf</code> is <code>NULL</code> in those that exist only in <code>metas</code>. Hence the <code>COALESCE(m.uf, r.uf)</code>: it is the only way to have the key filled in on every row. Sorting or grouping by <code>m.uf</code> alone would lump all the states “without a target” into one <code>NULL</code> group.</p>"
+  "src": "88ffd6530865",
+  "en": "<p>Look at the keys: <code>m.state</code> is <code>NULL</code> in the rows that exist only in <code>actual</code>, and <code>r.state</code> is <code>NULL</code> in those that exist only in <code>goals</code>. Hence the <code>COALESCE(m.state, r.state)</code>: it is the only way to have the key filled in on every row. Sorting or grouping by <code>m.state</code> alone would lump all the states “without a target” into one <code>NULL</code> group.</p>"
  },
  "c05-2/19:text": {
   "src": "d9e16b1869ba",
   "en": "Filters on a FULL JOIN"
  },
  "c05-2/20:html": {
-  "src": "01e6a03dcf7f",
-  "en": "<p>With <code>FULL JOIN</code>, filtering in the <code>WHERE</code> on a column from one of the sides degrades the join: <code>WHERE m.uf = 'SP'</code> discards the rows that exist only in <code>realizado</code> (in them <code>m.uf</code> is <code>NULL</code>), and the <code>FULL</code> becomes a <code>LEFT</code>. The planner notices and changes the join type in the plan.</p>"
+  "src": "54ce4d39e61b",
+  "en": "<p>With <code>FULL JOIN</code>, filtering in the <code>WHERE</code> on a column from one of the sides degrades the join: <code>WHERE m.state = 'SP'</code> discards the rows that exist only in <code>actual</code> (in them <code>m.state</code> is <code>NULL</code>), and the <code>FULL</code> becomes a <code>LEFT</code>. The planner notices and changes the join type in the plan.</p>"
  },
  "c05-2/21:title": {
   "src": "2ffb99603312",
   "en": "WHERE on one side: the FULL becomes a LEFT"
  },
  "c05-2/22:html": {
-  "src": "e3c4f8abe471",
-  "en": "<p>There is no <code>Full Join</code> in the plan: a left join appears instead (probably <code>Hash Right Join</code>, with <code>metas</code> on the preserved side). And there is a bonus: since <code>m.uf = 'SP'</code> and <code>r.uf = m.uf</code>, the planner deduces <code>c.uf = 'SP'</code> and pushes that filter into the subquery, down to the <code>clientes</code> scan. If you want to filter <strong>both sides</strong> by SP and still reconcile, filter each input before the join, or use the coalesced key: <code>WHERE COALESCE(m.uf, r.uf) = 'SP'</code>.</p>"
+  "src": "64027e94ae79",
+  "en": "<p>There is no <code>Full Join</code> in the plan: a left join appears instead (probably <code>Hash Right Join</code>, with <code>goals</code> on the preserved side). And there is a bonus: since <code>m.state = 'SP'</code> and <code>r.state = m.state</code>, the planner deduces <code>c.state = 'SP'</code> and pushes that filter into the subquery, down to the <code>customers</code> scan. If you want to filter <strong>both sides</strong> by SP and still reconcile, filter each input before the join, or use the coalesced key: <code>WHERE COALESCE(m.state, r.state) = 'SP'</code>.</p>"
  },
  "c05-2/23:label": {
   "src": "13919213daf3",
@@ -269,12 +269,12 @@
   "en": "Categories and how many products they have"
  },
  "c05-2/25:task": {
-  "src": "b003e716e535",
-  "en": "<p>List <strong>all</strong> categories with <code>nome</code> and the number of products registered directly in each one (column <code>produtos</code>; zero for categories that only group subcategories, such as Casa or Livros).</p>"
+  "src": "93c85ca741e3",
+  "en": "<p>List <strong>all</strong> categories with <code>name</code> and the number of products registered directly in each one (column <code>products</code>; zero for categories that only group subcategories, such as Casa or Livros).</p>"
  },
  "c05-2/25:hints/0": {
-  "src": "38a2684822d7",
-  "en": "Preserve <code>categorias</code> and count a column of <code>produtos</code>, never <code>count(*)</code>."
+  "src": "e2e1397b2413",
+  "en": "Preserve <code>categories</code> and count a column of <code>products</code>, never <code>count(*)</code>."
  },
  "c05-2/25/x0:html": {
   "src": "9fefeb21379b",
@@ -290,20 +290,20 @@
   "en": "Customers and paid orders"
  },
  "c05-2/26:task": {
-  "src": "8a0c502b4985",
-  "en": "<p>For <strong>all</strong> 30 customers, show <code>id</code>, <code>nome</code> and how many of their orders have a recorded payment (column <code>pedidos_com_pagamento</code>, zero if none). Orders without a payment (pending) do not count.</p>"
+  "src": "12bc52240577",
+  "en": "<p>For <strong>all</strong> 30 customers, show <code>id</code>, <code>name</code> and how many of their orders have a recorded payment (column <code>orders_with_payment</code>, zero if none). Orders without a payment (pending) do not count.</p>"
  },
  "c05-2/26:hints/0": {
   "src": "d309676ef888",
   "en": "The starter code loses three customers. Which join cancels the <code>LEFT</code>?"
  },
  "c05-2/26:hints/1": {
-  "src": "ae3154d9c51d",
-  "en": "Either change the second join to <code>LEFT</code> and count <code>pg.id</code>, or group <code>(pedidos JOIN pagamentos)</code> in parentheses."
+  "src": "b78bb074bb54",
+  "en": "Either change the second join to <code>LEFT</code> and count <code>pg.id</code>, or group <code>(orders JOIN payments)</code> in parentheses."
  },
  "c05-2/26/x0:html": {
-  "src": "075060d5bb7a",
-  "en": "<p>Two fixes give the same result here. With <code>LEFT JOIN pagamentos</code> you need to count <code>pg.id</code> (counting <code>p.id</code> would include pending orders, which come with a null <code>pg</code>). With the parentheses, the order+payment pair is formed first and only then preserved relative to customers, so <code>count(p.id)</code> already counts only paid orders. The parentheses express the business rule better.</p>"
+  "src": "b86c1bd65831",
+  "en": "<p>Two fixes give the same result here. With <code>LEFT JOIN payments</code> you need to count <code>pg.id</code> (counting <code>p.id</code> would include pending orders, which come with a null <code>pg</code>). With the parentheses, the order+payment pair is formed first and only then preserved relative to customers, so <code>count(p.id)</code> already counts only paid orders. The parentheses express the business rule better.</p>"
  },
  "c05-2/27:num": {
   "src": "846513e669a2",
@@ -314,20 +314,20 @@
   "en": "October reconciliation"
  },
  "c05-2/27:task": {
-  "src": "f8178326d9de",
-  "en": "<p>Using <code>metas</code> and actual revenue (the sum of <code>pagamentos.valor</code> with <code>pago_em</code> filled in, for orders created in <strong>October 2025</strong>, by the customer's state), return one row per state that has a target <em>or</em> sales in October. Columns: <code>uf</code>, <code>meta</code> (0 if there is none), <code>realizado</code> (0 if there is none) and <code>diferenca</code> (<code>realizado - meta</code>).</p>"
+  "src": "0a07d743834e",
+  "en": "<p>Using <code>goals</code> and actual revenue (the sum of <code>payments.value</code> with <code>paid_at</code> filled in, for orders created in <strong>October 2025</strong>, by the customer's state), return one row per state that has a target <em>or</em> sales in October. Columns: <code>state</code>, <code>goal</code> (0 if there is none), <code>actual</code> (0 if there is none) and <code>difference</code> (<code>actual - goal</code>).</p>"
  },
  "c05-2/27:hints/0": {
-  "src": "691cf2e9b022",
-  "en": "Build the actuals in a CTE already filtered to October, and filter <code>metas</code> to October as well, before the join."
+  "src": "e17d8e4c4c5a",
+  "en": "Build the actuals in a CTE already filtered to October, and filter <code>goals</code> to October as well, before the join."
  },
  "c05-2/27:hints/1": {
-  "src": "74e53d80749d",
-  "en": "<code>FULL JOIN … ON r.uf = m.uf</code>, and <code>COALESCE</code> on the key and on the values."
+  "src": "c8066b703f77",
+  "en": "<code>FULL JOIN … ON r.state = m.state</code>, and <code>COALESCE</code> on the key and on the values."
  },
  "c05-2/27/x0:html": {
-  "src": "84ad4d5f1314",
-  "en": "<p>Filtering each side <em>before</em> the <code>FULL JOIN</code> is what keeps the reconciliation correct. If you joined the whole <code>metas</code> table and wrote <code>WHERE m.mes = '2025-10-01'</code>, the states that only had sales (no target) would disappear, because in them <code>m.mes</code> is <code>NULL</code>. Another subtlety: <code>FULL JOIN … USING (uf)</code> would do the <code>COALESCE</code> of the key for you (next section).</p>"
+  "src": "cbb9baf735ed",
+  "en": "<p>Filtering each side <em>before</em> the <code>FULL JOIN</code> is what keeps the reconciliation correct. If you joined the whole <code>goals</code> table and wrote <code>WHERE m.month = '2025-10-01'</code>, the states that only had sales (no target) would disappear, because in them <code>m.month</code> is <code>NULL</code>. Another subtlety: <code>FULL JOIN … USING (state)</code> would do the <code>COALESCE</code> of the key for you (next section).</p>"
  },
  "c05-3:title": {
   "src": "fc73800d077a",
@@ -342,8 +342,8 @@
   "en": "SELECT * with ON and with USING"
  },
  "c05-3/2:html": {
-  "src": "bb709b9b6ff7",
-  "en": "<p>In the second query, <code>pedido_id</code> is the first column and appears once. You can still qualify it: <code>i.pedido_id</code> and <code>pg.pedido_id</code> remain accessible. The unqualified name, <code>pedido_id</code>, refers to the merged column.</p>"
+  "src": "5ed4214d845c",
+  "en": "<p>In the second query, <code>order_id</code> is the first column and appears once. You can still qualify it: <code>i.order_id</code> and <code>pg.order_id</code> remain accessible. The unqualified name, <code>order_id</code>, refers to the merged column.</p>"
  },
  "c05-3/3:text": {
   "src": "46f2a50bc779",
@@ -358,8 +358,8 @@
   "en": "FULL JOIN USING: the key is always filled in"
  },
  "c05-3/6:html": {
-  "src": "cc1475949f46",
-  "en": "<p>Compare the columns <code>uf</code>, <code>uf_da_meta</code> and <code>uf_da_venda</code>: the first is never null. Since PostgreSQL 14 you can give the merged column a name with <code>USING (mes, uf) AS k</code> and reference it as <code>k.uf</code>, which is useful when the same name appears in several joins.</p>"
+  "src": "97996a1f3776",
+  "en": "<p>Compare the columns <code>state</code>, <code>goal_state</code> and <code>sale_state</code>: the first is never null. Since PostgreSQL 14 you can give the merged column a name with <code>USING (month, state) AS k</code> and reference it as <code>k.state</code>, which is useful when the same name appears in several joins.</p>"
  },
  "c05-3/7:label": {
   "src": "86e48f9205c0",
@@ -370,40 +370,40 @@
   "en": "USING requires the same name on both sides"
  },
  "c05-3/7/0:html": {
-  "src": "da2678e06e9e",
-  "en": "<p><code>USING</code> only works when the column has the same name in both tables. Schemas that name FKs <code>cliente_id</code> and PKs <code>id</code> (like this one) get no benefit in <code>pedidos JOIN clientes</code>; it works between sibling tables (<code>itens_pedido</code> and <code>pagamentos</code> on <code>pedido_id</code>). Some teams also use <code>cliente_id</code> as the name of the PK in <code>clientes</code> precisely so they can use <code>USING</code> everywhere.</p>"
+  "src": "e63723d87acc",
+  "en": "<p><code>USING</code> only works when the column has the same name in both tables. Schemas that name FKs <code>customer_id</code> and PKs <code>id</code> (like this one) get no benefit in <code>orders JOIN customers</code>; it works between sibling tables (<code>order_items</code> and <code>payments</code> on <code>order_id</code>). Some teams also use <code>customer_id</code> as the name of the PK in <code>customers</code> precisely so they can use <code>USING</code> everywhere.</p>"
  },
  "c05-3/8:text": {
   "src": "83c7b02ba9ed",
   "en": "NATURAL JOIN: the join that changes by itself"
  },
  "c05-3/9:html": {
-  "src": "d76827db4af8",
-  "en": "<p><code>NATURAL JOIN</code> is an implicit <code>USING</code> with <strong>all</strong> the columns that have the same name in both tables. The join condition depends on the schema at execution time, not on what you wrote. See what happens in the loja database:</p>"
+  "src": "fb43e1f50e83",
+  "en": "<p><code>NATURAL JOIN</code> is an implicit <code>USING</code> with <strong>all</strong> the columns that have the same name in both tables. The join condition depends on the schema at execution time, not on what you wrote. See what happens in the store database:</p>"
  },
  "c05-3/10:title": {
-  "src": "dd7863bdf9b7",
-  "en": "NATURAL JOIN between pedidos and clientes"
+  "src": "dafb2e189b42",
+  "en": "NATURAL JOIN between orders and customers"
  },
  "c05-3/11:html": {
-  "src": "617ad2082630",
-  "en": "<p>Zero rows in both cases. <code>pedidos</code> and <code>clientes</code> have <code>id</code> and <code>criado_em</code> in common: the join requires <code>pedidos.id = clientes.id AND pedidos.criado_em = clientes.criado_em</code>, a meaningless condition (and one that compares <code>timestamptz</code> with <code>date</code>). Between <code>produtos</code> and <code>categorias</code>, the common columns are <code>id</code> and <code>nome</code>. The catalog shows what <code>NATURAL</code> will use:</p>"
+  "src": "bbf6ef6af3e4",
+  "en": "<p>Zero rows in both cases. <code>orders</code> and <code>customers</code> have <code>id</code> and <code>created_at</code> in common: the join requires <code>orders.id = customers.id AND orders.created_at = customers.created_at</code>, a meaningless condition (and one that compares <code>timestamptz</code> with <code>date</code>). Between <code>products</code> and <code>categories</code>, the common columns are <code>id</code> and <code>name</code>. The catalog shows what <code>NATURAL</code> will use:</p>"
  },
  "c05-3/12:title": {
   "src": "fb7a5679f756",
   "en": "Which columns a NATURAL JOIN would use"
  },
  "c05-3/13:html": {
-  "src": "f95fc995d061",
-  "en": "<p>The bigger danger is the join that works today and breaks tomorrow. <code>itens_pedido NATURAL JOIN pagamentos</code> uses only <code>pedido_id</code> and gives the right result. All it takes is someone adding a column with the same name to one of the tables (an audit <code>criado_em</code>, a surrogate <code>id</code>) for the condition to change without a single line of SQL being altered:</p>"
+  "src": "78f7e655499c",
+  "en": "<p>The bigger danger is the join that works today and breaks tomorrow. <code>order_items NATURAL JOIN payments</code> uses only <code>order_id</code> and gives the right result. All it takes is someone adding a column with the same name to one of the tables (an audit <code>created_at</code>, a surrogate <code>id</code>) for the condition to change without a single line of SQL being altered:</p>"
  },
  "c05-3/14:title": {
   "src": "cbe3f2c5bef6",
   "en": "An innocent migration changes the NATURAL JOIN"
  },
  "c05-3/14:sql": {
-  "src": "592054a815a0",
-  "en": "SELECT count(*) AS antes FROM itens_pedido NATURAL JOIN pagamentos;\n\n-- migration: an audit column on both tables\nALTER TABLE itens_pedido ADD COLUMN atualizado_em date DEFAULT '2025-01-01';\nALTER TABLE pagamentos   ADD COLUMN atualizado_em date DEFAULT '2025-06-01';\n\nSELECT count(*) AS depois FROM itens_pedido NATURAL JOIN pagamentos;"
+  "src": "7697b8ff7140",
+  "en": "SELECT count(*) AS before FROM order_items NATURAL JOIN payments;\n\n-- migration: an audit column on both tables\nALTER TABLE order_items ADD COLUMN updated_at date DEFAULT '2025-01-01';\nALTER TABLE payments   ADD COLUMN updated_at date DEFAULT '2025-06-01';\n\nSELECT count(*) AS after FROM order_items NATURAL JOIN payments;"
  },
  "c05-3/15:html": {
   "src": "b55d88911c74",
@@ -418,16 +418,16 @@
   "en": "USING between sibling tables"
  },
  "c05-3/16:task": {
-  "src": "cb7d2b28accc",
-  "en": "<p>Using <code>JOIN … USING</code>, list <code>pedido_id</code>, <code>produto_id</code>, <code>quantidade</code> and <code>metodo</code> for the items of orders paid with <code>boleto</code> that have <code>quantidade &gt;= 3</code>.</p>"
+  "src": "86e88141dae3",
+  "en": "<p>Using <code>JOIN … USING</code>, list <code>order_id</code>, <code>product_id</code>, <code>quantity</code> and <code>method</code> for the items of orders paid with <code>boleto</code> that have <code>quantity &gt;= 3</code>.</p>"
  },
  "c05-3/16:hints/0": {
-  "src": "84a3ac71dcd0",
-  "en": "<code>itens_pedido</code> and <code>pagamentos</code> share <code>pedido_id</code>."
+  "src": "53f03e8ac975",
+  "en": "<code>order_items</code> and <code>payments</code> share <code>order_id</code>."
  },
  "c05-3/16/x0:html": {
-  "src": "1b63be37130e",
-  "en": "<p>Unqualified, <code>pedido_id</code> refers to the merged column; there is no ambiguity, and that is why PostgreSQL does not complain. If you had used <code>ON</code>, writing <code>pedido_id</code> without a prefix would raise error <code>42702</code> (<em>column reference is ambiguous</em>).</p>"
+  "src": "3bd6d5b1c975",
+  "en": "<p>Unqualified, <code>order_id</code> refers to the merged column; there is no ambiguity, and that is why PostgreSQL does not complain. If you had used <code>ON</code>, writing <code>order_id</code> without a prefix would raise error <code>42702</code> (<em>column reference is ambiguous</em>).</p>"
  },
  "c05-3/17:num": {
   "src": "f2a01a932e34",
@@ -438,8 +438,8 @@
   "en": "What NATURAL would use"
  },
  "c05-3/17:task": {
-  "src": "703ef3190476",
-  "en": "<p>Querying <code>information_schema.columns</code>, list the columns that a <code>NATURAL JOIN</code> between <code>produtos</code> and <code>avaliacoes</code> (schema <code>public</code>) would use as its condition. One column: <code>column_name</code>.</p>"
+  "src": "89d0f860e3e6",
+  "en": "<p>Querying <code>information_schema.columns</code>, list the columns that a <code>NATURAL JOIN</code> between <code>products</code> and <code>reviews</code> (schema <code>public</code>) would use as its condition. One column: <code>column_name</code>.</p>"
  },
  "c05-3/17:hints/0": {
   "src": "77676ced30be",
@@ -450,8 +450,8 @@
   "en": "Or use <code>INTERSECT</code> between the two lists of names."
  },
  "c05-3/17/x0:html": {
-  "src": "e80b22017aa4",
-  "en": "<p>The answer is just <code>id</code>, which makes <code>produtos NATURAL JOIN avaliacoes</code> a join on <code>produtos.id = avaliacoes.id</code>: it returns rows, with no error, and all of them wrong (each product matched with the review that has the same number). That is the worst kind of bug, the one that does not fail.</p>"
+  "src": "8805d7920c42",
+  "en": "<p>The answer is just <code>id</code>, which makes <code>products NATURAL JOIN reviews</code> a join on <code>products.id = reviews.id</code>: it returns rows, with no error, and all of them wrong (each product matched with the review that has the same number). That is the worst kind of bug, the one that does not fail.</p>"
  },
  "c05-4:title": {
   "src": "983bc4e73baa",
@@ -466,8 +466,8 @@
   "en": "One-level hierarchies: who referred whom"
  },
  "c05-4/2:html": {
-  "src": "492e84215f7d",
-  "en": "<p><code>clientes.indicado_por</code> points to another customer. To show the referrer's name, join <code>clientes</code> with <code>clientes</code>. Use <code>LEFT JOIN</code>: customers who arrived without a referral must also appear.</p>"
+  "src": "4ea19084a9ec",
+  "en": "<p><code>customers.referred_by</code> points to another customer. To show the referrer's name, join <code>customers</code> with <code>customers</code>. Use <code>LEFT JOIN</code>: customers who arrived without a referral must also appear.</p>"
  },
  "c05-4/3:title": {
   "src": "f212db044429",
@@ -494,16 +494,16 @@
   "en": "Employee, manager and director"
  },
  "c05-4/9:html": {
-  "src": "ad42c80addad",
-  "en": "<p>Notice the chain of <code>LEFT JOIN</code>s: the CEO has no manager, so <code>g</code> comes back null, and so does the second join (which depends on <code>g.gerente_id</code>). If the second join were <code>INNER</code>, the directors and the CEO would disappear, for the same reason as the <code>LEFT + INNER</code> in section 2.</p>"
+  "src": "14f27d24d25b",
+  "en": "<p>Notice the chain of <code>LEFT JOIN</code>s: the CEO has no manager, so <code>g</code> comes back null, and so does the second join (which depends on <code>g.manager_id</code>). If the second join were <code>INNER</code>, the directors and the CEO would disappear, for the same reason as the <code>LEFT + INNER</code> in section 2.</p>"
  },
  "c05-4/10:text": {
   "src": "5ccc8d152685",
   "en": "Pairs without repetition"
  },
  "c05-4/11:html": {
-  "src": "f3462b6fee71",
-  "en": "<p>To list pairs of rows from the same table (coworkers with the same manager, overlapping products, customers from the same city), the most direct join, <code>a.gerente_id = b.gerente_id</code>, returns each pair twice (A,B and B,A) and also pairs each row with itself. The condition <code>a.id &lt; b.id</code> solves both problems at once.</p>"
+  "src": "041375800e0d",
+  "en": "<p>To list pairs of rows from the same table (coworkers with the same manager, overlapping products, customers from the same city), the most direct join, <code>a.manager_id = b.manager_id</code>, returns each pair twice (A,B and B,A) and also pairs each row with itself. The condition <code>a.id &lt; b.id</code> solves both problems at once.</p>"
  },
  "c05-4/12:title": {
   "src": "ae1051751bf1",
@@ -546,12 +546,12 @@
   "en": "Employee and manager"
  },
  "c05-4/18:task": {
-  "src": "54e279fdba01",
-  "en": "<p>List <strong>all</strong> employees with <code>funcionario</code> (name), <code>cargo</code> and <code>gerente</code> (the manager's name; <code>NULL</code> for the CEO).</p>"
+  "src": "a6d456ba444b",
+  "en": "<p>List <strong>all</strong> employees with <code>employee</code> (name), <code>job_title</code> and <code>manager</code> (the manager's name; <code>NULL</code> for the CEO).</p>"
  },
  "c05-4/18:hints/0": {
-  "src": "536101500b87",
-  "en": "Self-join <code>funcionarios</code> with a <code>LEFT JOIN</code> on <code>gerente_id</code>."
+  "src": "70a089edf892",
+  "en": "Self-join <code>employees</code> with a <code>LEFT JOIN</code> on <code>manager_id</code>."
  },
  "c05-4/18/x0:html": {
   "src": "1c2795ea765c",
@@ -566,16 +566,16 @@
   "en": "Referrals across states"
  },
  "c05-4/19:task": {
-  "src": "54c7af4ff359",
-  "en": "<p>List the customers who were referred by someone from <strong>another state</strong>. Columns: <code>cliente</code>, <code>uf_cliente</code>, <code>indicador</code>, <code>uf_indicador</code>. Consider only customers and referrers with a known state.</p>"
+  "src": "eda298f88e47",
+  "en": "<p>List the customers who were referred by someone from <strong>another state</strong>. Columns: <code>customer</code>, <code>customer_state</code>, <code>referrer</code>, <code>referrer_state</code>. Consider only customers and referrers with a known state.</p>"
  },
  "c05-4/19:hints/0": {
-  "src": "1c3e46206ec5",
-  "en": "Self-join on <code>indicado_por</code>; here <code>INNER</code> is right, because only customers with a referrer matter."
+  "src": "0e7cc23ddeef",
+  "en": "Self-join on <code>referred_by</code>; here <code>INNER</code> is right, because only customers with a referrer matter."
  },
  "c05-4/19/x0:html": {
-  "src": "e58d98a1127a",
-  "en": "<p><code>c.uf &lt;&gt; i.uf</code> automatically discards the pairs in which either state is null (the comparison yields <code>NULL</code>), which is what the task asks for. If the rule were “an unknown state counts as different”, the condition would be <code>c.uf IS DISTINCT FROM i.uf</code>. Choosing between the two is a business decision, not a syntax one.</p>"
+  "src": "cff754a8294e",
+  "en": "<p><code>c.state &lt;&gt; i.state</code> automatically discards the pairs in which either state is null (the comparison yields <code>NULL</code>), which is what the task asks for. If the rule were “an unknown state counts as different”, the condition would be <code>c.state IS DISTINCT FROM i.state</code>. Choosing between the two is a business decision, not a syntax one.</p>"
  },
  "c05-4/20:num": {
   "src": "92ca2f1402eb",
@@ -586,16 +586,16 @@
   "en": "Products with similar prices"
  },
  "c05-4/20:task": {
-  "src": "e00c515b61d1",
-  "en": "<p>Find pairs of products <strong>in the same category</strong> whose price difference is less than 100. Each pair appears once, with the smaller <code>id</code> first. Columns: <code>produto_a</code>, <code>produto_b</code> (names) and <code>diferenca</code> (absolute value).</p>"
+  "src": "712f8b61a2b5",
+  "en": "<p>Find pairs of products <strong>in the same category</strong> whose price difference is less than 100. Each pair appears once, with the smaller <code>id</code> first. Columns: <code>product_a</code>, <code>product_b</code> (names) and <code>difference</code> (absolute value).</p>"
  },
  "c05-4/20:hints/0": {
-  "src": "56e1ec791901",
-  "en": "Self-join <code>produtos</code> on <code>categoria_id</code>, with <code>a.id &lt; b.id</code>."
+  "src": "0641ea8ee169",
+  "en": "Self-join <code>products</code> on <code>category_id</code>, with <code>a.id &lt; b.id</code>."
  },
  "c05-4/20:hints/1": {
-  "src": "e5c6816c3a01",
-  "en": "<code>abs(a.preco - b.preco) &lt; 100</code> can go in the <code>ON</code> or in the <code>WHERE</code> (it is an inner join)."
+  "src": "3d3fbcb959dd",
+  "en": "<code>abs(a.price - b.price) &lt; 100</code> can go in the <code>ON</code> or in the <code>WHERE</code> (it is an inner join)."
  },
  "c05-4/20/x0:html": {
   "src": "8092e95e455c",
@@ -610,12 +610,12 @@
   "en": "Who earns more than a more senior coworker"
  },
  "c05-4/21:task": {
-  "src": "ad50db59fddb",
-  "en": "<p>For each employee, count how many coworkers <strong>in the same department</strong> were hired <strong>before</strong> them and earn <strong>less</strong> than them. Show only those with at least one case. Columns: <code>nome</code>, <code>departamento</code>, <code>colegas</code>.</p>"
+  "src": "5c8d3b70c832",
+  "en": "<p>For each employee, count how many coworkers <strong>in the same department</strong> were hired <strong>before</strong> them and earn <strong>less</strong> than them. Show only those with at least one case. Columns: <code>name</code>, <code>department</code>, <code>colleagues</code>.</p>"
  },
  "c05-4/21:hints/0": {
-  "src": "3a4a3b223a56",
-  "en": "Alias <code>f</code> is the employee; alias <code>o</code> is the more senior coworker. Three conditions in the <code>ON</code>: same department, <code>o.admitido_em &lt; f.admitido_em</code>, <code>o.salario &lt; f.salario</code>."
+  "src": "68a70d75d744",
+  "en": "Alias <code>f</code> is the employee; alias <code>o</code> is the more senior coworker. Three conditions in the <code>ON</code>: same department, <code>o.hired_at &lt; f.hired_at</code>, <code>o.salary &lt; f.salary</code>."
  },
  "c05-4/21/x0:html": {
   "src": "a5b83e61a6d9",
@@ -634,12 +634,12 @@
   "en": "An N:1 chain does not change the count"
  },
  "c05-5/1:sql": {
-  "src": "2efcfb7e52a1",
-  "en": "-- 600 items. Each item has 1 order, 1 customer, 1 product, 1 category.\nSELECT count(*) AS linhas, count(DISTINCT (i.pedido_id, i.produto_id)) AS itens_distintos\nFROM itens_pedido i\nJOIN pedidos p     ON p.id = i.pedido_id\nJOIN clientes c    ON c.id = p.cliente_id\nJOIN produtos pr   ON pr.id = i.produto_id\nJOIN categorias ca ON ca.id = pr.categoria_id;"
+  "src": "b8b863318b35",
+  "en": "-- 600 items. Each item has 1 order, 1 customer, 1 product, 1 category.\nSELECT count(*) AS rows, count(DISTINCT (i.order_id, i.product_id)) AS distinct_items\nFROM order_items i\nJOIN orders p     ON p.id = i.order_id\nJOIN customers c    ON c.id = p.customer_id\nJOIN products pr   ON pr.id = i.product_id\nJOIN categories ca ON ca.id = pr.category_id;"
  },
  "c05-5/2:html": {
-  "src": "84c7fbc9183d",
-  "en": "<p>The two numbers are equal: each join found exactly one parent row. Now for the classic problem. You want, per customer, the number of items bought and the total paid. The items are in <code>itens_pedido</code>, the amount paid in <code>pagamentos</code>; both are children of <code>pedidos</code>.</p>"
+  "src": "b1702c81d02d",
+  "en": "<p>The two numbers are equal: each join found exactly one parent row. Now for the classic problem. You want, per customer, the number of items bought and the total paid. The items are in <code>order_items</code>, the amount paid in <code>payments</code>; both are children of <code>orders</code>.</p>"
  },
  "c05-5/3:title": {
   "src": "561579ec5787",
@@ -658,8 +658,8 @@
   "en": "The true totals, for comparison"
  },
  "c05-5/6:html": {
-  "src": "f8600122ad33",
-  "en": "<p>For Ana, the “wrong” total is more than three times the right one. (The item count is also lower than the real one for some customers, because the <code>INNER JOIN</code> with <code>pagamentos</code> discards pending orders; that is another side effect of mixing two children in one query.) Nothing in the query looks wrong: every join is on a key, and no Cartesian product is written. The error lies in the combination: after the join with <code>itens_pedido</code>, the granularity became <strong>item</strong>, and the payment (which is per order) was copied to each item. Across the whole database, the naive sum exceeds 2.5 million, against just under 870,000 reais of real payments:</p>"
+  "src": "dbc163927148",
+  "en": "<p>For Ana, the “wrong” total is more than three times the right one. (The item count is also lower than the real one for some customers, because the <code>INNER JOIN</code> with <code>payments</code> discards pending orders; that is another side effect of mixing two children in one query.) Nothing in the query looks wrong: every join is on a key, and no Cartesian product is written. The error lies in the combination: after the join with <code>order_items</code>, the granularity became <strong>item</strong>, and the payment (which is per order) was copied to each item. Across the whole database, the naive sum exceeds 2.5 million, against just under 870,000 reais of real payments:</p>"
  },
  "c05-5/7:title": {
   "src": "39b062a8c523",
@@ -678,8 +678,8 @@
   "en": "Sales × reviews"
  },
  "c05-5/11:html": {
-  "src": "4e6b584e8ed1",
-  "en": "<p>Notice three things. <code>linhas</code> is exactly <code>vendas × avaliacoes</code> (for the Mouse, 20 × 5 = 100). <code>count(DISTINCT …)</code> recovers the right counts, because it counts identifiers, and repeated identifiers are the same thing. And <code>media_nota</code> is right <em>by luck</em>: each review was repeated the same number of times (the number of sales), and the average is immune to uniform replication. On the other hand <code>avg(DISTINCT a.nota)</code>, the attempt to “fix” it, is wrong: it averages the <em>distinct values</em> of the rating, not the reviews. If two people gave a 5, one of the 5s disappears.</p>"
+  "src": "e4cfa6d74495",
+  "en": "<p>Notice three things. <code>rows</code> is exactly <code>sales × reviews</code> (for the Mouse, 20 × 5 = 100). <code>count(DISTINCT …)</code> recovers the right counts, because it counts identifiers, and repeated identifiers are the same thing. And <code>avg_rating</code> is right <em>by luck</em>: each review was repeated the same number of times (the number of sales), and the average is immune to uniform replication. On the other hand <code>avg(DISTINCT a.rating)</code>, the attempt to “fix” it, is wrong: it averages the <em>distinct values</em> of the rating, not the reviews. If two people gave a 5, one of the 5s disappears.</p>"
  },
  "c05-5/12:label": {
   "src": "f270bd9cc0b8",
@@ -690,8 +690,8 @@
   "en": "count(DISTINCT) is a patch, sum(DISTINCT) is a bug"
  },
  "c05-5/12/0:html": {
-  "src": "1570568ece83",
-  "en": "<p><code>count(DISTINCT id)</code> works as a patch for counts after a fan-out, at the cost of sorting or hashing all the inflated rows. <code>sum(DISTINCT valor)</code> seems to work in tests and fails in production: two different payments with the same amount (two orders of R$ 259.00) become one. In the loja database, 72 amounts appear in more than one payment. Since some of them repeat three times or more, that makes 79 extra rows, the ones <code>DISTINCT</code> discards in the example below. The right fix is not to produce the fan-out.</p>"
+  "src": "310bd1dc8909",
+  "en": "<p><code>count(DISTINCT id)</code> works as a patch for counts after a fan-out, at the cost of sorting or hashing all the inflated rows. <code>sum(DISTINCT value)</code> seems to work in tests and fails in production: two different payments with the same amount (two orders of R$ 259.00) become one. In the store database, 72 amounts appear in more than one payment. Since some of them repeat three times or more, that makes 79 extra rows, the ones <code>DISTINCT</code> discards in the example below. The right fix is not to produce the fan-out.</p>"
  },
  "c05-5/13:title": {
   "src": "0f6fb43f7063",
@@ -718,8 +718,8 @@
   "en": "Scalar subqueries"
  },
  "c05-5/18:sql": {
-  "src": "68612fb19987",
-  "en": "-- Scalar subqueries: one per metric, correlated with the outer row\nSELECT c.id, c.nome,\n       (SELECT count(*) FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id\n         WHERE p.cliente_id = c.id) AS itens,\n       (SELECT COALESCE(sum(pg.valor), 0) FROM pedidos p JOIN pagamentos pg ON pg.pedido_id = p.id\n         WHERE p.cliente_id = c.id) AS total_pago\nFROM clientes c\nORDER BY c.id\nLIMIT 6;"
+  "src": "a6422a321efa",
+  "en": "-- Scalar subqueries: one per metric, correlated with the outer row\nSELECT c.id, c.name,\n       (SELECT count(*) FROM orders p JOIN order_items i ON i.order_id = p.id\n         WHERE p.customer_id = c.id) AS items,\n       (SELECT COALESCE(sum(pg.value), 0) FROM orders p JOIN payments pg ON pg.order_id = p.id\n         WHERE p.customer_id = c.id) AS total_paid\nFROM customers c\nORDER BY c.id\nLIMIT 6;"
  },
  "c05-5/19:html": {
   "src": "c8d2cffe95af",
@@ -734,20 +734,20 @@
   "en": "Fix the per-customer report"
  },
  "c05-5/20:task": {
-  "src": "d69b66174044",
-  "en": "<p>The starter query inflates the total paid. Rewrite it to return, for <strong>every customer</strong>, <code>cliente_id</code>, <code>itens</code> (the number of rows in <code>itens_pedido</code>) and <code>total_pago</code> (the sum of <code>pagamentos.valor</code>). Customers who never bought anything appear with 0 in both columns.</p>"
+  "src": "d6ad910e10b5",
+  "en": "<p>The starter query inflates the total paid. Rewrite it to return, for <strong>every customer</strong>, <code>customer_id</code>, <code>items</code> (the number of rows in <code>order_items</code>) and <code>total_paid</code> (the sum of <code>payments.value</code>). Customers who never bought anything appear with 0 in both columns.</p>"
  },
  "c05-5/20:hints/0": {
   "src": "3548c66cd7c7",
   "en": "Aggregate items per customer in one subquery and payments per customer in another."
  },
  "c05-5/20:hints/1": {
-  "src": "0947f000f0b6",
-  "en": "Start from <code>clientes</code>, attach each subquery with a <code>LEFT JOIN</code>, and use <code>COALESCE(…, 0)</code> for customers with no rows in it."
+  "src": "a782d0eb6af8",
+  "en": "Start from <code>customers</code>, attach each subquery with a <code>LEFT JOIN</code>, and use <code>COALESCE(…, 0)</code> for customers with no rows in it."
  },
  "c05-5/20/x0:html": {
-  "src": "973c5415a1b3",
-  "en": "<p>A compact alternative, since each order has at most one payment: aggregate items <em>per order</em> first (<code>SELECT pedido_id, count(*) FROM itens_pedido GROUP BY pedido_id</code>) and only then join with orders and payments. That way every join is 1:1 with the order again. This version depends on the premise “one payment per order”; the version with two independent aggregates depends on nothing.</p>"
+  "src": "66a00b3d526d",
+  "en": "<p>A compact alternative, since each order has at most one payment: aggregate items <em>per order</em> first (<code>SELECT order_id, count(*) FROM order_items GROUP BY order_id</code>) and only then join with orders and payments. That way every join is 1:1 with the order again. This version depends on the premise “one payment per order”; the version with two independent aggregates depends on nothing.</p>"
  },
  "c05-5/21:num": {
   "src": "644f4852b1bb",
@@ -758,16 +758,16 @@
   "en": "Sales and reputation per product"
  },
  "c05-5/21:task": {
-  "src": "bc7a1ad85599",
-  "en": "<p>For each product that has <strong>both sales and reviews</strong>, show <code>id</code>, <code>unidades</code> (the sum of <code>quantidade</code> in <code>itens_pedido</code>), <code>avaliacoes</code> (the count) and <code>media</code> (the average rating, to 2 decimal places). The numbers must match those of each table on its own.</p>"
+  "src": "fbbab7178175",
+  "en": "<p>For each product that has <strong>both sales and reviews</strong>, show <code>id</code>, <code>units</code> (the sum of <code>quantity</code> in <code>order_items</code>), <code>reviews</code> (the count) and <code>average</code> (the average rating, to 2 decimal places). The numbers must match those of each table on its own.</p>"
  },
  "c05-5/21:hints/0": {
-  "src": "10cb1d8b3c9c",
-  "en": "The two children of <code>produtos</code> are independent: aggregate each one by <code>produto_id</code> before joining."
+  "src": "3da72d933d40",
+  "en": "The two children of <code>products</code> are independent: aggregate each one by <code>product_id</code> before joining."
  },
  "c05-5/21/x0:html": {
-  "src": "38c32fd76447",
-  "en": "<p>The <code>INNER JOIN</code>s with the subqueries act as the “has sales and reviews” filter. The sum of units is the metric the fan-out would destroy without a trace: <code>count(DISTINCT)</code> does not help with a sum of quantities. If you tried <code>sum(DISTINCT quantidade)</code>, the Mouse with several sales of 2 units would turn into a single sale.</p>"
+  "src": "61e70b522d11",
+  "en": "<p>The <code>INNER JOIN</code>s with the subqueries act as the “has sales and reviews” filter. The sum of units is the metric the fan-out would destroy without a trace: <code>count(DISTINCT)</code> does not help with a sum of quantities. If you tried <code>sum(DISTINCT quantity)</code>, the Mouse with several sales of 2 units would turn into a single sale.</p>"
  },
  "c05-5/22:num": {
   "src": "9de7c5678468",
@@ -778,20 +778,20 @@
   "en": "Average ticket without distortion"
  },
  "c05-5/22:task": {
-  "src": "025397c1ac56",
-  "en": "<p>Compute, per payment <code>metodo</code>, the <strong>average ticket</strong> (the average of <code>pagamentos.valor</code>, 2 decimal places, column <code>ticket</code>) and the <strong>average number of items per order</strong> (2 decimal places, column <code>itens_por_pedido</code>). Consider only payments with <code>pago_em</code> filled in. Columns: <code>metodo</code>, <code>ticket</code>, <code>itens_por_pedido</code>.</p>"
+  "src": "5dd376fda417",
+  "en": "<p>Compute, per payment <code>method</code>, the <strong>average ticket</strong> (the average of <code>payments.value</code>, 2 decimal places, column <code>ticket</code>) and the <strong>average number of items per order</strong> (2 decimal places, column <code>items_per_order</code>). Consider only payments with <code>paid_at</code> filled in. Columns: <code>method</code>, <code>ticket</code>, <code>items_per_order</code>.</p>"
  },
  "c05-5/22:hints/0": {
-  "src": "3d68de7f73e1",
-  "en": "If you join payments with items and compute <code>avg(valor)</code>, orders with more items weigh more in the average."
+  "src": "7b55b5dd8397",
+  "en": "If you join payments with items and compute <code>avg(value)</code>, orders with more items weigh more in the average."
  },
  "c05-5/22:hints/1": {
-  "src": "8edf8073116b",
-  "en": "Aggregate items per order (<code>count(*)</code> per <code>pedido_id</code>), join 1:1 with payments and only then aggregate by method."
+  "src": "2f2ec2d0c636",
+  "en": "Aggregate items per order (<code>count(*)</code> per <code>order_id</code>), join 1:1 with payments and only then aggregate by method."
  },
  "c05-5/22/x0:html": {
-  "src": "b0baf95353ad",
-  "en": "<p>Here the fan-out does not inflate a sum; it distorts an <strong>average</strong>, because the replication is not uniform: a 4-item order would enter the ticket average 4 times, a 1-item order once. The naive average gets pulled toward large orders (which tend to be the most expensive). This is the most dangerous case, because the resulting number is plausible. Run the naive version (<code>avg(pg.valor)</code> after joining with <code>itens_pedido</code>) and compare.</p>"
+  "src": "59b117f398d0",
+  "en": "<p>Here the fan-out does not inflate a sum; it distorts an <strong>average</strong>, because the replication is not uniform: a 4-item order would enter the ticket average 4 times, a 1-item order once. The naive average gets pulled toward large orders (which tend to be the most expensive). This is the most dangerous case, because the resulting number is plausible. Run the naive version (<code>avg(pg.value)</code> after joining with <code>order_items</code>) and compare.</p>"
  },
  "c05-5/23:num": {
   "src": "4f752f8ee69c",
@@ -802,20 +802,20 @@
   "en": "Customers who referred buyers"
  },
  "c05-5/23:task": {
-  "src": "f85419a8e328",
-  "en": "<p>For each customer who referred someone, show <code>indicador</code> (name), <code>indicados</code> (how many customers they referred), <code>indicados_compradores</code> (how many of those referred customers placed at least one order in <strong>December 2025</strong>) and <code>receita_indicados</code> (the sum of <code>pagamentos.valor</code> with <code>pago_em</code> filled in, over the orders those customers placed in that month; 0 if none).</p>"
+  "src": "7169c565b33e",
+  "en": "<p>For each customer who referred someone, show <code>referrer</code> (name), <code>referred_customers</code> (how many customers they referred), <code>buying_referrals</code> (how many of those referred customers placed at least one order in <strong>December 2025</strong>) and <code>referred_revenue</code> (the sum of <code>payments.value</code> with <code>paid_at</code> filled in, over the orders those customers placed in that month; 0 if none).</p>"
  },
  "c05-5/23:hints/0": {
-  "src": "a49351bb7b08",
-  "en": "Self-join <code>clientes</code> (referrer → referred). The revenue must be pre-aggregated <strong>per customer</strong> before it enters the join."
+  "src": "52bfc78ba147",
+  "en": "Self-join <code>customers</code> (referrer → referred). The revenue must be pre-aggregated <strong>per customer</strong> before it enters the join."
  },
  "c05-5/23:hints/1": {
-  "src": "3ee77c0b4112",
-  "en": "<code>count(*) FILTER (WHERE …)</code> or <code>count(r.cliente_id)</code> help count only the referred customers with orders that month; chapter 6 covers <code>FILTER</code> in detail."
+  "src": "996f010f3281",
+  "en": "<code>count(*) FILTER (WHERE …)</code> or <code>count(r.customer_id)</code> help count only the referred customers with orders that month; chapter 6 covers <code>FILTER</code> in detail."
  },
  "c05-5/23/x0:html": {
-  "src": "e1073e687124",
-  "en": "<p>After the self-join, the granularity is “one referred customer”. The two <code>LEFT JOIN</code>s that follow are 1:1 with the referred customer (each CTE has one row per customer), so no value is replicated and the sums per referrer come out right. Joining <code>pedidos</code> and <code>pagamentos</code> directly instead of the CTEs would make <code>count(*)</code> count orders instead of referred customers. And the <code>LEFT JOIN</code>s are what keeps in the list anyone who referred a customer who bought nothing in December.</p>"
+  "src": "55c359fc14ab",
+  "en": "<p>After the self-join, the granularity is “one referred customer”. The two <code>LEFT JOIN</code>s that follow are 1:1 with the referred customer (each CTE has one row per customer), so no value is replicated and the sums per referrer come out right. Joining <code>orders</code> and <code>payments</code> directly instead of the CTEs would make <code>count(*)</code> count orders instead of referred customers. And the <code>LEFT JOIN</code>s are what keeps in the list anyone who referred a customer who bought nothing in December.</p>"
  },
  "c05-6:title": {
   "src": "bc2cd0d865d3",
@@ -834,12 +834,12 @@
   "en": "Three ways to say “customers who bought books”"
  },
  "c05-6/2:sql": {
-  "src": "7749acab6fb2",
-  "en": "-- 1. JOIN: duplicates the customer per book item; needs DISTINCT\nSELECT count(*) AS linhas_join, count(DISTINCT c.id) AS clientes\nFROM clientes c\nJOIN pedidos p      ON p.cliente_id = c.id\nJOIN itens_pedido i ON i.pedido_id = p.id\nJOIN produtos pr    ON pr.id = i.produto_id\nWHERE pr.categoria_id IN (11, 12, 13);\n\n-- 2. EXISTS: for each customer, is there any book item?\nSELECT count(*) AS clientes\nFROM clientes c\nWHERE EXISTS (SELECT 1\n              FROM pedidos p\n              JOIN itens_pedido i ON i.pedido_id = p.id\n              JOIN produtos pr    ON pr.id = i.produto_id\n              WHERE p.cliente_id = c.id AND pr.categoria_id IN (11, 12, 13));\n\n-- 3. IN: is the customer's id in the set of book buyers?\nSELECT count(*) AS clientes\nFROM clientes c\nWHERE c.id IN (SELECT p.cliente_id\n               FROM pedidos p\n               JOIN itens_pedido i ON i.pedido_id = p.id\n               JOIN produtos pr    ON pr.id = i.produto_id\n               WHERE pr.categoria_id IN (11, 12, 13));"
+  "src": "cf74053a575f",
+  "en": "-- 1. JOIN: duplicates the customer per book item; needs DISTINCT\nSELECT count(*) AS join_rows, count(DISTINCT c.id) AS customers\nFROM customers c\nJOIN orders p      ON p.customer_id = c.id\nJOIN order_items i ON i.order_id = p.id\nJOIN products pr    ON pr.id = i.product_id\nWHERE pr.category_id IN (11, 12, 13);\n\n-- 2. EXISTS: for each customer, is there any book item?\nSELECT count(*) AS customers\nFROM customers c\nWHERE EXISTS (SELECT 1\n              FROM orders p\n              JOIN order_items i ON i.order_id = p.id\n              JOIN products pr    ON pr.id = i.product_id\n              WHERE p.customer_id = c.id AND pr.category_id IN (11, 12, 13));\n\n-- 3. IN: is the customer's id in the set of book buyers?\nSELECT count(*) AS customers\nFROM customers c\nWHERE c.id IN (SELECT p.customer_id\n               FROM orders p\n               JOIN order_items i ON i.order_id = p.id\n               JOIN products pr    ON pr.id = i.product_id\n               WHERE pr.category_id IN (11, 12, 13));"
  },
  "c05-6/3:html": {
-  "src": "5d49c961743b",
-  "en": "<p>All three arrive at the same number of customers, but the first goes through an intermediate step with one row per book item and has to deduplicate at the end. With <code>EXISTS</code> and <code>IN</code>, PostgreSQL knows the question is about existence and can stop at the first match found. What appears in the plan depends on cost. With small tables, the planner often <em>unique-ifies</em> the inner side (a <code>HashAggregate</code> that keeps one <code>cliente_id</code> of each) and does an ordinary join:</p>"
+  "src": "60c950a0eedd",
+  "en": "<p>All three arrive at the same number of customers, but the first goes through an intermediate step with one row per book item and has to deduplicate at the end. With <code>EXISTS</code> and <code>IN</code>, PostgreSQL knows the question is about existence and can stop at the first match found. What appears in the plan depends on cost. With small tables, the planner often <em>unique-ifies</em> the inner side (a <code>HashAggregate</code> that keeps one <code>customer_id</code> of each) and does an ordinary join:</p>"
  },
  "c05-6/4:title": {
   "src": "d4ee72892ac3",
@@ -854,12 +854,12 @@
   "en": "The semi-join nodes"
  },
  "c05-6/6:sql": {
-  "src": "6ccf3a225dff",
-  "en": "-- Few outer accounts, an index on the inner side: Nested Loop Semi Join\nEXPLAIN (COSTS OFF)\nSELECT * FROM contas_g c\nWHERE c.uf = 'SP' AND c.criado_em >= '2024-12-01'\n  AND EXISTS (SELECT 1 FROM eventos_g e WHERE e.conta_id = c.id);\n\n-- Many outer events, an extra filter in the correlation: Hash Semi Join\nEXPLAIN (COSTS OFF)\nSELECT * FROM eventos_g e\nWHERE EXISTS (SELECT 1 FROM eventos_g x\n              WHERE x.conta_id = e.conta_id AND x.tipo = 'estorno' AND x.id <> e.id);\n\n-- Large inner side, smaller outer side: Hash Right Semi Join (new in PostgreSQL 18)\nEXPLAIN (COSTS OFF)\nSELECT * FROM contas_g c\nWHERE c.id IN (SELECT conta_id FROM eventos_g WHERE valor > 400);"
+  "src": "a728f8f5bdd2",
+  "en": "-- Few outer accounts, an index on the inner side: Nested Loop Semi Join\nEXPLAIN (COSTS OFF)\nSELECT * FROM accounts_g c\nWHERE c.state = 'SP' AND c.created_at >= '2024-12-01'\n  AND EXISTS (SELECT 1 FROM events_g e WHERE e.account_id = c.id);\n\n-- Many outer events, an extra filter in the correlation: Hash Semi Join\nEXPLAIN (COSTS OFF)\nSELECT * FROM events_g e\nWHERE EXISTS (SELECT 1 FROM events_g x\n              WHERE x.account_id = e.account_id AND x.type = 'estorno' AND x.id <> e.id);\n\n-- Large inner side, smaller outer side: Hash Right Semi Join (new in PostgreSQL 18)\nEXPLAIN (COSTS OFF)\nSELECT * FROM accounts_g c\nWHERE c.id IN (SELECT account_id FROM events_g WHERE value > 400);"
  },
  "c05-6/7:html": {
-  "src": "180ad9b6a8b5",
-  "en": "<p>In the <code>Nested Loop Semi Join</code>, for each account the executor does a lookup in the <code>eventos_g</code> index and stops at the first event found. In the <code>Hash Semi Join</code>, the inner table becomes a hash and each outer row is emitted at most once. The <code>Hash Right Semi Join</code>, added in PostgreSQL 18, reverses the roles: the <em>outer</em> table (the one to be returned) goes into the hash, the inner one is scanned, and each hash entry is marked and emitted the first time it matches. It pays off when the outer table is much smaller than the inner one.</p>"
+  "src": "f6b9dfde3532",
+  "en": "<p>In the <code>Nested Loop Semi Join</code>, for each account the executor does a lookup in the <code>events_g</code> index and stops at the first event found. In the <code>Hash Semi Join</code>, the inner table becomes a hash and each outer row is emitted at most once. The <code>Hash Right Semi Join</code>, added in PostgreSQL 18, reverses the roles: the <em>outer</em> table (the one to be returned) goes into the hash, the inner one is scanned, and each hash entry is marked and emitted the first time it matches. It pays off when the outer table is much smaller than the inner one.</p>"
  },
  "c05-6/8:text": {
   "src": "a97999d193d0",
@@ -878,8 +878,8 @@
   "en": "Which column you test changes the plan"
  },
  "c05-6/12:html": {
-  "src": "b9693c3b1523",
-  "en": "<p>Testing <code>p.cliente_id</code> (the column used in the join condition, which is strict: if it were null, the join would not have matched), the planner proves that only the unmatched rows get through and converts it to a <code>Hash Anti Join</code>. Testing <code>p.id</code>, it does the full <code>Hash Right Join</code> and applies <code>Filter: (p.id IS NULL)</code> afterwards, producing and discarding all 240 pairs. The result is the same, because <code>p.id</code> is the PK and is never null, but the PostgreSQL 18 planner does not use that fact here. <code>NOT EXISTS</code> does not have this pitfall and states the intent plainly: it is the recommended form.</p>"
+  "src": "a2bd6d3b7280",
+  "en": "<p>Testing <code>p.customer_id</code> (the column used in the join condition, which is strict: if it were null, the join would not have matched), the planner proves that only the unmatched rows get through and converts it to a <code>Hash Anti Join</code>. Testing <code>p.id</code>, it does the full <code>Hash Right Join</code> and applies <code>Filter: (p.id IS NULL)</code> afterwards, producing and discarding all 240 pairs. The result is the same, because <code>p.id</code> is the PK and is never null, but the PostgreSQL 18 planner does not use that fact here. <code>NOT EXISTS</code> does not have this pitfall and states the intent plainly: it is the recommended form.</p>"
  },
  "c05-6/13:text": {
   "src": "f6f489815e12",
@@ -898,8 +898,8 @@
   "en": "NOT IN does not become an Anti Join"
  },
  "c05-6/17:html": {
-  "src": "dd040c2cbbe7",
-  "en": "<p>In these tables there could not even be a <code>NULL</code>: <code>id</code> is a primary key and <code>conta_id</code> is <code>NOT NULL</code>, so the two queries always have the same answer. PostgreSQL 18 does not use that fact, and the <code>NOT IN</code> is still a filter.</p>"
+  "src": "0c8f17554d8e",
+  "en": "<p>In these tables there could not even be a <code>NULL</code>: <code>id</code> is a primary key and <code>account_id</code> is <code>NOT NULL</code>, so the two queries always have the same answer. PostgreSQL 18 does not use that fact, and the <code>NOT IN</code> is still a filter.</p>"
  },
  "c05-6/18:title": {
   "src": "cac127a75c3b",
@@ -918,8 +918,8 @@
   "en": "Rule of thumb"
  },
  "c05-6/20/0:html": {
-  "src": "8a8905462ccb",
-  "en": "<p>For “does not exist”, use <code>NOT EXISTS</code>. It treats <code>NULL</code> the way the business question expects (a null <code>indicado_por</code> simply matches no one) and is always eligible for an <code>Anti Join</code>. Reserve <code>NOT IN</code> for small literal lists (<code>status NOT IN ('cancelado', 'pendente')</code>) or subqueries over <code>NOT NULL</code> columns, and even then prefer <code>NOT EXISTS</code> out of habit.</p>"
+  "src": "e57bba521f82",
+  "en": "<p>For “does not exist”, use <code>NOT EXISTS</code>. It treats <code>NULL</code> the way the business question expects (a null <code>referred_by</code> simply matches no one) and is always eligible for an <code>Anti Join</code>. Reserve <code>NOT IN</code> for small literal lists (<code>status NOT IN ('cancelado', 'pendente')</code>) or subqueries over <code>NOT NULL</code> columns, and even then prefer <code>NOT EXISTS</code> out of habit.</p>"
  },
  "c05-6/21:num": {
   "src": "97ca0730c880",
@@ -930,12 +930,12 @@
   "en": "Products never reviewed"
  },
  "c05-6/21:task": {
-  "src": "f9009ec8395f",
-  "en": "<p>List the <code>id</code> and <code>nome</code> of the products that have no review at all.</p>"
+  "src": "fef09f4ae4a8",
+  "en": "<p>List the <code>id</code> and <code>name</code> of the products that have no review at all.</p>"
  },
  "c05-6/21:hints/0": {
-  "src": "f8369ecd87e5",
-  "en": "Anti-join: <code>NOT EXISTS (SELECT 1 FROM avaliacoes a WHERE a.produto_id = pr.id)</code>."
+  "src": "7fb3df18257c",
+  "en": "Anti-join: <code>NOT EXISTS (SELECT 1 FROM reviews a WHERE a.product_id = pr.id)</code>."
  },
  "c05-6/21/x0:html": {
   "src": "fb847ca4fc81",
@@ -950,8 +950,8 @@
   "en": "Customers who bought furniture and never reviewed any"
  },
  "c05-6/22:task": {
-  "src": "fd76c3bd3966",
-  "en": "<p>List the <code>id</code> and <code>nome</code> of the customers who bought at least one product in the <strong>Móveis</strong> (furniture) category (<code>categoria_id = 9</code>) and who <strong>never reviewed any furniture</strong>.</p>",
+  "src": "2c2effddb538",
+  "en": "<p>List the <code>id</code> and <code>name</code> of the customers who bought at least one product in the <strong>Móveis</strong> (furniture) category (<code>category_id = 9</code>) and who <strong>never reviewed any furniture</strong>.</p>",
   "allow": "portuguese"
  },
  "c05-6/22:hints/0": {
@@ -959,8 +959,8 @@
   "en": "An <code>EXISTS</code> for the purchase (orders → items → products) and a <code>NOT EXISTS</code> for the review."
  },
  "c05-6/22:hints/1": {
-  "src": "37da6a757a08",
-  "en": "Both subqueries need to join with <code>produtos</code> to filter <code>categoria_id = 9</code>."
+  "src": "de831ec473ca",
+  "en": "Both subqueries need to join with <code>products</code> to filter <code>category_id = 9</code>."
  },
  "c05-6/22/x0:html": {
   "src": "2e0504b8dd02",
@@ -975,16 +975,16 @@
   "en": "Fix the NOT IN"
  },
  "c05-6/23:task": {
-  "src": "52fa652cd2aa",
-  "en": "<p>The starter query should list the customers who <strong>never referred anyone</strong>, but it returns zero rows. Fix it. Columns: <code>id</code>, <code>nome</code>.</p>"
+  "src": "57acd1f63156",
+  "en": "<p>The starter query should list the customers who <strong>never referred anyone</strong>, but it returns zero rows. Fix it. Columns: <code>id</code>, <code>name</code>.</p>"
  },
  "c05-6/23:hints/0": {
-  "src": "8f7b194cfcc5",
-  "en": "There is at least one null <code>indicado_por</code> in the subquery."
+  "src": "71127a75e00a",
+  "en": "There is at least one null <code>referred_by</code> in the subquery."
  },
  "c05-6/23/x0:html": {
-  "src": "bb4d79a9b66f",
-  "en": "<p>Adding <code>WHERE indicado_por IS NOT NULL</code> to the subquery also fixes the result, but it still prevents the <code>Anti Join</code>: PostgreSQL 18 never converts <code>NOT IN</code> into an anti-join, not even when the columns are <code>NOT NULL</code> (in the example with <code>contas_g</code>, <code>eventos_g.conta_id</code> is <code>NOT NULL</code> and the plan still uses the SubPlan). <code>NOT EXISTS</code> fixes the semantics and the plan at once.</p>"
+  "src": "8f061358349c",
+  "en": "<p>Adding <code>WHERE referred_by IS NOT NULL</code> to the subquery also fixes the result, but it still prevents the <code>Anti Join</code>: PostgreSQL 18 never converts <code>NOT IN</code> into an anti-join, not even when the columns are <code>NOT NULL</code> (in the example with <code>accounts_g</code>, <code>events_g.account_id</code> is <code>NOT NULL</code> and the plan still uses the SubPlan). <code>NOT EXISTS</code> fixes the semantics and the plan at once.</p>"
  },
  "c05-6/24:num": {
   "src": "e815d4ec5460",
@@ -995,28 +995,28 @@
   "en": "A view that becomes an Anti Join"
  },
  "c05-6/24:task": {
-  "src": "223fb6bec41a",
-  "en": "<p>Create a view <code>contas_sem_evento</code> with the columns of <code>contas_g</code> for the accounts that have no row in <code>eventos_g</code>, written so that the plan uses an <strong>anti-join</strong> instead of the filter with a SubPlan. The checker runs <code>EXPLAIN (FORMAT JSON)</code> on <code>SELECT * FROM contas_sem_evento</code> and looks for an <code>Anti Join</code>: <code>Hash Anti Join</code> or <code>Hash Right Anti Join</code>, the same join with the sides swapped (in JSON format, it is a <code>Hash Join</code> node with <code>\"Join Type\": \"Anti\"</code> or <code>\"Right Anti\"</code>; the checker combines the two fields).</p>"
+  "src": "4326fb244d0b",
+  "en": "<p>Create a view <code>accounts_without_event</code> with the columns of <code>accounts_g</code> for the accounts that have no row in <code>events_g</code>, written so that the plan uses an <strong>anti-join</strong> instead of the filter with a SubPlan. The checker runs <code>EXPLAIN (FORMAT JSON)</code> on <code>SELECT * FROM accounts_without_event</code> and looks for an <code>Anti Join</code>: <code>Hash Anti Join</code> or <code>Hash Right Anti Join</code>, the same join with the sides swapped (in JSON format, it is a <code>Hash Join</code> node with <code>\"Join Type\": \"Anti\"</code> or <code>\"Right Anti\"</code>; the checker combines the two fields).</p>"
  },
  "c05-6/24:hints/0": {
   "src": "b5a1860df9c9",
   "en": "Replace the <code>NOT IN</code> with a correlated <code>NOT EXISTS</code>."
  },
  "c05-6/24/x0:html": {
-  "src": "9ebc52ab04f5",
-  "en": "<p>The view is expanded into the plan of the query that uses it, so the anti-join appears in whatever queries <code>contas_sem_evento</code>. The planner uses its cost estimate to choose which table goes into the hash table: with <code>eventos_g</code> in it, the node is called <code>Hash Anti Join</code>; with <code>contas_g</code>, <code>Hash Right Anti Join</code>. Here the two cost almost the same, and the rows are the same. In text format, the join type comes with the node name; in JSON, it sits in a separate field, <code>Join Type</code> (<code>Inner</code>, <code>Left</code>, <code>Right</code>, <code>Full</code>, <code>Semi</code>, <code>Anti</code>, <code>Right Semi</code>, <code>Right Anti</code>). Plan analysis tools read that field. The form <code>LEFT JOIN … WHERE e.conta_id IS NULL</code> also produces the anti-join; with <code>WHERE e.id IS NULL</code>, you would get a <code>Hash Right Join</code> with a filter, which gives the same result but reads and discards all the pairs (and does not pass this check).</p>"
+  "src": "8673e30b030c",
+  "en": "<p>The view is expanded into the plan of the query that uses it, so the anti-join appears in whatever queries <code>accounts_without_event</code>. The planner uses its cost estimate to choose which table goes into the hash table: with <code>events_g</code> in it, the node is called <code>Hash Anti Join</code>; with <code>accounts_g</code>, <code>Hash Right Anti Join</code>. Here the two cost almost the same, and the rows are the same. In text format, the join type comes with the node name; in JSON, it sits in a separate field, <code>Join Type</code> (<code>Inner</code>, <code>Left</code>, <code>Right</code>, <code>Full</code>, <code>Semi</code>, <code>Anti</code>, <code>Right Semi</code>, <code>Right Anti</code>). Plan analysis tools read that field. The form <code>LEFT JOIN … WHERE e.account_id IS NULL</code> also produces the anti-join; with <code>WHERE e.id IS NULL</code>, you would get a <code>Hash Right Join</code> with a filter, which gives the same result but reads and discards all the pairs (and does not pass this check).</p>"
  },
  "c05-6/25:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
  "c05-6/25:question": {
-  "src": "cda1cdbe27ee",
-  "en": "The subquery <code>SELECT gerente_id FROM funcionarios</code> contains a <code>NULL</code> (the CEO). What does <code>SELECT nome FROM funcionarios WHERE id NOT IN (SELECT gerente_id FROM funcionarios)</code> return?"
+  "src": "53c9b794b703",
+  "en": "The subquery <code>SELECT manager_id FROM employees</code> contains a <code>NULL</code> (the CEO). What does <code>SELECT name FROM employees WHERE id NOT IN (SELECT manager_id FROM employees)</code> return?"
  },
  "c05-6/25:why": {
-  "src": "1700ab866f81",
-  "en": "<p>For any <code>id</code>, the expression includes <code>id &lt;&gt; NULL</code>, which is <code>NULL</code>; the conjunction never reaches <code>TRUE</code>. PostgreSQL gives neither an error nor a warning. With <code>NOT EXISTS (SELECT 1 FROM funcionarios s WHERE s.gerente_id = f.id)</code>, you get the list of those who have no direct reports.</p>"
+  "src": "eab78eacad38",
+  "en": "<p>For any <code>id</code>, the expression includes <code>id &lt;&gt; NULL</code>, which is <code>NULL</code>; the conjunction never reaches <code>TRUE</code>. PostgreSQL gives neither an error nor a warning. With <code>NOT EXISTS (SELECT 1 FROM employees s WHERE s.manager_id = f.id)</code>, you get the list of those who have no direct reports.</p>"
  },
  "c05-6/25:options/A": {
   "src": "89a32ee39155",
@@ -1047,8 +1047,8 @@
   "en": "Classifying by band"
  },
  "c05-7/2:html": {
-  "src": "127cebeef5ff",
-  "en": "<p>The chapter's <code>faixas</code> table defines ticket bands with half-open intervals: <code>de &lt;= valor &lt; ate</code>. Each payment matches exactly one band.</p>"
+  "src": "215c423aa342",
+  "en": "<p>The chapter's <code>ranges</code> table defines ticket bands with half-open intervals: <code>lo &lt;= value &lt; hi</code>. Each payment matches exactly one band.</p>"
  },
  "c05-7/3:title": {
   "src": "6fdaecccd32d",
@@ -1067,40 +1067,40 @@
   "en": "BETWEEN and the double edge"
  },
  "c05-7/7:html": {
-  "src": "a672d5c6c7d5",
-  "en": "<p><code>BETWEEN a AND b</code> is <code>&gt;= a AND &lt;= b</code>: closed on both sides. In a band table where the <code>ate</code> of one band is the <code>de</code> of the next, a value exactly on the boundary matches <strong>two</strong> bands, and the join duplicates the row.</p>"
+  "src": "d02dd44b1b66",
+  "en": "<p><code>BETWEEN a AND b</code> is <code>&gt;= a AND &lt;= b</code>: closed on both sides. In a band table where the <code>hi</code> of one band is the <code>lo</code> of the next, a value exactly on the boundary matches <strong>two</strong> bands, and the join duplicates the row.</p>"
  },
  "c05-7/8:title": {
   "src": "ef1757e3b02c",
   "en": "BETWEEN counts the boundary twice"
  },
  "c05-7/9:html": {
-  "src": "d8dae99bd5de",
-  "en": "<p>500.00 appears in bands P and M; 2000.00 in M and G. Half-open intervals (<code>&gt;= de AND &lt; ate</code>) have neither gaps nor overlaps, and they are the convention PostgreSQL's range types use by default (<code>[de,ate)</code>).</p>"
+  "src": "719d0012ac14",
+  "en": "<p>500.00 appears in bands P and M; 2000.00 in M and G. Half-open intervals (<code>&gt;= lo AND &lt; hi</code>) have neither gaps nor overlaps, and they are the convention PostgreSQL's range types use by default (<code>[lo,hi)</code>).</p>"
  },
  "c05-7/10:text": {
   "src": "ca9f3d9d1627",
   "en": "Range types: validity periods and overlap"
  },
  "c05-7/11:html": {
-  "src": "38f7380d90b8",
-  "en": "<p>The <code>promocoes</code> table stores the validity period as a <code>daterange</code>. The <code>@&gt;</code> operator (“contains”) tests whether a date is in the interval; <code>&amp;&amp;</code> tests whether two intervals overlap. Both work as join conditions.</p>"
+  "src": "4bdbc42a6ec8",
+  "en": "<p>The <code>promotions</code> table stores the validity period as a <code>daterange</code>. The <code>@&gt;</code> operator (“contains”) tests whether a date is in the interval; <code>&amp;&amp;</code> tests whether two intervals overlap. Both work as join conditions.</p>"
  },
  "c05-7/12:title": {
   "src": "0770915c0663",
   "en": "Items sold during a promotion for their category"
  },
  "c05-7/13:html": {
-  "src": "cfdf91beb920",
-  "en": "<p>This join is mixed: it has an equality (<code>categoria_id</code>) and an interval membership test. The planner uses the equality for a Hash Join or Merge Join and applies the <code>@&gt;</code> as a filter on each candidate pair. Whenever a non-equi join has some equality available, include it: that is what enables an algorithm better than <em>n × m</em>.</p>"
+  "src": "87daaf1a6244",
+  "en": "<p>This join is mixed: it has an equality (<code>category_id</code>) and an interval membership test. The planner uses the equality for a Hash Join or Merge Join and applies the <code>@&gt;</code> as a filter on each candidate pair. Whenever a non-equi join has some equality available, include it: that is what enables an algorithm better than <em>n × m</em>.</p>"
  },
  "c05-7/14:title": {
   "src": "bc89aab4ac75",
   "en": "Promotions with overlapping validity periods"
  },
  "c05-7/15:html": {
-  "src": "1df6b4f978a2",
-  "en": "<p><code>a.vigencia * b.vigencia</code> is the intersection of the two intervals. The “self-join with <code>&amp;&amp;</code> and <code>a.id &lt; b.id</code>” pattern is the classic conflict detector: room bookings, on-call rotations, prices with validity periods that should not overlap.</p>"
+  "src": "c64f99d653a0",
+  "en": "<p><code>a.valid_period * b.valid_period</code> is the intersection of the two intervals. The “self-join with <code>&amp;&amp;</code> and <code>a.id &lt; b.id</code>” pattern is the classic conflict detector: room bookings, on-call rotations, prices with validity periods that should not overlap.</p>"
  },
  "c05-7/16:label": {
   "src": "13919213daf3",
@@ -1111,8 +1111,8 @@
   "en": "Preventing overlap at the source: EXCLUDE"
  },
  "c05-7/16/0:html": {
-  "src": "0a36ab3e72c7",
-  "en": "<p>If two promotions in the same category can never overlap, PostgreSQL lets you declare that as a constraint: <code>ALTER TABLE promocoes ADD EXCLUDE USING gist (categoria_id WITH =, vigencia WITH &amp;&amp;)</code>. It is an <em>exclusion constraint</em>, implemented with a GiST index (the <code>btree_gist</code> extension, already installed here, allows <code>=</code> on <code>int</code> in the same index). The same GiST index speeds up joins by <code>&amp;&amp;</code> and <code>@&gt;</code>, turning the inner side of the Nested Loop into an index lookup.</p>"
+  "src": "8794049bd67a",
+  "en": "<p>If two promotions in the same category can never overlap, PostgreSQL lets you declare that as a constraint: <code>ALTER TABLE promotions ADD EXCLUDE USING gist (category_id WITH =, valid_period WITH &amp;&amp;)</code>. It is an <em>exclusion constraint</em>, implemented with a GiST index (the <code>btree_gist</code> extension, already installed here, allows <code>=</code> on <code>int</code> in the same index). The same GiST index speeds up joins by <code>&amp;&amp;</code> and <code>@&gt;</code>, turning the inner side of the Nested Loop into an index lookup.</p>"
  },
  "c05-7/17:title": {
   "src": "769986f620f0",
@@ -1127,12 +1127,12 @@
   "en": "Orders by total band"
  },
  "c05-7/18:task": {
-  "src": "d6067c84011b",
-  "en": "<p>Classify each <strong>payment with <code>pago_em</code> filled in</strong> against the <code>faixas</code> table and count how many fall into each band. Columns: <code>faixa</code>, <code>pagamentos</code>. Use the half-open convention (<code>de &lt;= valor &lt; ate</code>).</p>"
+  "src": "492ac3b31ea8",
+  "en": "<p>Classify each <strong>payment with <code>paid_at</code> filled in</strong> against the <code>ranges</code> table and count how many fall into each band. Columns: <code>range</code>, <code>payments</code>. Use the half-open convention (<code>lo &lt;= value &lt; hi</code>).</p>"
  },
  "c05-7/18:hints/0": {
-  "src": "c02cd64260b0",
-  "en": "Join on <code>pg.valor &gt;= f.de AND pg.valor &lt; f.ate</code>, filter on <code>pago_em</code>, <code>GROUP BY f.faixa</code>."
+  "src": "a4c502fd4e2e",
+  "en": "Join on <code>pg.value &gt;= f.lo AND pg.value &lt; f.hi</code>, filter on <code>paid_at</code>, <code>GROUP BY f.range</code>."
  },
  "c05-7/18/x0:html": {
   "src": "4cc30944a605",
@@ -1147,20 +1147,20 @@
   "en": "The discount that would have applied"
  },
  "c05-7/19:task": {
-  "src": "169b7a3a31ec",
-  "en": "<p>For each item sold during a promotion in effect for the product's category, compute the discount in reais that the promotion would represent: <code>quantidade * preco_unitario * desconto_pct / 100</code>, rounded to 2 decimal places. Sum it per promotion. Columns: <code>promocao</code> (name) and <code>desconto</code>.</p>"
+  "src": "d397a66dd313",
+  "en": "<p>For each item sold during a promotion in effect for the product's category, compute the discount in reais that the promotion would represent: <code>quantity * unit_price * discount_pct / 100</code>, rounded to 2 decimal places. Sum it per promotion. Columns: <code>promotion</code> (name) and <code>discount</code>.</p>"
  },
  "c05-7/19:hints/0": {
-  "src": "d257d19c88e6",
-  "en": "The order date is <code>p.criado_em::date</code>; test it with <code>pm.vigencia @&gt; p.criado_em::date</code>."
+  "src": "d09fa45c6895",
+  "en": "The order date is <code>p.created_at::date</code>; test it with <code>pm.valid_period @&gt; p.created_at::date</code>."
  },
  "c05-7/19:hints/1": {
-  "src": "8f5bb7b8ac68",
-  "en": "Also join on <code>pm.categoria_id = pr.categoria_id</code>."
+  "src": "a09daffe61ee",
+  "en": "Also join on <code>pm.category_id = pr.category_id</code>."
  },
  "c05-7/19/x0:html": {
-  "src": "742c8014a4f1",
-  "en": "<p>The cast <code>criado_em::date</code> uses the session time zone (<code>America/Sao_Paulo</code>): an order at 10 p.m. on November 30 in Brasília is 1 a.m. on December 1 in UTC. With <code>daterange</code> and <code>timestamptz</code>, decide explicitly in which time zone the promotion's “day” is defined. An alternative without the cast is to use <code>tstzrange</code> in the promotions table.</p>",
+  "src": "c3898d0f95be",
+  "en": "<p>The cast <code>created_at::date</code> uses the session time zone (<code>America/Sao_Paulo</code>): an order at 10 p.m. on November 30 in Brasília is 1 a.m. on December 1 in UTC. With <code>daterange</code> and <code>timestamptz</code>, decide explicitly in which time zone the promotion's “day” is defined. An alternative without the cast is to use <code>tstzrange</code> in the promotions table.</p>",
   "allow": "portuguese"
  },
  "c05-7/20:num": {
@@ -1172,8 +1172,8 @@
   "en": "Employees in the same salary band"
  },
  "c05-7/20:task": {
-  "src": "bacf419156d0",
-  "en": "<p>Using a salary band table written with <code>VALUES</code> (<code>'abaixo de 2,5k'</code>: 0 to 2500; <code>'2,5k a 12,5k'</code>: 2500 to 12500; <code>'de 12,5k em diante'</code>: 12500 to 1000000, all half-open), count the employees in each band, <strong>including bands with zero</strong>. Columns: <code>faixa</code>, <code>funcionarios</code>.</p>"
+  "src": "6b3ff0beb98a",
+  "en": "<p>Using a salary band table written with <code>VALUES</code> (<code>'abaixo de 2,5k'</code>: 0 to 2500; <code>'2,5k a 12,5k'</code>: 2500 to 12500; <code>'de 12,5k em diante'</code>: 12500 to 1000000, all half-open), count the employees in each band, <strong>including bands with zero</strong>. Columns: <code>range</code>, <code>employees</code>.</p>"
  },
  "c05-7/20/x0:html": {
   "src": "135bfe23a1de",
@@ -1188,16 +1188,16 @@
   "en": "Forbid overlapping promotions"
  },
  "c05-7/21:task": {
-  "src": "c7fa4f857969",
-  "en": "<p>Create an exclusion constraint on <code>promocoes</code> that prevents two promotions <strong>in the same category</strong> with overlapping validity periods and, in the same script, insert a promotion that violates the rule. The script must fail with <code>23P01</code> (<em>exclusion_violation</em>).</p>"
+  "src": "0fbd30b35b97",
+  "en": "<p>Create an exclusion constraint on <code>promotions</code> that prevents two promotions <strong>in the same category</strong> with overlapping validity periods and, in the same script, insert a promotion that violates the rule. The script must fail with <code>23P01</code> (<em>exclusion_violation</em>).</p>"
  },
  "c05-7/21:hints/1": {
-  "src": "99070d12d6a6",
-  "en": "Then an <code>INSERT</code> with <code>categoria_id = 4</code> and a validity period inside Black Friday."
+  "src": "53068c678d58",
+  "en": "Then an <code>INSERT</code> with <code>category_id = 4</code> and a validity period inside Black Friday."
  },
  "c05-7/21/x0:html": {
-  "src": "b54f9e478caf",
-  "en": "<p>The constraint is checked by the GiST index: on insert, PostgreSQL searches the index for a row with the same category <em>and</em> an overlapping validity period. Without <code>btree_gist</code>, <code>categoria_id WITH =</code> would fail, because native GiST has no operator class for integer equality. Two promotions in different categories during the same period are still allowed, like the two Black Fridays.</p>"
+  "src": "a28785dee9ea",
+  "en": "<p>The constraint is checked by the GiST index: on insert, PostgreSQL searches the index for a row with the same category <em>and</em> an overlapping validity period. Without <code>btree_gist</code>, <code>category_id WITH =</code> would fail, because native GiST has no operator class for integer equality. Two promotions in different categories during the same period are still allowed, like the two Black Fridays.</p>"
  },
  "c05-8:title": {
   "src": "fd57a1d5b171",
@@ -1252,16 +1252,16 @@
   "en": "For each outer row the subquery runs again with that row's value. With nothing inside, <code>CROSS JOIN</code> loses the customer; <code>LEFT</code> gives it back with <code>NULL</code>."
  },
  "c05-8/11:html": {
-  "src": "4e60b3205e65",
-  "en": "<p>In the plan, a <code>LATERAL</code> with <code>LIMIT</code> becomes a <code>Nested Loop</code> whose inner side is parameterized by the outer row. On the large tables, with the index on <code>eventos_g(conta_id)</code>:</p>"
+  "src": "54066414b8f7",
+  "en": "<p>In the plan, a <code>LATERAL</code> with <code>LIMIT</code> becomes a <code>Nested Loop</code> whose inner side is parameterized by the outer row. On the large tables, with the index on <code>events_g(account_id)</code>:</p>"
  },
  "c05-8/12:title": {
   "src": "2e72bc9126c3",
   "en": "The plan of a lateral top-N"
  },
  "c05-8/13:html": {
-  "src": "218c9220841b",
-  "en": "<p>Read the inner side's <code>loops=</code>: the <code>Limit → Sort → Bitmap Heap Scan</code> block is executed once per account (ten times), and each execution reads only that account's events through the index. The <code>Sort</code> is still there because the index is only on <code>conta_id</code>; with an index on <code>(conta_id, valor DESC)</code>, it would disappear and each loop would read two index entries and stop.</p>"
+  "src": "de6c576d8398",
+  "en": "<p>Read the inner side's <code>loops=</code>: the <code>Limit → Sort → Bitmap Heap Scan</code> block is executed once per account (ten times), and each execution reads only that account's events through the index. The <code>Sort</code> is still there because the index is only on <code>account_id</code>; with an index on <code>(account_id, value DESC)</code>, it would disappear and each loop would read two index entries and stop.</p>"
  },
  "c05-8/14:text": {
   "src": "d6a6ce8b3c79",
@@ -1280,16 +1280,16 @@
   "en": "jsonb_each: one attribute per row"
  },
  "c05-8/18:html": {
-  "src": "f54f90572b0b",
-  "en": "<p>In the second query, the comma followed by <code>jsonb_each(pr.atributos)</code> is already an implicit lateral join. The <code>valor</code> column is <code>jsonb</code>; use <code>jsonb_each_text</code> if you want text. Products with <code>atributos = '{}'</code> would disappear from the result, for the same reason as with <code>CROSS JOIN LATERAL</code>: the function returns no rows for them.</p>"
+  "src": "6331bef98f64",
+  "en": "<p>In the second query, the comma followed by <code>jsonb_each(pr.attributes)</code> is already an implicit lateral join. The <code>value</code> column is <code>jsonb</code>; use <code>jsonb_each_text</code> if you want text. Products with <code>attributes = '{}'</code> would disappear from the result, for the same reason as with <code>CROSS JOIN LATERAL</code>: the function returns no rows for them.</p>"
  },
  "c05-8/19:title": {
   "src": "4c7a0fd8378a",
   "en": "generate_series per row: card installments"
  },
  "c05-8/19:sql": {
-  "src": "fff9e8f2e199",
-  "en": "-- Each card payment split into 3 monthly installments\nSELECT pg.id, pg.valor, n.parcela,\n       round(pg.valor / 3, 2) AS valor_parcela,\n       (pg.pago_em + (n.parcela - 1) * interval '1 month')::date AS vencimento\nFROM pagamentos pg\nCROSS JOIN LATERAL generate_series(1, 3) AS n(parcela)\nWHERE pg.metodo = 'cartao' AND pg.pago_em IS NOT NULL AND pg.id <= 6\nORDER BY pg.id, n.parcela;"
+  "src": "43e8a7d91175",
+  "en": "-- Each card payment split into 3 monthly installments\nSELECT pg.id, pg.value, n.installment,\n       round(pg.value / 3, 2) AS installment_value,\n       (pg.paid_at + (n.installment - 1) * interval '1 month')::date AS due_date\nFROM payments pg\nCROSS JOIN LATERAL generate_series(1, 3) AS n(installment)\nWHERE pg.method = 'cartao' AND pg.paid_at IS NOT NULL AND pg.id <= 6\nORDER BY pg.id, n.installment;"
  },
  "c05-8/20:num": {
   "src": "6f36d4169f5c",
@@ -1300,12 +1300,12 @@
   "en": "The two most expensive products in each category"
  },
  "c05-8/20:task": {
-  "src": "73d9ed16f2b0",
-  "en": "<p>Using <code>LATERAL</code>, list for each category (that has products) its two most expensive products. On a price tie, smaller <code>id</code> first. Columns: <code>categoria</code> (name), <code>produto</code> (name), <code>preco</code>.</p>"
+  "src": "b7662d5e649b",
+  "en": "<p>Using <code>LATERAL</code>, list for each category (that has products) its two most expensive products. On a price tie, smaller <code>id</code> first. Columns: <code>category</code> (name), <code>product</code> (name), <code>price</code>.</p>"
  },
  "c05-8/20/x0:html": {
-  "src": "25971b89b7c9",
-  "en": "<p>Categories with no products (Computadores, Casa, Livros) do not appear, because <code>CROSS JOIN LATERAL</code> discards outer rows with no result. The version with <code>row_number() OVER (PARTITION BY categoria_id ORDER BY preco DESC, id)</code> and <code>WHERE rn &lt;= 2</code> gives the same result; it numbers every product in every category, while the lateral one stops at the second in each. With 34 products it makes no difference; with millions of rows and an index on <code>(categoria_id, preco DESC)</code>, the lateral one can be orders of magnitude faster.</p>"
+  "src": "e56d7d62eb9f",
+  "en": "<p>Categories with no products (Computadores, Casa, Livros) do not appear, because <code>CROSS JOIN LATERAL</code> discards outer rows with no result. The version with <code>row_number() OVER (PARTITION BY category_id ORDER BY price DESC, id)</code> and <code>WHERE rn &lt;= 2</code> gives the same result; it numbers every product in every category, while the lateral one stops at the second in each. With 34 products it makes no difference; with millions of rows and an index on <code>(category_id, price DESC)</code>, the lateral one can be orders of magnitude faster.</p>"
  },
  "c05-8/21:num": {
   "src": "dbdf390d9e74",
@@ -1316,8 +1316,8 @@
   "en": "Most frequent tags"
  },
  "c05-8/21:task": {
-  "src": "cfc4fae98247",
-  "en": "<p>Count how many <strong>active</strong> products have each tag. Columns: <code>tag</code>, <code>produtos</code>. Sort by <code>produtos</code> descending and, on a tie, by <code>tag</code> ascending. The order will be checked.</p>"
+  "src": "512da9aba43a",
+  "en": "<p>Count how many <strong>active</strong> products have each tag. Columns: <code>tag</code>, <code>products</code>. Sort by <code>products</code> descending and, on a tie, by <code>tag</code> ascending. The order will be checked.</p>"
  },
  "c05-8/21/x0:html": {
   "src": "5086f2c18691",
@@ -1332,8 +1332,8 @@
   "en": "Last order and its amount, for everyone"
  },
  "c05-8/22:task": {
-  "src": "f6001e705cfc",
-  "en": "<p>For <strong>all</strong> customers, show <code>id</code>, <code>nome</code>, the <code>id</code> of the most recent order (<code>ultimo_pedido</code>, ties broken by the highest id) and the sum of that order's items (<code>valor</code>, <code>sum(quantidade * preco_unitario)</code>). Customers with no order appear with <code>NULL</code> in both columns.</p>"
+  "src": "66e9762c7ba6",
+  "en": "<p>For <strong>all</strong> customers, show <code>id</code>, <code>name</code>, the <code>id</code> of the most recent order (<code>last_order</code>, ties broken by the highest id) and the sum of that order's items (<code>value</code>, <code>sum(quantity * unit_price)</code>). Customers with no order appear with <code>NULL</code> in both columns.</p>"
  },
  "c05-8/22:hints/0": {
   "src": "7c93c5618568",
@@ -1352,16 +1352,16 @@
   "en": "Filling gaps with generate_series"
  },
  "c05-9/0:html": {
-  "src": "e50e5db0f7e7",
-  "en": "<p>Aggregating only shows what exists. A daily sales report built with <code>GROUP BY dia</code> simply has no row for a day without sales, and a chart drawn from it connects day 5 to day 8 as if they were neighbors. The fix is to generate the complete axis (every day, every month, every combination) and <code>LEFT JOIN</code> the facts onto it. PostgreSQL's standard generator is <code>generate_series</code>.</p>"
+  "src": "d7622b839c66",
+  "en": "<p>Aggregating only shows what exists. A daily sales report built with <code>GROUP BY day</code> simply has no row for a day without sales, and a chart drawn from it connects day 5 to day 8 as if they were neighbors. The fix is to generate the complete axis (every day, every month, every combination) and <code>LEFT JOIN</code> the facts onto it. PostgreSQL's standard generator is <code>generate_series</code>.</p>"
  },
  "c05-9/1:title": {
   "src": "a75b79c416bc",
   "en": "The days in December with no orders at all"
  },
  "c05-9/2:html": {
-  "src": "72101c5c6168",
-  "en": "<p>The series generates one value per day; the anti-join keeps the days with no order. Look at the date condition: a half-open interval on <code>criado_em</code>, not <code>p.criado_em::date = d</code>. Both give the same result, but only the first can use the index on <code>pedidos(criado_em)</code>: applying a function (the cast) to the column hides the column from the index.</p>"
+  "src": "5d4020ef1662",
+  "en": "<p>The series generates one value per day; the anti-join keeps the days with no order. Look at the date condition: a half-open interval on <code>created_at</code>, not <code>p.created_at::date = d</code>. Both give the same result, but only the first can use the index on <code>orders(created_at)</code>: applying a function (the cast) to the column hides the column from the index.</p>"
  },
  "c05-9/3:label": {
   "src": "f270bd9cc0b8",
@@ -1372,7 +1372,7 @@
   "en": "generate_series with date returns timestamptz"
  },
  "c05-9/3/0:html": {
-  "src": "e3475609d827",
+  "src": "bd43c9c6bb76",
   "en": "<p>There is no <code>generate_series(date, date, interval)</code>. PostgreSQL converts the arguments and picks the <code>timestamptz</code> version, so each value is midnight <strong>in the session time zone</strong>. With <code>TimeZone = America/Sao_Paulo</code>, that is exactly what a Brazilian report wants. On a server or connection pool in UTC, the “days” start at 9 p.m. Brasília time. Be explicit: convert with <code>::date</code> when you want dates, or, starting with PostgreSQL 16, pass the time zone as a fourth argument: <code>generate_series(start, stop, '1 day', 'America/Sao_Paulo')</code>.</p>",
   "allow": "code,portuguese"
  },
@@ -1385,8 +1385,8 @@
   "en": "Aggregate the facts, then join them onto the axis"
  },
  "c05-9/6:html": {
-  "src": "15df054f8a91",
-  "en": "<p>For a daily series with zeros, aggregate the facts per day in a subquery and <code>LEFT JOIN</code> the series with it. Joining the series directly with <code>pedidos</code> and aggregating afterwards also works, but it mixes two granularities at the same level and becomes fragile when you add a second fact (fan-out again).</p>"
+  "src": "eeb9ac636f48",
+  "en": "<p>For a daily series with zeros, aggregate the facts per day in a subquery and <code>LEFT JOIN</code> the series with it. Joining the series directly with <code>orders</code> and aggregating afterwards also works, but it mixes two granularities at the same level and becomes fragile when you add a second fact (fan-out again).</p>"
  },
  "c05-9/7:title": {
   "src": "3d0fa4d12d75",
@@ -1405,8 +1405,8 @@
   "en": "Revenue by month and method, with no holes"
  },
  "c05-9/11:html": {
-  "src": "2280852a67d6",
-  "en": "<p>The list of methods is written by hand, on purpose: taking the methods from <code>SELECT DISTINCT metodo FROM pagamentos</code> would make a method with no use in the period disappear from the grid, which is precisely the case the grid exists to show. In production, that list comes from a domain table (or an <code>enum</code>), not from the facts.</p>"
+  "src": "4088a1208d3a",
+  "en": "<p>The list of methods is written by hand, on purpose: taking the methods from <code>SELECT DISTINCT method FROM payments</code> would make a method with no use in the period disappear from the grid, which is precisely the case the grid exists to show. In production, that list comes from a domain table (or an <code>enum</code>), not from the facts.</p>"
  },
  "c05-9/12:num": {
   "src": "8c62bada6284",
@@ -1425,8 +1425,8 @@
   "en": "Generate the 365 days with <code>generate_series</code> and use <code>NOT EXISTS</code> with a half-open interval per day."
  },
  "c05-9/12/x0:html": {
-  "src": "79b5c3d3d530",
-  "en": "<p>An alternative without a correlated subquery: <code>SELECT 365 - count(DISTINCT criado_em::date) FROM pedidos</code>. It depends on knowing that all orders are from 2025 and that the year has 365 days; the version with the series is explicit about the axis and works for any interval. Think about cost too: 365 index lookups on <code>pedidos(criado_em)</code> are cheap; the planner may prefer a <code>Hash Anti Join</code> with the cast, if you write <code>p.criado_em::date = d::date</code>.</p>"
+  "src": "85fa5174ba9c",
+  "en": "<p>An alternative without a correlated subquery: <code>SELECT 365 - count(DISTINCT created_at::date) FROM orders</code>. It depends on knowing that all orders are from 2025 and that the year has 365 days; the version with the series is explicit about the axis and works for any interval. Think about cost too: 365 index lookups on <code>orders(created_at)</code> are cheap; the planner may prefer a <code>Hash Anti Join</code> with the cast, if you write <code>p.created_at::date = d::date</code>.</p>"
  },
  "c05-9/13:num": {
   "src": "61cba2ad62bf",
@@ -1437,20 +1437,20 @@
   "en": "Orders per week, with no holes"
  },
  "c05-9/13:task": {
-  "src": "35f84436b453",
-  "en": "<p>Show how many orders were created in each week at the <strong>end of 2025 and the turn of the year</strong>. Weeks start on Monday (<code>date_trunc('week', …)</code>); generate every week from <code>2025-09-29</code> to <code>2026-01-05</code>. Columns: <code>semana</code> (<code>date</code>) and <code>pedidos</code> (zero when there are none). Sort by <code>semana</code>.</p>"
+  "src": "d10837d4a752",
+  "en": "<p>Show how many orders were created in each week at the <strong>end of 2025 and the turn of the year</strong>. Weeks start on Monday (<code>date_trunc('week', …)</code>); generate every week from <code>2025-09-29</code> to <code>2026-01-05</code>. Columns: <code>week</code> (<code>date</code>) and <code>orders</code> (zero when there are none). Sort by <code>week</code>.</p>"
  },
  "c05-9/13:hints/0": {
   "src": "b14efc079511",
   "en": "A series from <code>date '2025-09-29'</code> to <code>date '2026-01-05'</code> with a step of <code>interval '1 week'</code>."
  },
  "c05-9/13:hints/1": {
-  "src": "97d5eef84daf",
-  "en": "Aggregate <code>pedidos</code> by <code>date_trunc('week', criado_em)::date</code> and <code>LEFT JOIN</code> the series with the aggregate."
+  "src": "70f29f7b0984",
+  "en": "Aggregate <code>orders</code> by <code>date_trunc('week', created_at)::date</code> and <code>LEFT JOIN</code> the series with the aggregate."
  },
  "c05-9/13/x0:html": {
-  "src": "aef04e96a8b7",
-  "en": "<p><code>date_trunc('week', …)</code> follows ISO 8601: weeks start on Monday. If the business uses Sunday-to-Saturday weeks, the trick is to shift: <code>date_trunc('week', criado_em + interval '1 day') - interval '1 day'</code>. Whatever the convention, the series and the aggregate must use <strong>the same one</strong>, or no row matches and everything becomes zero.</p>"
+  "src": "defc6dc7032d",
+  "en": "<p><code>date_trunc('week', …)</code> follows ISO 8601: weeks start on Monday. If the business uses Sunday-to-Saturday weeks, the trick is to shift: <code>date_trunc('week', created_at + interval '1 day') - interval '1 day'</code>. Whatever the convention, the series and the aggregate must use <strong>the same one</strong>, or no row matches and everything becomes zero.</p>"
  },
  "c05-9/14:num": {
   "src": "8c0688772ff6",
@@ -1461,20 +1461,20 @@
   "en": "November state × status matrix"
  },
  "c05-9/14:task": {
-  "src": "dddfb82887bc",
-  "en": "<p>For the states (UF) of customers with at least one order in November 2025 and for <strong>all five possible statuses</strong> (<code>pendente</code>, <code>pago</code>, <code>enviado</code>, <code>entregue</code>, <code>cancelado</code>), count the orders from November 2025. Every state × status combination must appear, with zero when there is no order. Columns: <code>uf</code>, <code>status</code>, <code>pedidos</code>.</p>"
+  "src": "9f8b061bcc5c",
+  "en": "<p>For the states (UF) of customers with at least one order in November 2025 and for <strong>all five possible statuses</strong> (<code>pendente</code>, <code>pago</code>, <code>enviado</code>, <code>entregue</code>, <code>cancelado</code>), count the orders from November 2025. Every state × status combination must appear, with zero when there is no order. Columns: <code>state</code>, <code>status</code>, <code>orders</code>.</p>"
  },
  "c05-9/14:hints/0": {
   "src": "2ad8e2d6eb27",
   "en": "The state dimension comes from the data (states with an order in November); the status dimension is a fixed list (<code>VALUES</code> or <code>unnest</code>)."
  },
  "c05-9/14:hints/1": {
-  "src": "4980d0fe4795",
-  "en": "Build the grid with <code>CROSS JOIN</code>, aggregate November's orders by (uf, status) and <code>LEFT JOIN</code>."
+  "src": "0606a3a73742",
+  "en": "Build the grid with <code>CROSS JOIN</code>, aggregate November's orders by (state, status) and <code>LEFT JOIN</code>."
  },
  "c05-9/14/x0:html": {
-  "src": "bc611be54cf1",
-  "en": "<p>The <code>IS NOT DISTINCT FROM</code> in the join is a precaution: if some November customer had a null <code>uf</code>, the “unknown” state would be a row of the dimension, and <code>f.uf = u.uf</code> would never match <code>NULL</code> with <code>NULL</code>, zeroing out that row. Mind the cost: <code>IS NOT DISTINCT FROM</code> is not a hashable condition in PostgreSQL. Here the planner still does a Hash Join using only <code>f.status = s.status</code> and applies the <code>IS NOT DISTINCT FROM</code> as a <code>Join Filter</code>; if it were the only condition, the join would become a Nested Loop. For large dimensions, prefer replacing <code>NULL</code> with a sentinel value (<code>COALESCE(uf, '??')</code>) on both sides.</p>"
+  "src": "bcab03badacb",
+  "en": "<p>The <code>IS NOT DISTINCT FROM</code> in the join is a precaution: if some November customer had a null <code>state</code>, the “unknown” state would be a row of the dimension, and <code>f.state = u.state</code> would never match <code>NULL</code> with <code>NULL</code>, zeroing out that row. Mind the cost: <code>IS NOT DISTINCT FROM</code> is not a hashable condition in PostgreSQL. Here the planner still does a Hash Join using only <code>f.status = s.status</code> and applies the <code>IS NOT DISTINCT FROM</code> as a <code>Join Filter</code>; if it were the only condition, the join would become a Nested Loop. For large dimensions, prefer replacing <code>NULL</code> with a sentinel value (<code>COALESCE(state, '??')</code>) on both sides.</p>"
  },
  "c05-10:title": {
   "src": "5b452a5de157",
@@ -1557,8 +1557,8 @@
   "en": "Few outer rows, an index inside: Nested Loop"
  },
  "c05-10/6:html": {
-  "src": "b24acea4d984",
-  "en": "<p>The outer side (the 5 accounts) appears first, as the upper child of the <code>Nested Loop</code>. The inner side appears with the condition <code>conta_id = c.id</code>, which is parameterized: <code>c.id</code> changes on each iteration. Notice <code>loops=5</code> on the inner node: the index lookup was executed once per account. The total cost is roughly <em>outer rows × cost of one lookup</em>, which is why the Nested Loop is great for few outer rows and terrible for many.</p>"
+  "src": "1b22a7235ebb",
+  "en": "<p>The outer side (the 5 accounts) appears first, as the upper child of the <code>Nested Loop</code>. The inner side appears with the condition <code>account_id = c.id</code>, which is parameterized: <code>c.id</code> changes on each iteration. Notice <code>loops=5</code> on the inner node: the index lookup was executed once per account. The total cost is roughly <em>outer rows × cost of one lookup</em>, which is why the Nested Loop is great for few outer rows and terrible for many.</p>"
  },
  "c05-10/7:text": {
   "src": "3ba97fc9d542",
@@ -1569,8 +1569,8 @@
   "en": "Joining everything to aggregate: Hash Join"
  },
  "c05-10/9:html": {
-  "src": "a8d14825e56b",
-  "en": "<p>The <code>Hash</code> node sits under the <code>Hash Join</code> and holds the smaller table (<code>contas_g</code>, 12,000 rows). The line <code>Buckets: … Batches: … Memory Usage: …</code> tells how much the hash took up. <code>Batches: 1</code> means it fit entirely in <code>work_mem</code>. The 120,000 events pass through once, each one probing the hash. The cost is roughly linear in the size of both inputs.</p>"
+  "src": "1c2be52795fb",
+  "en": "<p>The <code>Hash</code> node sits under the <code>Hash Join</code> and holds the smaller table (<code>accounts_g</code>, 12,000 rows). The line <code>Buckets: … Batches: … Memory Usage: …</code> tells how much the hash took up. <code>Batches: 1</code> means it fit entirely in <code>work_mem</code>. The 120,000 events pass through once, each one probing the hash. The cost is roughly linear in the size of both inputs.</p>"
  },
  "c05-10/10:title": {
   "src": "3115425bef52",
@@ -1589,8 +1589,8 @@
   "en": "A result sorted by the key: Merge Join"
  },
  "c05-10/14:html": {
-  "src": "d40014c972b8",
-  "en": "<p>Both sides arrive sorted by indexes (the PK of <code>contas_g</code> and the index on <code>eventos_g(conta_id)</code>), the <code>Merge Join</code> advances both in parallel, and the result already comes out in <code>ORDER BY</code> order, with no <code>Sort</code>. If one of the sides had no order, the planner would need to put a <code>Sort</code> under the merge, and a Hash Join followed by a <code>Sort</code> would probably win.</p>"
+  "src": "93410f4f12c8",
+  "en": "<p>Both sides arrive sorted by indexes (the PK of <code>accounts_g</code> and the index on <code>events_g(account_id)</code>), the <code>Merge Join</code> advances both in parallel, and the result already comes out in <code>ORDER BY</code> order, with no <code>Sort</code>. If one of the sides had no order, the planner would need to put a <code>Sort</code> under the merge, and a Hash Join followed by a <code>Sort</code> would probably win.</p>"
  },
  "c05-10/15:text": {
   "src": "0f24afb5ab23",
@@ -1605,8 +1605,8 @@
   "en": "The same join with the three algorithms"
  },
  "c05-10/18:html": {
-  "src": "d5161f43882b",
-  "en": "<p>In the first plan, the Nested Loop scans the 120,000 events and, for each one, looks up the account by PK. Between the two a <code>Memoize</code> appears: a cache of the accounts already looked up, keyed by <code>e.conta_id</code>. Look at <code>Hits</code> and <code>Misses</code>: only the first occurrence of each account goes to the index. In the second, a <code>Merge Join</code> over the two indexes appears. Run it with <code>EXPLAIN ANALYZE</code> with timing on (remove the <code>TIMING OFF</code>) to compare the times with the original Hash Join.</p>"
+  "src": "81a76f0c9010",
+  "en": "<p>In the first plan, the Nested Loop scans the 120,000 events and, for each one, looks up the account by PK. Between the two a <code>Memoize</code> appears: a cache of the accounts already looked up, keyed by <code>e.account_id</code>. Look at <code>Hits</code> and <code>Misses</code>: only the first occurrence of each account goes to the index. In the second, a <code>Merge Join</code> over the two indexes appears. Run it with <code>EXPLAIN ANALYZE</code> with timing on (remove the <code>TIMING OFF</code>) to compare the times with the original Hash Join.</p>"
  },
  "c05-10/19:label": {
   "src": "13919213daf3",
@@ -1625,8 +1625,8 @@
   "en": "join_collapse_limit = 1 follows the written order"
  },
  "c05-10/21:html": {
-  "src": "1eb39b360213",
-  "en": "<p>With the limit at 1, the plan follows the written order: items with products first (all 600 items go through that join), then orders, and <code>clientes</code> last. The customer filter still reaches <code>pedidos</code> (<code>Filter: (cliente_id = 1)</code>), because the planner deduces <code>p.cliente_id = 1</code> from the equality <code>c.id = p.cliente_id</code>; reordering is forbidden, deducing is not. Delete the <code>SET</code> line and run it again to compare with the order the planner picks on its own.</p>"
+  "src": "ade3228f0568",
+  "en": "<p>With the limit at 1, the plan follows the written order: items with products first (all 600 items go through that join), then orders, and <code>customers</code> last. The customer filter still reaches <code>orders</code> (<code>Filter: (customer_id = 1)</code>), because the planner deduces <code>p.customer_id = 1</code> from the equality <code>c.id = p.customer_id</code>; reordering is forbidden, deducing is not. Delete the <code>SET</code> line and run it again to compare with the order the planner picks on its own.</p>"
  },
  "c05-10/22:num": {
   "src": "b39a7b323191",
@@ -1637,16 +1637,16 @@
   "en": "What holds up the Nested Loop"
  },
  "c05-10/22:task": {
-  "src": "aedda20f9ffc",
-  "en": "<p>The query below uses a <code>Nested Loop</code> with an index lookup on the inner side. Write a script that removes the object that makes this strategy cheap, so that the planner switches to a <code>Hash Join</code>. (The script runs in a rolled-back transaction; nothing is actually deleted.)</p>\n    <p><code>SELECT * FROM contas_g c JOIN eventos_g e ON e.conta_id = c.id WHERE c.id BETWEEN 1 AND 5</code></p>"
+  "src": "4233c98d93e7",
+  "en": "<p>The query below uses a <code>Nested Loop</code> with an index lookup on the inner side. Write a script that removes the object that makes this strategy cheap, so that the planner switches to a <code>Hash Join</code>. (The script runs in a rolled-back transaction; nothing is actually deleted.)</p>\n    <p><code>SELECT * FROM accounts_g c JOIN events_g e ON e.account_id = c.id WHERE c.id BETWEEN 1 AND 5</code></p>"
  },
  "c05-10/22:hints/0": {
   "src": "b0e77778728b",
   "en": "Run the <code>EXPLAIN</code> and see which index appears on the inner side of the Nested Loop."
  },
  "c05-10/22/x0:html": {
-  "src": "3664990bf09c",
-  "en": "<p>Without the index on <code>eventos_g(conta_id)</code>, each iteration of the Nested Loop would have to scan all 120,000 events; five full scans cost more than one scan feeding a Hash Join. That is why every FK used in a join deserves an index on the “many” side: PostgreSQL automatically creates an index for PKs and <code>UNIQUE</code>, but <strong>not</strong> for FKs.</p>"
+  "src": "438c8b50bec5",
+  "en": "<p>Without the index on <code>events_g(account_id)</code>, each iteration of the Nested Loop would have to scan all 120,000 events; five full scans cost more than one scan feeding a Hash Join. That is why every FK used in a join deserves an index on the “many” side: PostgreSQL automatically creates an index for PKs and <code>UNIQUE</code>, but <strong>not</strong> for FKs.</p>"
  },
  "c05-10/23:label": {
   "src": "50c498779dda",
@@ -1681,8 +1681,8 @@
   "en": "Summary and pitfalls"
  },
  "c05-11/0:html": {
-  "src": "d2aa1ffcf410",
-  "en": "<ul>\n  <li>Every join is a Cartesian product filtered by the <code>ON</code> condition; outer joins return, after the filter, the unmatched rows of the preserved side, with <code>NULL</code> on the other side. Before writing one, ask: for each row on one side, how many on the other side match?</li>\n  <li>N:1 joins (toward the parent) preserve the count. 1:N joins (toward the children) replicate the row. Two independent children of the same parent multiply one by the other and inflate <code>sum</code> and <code>count</code>; averages can come out distorted when the replication is not uniform.</li>\n  <li>The fix for fan-out is to aggregate each child at the parent's granularity before joining (CTE, subquery, <code>LATERAL</code>, scalar subquery). <code>count(DISTINCT id)</code> is an expensive patch; <code>sum(DISTINCT valor)</code> and <code>avg(DISTINCT …)</code> are bugs.</li>\n  <li>In a <code>LEFT JOIN</code>, a condition on the optional table goes in the <code>ON</code>; a condition in the <code>ON</code> on the preserved table does not filter, it only prevents the match. An <code>INNER JOIN</code> after a <code>LEFT</code> cancels the <code>LEFT</code>: chain <code>LEFT</code>s or use parentheses.</li>\n  <li><code>FULL JOIN</code> reconciles two sets: the key with <code>COALESCE</code> (or <code>USING</code>, which already does it), filters on each input before the join. A <code>WHERE</code> on one side degrades the <code>FULL</code> to a <code>LEFT</code>. <code>FULL JOIN</code> needs at least one equality in the condition; with only an inequality, you get <code>0A000</code>.</li>\n  <li><code>USING</code> merges the join column; <code>NATURAL</code> joins on every column with the same name and changes meaning when the schema changes. In the loja database, <code>pedidos NATURAL JOIN clientes</code> returns zero rows. Do not use <code>NATURAL</code>.</li>\n  <li>Self-join: one alias per role. For pairs, <code>a.id &lt; b.id</code> eliminates duplicates and self-pairs. Fixed-depth hierarchies fit in self-joins; arbitrary depth calls for <code>WITH RECURSIVE</code>.</li>\n  <li>Semi-joins (<code>EXISTS</code>, <code>IN</code>) and anti-joins (<code>NOT EXISTS</code>) do not multiply rows. <code>NOT IN</code> with a single <code>NULL</code> in the subquery returns nothing, and it does not become an <code>Anti Join</code> (it becomes a SubPlan, quadratic if the hash table does not fit in memory). Use <code>NOT EXISTS</code>.</li>\n  <li><code>LEFT JOIN … WHERE b.x IS NULL</code> only becomes an anti-join if <code>b.x</code> is a column of the join condition; testing another column, PostgreSQL 18 does the full join and filters afterwards.</li>\n  <li>Non-equi joins (bands, intervals) only run as a Nested Loop; include any available equality to enable Hash or Merge. Use half-open intervals; <code>BETWEEN</code> duplicates the boundary. Ranges with <code>@&gt;</code>/<code>&amp;&amp;</code> and exclusion constraints (GiST, <code>btree_gist</code>) handle validity periods.</li>\n  <li><code>LATERAL</code> lets you reference earlier items of the <code>FROM</code>: top-N per group, per-row functions (<code>unnest</code>, <code>jsonb_each</code>, <code>generate_series</code>), chained calculations. <code>CROSS JOIN LATERAL</code> discards rows with no result; <code>LEFT JOIN LATERAL … ON true</code> preserves them.</li>\n  <li>For reports with no holes, generate the axis with <code>generate_series</code> (which, with dates, returns <code>timestamptz</code> in the session time zone), aggregate the facts and <code>LEFT JOIN</code> the axis with them.</li>\n  <li>Algorithms: Nested Loop (few outer rows, an index inside, any condition), Hash Join (large inputs, equality only, sensitive to <code>work_mem</code>: look at <code>Batches</code>), Merge Join (sorted inputs, equality only). FKs used in joins deserve an index; PostgreSQL does not create one by itself.</li>\n  <li>The planner reorders inner joins freely up to <code>join_collapse_limit</code> (8) items; beyond that the written order matters, and from 12 relations on GEQO kicks in.</li>\n</ul>"
+  "src": "f3976a41ea0a",
+  "en": "<ul>\n  <li>Every join is a Cartesian product filtered by the <code>ON</code> condition; outer joins return, after the filter, the unmatched rows of the preserved side, with <code>NULL</code> on the other side. Before writing one, ask: for each row on one side, how many on the other side match?</li>\n  <li>N:1 joins (toward the parent) preserve the count. 1:N joins (toward the children) replicate the row. Two independent children of the same parent multiply one by the other and inflate <code>sum</code> and <code>count</code>; averages can come out distorted when the replication is not uniform.</li>\n  <li>The fix for fan-out is to aggregate each child at the parent's granularity before joining (CTE, subquery, <code>LATERAL</code>, scalar subquery). <code>count(DISTINCT id)</code> is an expensive patch; <code>sum(DISTINCT value)</code> and <code>avg(DISTINCT …)</code> are bugs.</li>\n  <li>In a <code>LEFT JOIN</code>, a condition on the optional table goes in the <code>ON</code>; a condition in the <code>ON</code> on the preserved table does not filter, it only prevents the match. An <code>INNER JOIN</code> after a <code>LEFT</code> cancels the <code>LEFT</code>: chain <code>LEFT</code>s or use parentheses.</li>\n  <li><code>FULL JOIN</code> reconciles two sets: the key with <code>COALESCE</code> (or <code>USING</code>, which already does it), filters on each input before the join. A <code>WHERE</code> on one side degrades the <code>FULL</code> to a <code>LEFT</code>. <code>FULL JOIN</code> needs at least one equality in the condition; with only an inequality, you get <code>0A000</code>.</li>\n  <li><code>USING</code> merges the join column; <code>NATURAL</code> joins on every column with the same name and changes meaning when the schema changes. In the store database, <code>orders NATURAL JOIN customers</code> returns zero rows. Do not use <code>NATURAL</code>.</li>\n  <li>Self-join: one alias per role. For pairs, <code>a.id &lt; b.id</code> eliminates duplicates and self-pairs. Fixed-depth hierarchies fit in self-joins; arbitrary depth calls for <code>WITH RECURSIVE</code>.</li>\n  <li>Semi-joins (<code>EXISTS</code>, <code>IN</code>) and anti-joins (<code>NOT EXISTS</code>) do not multiply rows. <code>NOT IN</code> with a single <code>NULL</code> in the subquery returns nothing, and it does not become an <code>Anti Join</code> (it becomes a SubPlan, quadratic if the hash table does not fit in memory). Use <code>NOT EXISTS</code>.</li>\n  <li><code>LEFT JOIN … WHERE b.x IS NULL</code> only becomes an anti-join if <code>b.x</code> is a column of the join condition; testing another column, PostgreSQL 18 does the full join and filters afterwards.</li>\n  <li>Non-equi joins (bands, intervals) only run as a Nested Loop; include any available equality to enable Hash or Merge. Use half-open intervals; <code>BETWEEN</code> duplicates the boundary. Ranges with <code>@&gt;</code>/<code>&amp;&amp;</code> and exclusion constraints (GiST, <code>btree_gist</code>) handle validity periods.</li>\n  <li><code>LATERAL</code> lets you reference earlier items of the <code>FROM</code>: top-N per group, per-row functions (<code>unnest</code>, <code>jsonb_each</code>, <code>generate_series</code>), chained calculations. <code>CROSS JOIN LATERAL</code> discards rows with no result; <code>LEFT JOIN LATERAL … ON true</code> preserves them.</li>\n  <li>For reports with no holes, generate the axis with <code>generate_series</code> (which, with dates, returns <code>timestamptz</code> in the session time zone), aggregate the facts and <code>LEFT JOIN</code> the axis with them.</li>\n  <li>Algorithms: Nested Loop (few outer rows, an index inside, any condition), Hash Join (large inputs, equality only, sensitive to <code>work_mem</code>: look at <code>Batches</code>), Merge Join (sorted inputs, equality only). FKs used in joins deserve an index; PostgreSQL does not create one by itself.</li>\n  <li>The planner reorders inner joins freely up to <code>join_collapse_limit</code> (8) items; beyond that the written order matters, and from 12 relations on GEQO kicks in.</li>\n</ul>"
  },
  "c05-11/1:text": {
   "src": "20845be5ae68",

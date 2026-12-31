@@ -1,7 +1,7 @@
-/// `SELECT id, 100 / estoque FROM produtos LIMIT n`, linha a linha, com e sem um `Sort` no meio.
+/// `SELECT id, 100 / stock FROM products LIMIT n`, linha a linha, com e sem um `Sort` no meio.
 /// A divisão é calculada no `Seq Scan`, o nó mais baixo que tem as colunas.
 public struct PullStory: Equatable, Sendable {
-    /// `estoque` das oito primeiras linhas de `produtos`, na ordem física, que aqui é a do `id`.
+    /// `stock` das oito primeiras linhas de `products`, na ordem física, que aqui é a do `id`.
     public static let stock = [12, 20, 5, 150, 60, 25, 0, 80]
     public static let table = 34
 

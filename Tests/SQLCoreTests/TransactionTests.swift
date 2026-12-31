@@ -60,7 +60,7 @@ struct TransactionCommandTests {
 }
 
 extension DatabaseTests {
-    private static let table = "tx_prova"
+    private static let table = "tx_proof"
     private static let fill = "DROP TABLE IF EXISTS \(table); CREATE TABLE \(table) (id int PRIMARY KEY, v int); INSERT INTO \(table) VALUES (1, 10), (2, 20)"
     /// O que o script deixou: as linhas, os modos da transação da vez, o que um SET mudou, e se há uma aberta.
     private static let state = """
@@ -89,18 +89,18 @@ extension DatabaseTests {
         return out + notices
     }
 
-    private static let up = "UPDATE tx_prova SET v = v + 1 WHERE id = 1;", other = "UPDATE tx_prova SET v = v + 5 WHERE id = 2;"
+    private static let up = "UPDATE tx_proof SET v = v + 1 WHERE id = 1;", other = "UPDATE tx_proof SET v = v + 5 WHERE id = 2;"
 
     static let transactionScripts = [
         "BEGIN; \(up) COMMIT;", "BEGIN WORK; \(up) COMMIT WORK;", "begin transaction; \(up) end;", "START TRANSACTION; \(up) END TRANSACTION AND NO CHAIN;",
         "BEGIN; \(up) ROLLBACK;", "BEGIN; \(up) ABORT;", "BEGIN; \(up) ABORT WORK; \(other)", "BEGIN; \(up) /* a /* b */ */ ROLLBACK /* c */ TRANSACTION; \(other)",
         "\(up) BEGIN; \(other) ROLLBACK; BEGIN; \(up) COMMIT; BEGIN; \(other) ABORT;",
         // Os modos do BEGIN.
-        "BEGIN ISOLATION LEVEL SERIALIZABLE; SHOW transaction_isolation; SELECT * FROM tx_prova; \(state)",
+        "BEGIN ISOLATION LEVEL SERIALIZABLE; SHOW transaction_isolation; SELECT * FROM tx_proof; \(state)",
         "BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY; SHOW transaction_isolation; SHOW transaction_read_only; COMMIT; \(up)",
         "START TRANSACTION ISOLATION /* qual */ LEVEL -- este\n SERIALIZABLE READ ONLY, DEFERRABLE; SHOW transaction_deferrable; SELECT 1; COMMIT; \(up)",
         "BEGIN ISOLATION LEVEL READ UNCOMMITTED; SHOW transaction_isolation; \(up) COMMIT;",
-        "SELECT * FROM tx_prova; BEGIN ISOLATION LEVEL SERIALIZABLE; SELECT v FROM tx_prova WHERE id = 1; \(state)",
+        "SELECT * FROM tx_proof; BEGIN ISOLATION LEVEL SERIALIZABLE; SELECT v FROM tx_proof WHERE id = 1; \(state)",
         "BEGIN; SELECT 1; COMMIT; BEGIN ISOLATION LEVEL REPEATABLE READ; SHOW transaction_isolation; \(up) COMMIT;",
         "BEGIN ISOLATION LEVEL SERIALIZABLE; \(up) ROLLBACK; BEGIN; SHOW transaction_isolation; COMMIT; START TRANSACTION ISOLATION LEVEL REPEATABLE READ; SHOW transaction_isolation; END;",
         "BEGIN; SET TRANSACTION ISOLATION LEVEL SERIALIZABLE; SHOW transaction_isolation; \(up) COMMIT;",
@@ -186,15 +186,15 @@ extension DatabaseTests {
     /// Depois de uma gravação o nível da transação do app não muda mais: o resto do script vale, e a tela diz o que
     /// ficou sem efeito. A cópia roda o mesmo script como ele foi escrito.
     @Test(arguments: [
-        ("CREATE TABLE nova (a int); BEGIN ISOLATION LEVEL SERIALIZABLE; SELECT 1; COMMIT;", ["ISOLATION LEVEL SERIALIZABLE"]),
-        ("CREATE TABLE nova (a int); BEGIN; SET TRANSACTION ISOLATION LEVEL REPEATABLE READ; SELECT 1; COMMIT;", ["ISOLATION LEVEL REPEATABLE READ"]),
+        ("CREATE TABLE new_one (a int); BEGIN ISOLATION LEVEL SERIALIZABLE; SELECT 1; COMMIT;", ["ISOLATION LEVEL SERIALIZABLE"]),
+        ("CREATE TABLE new_one (a int); BEGIN; SET TRANSACTION ISOLATION LEVEL REPEATABLE READ; SELECT 1; COMMIT;", ["ISOLATION LEVEL REPEATABLE READ"]),
         ("BEGIN ISOLATION LEVEL SERIALIZABLE; CREATE TABLE nova (a int); COMMIT; BEGIN; SHOW transaction_isolation; COMMIT;", ["ISOLATION LEVEL READ COMMITTED"]),
-        ("CREATE TABLE nova (a int); BEGIN; SELECT 1; COMMIT;", []),
+        ("CREATE TABLE new_one (a int); BEGIN; SELECT 1; COMMIT;", []),
     ]) func aLevelThatCannotHoldIsSaid(_ script: String, _ unmet: [String]) async throws {
         let c = try Self.grader(fresh: false)
         let run = try await c.perform { c in try ScriptRunner.run(c, script, nestsTx: true) }
         #expect(run.error == nil && run.unmetModes == unmet, "\(run.error?.message ?? "")")
-        #expect(try await c.exec("SELECT to_regclass('nova')").rows == [[nil]])
+        #expect(try await c.exec("SELECT to_regclass('new_one')").rows == [[nil]])
     }
 
     /// O nível que a resposta pede no começo vale também quando o cenário grava antes dela.
@@ -210,10 +210,10 @@ extension DatabaseTests {
 
     /// O editor em "Gravar (COMMIT)": um BEGIN sem COMMIT é desfeito, e só se diz isso quando havia o que perder.
     @Test(arguments: [
-        ("BEGIN; UPDATE produtos SET estoque = 7 WHERE id = 1;", true), ("BEGIN; UPDATE produtos SET estoque = 7 WHERE id = 1; COMMIT AND CHAIN; UPDATE produtos SET estoque = 8 WHERE id = 1;", true),
-        ("BEGIN; UPDATE produtos SET estoque = 7 WHERE id = 1; SELECT 1/0;", true), ("BEGIN; SELECT 1;", false), ("BEGIN; SELECT 1/0;", false),
-        ("BEGIN; UPDATE produtos SET estoque = 7 WHERE id = 1; COMMIT;", false), ("BEGIN; UPDATE produtos SET estoque = 7 WHERE id = 1; COMMIT AND CHAIN;", false),
-        ("UPDATE produtos SET estoque = 7 WHERE id = 1;", false),
+        ("BEGIN; UPDATE products SET stock = 7 WHERE id = 1;", true), ("BEGIN; UPDATE products SET stock = 7 WHERE id = 1; COMMIT AND CHAIN; UPDATE products SET stock = 8 WHERE id = 1;", true),
+        ("BEGIN; UPDATE products SET stock = 7 WHERE id = 1; SELECT 1/0;", true), ("BEGIN; SELECT 1;", false), ("BEGIN; SELECT 1/0;", false),
+        ("BEGIN; UPDATE products SET stock = 7 WHERE id = 1; COMMIT;", false), ("BEGIN; UPDATE products SET stock = 7 WHERE id = 1; COMMIT AND CHAIN;", false),
+        ("UPDATE products SET stock = 7 WHERE id = 1;", false),
     ]) func anOpenTransactionIsSaid(_ script: String, _ open: Bool) async throws {
         let c = try Self.grader(fresh: true)
         let run = try await c.perform { c in try ScriptRunner.run(c, script, mode: .commit) }
@@ -227,15 +227,15 @@ extension DatabaseTests {
     @Test(arguments: AppLanguage.allCases) func theLevelInTheBeginAnswersTheExercise(_ lang: AppLanguage) async throws {
         let guide = try Guide.load(from: ResourceLocator.content(lang))
         let locks = "SELECT locktype, relation::regclass::text AS relation FROM pg_locks WHERE pid = pg_backend_pid() AND mode = 'SIReadLock';"
-        let duty = "SELECT * FROM plantao WHERE medico = 'Caio'; \(locks)", off = "SET LOCAL enable_seqscan = off;"
-        let range = "SELECT v FROM registros WHERE id BETWEEN 1000 AND 1002; \(locks)"
-        let debit = { (id: Int) in "UPDATE contas SET saldo = saldo - 100 WHERE id = \(id);" }
+        let duty = "SELECT * FROM on_call_shifts WHERE doctor = 'Caio'; \(locks)", off = "SET LOCAL enable_seqscan = off;"
+        let range = "SELECT v FROM records WHERE id BETWEEN 1000 AND 1002; \(locks)"
+        let debit = { (id: Int) in "UPDATE accounts SET balance = balance - 100 WHERE id = \(id);" }
         let accepted: [(String, String)] = [
             ("c18-e14", "BEGIN ISOLATION LEVEL SERIALIZABLE; \(off) \(duty) COMMIT;"), ("c18-e14", "\(off) BEGIN ISOLATION LEVEL SERIALIZABLE; \(duty) COMMIT;"),
-            ("c18-e14", "SELECT * FROM plantao; START TRANSACTION ISOLATION LEVEL SERIALIZABLE; \(off) \(duty)"), ("c18-e14", "BEGIN; SET TRANSACTION ISOLATION LEVEL SERIALIZABLE; \(off) \(duty) END;"),
+            ("c18-e14", "SELECT * FROM on_call_shifts; START TRANSACTION ISOLATION LEVEL SERIALIZABLE; \(off) \(duty)"), ("c18-e14", "BEGIN; SET TRANSACTION ISOLATION LEVEL SERIALIZABLE; \(off) \(duty) END;"),
             ("c20-e11", "BEGIN ISOLATION LEVEL SERIALIZABLE; \(range) COMMIT;"), ("c20-e11", "begin /* o mais forte */ transaction isolation level serializable, read write; \(range) ROLLBACK;"),
         ] + ["ROLLBACK TRANSACTION TO SAVEPOINT s;", "ROLLBACK WORK TO s;", "ROLLBACK /* volta */ TO s;"].map {
-            ("c18-e2", "BEGIN; \(debit(1)) SAVEPOINT s; \(debit(2)) \($0) \(debit(3)) SELECT id, saldo FROM contas; COMMIT;")
+            ("c18-e2", "BEGIN; \(debit(1)) SAVEPOINT s; \(debit(2)) \($0) \(debit(3)) SELECT id, balance FROM accounts; COMMIT;")
         }
         for (id, code) in accepted {
             let chapter = String(id.prefix(3))
@@ -281,9 +281,9 @@ extension DatabaseTests {
         #expect(!lock.ok && lock.user?.notices == [], "\(lock.user?.notices ?? [])")
         let migration = try await verdict("c28-e19", nil)
         #expect(migration.ok && migration.user?.notices == [], "\(migration.reason) \(migration.user?.notices ?? [])")
-        let own = try await verdict("c17-e1", "DO $$ BEGIN RAISE NOTICE 'meu'; END $$; DROP TABLE IF EXISTS acessos;")
+        let own = try await verdict("c17-e1", "DO $$ BEGIN RAISE NOTICE 'meu'; END $$; DROP TABLE IF EXISTS access_log;")
         #expect(own.user?.notices.contains("NOTICE:  meu") == true)
         let partitions = try await verdict("c17-e1", nil)
-        #expect(partitions.ok && partitions.user?.last?.rows.map { $0[0] } == ["acessos", "acessos_2026_01", "acessos_2026_02"])
+        #expect(partitions.ok && partitions.user?.last?.rows.map { $0[0] } == ["access_log", "access_log_2026_01", "access_log_2026_02"])
     }
 }

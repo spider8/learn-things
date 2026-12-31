@@ -52,7 +52,7 @@ public struct PlanNode: Hashable, Sendable, Identifiable {
         return nodeType
     }
 
-    /// "pedidos p · idx_pedidos_criado_em", "chave: c.nome"…
+    /// "pedidos p · idx_orders_created_at", "chave: c.nome"…
     public var subtitle: String {
         var parts: [String] = []
         if let relation {

@@ -6,7 +6,7 @@ import LearnUI
 import SwiftUI
 
 /// O esquema da loja, ou o de um capítulo com tabelas próprias, lido do catálogo: tamanhos e
-/// contagens ao vivo, e o detalhe de cada tabela sob demanda. Tudo é descartado quando o banco loja
+/// contagens ao vivo, e o detalhe de cada tabela sob demanda. Tudo é descartado quando o banco store
 /// é restaurado ou outro schema é escolhido.
 @MainActor
 @Observable
@@ -28,7 +28,7 @@ final class SchemaBrowser {
     var tab: Tab = .tables
     /// O schema mostrado: `public`, com a loja, ou o de um capítulo (`c03`).
     private(set) var schema = SchemaBrowser.store
-    var selection: String? = "produtos"
+    var selection: String? = "products"
     /// `nil` enquanto o catálogo não foi lido.
     private(set) var tables: [SchemaCatalog.Table]?
     private(set) var diagram: SchemaDiagram?
@@ -43,7 +43,7 @@ final class SchemaBrowser {
     func show(_ schema: String) {
         guard schema != self.schema else { return }
         self.schema = schema
-        selection = schema == Self.store ? "produtos" : nil
+        selection = schema == Self.store ? "products" : nil
         forget()
     }
 
@@ -148,12 +148,12 @@ struct SchemaView: View {
                     title: lang.t("Store schema", "Esquema da loja"),
                     subtitle: browser.schema == SchemaBrowser.store
                         ? lang.t(
-                            "The \(lang.many(count, "table", "tables", "tabela", "tabelas")) in the public schema, read from the loja database catalog. Names and data are in Portuguese; the English meaning is beside each one.",
-                            "As \(count) tabelas do schema public, lidas do catálogo do banco loja."
+                            "The \(lang.many(count, "table", "tables", "tabela", "tabelas")) in the public schema, read from the store database catalog. The data is in Portuguese; each table lists what its values mean.",
+                            "As \(count) tabelas do schema public, lidas do catálogo do banco store."
                         )
                         : lang.t(
-                            "The tables that belong to one chapter, in the schema \(browser.schema) of the loja database.",
-                            "As tabelas próprias de um capítulo, no schema \(browser.schema) do banco loja."
+                            "The tables that belong to one chapter, in the schema \(browser.schema) of the store database.",
+                            "As tabelas próprias de um capítulo, no schema \(browser.schema) do banco store."
                         )
                 ) {
                     Picker(lang.t("View", "Vista"), selection: $browser.tab) {
@@ -304,11 +304,6 @@ private struct SchemaTableList: View {
                                 Text(table.name)
                                     .font(Theme.scaled(13, scale: scale, maxFactor: 1.35, weight: .semibold, design: .monospaced))
                                     .foregroundStyle(Theme.text)
-                                if lang == .en, let meaning = StoreGlossary.table(table.name) {
-                                    Text(meaning)
-                                        .font(Theme.scaled(11, scale: scale, maxFactor: 1.35))
-                                        .foregroundStyle(Theme.secondary)
-                                }
                                 Text(lang.many(table.rows, "row", "rows", "linha", "linhas") + " · " + lang.many(table.columns.count, "column", "columns", "coluna", "colunas"))
                                     .font(Theme.scaled(11, scale: scale, maxFactor: 1.35))
                                     .foregroundStyle(Theme.secondary)
@@ -489,21 +484,17 @@ private struct SchemaTableDetail: View {
 
     private func columns(_ columns: [SchemaCatalog.Column]) -> some View {
         let lang = app.language
-        let glossed = lang == .en && columns.contains { StoreGlossary.column($0.name) != nil }
-        var titles = [lang.t("column", "coluna"), lang.t("type", "tipo"), lang.t("nullable", "nulo"), lang.t("key", "chave"), lang.t("default", "padrão")]
-        if glossed { titles.insert(lang.t("meaning", "significado"), at: 1) }
+        let titles = [lang.t("column", "coluna"), lang.t("type", "tipo"), lang.t("nullable", "nulo"), lang.t("key", "chave"), lang.t("default", "padrão")]
         return FlexTable(
             header: titles.map { cell($0, size: 11, weight: .semibold, color: Theme.secondary) },
             rows: columns.map { column in
-                var cells = [
+                [
                     cell(column.name, weight: column.key.contains("PK") ? .bold : .regular, design: .monospaced),
                     cell(column.type, color: TokenPalette.type, design: .monospaced),
                     cell(column.notNull ? lang.t("no", "não") : lang.t("yes", "sim"), color: column.notNull ? Theme.secondary : Theme.warn),
                     cell(column.key, color: Theme.link),
                     cell(column.defaultValue ?? "", color: Theme.secondary, design: .monospaced),
                 ]
-                if glossed { cells.insert(cell(StoreGlossary.column(column.name) ?? "", color: Theme.prose), at: 1) }
-                return cells
             },
             insets: EdgeInsets(top: 5, leading: 5, bottom: 5, trailing: 5),
             rowFill: { $0.isMultiple(of: 2) ? .clear : Theme.stripe }
@@ -637,8 +628,8 @@ struct SchemaInspector: View {
 
                 section(lang.t("Chapter schemas", "Schemas dos capítulos")) {
                     Text(lang.t(
-                        "Chapters with their own tables run in their own schema, with loja (public) right behind in search_path. Click one to see its tables.",
-                        "Capítulos com tabelas próprias rodam no schema deles, com a loja (public) atrás no search_path. Clique num deles para ver as tabelas."
+                        "Chapters with their own tables run in their own schema, with store (public) right behind in search_path. Click one to see its tables.",
+                        "Capítulos com tabelas próprias rodam no schema deles, com o banco store (public) atrás no search_path. Clique num deles para ver as tabelas."
                     ))
                         .font(Theme.scaled(12, scale: scale))
                         .foregroundStyle(Theme.secondary)

@@ -28,27 +28,27 @@ extension DatabaseTests {
     @Test func theTreeIsStoredLikeThat() async throws {
         try await Self.chapter12 { rows in
             let stored = TreeStore.stored.sorted { $0.id < $1.id }
-            #expect(try await rows("SELECT id, nome, pai_id FROM categorias ORDER BY id") == stored.map { ["\($0.id)", $0.name, $0.parent.map(String.init) ?? ""] })
-            #expect(try await rows("SELECT id, caminho FROM cat_path ORDER BY id") == stored.map { ["\($0.id)", $0.path] })
+            #expect(try await rows("SELECT id, name, parent_id FROM categories ORDER BY id") == stored.map { ["\($0.id)", $0.name, $0.parent.map(String.init) ?? ""] })
+            #expect(try await rows("SELECT id, path FROM cat_path ORDER BY id") == stored.map { ["\($0.id)", $0.path] })
             #expect(try await rows("SELECT id, lft, rgt FROM cat_nested ORDER BY id") == stored.map { ["\($0.id)", "\($0.left)", "\($0.right)"] })
-            let pairs = try await rows("SELECT descendente_id, ancestral_id FROM cat_closure ORDER BY descendente_id, profundidade DESC")
+            let pairs = try await rows("SELECT descendant_id, ancestor_id FROM cat_closure ORDER BY descendant_id, depth DESC")
             #expect(pairs == stored.flatMap { row in row.ancestors.map { ["\(row.id)", "\($0)"] } })
         }
     }
 
     @Test func eachTreeReadsWithThatManySearches() async throws {
         try await Self.chapter12 { rows in
-            _ = try await rows("CREATE INDEX figura_pai ON categorias (pai_id)")
+            _ = try await rows("CREATE INDEX figura_parent ON categories (parent_id)")
             for setting in ["seqscan", "hashjoin", "mergejoin", "bitmapscan", "material", "memoize"] { _ = try await rows("SET LOCAL enable_\(setting) = off") }
             let queries: [(TreeStore.Shape, TreeStore.Operation, String)] = [
-                (.adjacency, .subtree, "WITH RECURSIVE s AS (SELECT id, nome FROM categorias WHERE id = 1 UNION ALL SELECT c.id, c.nome FROM s JOIN categorias c ON c.pai_id = s.id) SELECT * FROM s"),
-                (.adjacency, .ancestors, "WITH RECURSIVE s AS (SELECT id, nome, pai_id FROM categorias WHERE id = 10 UNION ALL SELECT c.id, c.nome, c.pai_id FROM s JOIN categorias c ON c.id = s.pai_id) SELECT * FROM s"),
-                (.path, .subtree, "SELECT * FROM cat_path WHERE caminho <@ '1'"),
-                (.path, .ancestors, "SELECT * FROM cat_path WHERE caminho @> '7.9.10'"),
+                (.adjacency, .subtree, "WITH RECURSIVE s AS (SELECT id, name FROM categories WHERE id = 1 UNION ALL SELECT c.id, c.name FROM s JOIN categories c ON c.parent_id = s.id) SELECT * FROM s"),
+                (.adjacency, .ancestors, "WITH RECURSIVE s AS (SELECT id, name, parent_id FROM categories WHERE id = 10 UNION ALL SELECT c.id, c.name, c.parent_id FROM s JOIN categories c ON c.id = s.parent_id) SELECT * FROM s"),
+                (.path, .subtree, "SELECT * FROM cat_path WHERE path <@ '1'"),
+                (.path, .ancestors, "SELECT * FROM cat_path WHERE path @> '7.9.10'"),
                 (.nested, .subtree, "SELECT d.* FROM cat_nested x JOIN cat_nested d ON d.lft BETWEEN x.lft AND x.rgt WHERE x.id = 1"),
                 (.nested, .ancestors, "SELECT a.* FROM cat_nested x JOIN cat_nested a ON x.lft BETWEEN a.lft AND a.rgt WHERE x.id = 10"),
-                (.closure, .subtree, "SELECT c.nome FROM cat_closure cc JOIN categorias c ON c.id = cc.descendente_id WHERE cc.ancestral_id = 1"),
-                (.closure, .ancestors, "SELECT c.nome FROM cat_closure cc JOIN categorias c ON c.id = cc.ancestral_id WHERE cc.descendente_id = 10"),
+                (.closure, .subtree, "SELECT c.name FROM cat_closure cc JOIN categories c ON c.id = cc.descendant_id WHERE cc.ancestor_id = 1"),
+                (.closure, .ancestors, "SELECT c.name FROM cat_closure cc JOIN categories c ON c.id = cc.ancestor_id WHERE cc.descendant_id = 10"),
             ]
             for (shape, operation, sql) in queries {
                 let store = TreeStore(shape, operation), found = try await Self.searches(rows, sql)
@@ -80,19 +80,19 @@ extension DatabaseTests {
             #expect(count == cost(.nested))
             #expect(try await rows("SELECT id, lft, rgt FROM cat_nested ORDER BY id") == after.map { ["\($0.id)", "\($0.left)", "\($0.right)"] })
 
-            #expect(try await written(operation == .insert ? "INSERT INTO cat_path VALUES (16, 'Tablets', '1.2.16')" : "UPDATE cat_path SET caminho = '7' || subpath(caminho, 1) WHERE caminho <@ '1.2'") == cost(.path))
-            #expect(try await rows("SELECT id, caminho FROM cat_path ORDER BY id") == after.map { ["\($0.id)", $0.path] })
+            #expect(try await written(operation == .insert ? "INSERT INTO cat_path VALUES (16, 'Tablets', '1.2.16')" : "UPDATE cat_path SET path = '7' || subpath(path, 1) WHERE path <@ '1.2'") == cost(.path))
+            #expect(try await rows("SELECT id, path FROM cat_path ORDER BY id") == after.map { ["\($0.id)", $0.path] })
 
-            let adjacency = try await written(operation == .insert ? "INSERT INTO categorias VALUES (16, 'Tablets', 2)" : "UPDATE categorias SET pai_id = 7 WHERE id = 2")
+            let adjacency = try await written(operation == .insert ? "INSERT INTO categories VALUES (16, 'Tablets', 2)" : "UPDATE categories SET parent_id = 7 WHERE id = 2")
             #expect(adjacency == cost(.adjacency))
             let closure = operation == .insert
                 ? ["INSERT INTO cat_closure VALUES (1, 16, 2), (2, 16, 1), (16, 16, 0)"]
-                : ["DELETE FROM cat_closure WHERE descendente_id IN (2, 3, 4) AND ancestral_id NOT IN (2, 3, 4)",
-                   "INSERT INTO cat_closure SELECT a.ancestral_id, s.descendente_id, a.profundidade + s.profundidade + 1 FROM cat_closure a CROSS JOIN cat_closure s WHERE a.descendente_id = 7 AND s.ancestral_id = 2"]
+                : ["DELETE FROM cat_closure WHERE descendant_id IN (2, 3, 4) AND ancestor_id NOT IN (2, 3, 4)",
+                   "INSERT INTO cat_closure SELECT a.ancestor_id, s.descendant_id, a.depth + s.depth + 1 FROM cat_closure a CROSS JOIN cat_closure s WHERE a.descendant_id = 7 AND s.ancestor_id = 2"]
             count = operation == .insert ? adjacency : 0
             for sql in closure { count += try await written(sql) }
             #expect(count == cost(.closure))
-            let pairs = try await rows("SELECT descendente_id, ancestral_id FROM cat_closure ORDER BY descendente_id, profundidade DESC")
+            let pairs = try await rows("SELECT descendant_id, ancestor_id FROM cat_closure ORDER BY descendant_id, depth DESC")
             #expect(pairs == after.flatMap { row in row.ancestors.map { ["\(row.id)", "\($0)"] } })
         }
     }
@@ -100,18 +100,18 @@ extension DatabaseTests {
     @Test func theSalaryAnswersAsTheFigureSays() async throws {
         try await Self.chapter12 { rows in
             for day in [10, 45, 100] {
-                for (known, condition) in [(50.5, "registrado @> timestamptz '2025-02-20 12:00-03'"), (2.5, "registrado @> timestamptz '2025-01-03 12:00-03'"), (120, "upper_inf(registrado)")] {
-                    let found = try await rows("SELECT salario::int FROM salarios_bitemporal WHERE funcionario_id = 8 AND valido @> date '\(CourseDay.iso(day))' AND \(condition)")
+                for (known, condition) in [(50.5, "recorded @> timestamptz '2025-02-20 12:00-03'"), (2.5, "recorded @> timestamptz '2025-01-03 12:00-03'"), (120, "upper_inf(recorded)")] {
+                    let found = try await rows("SELECT salary::int FROM salaries_bitemporal WHERE employee_id = 8 AND valid @> date '\(CourseDay.iso(day))' AND \(condition)")
                     #expect(found == SalaryVersion.answer(SalaryVersion.after, on: Double(day), asOf: known).map { [["\($0.salary)"]] } ?? [])
                 }
             }
-            #expect(try await rows("SELECT count(*) FROM salarios_bitemporal WHERE funcionario_id = 8") == [["\(SalaryVersion.after.count)"]])
+            #expect(try await rows("SELECT count(*) FROM salaries_bitemporal WHERE employee_id = 8") == [["\(SalaryVersion.after.count)"]])
         }
     }
 
     @Test func thePricePeriodsAnswerAsTheFigureSays() async throws {
         try await Self.chapter12 { rows in
-            _ = try await rows("CREATE TABLE figura_vitrine (produto_id int, periodo tstzrange, FOREIGN KEY (produto_id, PERIOD periodo) REFERENCES precos_hist (produto_id, PERIOD vigencia))")
+            _ = try await rows("CREATE TABLE figura_showcase (product_id int, period tstzrange, FOREIGN KEY (product_id, PERIOD period) REFERENCES price_hist (product_id, PERIOD valid_period))")
             func state(_ sql: String) async throws -> String? {
                 _ = try await rows("SAVEPOINT s")
                 do { _ = try await rows(sql); _ = try await rows("ROLLBACK TO s"); return nil } catch {
@@ -120,14 +120,14 @@ extension DatabaseTests {
                 }
             }
             for history in PriceHistory.all {
-                let stored = try await rows("SELECT (preco * 100)::int, lower(vigencia)::date, upper(vigencia)::date FROM precos_hist WHERE produto_id = \(history.product) ORDER BY 2")
+                let stored = try await rows("SELECT (price * 100)::int, lower(valid_period)::date, upper(valid_period)::date FROM price_hist WHERE product_id = \(history.product) ORDER BY 2")
                 #expect(stored == history.prices.map { ["\($0.cents)", CourseDay.iso(Int($0.span.start)), $0.span.end.map { CourseDay.iso(Int($0)) } ?? ""] })
                 for start in [-31, -10, 0, 59, 120] {
                     let promotion = DaySpan(Double(start), Double(start + 31)), shelf = DaySpan(Double(start), Double(start + 184))
                     func range(_ span: DaySpan) -> String { "'[\(CourseDay.iso(Int(span.start))) 00:00-03, \(CourseDay.iso(Int(span.end!))) 00:00-03)'" }
-                    let price = try await state("INSERT INTO precos_hist VALUES (\(history.product), 1, \(range(promotion)))")
+                    let price = try await state("INSERT INTO price_hist VALUES (\(history.product), 1, \(range(promotion)))")
                     #expect((price == nil) == history.conflicts(promotion).isEmpty, "preço em \(start): \(price ?? "entrou")")
-                    let window = try await state("INSERT INTO figura_vitrine VALUES (\(history.product), \(range(shelf)))")
+                    let window = try await state("INSERT INTO figura_showcase VALUES (\(history.product), \(range(shelf)))")
                     #expect((window == nil) == (history.uncovered(shelf) == nil), "vitrine em \(start): \(window ?? "entrou")")
                 }
             }
@@ -158,13 +158,13 @@ extension DatabaseTests {
     /// As duas sessões leram `pago`; a segunda grava depois da primeira.
     @Test func theLateUpdateEndsAsTheFigureSays() async throws {
         try await Self.chapter12 { rows in
-            _ = try await rows("UPDATE sm_pedidos SET status = 'enviado' WHERE id = 2")
-            #expect(try await rows("UPDATE sm_pedidos SET status = 'cancelado' WHERE id = 2 AND status = 'pago' RETURNING id").isEmpty)
+            _ = try await rows("UPDATE sm_orders SET status = 'enviado' WHERE id = 2")
+            #expect(try await rows("UPDATE sm_orders SET status = 'cancelado' WHERE id = 2 AND status = 'pago' RETURNING id").isEmpty)
             _ = try await rows("SAVEPOINT s")
-            await #expect(throws: (any Error).self) { _ = try await rows("UPDATE sm_pedidos SET status = 'cancelado' WHERE id = 2") }
+            await #expect(throws: (any Error).self) { _ = try await rows("UPDATE sm_orders SET status = 'cancelado' WHERE id = 2") }
             _ = try await rows("ROLLBACK TO s")
-            _ = try await rows("ALTER TABLE sm_pedidos DISABLE TRIGGER sm_pedidos_transicao")
-            #expect(try await rows("UPDATE sm_pedidos SET status = 'cancelado' WHERE id = 2 RETURNING id") == [["2"]])
+            _ = try await rows("ALTER TABLE sm_orders DISABLE TRIGGER sm_orders_transition")
+            #expect(try await rows("UPDATE sm_orders SET status = 'cancelado' WHERE id = 2 RETURNING id") == [["2"]])
         }
     }
 }

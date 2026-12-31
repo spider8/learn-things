@@ -125,7 +125,7 @@ private struct TableSampleFigure: View {
                 FigurePicker(label: lang.t("Method", "Método"), selection: $method, options: TableSample.Method.allCases.map { ($0, $0.rawValue) })
                 NamedPicker(label: lang.t("Sample", "Amostra"), selection: $percent, options: [(0.5, lang.percent(0.5, digits: 1)), (1, lang.percent(1)), (5, lang.percent(5))])
             }
-            LiveSQL("FROM acessos TABLESAMPLE \(method.rawValue) (\(percent == 0.5 ? "0.5" : "\(Int(percent))")) REPEATABLE (\(seed))", reserving: ["FROM acessos TABLESAMPLE BERNOULLI (0.5) REPEATABLE (99)"])
+            LiveSQL("FROM access_log TABLESAMPLE \(method.rawValue) (\(percent == 0.5 ? "0.5" : "\(Int(percent))")) REPEATABLE (\(seed))", reserving: ["FROM access_log TABLESAMPLE BERNOULLI (0.5) REPEATABLE (99)"])
             grid(sample)
             FlowLayout(spacing: 14) {
                 key(AccessInk.table.opacity(0.3), lang.t("a page of the table", "uma página da tabela"))
@@ -189,7 +189,7 @@ private struct InjectionFigure: View {
     @Environment(\.figureStep) private var photographed
     @State private var typed = terms[1]
 
-    private static let terms = ["Ana Souza", "x' OR '1'='1", "Joana D'Arc", "x'; DROP TABLE clientes; --", "x' UNION SELECT * FROM clientes --"]
+    private static let terms = ["Ana Souza", "x' OR '1'='1", "Joana D'Arc", "x'; DROP TABLE customers; --", "x' UNION SELECT * FROM customers --"]
 
     private var term: String { photographed.map { Self.terms[($0 + 1) % Self.terms.count] } ?? typed }
 
@@ -219,8 +219,8 @@ private struct InjectionFigure: View {
                     tree(query)
                 }
                 panel(lang.t("sent as a parameter", "mandado como parâmetro")) {
-                    text([("SELECT * FROM clientes WHERE nome = $1", false)])
-                    NodeTree(node: .operation("=", [.leaf("nome", added: false), .leaf("$1", added: false)], added: false))
+                    text([("SELECT * FROM customers WHERE name = $1", false)])
+                    NodeTree(node: .operation("=", [.leaf("name", added: false), .leaf("$1", added: false)], added: false))
                     HStack(spacing: 6) {
                         KeyChip("$1", tint: AccessInk.index)
                         Image(systemName: "arrow.left").foregroundStyle(Theme.secondary).accessibilityHidden(true)

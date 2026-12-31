@@ -38,12 +38,12 @@ struct RowSecurityFigure: View {
             FlowLayout(spacing: 6) {
                 FlagChip(name: "ENABLE", isOn: $rules.enabled, tint: TokenPalette.keyword)
                 FlagChip(name: "FORCE", isOn: $rules.forced, tint: TokenPalette.keyword)
-                FlagChip(name: "app.perfil = 'admin'", isOn: $rules.admin, tint: TokenPalette.keyword)
+                FlagChip(name: "app.profile = 'admin'", isOn: $rules.admin, tint: TokenPalette.keyword)
             }
             FlowLayout(spacing: 6) {
-                FlagChip(name: "por_tenant", isOn: $rules.byTenant, tint: Self.mine)
-                FlagChip(name: "modelos_publicos", isOn: $rules.publicModels, tint: Self.shared)
-                FlagChip(name: "sem_confidencial", isOn: $rules.noConfidential, tint: Self.cut)
+                FlagChip(name: "by_tenant", isOn: $rules.byTenant, tint: Self.mine)
+                FlagChip(name: "public_models", isOn: $rules.publicModels, tint: Self.shared)
+                FlagChip(name: "without_confidential", isOn: $rules.noConfidential, tint: Self.cut)
             }
             FigurePicker(label: lang.t("Command", "Comando"), selection: $command, options: [
                 (nil, "SELECT"), (.insertMine, lang.t("INSERT into tenant 2", "INSERT no tenant 2")), (.insertNeighbour, lang.t("INSERT into tenant 3", "INSERT no tenant 3")),
@@ -79,7 +79,7 @@ struct RowSecurityFigure: View {
         let shape = RoundedRectangle(cornerRadius: 4, style: .continuous)
         return HStack(spacing: 2) {
             Text(verbatim: "\(document.id)")
-            // O cadeado marca a coluna `confidencial`, esteja a linha à vista ou não.
+            // O cadeado marca a coluna `confidential`, esteja a linha à vista ou não.
             if document.confidential { Image(systemName: "lock.fill").font(.system(size: 10 * scale.figureScale)).accessibilityLabel(lang.t("confidential", "confidencial")) }
         }
         .font(.system(size: max(11.5 * scale.figureScale, Theme.minimumSize), weight: sight.visible ? .semibold : .regular, design: .monospaced))
@@ -130,26 +130,26 @@ struct RowSecurityFigure: View {
     private var pieces: [Piece] {
         if rules.bypassed { return [Piece(text: lang.t("(nothing added)", "(nada a mais)"), source: "", tint: Theme.secondary)] }
         let tenant = "tenant_id = \(rules.tenant.map(String.init) ?? "NULL")"
-        let secret = Piece(text: "  AND (NOT confidencial OR \(rules.admin ? "true" : "false"))", source: "sem_confidencial", tint: Self.cut)
+        let secret = Piece(text: "  AND (NOT confidential OR \(rules.admin ? "true" : "false"))", source: "without_confidential", tint: Self.cut)
         if let command {
             let nobody = lang.t("no policy for writing", "nenhuma policy para gravar")
-            let check = rules.byTenant ? Piece(text: "CHECK \(tenant)", source: "por_tenant", tint: Self.mine) : Piece(text: "CHECK false", source: nobody, tint: Theme.fail)
+            let check = rules.byTenant ? Piece(text: "CHECK \(tenant)", source: "by_tenant", tint: Self.mine) : Piece(text: "CHECK false", source: nobody, tint: Theme.fail)
             if command.target == nil { return [check] }
             if !rules.byTenant { return [Piece(text: "WHERE false", source: nobody, tint: Theme.fail)] }
-            return [Piece(text: "WHERE \(tenant)", source: "por_tenant", tint: Self.mine)] + (rules.noConfidential ? [secret] : []) + [check]
+            return [Piece(text: "WHERE \(tenant)", source: "by_tenant", tint: Self.mine)] + (rules.noConfidential ? [secret] : []) + [check]
         }
         var pieces: [Piece] = []
         let both = rules.byTenant && rules.publicModels
-        if rules.byTenant { pieces.append(Piece(text: "WHERE \(both ? "(" : "")\(tenant)", source: "por_tenant", tint: Self.mine)) }
-        if rules.publicModels { pieces.append(Piece(text: "\(both ? "   OR " : "WHERE ")titulo LIKE 'documento 1%'\(both ? ")" : "")", source: "modelos_publicos", tint: Self.shared)) }
+        if rules.byTenant { pieces.append(Piece(text: "WHERE \(both ? "(" : "")\(tenant)", source: "by_tenant", tint: Self.mine)) }
+        if rules.publicModels { pieces.append(Piece(text: "\(both ? "   OR " : "WHERE ")titulo LIKE 'documento 1%'\(both ? ")" : "")", source: "public_models", tint: Self.shared)) }
         if pieces.isEmpty { return [Piece(text: "WHERE false", source: lang.t("no permissive policy", "nenhuma permissiva"), tint: Theme.fail)] }
         return pieces + (rules.noConfidential ? [secret] : [])
     }
 
     private var statement: String {
-        guard let command else { return "SELECT * FROM documentos" }
+        guard let command else { return "SELECT * FROM documents" }
         if command == .moveAway { return "UPDATE … SET tenant_id = 3 WHERE id = 7" }
-        return command.target.map { "UPDATE documentos SET … WHERE id = \($0)" } ?? "INSERT INTO documentos … VALUES (\(command.landing), …)"
+        return command.target.map { "UPDATE documents SET … WHERE id = \($0)" } ?? "INSERT INTO documents … VALUES (\(command.landing), …)"
     }
 
     private var condition: some View {
@@ -202,7 +202,7 @@ struct RowSecurityFigure: View {
         if rules.noConfidential, !rules.admin { return lang.t("The restrictive policy **cuts** what the others let through: the locked ones disappear, even your own.", "A restritiva **corta** o que as outras deixaram passar: os que têm cadeado somem, até os do próprio tenant.") }
         if rules.noConfidential { return lang.t("The restrictive policy is still there, and lets the administrator through. It adds no row: it only stops cutting.", "A restritiva continua lá, e deixa o administrador passar. Ela não acrescenta linha nenhuma: só para de cortar.") }
         if rules.byTenant, rules.publicModels { return lang.t("Two permissive policies **add up**, joined by `OR`: your tenant's documents and the public ones of the others.", "Duas permissivas **somam**, ligadas por `OR`: os documentos do seu tenant e os públicos dos outros.") }
-        if rules.publicModels { return lang.t("Only the public ones, from any tenant: the title starts with \"documento 1\".", "Só os públicos, de qualquer tenant: o título começa por \"documento 1\".") }
+        if rules.publicModels { return lang.t("Only the public ones, from any tenant: the title starts with \"document 1\".", "Só os públicos, de qualquer tenant: o título começa por \"document 1\".") }
         return lang.t("The application asked for everything, and got only its tenant's documents. The filter it forgot came from the database.", "A aplicação pediu tudo e recebeu só os documentos do seu tenant. O filtro que ela esqueceu veio do banco.")
     }
 
@@ -210,8 +210,8 @@ struct RowSecurityFigure: View {
         lang.t("Whoever walks around the policies also writes wherever they like. No condition is checked.", "Quem passa por fora das policies também grava onde quiser. Nenhuma condição é conferida.")
     }
     private static func accepted(_ lang: AppLanguage) -> String {
-        lang.t("The new row belongs to the tenant of the session, and passes the check. `por_tenant` has no `WITH CHECK`, so its `USING` serves for both.",
-               "A linha nova é do tenant da sessão, e passa na conferência. `por_tenant` não tem `WITH CHECK`, e o `USING` dela serve para os dois.")
+        lang.t("The new row belongs to the tenant of the session, and passes the check. `by_tenant` has no `WITH CHECK`, so its `USING` serves for both.",
+               "A linha nova é do tenant da sessão, e passa na conferência. `by_tenant` não tem `WITH CHECK`, e o `USING` dela serve para os dois.")
     }
     private static func missed(_ lang: AppLanguage) -> String {
         lang.t("The `USING` hides the row from the `UPDATE`, which finds nothing to change: **zero rows, no error**. The application has to look at the count.",

@@ -1,4 +1,4 @@
-/// A junção de `cli` com `ped`, do capítulo 24, medida no servidor: quantas páginas cada caminho toca quando
+/// A junção de `cust` com `ord`, do capítulo 24, medida no servidor: quantas páginas cada caminho toca quando
 /// vêm `clients` clientes de fora.
 package struct JoinPages: Sendable {
     package enum Way: CaseIterable, Sendable { case index, hash, merge }

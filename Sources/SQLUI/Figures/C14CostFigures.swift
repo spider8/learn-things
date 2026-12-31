@@ -34,7 +34,7 @@ private struct AccessCostFigure: View {
                 NamedPicker(label: lang.t("Column", "Coluna"), selection: $column, options: AccessCosts.Column.allCases.map { ($0, $0.rawValue) })
                 NamedPicker(label: "random_page_cost", selection: $ssd, options: [(false, "4"), (true, lang.fraction(1.1))])
             }
-            LiveSQL("SELECT * FROM eventos WHERE \(column.rawValue) BETWEEN 1 AND \(rows(at))", reserving: ["SELECT * FROM eventos WHERE usuario_id BETWEEN 1 AND 200000"])
+            LiveSQL("SELECT * FROM events WHERE \(column.rawValue) BETWEEN 1 AND \(rows(at))", reserving: ["SELECT * FROM events WHERE user_id BETWEEN 1 AND 200000"])
             CurveChart(
                 curves: AccessCosts.Path.allCases.map { path in
                     .init(name: path.rawValue, tint: Self.tint[path]!, points: costs.points.map { ($0.share, costs.cost(path, share: $0.share)) }, labelAt: label(path).at, side: label(path).side)

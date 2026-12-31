@@ -1,6 +1,6 @@
 import Foundation
 
-/// O sorteio de `TABLESAMPLE` sobre `acessos` (capítulo 13), com as contas do próprio PostgreSQL: o número da página
+/// O sorteio de `TABLESAMPLE` sobre `access_log` (capítulo 13), com as contas do próprio PostgreSQL: o número da página
 /// (ou da linha) e a semente entram numa função de hash, e passa quem fica abaixo do corte.
 public struct TableSample: Sendable {
     public enum Method: String, CaseIterable, Sendable { case system = "SYSTEM", bernoulli = "BERNOULLI" }

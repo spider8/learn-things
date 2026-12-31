@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// As 13 páginas de `contas` e o WAL embaixo. A primeira mudança de cada página depois de um checkpoint põe a
+/// As 13 páginas de `accounts` e o WAL embaixo. A primeira mudança de cada página depois de um checkpoint põe a
 /// página inteira no WAL; as seguintes, um risco. Cortar a energia no meio de uma gravação mostra para que ela serve.
 struct PageImagesFigure: View {
     @Environment(\.appLanguage) private var lang

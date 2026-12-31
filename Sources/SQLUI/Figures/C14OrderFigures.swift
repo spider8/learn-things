@@ -77,7 +77,7 @@ private struct ReadingCard: View {
     private static let count = EventosTable.rows
 
     private var font: Font { Theme.scaled(11, scale: scale, maxFactor: 1.4) }
-    private var byKind: Bool { reading.columns[0] == "tipo" }
+    private var byKind: Bool { reading.columns[0] == "type" }
     /// O trecho contínuo que é curto demais para se ver na tira inteira.
     private var close: Range<Int>? { reading.read.count == 1 && reading.entries < Self.count / 5 ? reading.read[0] : nil }
 
@@ -149,9 +149,9 @@ private struct ReadingCard: View {
                 }
             } else if !above {
                 HStack {
-                    Text(query.partner == "criado_em" ? lang.t("Jan 1", "1º jan") : lang.t("user 1", "usuário 1"))
+                    Text(query.partner == "created_at" ? lang.t("Jan 1", "1º jan") : lang.t("user 1", "usuário 1"))
                     Spacer()
-                    Text(query.partner == "criado_em" ? lang.t("Oct 5", "5 out") : lang.t("user 20,000", "usuário 20.000"))
+                    Text(query.partner == "created_at" ? lang.t("Oct 5", "5 out") : lang.t("user 20,000", "usuário 20.000"))
                 }
                 .font(font).foregroundStyle(Theme.secondary)
             }

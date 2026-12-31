@@ -55,7 +55,7 @@ extension DatabaseTests {
                 for node in nodes {
                     switch node.fact {
                     case .column(let number, let type):
-                        let table = journey.sql.contains("v_entregues_sp") ? "v_entregues_sp" : "produtos"
+                        let table = journey.sql.contains("v_delivered_sp") ? "v_delivered_sp" : "products"
                         let real = try await c.exec("SELECT attnum, atttypid::regtype FROM pg_attribute WHERE attrelid = '\(table)'::regclass AND attname = '\(node.code)'").rows
                         #expect(real == [["\(number)", type]])
                     case .rows(let cost, let count):
@@ -74,15 +74,15 @@ extension DatabaseTests {
     }
 
     @Test(arguments: [false, true]) func theRowsArePulledLikeTheServers(_ sorted: Bool) async throws {
-        let c = try Self.grader(fresh: true), order = sorted ? " ORDER BY preco" : ""
-        let stock = try await c.exec("SELECT estoque, (SELECT count(*) FROM produtos) FROM produtos ORDER BY ctid LIMIT 8").rows
+        let c = try Self.grader(fresh: true), order = sorted ? " ORDER BY price" : ""
+        let stock = try await c.exec("SELECT stock, (SELECT count(*) FROM products) FROM products ORDER BY ctid LIMIT 8").rows
         #expect(stock.map { $0[0] } == PullStory.stock.map { "\($0)" } && stock[0][1] == "\(PullStory.table)")
         for limit in 1...PullStory.stock.count {
             let story = PullStory(sorted: sorted, limit: limit)
-            let result = try? await c.exec("SELECT id, 100 / estoque FROM produtos\(order) LIMIT \(limit)").rows
+            let result = try? await c.exec("SELECT id, 100 / stock FROM products\(order) LIMIT \(limit)").rows
             #expect((result == nil) == story.fails && (result?.count ?? story.moments.last!.sent) == story.moments.last!.sent)
             // Sem a divisão, o plano chega ao fim e conta quantas linhas o scan entregou.
-            let plan = try await c.exec("EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF) SELECT id, estoque FROM produtos\(order) LIMIT \(limit)").rows.map { $0[0]! }
+            let plan = try await c.exec("EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF) SELECT id, stock FROM products\(order) LIMIT \(limit)").rows.map { $0[0]! }
             #expect(plan.contains { $0.contains("Seq Scan") && $0.contains("rows=\(sorted ? PullStory.table : limit)") }, "\(plan)")
         }
     }
@@ -93,10 +93,10 @@ extension DatabaseTests {
             let plan = try await c.exec("SET join_collapse_limit = \(collapse); EXPLAIN \(sql)").rows.map { $0[0]! }
             #expect(plan.contains { $0.contains("..\(path.cost) rows=\(path.rows) ") }, "\(path): \(plan)")
         }
-        let three = "SELECT count(*) FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id JOIN clientes c ON c.id = p.cliente_id WHERE c.uf = 'AM'"
-        try await has(JoinSearch.items, "SELECT * FROM itens_pedido")
-        try await has(JoinSearch.orders, "SELECT * FROM pedidos")
-        try await has(JoinSearch.customers, "SELECT * FROM clientes WHERE uf = 'AM'")
+        let three = "SELECT count(*) FROM order_items i JOIN orders p ON p.id = i.order_id JOIN customers c ON c.id = p.customer_id WHERE c.state = 'AM'"
+        try await has(JoinSearch.items, "SELECT * FROM order_items")
+        try await has(JoinSearch.orders, "SELECT * FROM orders")
+        try await has(JoinSearch.customers, "SELECT * FROM customers WHERE state = 'AM'")
         try await has(JoinSearch.ordersCustomers, three)
         try await has(JoinSearch.fromOrdersCustomers, three)
         try await has(JoinSearch.itemsOrders, three, collapse: 1)
@@ -105,7 +105,7 @@ extension DatabaseTests {
     }
 
     @Test(arguments: IdleSession.Level.allCases) func theIdleSessionHoldsWhatTheServerSays(_ level: IdleSession.Level) async throws {
-        let s = try await Sessions(["A"], setup: "CREATE TABLE produtos (id int PRIMARY KEY, estoque int); INSERT INTO produtos VALUES (1, 12)")
+        let s = try await Sessions(["A"], setup: "CREATE TABLE products (id int PRIMARY KEY, stock int); INSERT INTO products VALUES (1, 12)")
         let scripts: [[IdleSession.Command]] = [
             [.select, .update, .fail, .begin, .select, .update, .fail, .select, .rollback],
             [.begin, .update, .savepoint, .select, .fail, .rollbackTo, .commit],
@@ -114,7 +114,7 @@ extension DatabaseTests {
             [.begin, .savepoint, .select, .rollbackTo, .fail, .rollbackTo, .fail, .commit],
         ]
         let sql: [IdleSession.Command: String] = [
-            .begin: "BEGIN ISOLATION LEVEL \(level.rawValue)", .select: "SELECT * FROM produtos", .update: "UPDATE produtos SET estoque = estoque WHERE id = 1",
+            .begin: "BEGIN ISOLATION LEVEL \(level.rawValue)", .select: "SELECT * FROM products", .update: "UPDATE products SET stock = stock WHERE id = 1",
         ]
         for script in scripts {
             var session = IdleSession(level: level)
@@ -125,7 +125,7 @@ extension DatabaseTests {
                 let found = try await s.watcher.exec("""
                     SELECT state, backend_xid IS NOT NULL OR backend_xmin IS NOT NULL, backend_xmin IS NOT NULL,
                            (SELECT count(*) FROM pg_locks WHERE pid = \(pid) AND locktype = 'transactionid'),
-                           (SELECT coalesce(string_agg(mode, ',' ORDER BY mode), '') FROM pg_locks WHERE pid = \(pid) AND relation = 'figura.produtos'::regclass)
+                           (SELECT coalesce(string_agg(mode, ',' ORDER BY mode), '') FROM pg_locks WHERE pid = \(pid) AND relation = 'figura.products'::regclass)
                     FROM pg_stat_activity WHERE pid = \(pid)
                     """).rows[0].map { $0 ?? "" }
                 #expect(found == [session.state.name, session.holdsHorizon ? "t" : "f", session.snapshot ? "t" : "f", "\(session.xids)", session.locks.joined(separator: ",")],

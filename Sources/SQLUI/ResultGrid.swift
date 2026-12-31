@@ -290,8 +290,8 @@ struct RunOutputView: View {
                      symbol: "externaldrive")
             }
             if run.inCopy {
-                Text(lang.t("It ran as you wrote it, on a fresh copy of the loja database that has already been discarded: the original did not change.",
-                            "Rodou como você escreveu, numa cópia nova do banco loja, que já foi descartada: o original não mudou."))
+                Text(lang.t("It ran as you wrote it, on a fresh copy of the store database that has already been discarded: the original did not change.",
+                            "Rodou como você escreveu, numa cópia nova do banco store, que já foi descartada: o original não mudou."))
                     .font(Theme.scaled(12, scale: scale))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -343,8 +343,8 @@ struct ServerChangeNote: View {
 
     var body: some View {
         if let changes = ServerState.Kind.list(kinds, lang) {
-            RunNote(text: lang.t("This script also changed the server, outside the loja database (\(changes)). The change applies to every new connection, including the guide's examples, until you use Reset the loja Database, in the Database menu.",
-                                 "Este script também mudou o servidor, fora do banco loja (\(changes)). A mudança vale para toda conexão nova, inclusive a dos exemplos do guia, até você usar Restaurar o banco loja, no menu do banco."),
+            RunNote(text: lang.t("This script also changed the server, outside the store database (\(changes)). The change applies to every new connection, including the guide's examples, until you use Reset the store Database, in the Database menu.",
+                                 "Este script também mudou o servidor, fora do banco store (\(changes)). A mudança vale para toda conexão nova, inclusive a dos exemplos do guia, até você usar Restaurar o banco store, no menu do banco."),
                     symbol: "externaldrive")
         }
     }
@@ -389,8 +389,8 @@ struct WaitingTurn: View {
             .font(Theme.scaled(12, scale: scale))
             .foregroundStyle(Theme.secondary)
             .fixedSize(horizontal: false, vertical: true)
-            .help(lang.t("The loja database runs one query at a time, and another one is running.",
-                         "O banco loja roda uma consulta de cada vez, e outra está rodando."))
+            .help(lang.t("The store database runs one query at a time, and another one is running.",
+                         "O banco store roda uma consulta de cada vez, e outra está rodando."))
     }
 }
 

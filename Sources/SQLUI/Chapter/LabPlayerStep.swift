@@ -136,7 +136,7 @@ struct LabStepRow: View {
         if !columns.isDisjoint(with: ["granted", "concedido"]) {
             return lang.t("Locks seen by another connection", "Locks vistos por outra conexão")
         }
-        if columns.isEmpty || !columns.isDisjoint(with: ["lp", "state", "versoes_no_heap"]) {
+        if columns.isEmpty || !columns.isDisjoint(with: ["lp", "state", "versions_in_heap"]) {
             return lang.t("Seen by another connection", "Visto por outra conexão")
         }
         return lang.t("Committed state seen by another connection", "Estado confirmado visto por outra conexão")

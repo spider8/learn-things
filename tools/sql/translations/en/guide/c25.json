@@ -24,8 +24,8 @@
   "en": "The same rule in both languages"
  },
  "c25-1/3:html": {
-  "src": "848985188f71",
-  "en": "<p>The body is a <em>string</em>. The <code>$$ … $$</code> is just a way to write literals without doubling the quotes (<em>dollar quoting</em>); you can use <code>$fn$ … $fn$</code> when the body contains <code>$$</code>. Since everything runs inside the example's rolled-back transaction, the functions disappear when it ends. Note also that the arguments have names and that <code>aliquota</code> has a default value.</p>"
+  "src": "b22334ccd449",
+  "en": "<p>The body is a <em>string</em>. The <code>$$ … $$</code> is just a way to write literals without doubling the quotes (<em>dollar quoting</em>); you can use <code>$fn$ … $fn$</code> when the body contains <code>$$</code>. Since everything runs inside the example's rolled-back transaction, the functions disappear when it ends. Note also that the arguments have names and that <code>rate</code> has a default value.</p>"
  },
  "c25-1/4:text": {
   "src": "676ef29f7e40",
@@ -40,12 +40,12 @@
   "en": "pg_proc: the spec sheet of every function"
  },
  "c25-1/6:sql": {
-  "src": "ceff7a298ca4",
-  "en": "CREATE FUNCTION saldo_disponivel(c contas) RETURNS numeric\nLANGUAGE sql STABLE AS $$ SELECT c.saldo + c.limite $$;\n\nSELECT p.proname,\n       l.lanname                      AS linguagem,\n       p.provolatile                  AS volatilidade,   -- i / s / v\n       p.proisstrict                  AS strict,\n       p.proparallel                  AS paralelo,        -- s / r / u\n       p.prosecdef                    AS security_definer,\n       p.procost, p.prorows,\n       pg_get_function_arguments(p.oid) AS argumentos,\n       pg_get_function_result(p.oid)    AS retorno\nFROM pg_proc p\nJOIN pg_language l ON l.oid = p.prolang\nWHERE p.proname IN ('saldo_disponivel', 'lower', 'now', 'random', 'clock_timestamp')\nORDER BY p.proname, argumentos;"
+  "src": "854402317239",
+  "en": "CREATE FUNCTION available_balance(c accounts) RETURNS numeric\nLANGUAGE sql STABLE AS $$ SELECT c.balance + c.cap $$;\n\nSELECT p.proname,\n       l.lanname                      AS language,\n       p.provolatile                  AS volatility,   -- i / s / v\n       p.proisstrict                  AS strict,\n       p.proparallel                  AS parallel,        -- s / r / u\n       p.prosecdef                    AS security_definer,\n       p.procost, p.prorows,\n       pg_get_function_arguments(p.oid) AS arguments,\n       pg_get_function_result(p.oid)    AS return_value\nFROM pg_proc p\nJOIN pg_language l ON l.oid = p.prolang\nWHERE p.proname IN ('available_balance', 'lower', 'now', 'random', 'clock_timestamp')\nORDER BY p.proname, arguments;"
  },
  "c25-1/7:html": {
-  "src": "ba544a878d35",
-  "en": "<p>The <code>saldo_disponivel</code> function takes an entire row of <code>contas</code> as its argument: every table defines a composite type with the same name. PostgreSQL also accepts attribute notation, <code>c.saldo_disponivel</code> instead of <code>saldo_disponivel(c)</code>, which is how PostgREST and Hasura expose “computed fields”.</p>"
+  "src": "b56eac4163dd",
+  "en": "<p>The <code>available_balance</code> function takes an entire row of <code>accounts</code> as its argument: every table defines a composite type with the same name. PostgreSQL also accepts attribute notation, <code>c.available_balance</code> instead of <code>available_balance(c)</code>, which is how PostgREST and Hasura expose “computed fields”.</p>"
  },
  "c25-1/8:text": {
   "src": "1407b1f08971",
@@ -64,8 +64,8 @@
   "en": "PL/pgSQL: created without complaint, fails on the call"
  },
  "c25-1/11:sql": {
-  "src": "ebbf4783edcd",
-  "en": "CREATE FUNCTION total_fantasma() RETURNS bigint\nLANGUAGE plpgsql AS $$\nBEGIN\n  RETURN (SELECT count(*) FROM tabela_que_nao_existe);\nEND $$;\n\nSELECT 'created without error' AS status;\nSELECT total_fantasma();",
+  "src": "a7672f0f2b80",
+  "en": "CREATE FUNCTION phantom_total() RETURNS bigint\nLANGUAGE plpgsql AS $$\nBEGIN\n  RETURN (SELECT count(*) FROM table_that_does_not_exist);\nEND $$;\n\nSELECT 'created without error' AS status;\nSELECT phantom_total();",
   "allow": "literals"
  },
  "c25-1/12:label": {
@@ -89,8 +89,8 @@
   "en": "PostgreSQL 14+"
  },
  "c25-1/13:text": {
-  "src": "e2efad5293c0",
-  "en": "CREATE FUNCTION customer_name(cid int) RETURNS text\nLANGUAGE sql STABLE\nBEGIN ATOMIC\n  SELECT nome FROM clientes WHERE id = cid;\nEND;\n\nALTER TABLE clientes DROP COLUMN nome;\n-- ERROR:  cannot drop column nome of table clientes because other objects depend on it\n-- DETAIL:  function customer_name(integer) depends on column nome of table clientes",
+  "src": "0f135f7c181f",
+  "en": "CREATE FUNCTION customer_name(cid int) RETURNS text\nLANGUAGE sql STABLE\nBEGIN ATOMIC\n  SELECT name FROM customers WHERE id = cid;\nEND;\n\nALTER TABLE customers DROP COLUMN name;\n-- ERROR:  cannot drop column name of table customers because other objects depend on it\n-- DETAIL:  function customer_name(integer) depends on column name of table customers",
   "allow": "code"
  },
  "c25-1/14:num": {
@@ -102,12 +102,12 @@
   "en": "A simple SQL function"
  },
  "c25-1/14:task": {
-  "src": "7a79ef62bd2d",
-  "en": "<p>Create the function <code>ticket_medio(cid int)</code>, in <code>LANGUAGE sql</code>, that returns the average of <code>pagamentos.valor</code> over the orders of customer <code>cid</code> (only payments with <code>pago_em</code> filled in), rounded to 2 decimal places. Then, in the same script, return <code>id</code>, <code>nome</code> and <code>ticket_medio(id)</code> (column <code>ticket</code>) for the customers with <code>uf = 'RJ'</code>.</p>"
+  "src": "19ec167c5323",
+  "en": "<p>Create the function <code>avg_ticket(cid int)</code>, in <code>LANGUAGE sql</code>, that returns the average of <code>payments.value</code> over the orders of customer <code>cid</code> (only payments with <code>paid_at</code> filled in), rounded to 2 decimal places. Then, in the same script, return <code>id</code>, <code>name</code> and <code>avg_ticket(id)</code> (column <code>ticket</code>) for the customers with <code>state = 'RJ'</code>.</p>"
  },
  "c25-1/14:hints/0": {
-  "src": "f2f211d9f18f",
-  "en": "The function joins <code>pedidos</code> with <code>pagamentos</code>, filtering on <code>p.cliente_id = cid</code>."
+  "src": "28a089c4043d",
+  "en": "The function joins <code>orders</code> with <code>payments</code>, filtering on <code>p.customer_id = cid</code>."
  },
  "c25-1/14/x0:html": {
   "src": "68e07a58f879",
@@ -186,8 +186,8 @@
   "en": "Pinning the time zone: now it is IMMUTABLE"
  },
  "c25-2/5:sql": {
-  "src": "5d1540014c74",
-  "en": "-- AT TIME ZONE with a constant time zone does not depend on the session\nCREATE INDEX pedidos_dia_sp_idx ON pedidos (((criado_em AT TIME ZONE 'America/Sao_Paulo')::date));\n\nSELECT p.proname, pg_get_function_identity_arguments(p.oid) AS args, p.provolatile\nFROM pg_proc p\nWHERE p.oid IN ('timezone(text, timestamptz)'::regprocedure,\n                'date(timestamp)'::regprocedure,\n                'date(timestamptz)'::regprocedure);"
+  "src": "6dd875947887",
+  "en": "-- AT TIME ZONE with a constant time zone does not depend on the session\nCREATE INDEX orders_sp_day_idx ON orders (((created_at AT TIME ZONE 'America/Sao_Paulo')::date));\n\nSELECT p.proname, pg_get_function_identity_arguments(p.oid) AS args, p.provolatile\nFROM pg_proc p\nWHERE p.oid IN ('timezone(text, timestamptz)'::regprocedure,\n                'date(timestamp)'::regprocedure,\n                'date(timestamptz)'::regprocedure);"
  },
  "c25-2/6:html": {
   "src": "d6dab4169862",
@@ -198,8 +198,8 @@
   "en": "Lying about IMMUTABLE corrupts the index"
  },
  "c25-2/7:sql": {
-  "src": "2952656c761e",
-  "en": "-- The function uses the session's TimeZone, but swears it doesn't\nCREATE FUNCTION dia_local(t timestamptz) RETURNS date\nLANGUAGE plpgsql IMMUTABLE AS $$ BEGIN RETURN t::date; END $$;\n\nCREATE INDEX pedidos_dia_local_idx ON pedidos (dia_local(criado_em));  -- computed in America/Sao_Paulo\n\nSET LOCAL TimeZone = 'UTC';   -- another session, another server, another time zone\n\nSET LOCAL enable_seqscan = off;\nSELECT 'via index' AS caminho, count(*) FROM pedidos WHERE dia_local(criado_em) = '2025-01-04';\n\nSET LOCAL enable_seqscan = on;\nSET LOCAL enable_indexscan = off;\nSET LOCAL enable_bitmapscan = off;\nSELECT 'via seq scan' AS caminho, count(*) FROM pedidos WHERE dia_local(criado_em) = '2025-01-04';",
+  "src": "e855ec5992fa",
+  "en": "-- The function uses the session's TimeZone, but swears it doesn't\nCREATE FUNCTION local_day(t timestamptz) RETURNS date\nLANGUAGE plpgsql IMMUTABLE AS $$ BEGIN RETURN t::date; END $$;\n\nCREATE INDEX orders_local_day_idx ON orders (local_day(created_at));  -- computed in America/Sao_Paulo\n\nSET LOCAL TimeZone = 'UTC';   -- another session, another server, another time zone\n\nSET LOCAL enable_seqscan = off;\nSELECT 'via index' AS path, count(*) FROM orders WHERE local_day(created_at) = '2025-01-04';\n\nSET LOCAL enable_seqscan = on;\nSET LOCAL enable_indexscan = off;\nSET LOCAL enable_bitmapscan = off;\nSELECT 'via seq scan' AS path, count(*) FROM orders WHERE local_day(created_at) = '2025-01-04';",
   "allow": "literals"
  },
  "c25-2/8:html": {
@@ -224,7 +224,7 @@
   "en": "STABLE becomes an index key; VOLATILE is called per row"
  },
  "c25-2/11:html": {
-  "src": "bbee0491289a",
+  "src": "3a0a99969663",
   "en": "<p>The difference between <code>STABLE</code> and <code>VOLATILE</code> shows up in any <code>WHERE column = f()</code>. To use an index, the executor has to compute <code>f()</code> once and look up that value. That is only allowed if the result doesn't change during the statement. With <code>VOLATILE</code>, the planner must evaluate <code>f()</code> again for every row, and that means reading the whole table.</p>",
   "allow": "code"
  },
@@ -253,8 +253,8 @@
   "en": "The plan for each category"
  },
  "c25-2/17:html": {
-  "src": "d0ca5de37539",
-  "en": "<p>In the first plan, <code>conta_alvo()</code> appears as the <code>Filter</code> of a <code>Seq Scan</code>; in the second, as an <code>Index Cond</code>. This is the most common pitfall: PL/pgSQL functions are born <code>VOLATILE</code> if you don't say otherwise, and a “get the current tenant” or “get the logged-in user” function left as <code>VOLATILE</code> turns off the index in every query that uses it.</p>"
+  "src": "9a4d8e53a962",
+  "en": "<p>In the first plan, <code>target_account()</code> appears as the <code>Filter</code> of a <code>Seq Scan</code>; in the second, as an <code>Index Cond</code>. This is the most common pitfall: PL/pgSQL functions are born <code>VOLATILE</code> if you don't say otherwise, and a “get the current tenant” or “get the logged-in user” function left as <code>VOLATILE</code> turns off the index in every query that uses it.</p>"
  },
  "c25-2/18:text": {
   "src": "d5d252cbef18",
@@ -269,8 +269,8 @@
   "en": "STRICT skips the call"
  },
  "c25-2/20:sql": {
-  "src": "5fd765fd4c41",
-  "en": "CREATE FUNCTION fmt_moeda(v numeric) RETURNS text\nLANGUAGE plpgsql IMMUTABLE STRICT AS $$\nBEGIN\n  RAISE NOTICE 'fmt_moeda called with %', v;\n  RETURN 'R$ ' || to_char(v, 'FM999G999G990D00');\nEND $$;\n\nSELECT fmt_moeda(1234.5) AS com_valor, fmt_moeda(NULL) AS com_null;",
+  "src": "1776672c79c4",
+  "en": "CREATE FUNCTION fmt_currency(v numeric) RETURNS text\nLANGUAGE plpgsql IMMUTABLE STRICT AS $$\nBEGIN\n  RAISE NOTICE 'fmt_currency called with %', v;\n  RETURN 'R$ ' || to_char(v, 'FM999G999G990D00');\nEND $$;\n\nSELECT fmt_currency(1234.5) AS with_value, fmt_currency(NULL) AS with_null;",
   "allow": "literals"
  },
  "c25-2/21:html": {
@@ -310,12 +310,12 @@
   "en": "The index the database refuses"
  },
  "c25-2/26:task": {
-  "src": "a642889fa0d8",
-  "en": "<p>Try to create an expression index on <code>eventos</code> over <code>date_trunc('day', criado_em)</code>. The goal is to see PostgreSQL refuse it with <code>42P17</code>.</p>"
+  "src": "880d8973a366",
+  "en": "<p>Try to create an expression index on <code>events</code> over <code>date_trunc('day', created_at)</code>. The goal is to see PostgreSQL refuse it with <code>42P17</code>.</p>"
  },
  "c25-2/26/x0:html": {
-  "src": "0ff0bca99291",
-  "en": "<p><code>date_trunc(text, timestamptz)</code> is <code>STABLE</code>: “start of the day” depends on the session's time zone. The honest ways out take the session out of the equation: in the three-argument version, <code>date_trunc('day', criado_em, 'America/Sao_Paulo')</code>, the time zone comes from the argument. It has existed since PostgreSQL 12, but has only been <code>IMMUTABLE</code> since 16 (check it in <code>pg_proc</code>): on a server from 12 to 15, this index gives the same <code>42P17</code>. The other one, <code>date_trunc('day', criado_em AT TIME ZONE 'America/Sao_Paulo')</code>, is <code>IMMUTABLE</code> in any version. Both work in an expression index; write your queries with the same expression as the index so it gets used.</p>"
+  "src": "d8dec9453b4a",
+  "en": "<p><code>date_trunc(text, timestamptz)</code> is <code>STABLE</code>: “start of the day” depends on the session's time zone. The honest ways out take the session out of the equation: in the three-argument version, <code>date_trunc('day', created_at, 'America/Sao_Paulo')</code>, the time zone comes from the argument. It has existed since PostgreSQL 12, but has only been <code>IMMUTABLE</code> since 16 (check it in <code>pg_proc</code>): on a server from 12 to 15, this index gives the same <code>42P17</code>. The other one, <code>date_trunc('day', created_at AT TIME ZONE 'America/Sao_Paulo')</code>, is <code>IMMUTABLE</code> in any version. Both work in an expression index; write your queries with the same expression as the index so it gets used.</p>"
  },
  "c25-2/27:num": {
   "src": "c0e119a10855",
@@ -326,8 +326,8 @@
   "en": "Give the index back to the query"
  },
  "c25-2/27:task": {
-  "src": "6c345ca34bb1",
-  "en": "<p>The setup created the function <code>conta_padrao()</code>, in PL/pgSQL, without declaring a volatility. The query below reads the whole table. Without rewriting the query and without creating indexes, make the plan use <code>eventos_conta_idx</code>.</p>\n    <p><code>SELECT sum(valor) FROM eventos WHERE conta = conta_padrao();</code></p>"
+  "src": "e14bdef22524",
+  "en": "<p>The setup created the function <code>default_account()</code>, in PL/pgSQL, without declaring a volatility. The query below reads the whole table. Without rewriting the query and without creating indexes, make the plan use <code>events_account_idx</code>.</p>\n    <p><code>SELECT sum(value) FROM events WHERE account = default_account();</code></p>"
  },
  "c25-2/27:hints/0": {
   "src": "d56408748891",
@@ -338,8 +338,8 @@
   "en": "<code>ALTER FUNCTION … STABLE</code> (or <code>IMMUTABLE</code>, since it returns a constant)."
  },
  "c25-2/27/x0:html": {
-  "src": "8f56ac42393c",
-  "en": "<p><code>STABLE</code> is enough to become an <code>Index Cond</code>. With <code>IMMUTABLE</code> the planner would go further and call the function during planning, replacing <code>conta_padrao()</code> with the constant <code>42</code> in the plan (<em>constant folding</em>). That has a serious consequence for cached plans: a prepared statement keeps the 42, and if the function changes, the old plan keeps using the stale value.</p>"
+  "src": "4040366e8006",
+  "en": "<p><code>STABLE</code> is enough to become an <code>Index Cond</code>. With <code>IMMUTABLE</code> the planner would go further and call the function during planning, replacing <code>default_account()</code> with the constant <code>42</code> in the plan (<em>constant folding</em>). That has a serious consequence for cached plans: a prepared statement keeps the 42, and if the function changes, the old plan keeps using the stale value.</p>"
  },
  "c25-3:title": {
   "src": "b377c0aad8bb",
@@ -362,8 +362,8 @@
   "en": "SQL is expanded, PL/pgSQL is called"
  },
  "c25-3/4:html": {
-  "src": "797b10dbeee1",
-  "en": "<p>In the first plan, the <code>Output:</code> line shows <code>round((preco * 1.18), 2)</code>: the function name is gone, and even the <code>1 + 0.18</code> was precomputed. In the second, <code>preco_com_imposto_pl(preco, 0.18)</code> appears (the default was filled in, but the call is still there), which costs one call into the PL/pgSQL interpreter per row.</p>"
+  "src": "83da1654085a",
+  "en": "<p>In the first plan, the <code>Output:</code> line shows <code>round((price * 1.18), 2)</code>: the function name is gone, and even the <code>1 + 0.18</code> was precomputed. In the second, <code>price_with_tax_pl(price, 0.18)</code> appears (the default was filled in, but the call is still there), which costs one call into the PL/pgSQL interpreter per row.</p>"
  },
  "c25-3/5:text": {
   "src": "b2c599f87e8b",
@@ -378,8 +378,8 @@
   "en": "SETOF in SQL becomes a subquery; in PL/pgSQL, a black box"
  },
  "c25-3/8:html": {
-  "src": "0d97038e0466",
-  "en": "<p>The first plan doesn't mention the function: it is a <code>Bitmap Heap Scan</code> on <code>eventos</code> with <code>conta = 7</code> in the index and <code>tipo = 'debito'</code> as a filter. The second is a <code>Function Scan on eventos_da_conta_pl</code> with the filter on top. The difference grows when the function is used in a <code>JOIN LATERAL</code> or when the outer filter is very selective.</p>"
+  "src": "6b4a206cc1a9",
+  "en": "<p>The first plan doesn't mention the function: it is a <code>Bitmap Heap Scan</code> on <code>events</code> with <code>account = 7</code> in the index and <code>type = 'debito'</code> as a filter. The second is a <code>Function Scan on account_events_pl</code> with the filter on top. The difference grows when the function is used in a <code>JOIN LATERAL</code> or when the outer filter is very selective.</p>"
  },
  "c25-3/9:text": {
   "src": "8d81b975c7bd",
@@ -398,16 +398,16 @@
   "en": "SET search_path and SECURITY DEFINER turn off inlining"
  },
  "c25-3/13:html": {
-  "src": "9d278b22db45",
-  "en": "<p>Only <code>taxa_a</code> becomes an expression. This creates a real tension: the security recommendation is to pin <code>search_path</code> in functions, and that costs you inlining. For small scalar functions called in bulk, the alternative is to qualify every name in the body (<code>pg_catalog.round</code>) and not use <code>SET</code>.</p>"
+  "src": "d1363da4f51c",
+  "en": "<p>Only <code>rate_a</code> becomes an expression. This creates a real tension: the security recommendation is to pin <code>search_path</code> in functions, and that costs you inlining. For small scalar functions called in bulk, the alternative is to qualify every name in the body (<code>pg_catalog.round</code>) and not use <code>SET</code>.</p>"
  },
  "c25-3/14:title": {
   "src": "a61c690e8ae2",
   "en": "Lying volatility: no inlining"
  },
  "c25-3/14:sql": {
-  "src": "aa5fdebc6f59",
-  "en": "-- age() depends on CURRENT_DATE, so it is STABLE\nCREATE FUNCTION idade_honesta(d date) RETURNS int LANGUAGE sql STABLE\nAS $$ SELECT extract(year FROM age(d))::int $$;\nCREATE FUNCTION idade_mentirosa(d date) RETURNS int LANGUAGE sql IMMUTABLE\nAS $$ SELECT extract(year FROM age(d))::int $$;\n\nEXPLAIN (VERBOSE, COSTS OFF)\nSELECT idade_honesta(criado_em), idade_mentirosa(criado_em) FROM clientes WHERE id = 1;"
+  "src": "95af1961c337",
+  "en": "-- age() depends on CURRENT_DATE, so it is STABLE\nCREATE FUNCTION honest_age(d date) RETURNS int LANGUAGE sql STABLE\nAS $$ SELECT extract(year FROM age(d))::int $$;\nCREATE FUNCTION misleading_age(d date) RETURNS int LANGUAGE sql IMMUTABLE\nAS $$ SELECT extract(year FROM age(d))::int $$;\n\nEXPLAIN (VERBOSE, COSTS OFF)\nSELECT honest_age(created_at), misleading_age(created_at) FROM customers WHERE id = 1;"
  },
  "c25-3/15:num": {
   "src": "84b7cbb05181",
@@ -418,8 +418,8 @@
   "en": "A set-returning function the planner can open up"
  },
  "c25-3/15:task": {
-  "src": "c7b9490b3fc7",
-  "en": "<p>Create <code>ultimos_eventos(c int)</code> returning <code>SETOF eventos</code> with the events of account <code>c</code>, in such a way that the planner can expand the function and use the <code>eventos_conta_idx</code> index in the query below (the plan must not have a <code>Function Scan</code>).</p>\n    <p><code>SELECT id, valor FROM ultimos_eventos(13) WHERE tipo = 'estorno' ORDER BY id DESC LIMIT 5;</code></p>"
+  "src": "4ef0a134b3fe",
+  "en": "<p>Create <code>last_events(c int)</code> returning <code>SETOF events</code> with the events of account <code>c</code>, in such a way that the planner can expand the function and use the <code>events_account_idx</code> index in the query below (the plan must not have a <code>Function Scan</code>).</p>\n    <p><code>SELECT id, value FROM last_events(13) WHERE type = 'estorno' ORDER BY id DESC LIMIT 5;</code></p>"
  },
  "c25-3/15:hints/0": {
   "src": "0d48134ca4d2",
@@ -474,11 +474,11 @@
   "en": "RETURNS TABLE, OUT and SETOF a composite type"
  },
  "c25-4/2:sql": {
-  "src": "b4e0cff70aa2",
-  "en": "-- 1. RETURNS TABLE: columns declared in the signature\nCREATE FUNCTION resumo_cliente(cid int)\nRETURNS TABLE (pedidos bigint, gasto numeric, ultimo timestamptz)\nLANGUAGE sql STABLE AS $$\n  SELECT count(*), sum(pg.valor), max(p.criado_em)\n  FROM pedidos p LEFT JOIN pagamentos pg ON pg.pedido_id = p.id\n  WHERE p.cliente_id = cid\n$$;\n\n-- 2. OUT parameters: one row, several columns\nCREATE FUNCTION estatisticas_preco(OUT minimo numeric, OUT media numeric, OUT maximo numeric)\nLANGUAGE sql STABLE AS $$\n  SELECT min(preco), round(avg(preco), 2), max(preco) FROM produtos\n$$;\n\nSELECT * FROM resumo_cliente(1);\nSELECT * FROM estatisticas_preco();\nSELECT estatisticas_preco();            -- in the SELECT list, it becomes a composite value\nSELECT (estatisticas_preco()).media;    -- and you can pick out a field"
+  "src": "e30b3870924d",
+  "en": "-- 1. RETURNS TABLE: columns declared in the signature\nCREATE FUNCTION customer_summary(cid int)\nRETURNS TABLE (orders bigint, spent numeric, last timestamptz)\nLANGUAGE sql STABLE AS $$\n  SELECT count(*), sum(pg.value), max(p.created_at)\n  FROM orders p LEFT JOIN payments pg ON pg.order_id = p.id\n  WHERE p.customer_id = cid\n$$;\n\n-- 2. OUT parameters: one row, several columns\nCREATE FUNCTION price_statistics(OUT minimum numeric, OUT average numeric, OUT maximum numeric)\nLANGUAGE sql STABLE AS $$\n  SELECT min(price), round(avg(price), 2), max(price) FROM products\n$$;\n\nSELECT * FROM customer_summary(1);\nSELECT * FROM price_statistics();\nSELECT price_statistics();            -- in the SELECT list, it becomes a composite value\nSELECT (price_statistics()).average;    -- and you can pick out a field"
  },
  "c25-4/3:html": {
-  "src": "fac5ada03992",
+  "src": "73a371508869",
   "en": "<p><code>RETURNS TABLE (…)</code> is sugar for <code>OUT</code> parameters with <code>RETURNS SETOF record</code>. Note the difference between calling it in <code>FROM</code> (separate columns) and in the <code>SELECT</code> list (a composite value, shown as <code>(59.90,1545.48,10999.00)</code>). <code>(f()).field</code> works, but it has a well-known pitfall: <code>(f()).*</code> in the output list calls the function once <em>per column</em>. Use it in <code>FROM</code>, with <code>LATERAL</code> if you need an argument coming from another table:</p>",
   "allow": "code"
  },
@@ -495,11 +495,11 @@
   "en": "Defaults, named notation and VARIADIC"
  },
  "c25-4/6:sql": {
-  "src": "8508d9164d89",
-  "en": "CREATE FUNCTION desconto(preco numeric, pct numeric DEFAULT 10, minimo numeric DEFAULT 0)\nRETURNS numeric LANGUAGE sql IMMUTABLE\nAS $$ SELECT greatest(round(preco * (1 - pct / 100), 2), minimo) $$;\n\nCREATE FUNCTION soma_todos(VARIADIC valores numeric[])\nRETURNS numeric LANGUAGE sql IMMUTABLE\nAS $$ SELECT sum(v) FROM unnest(valores) v $$;\n\nSELECT desconto(100)                     AS so_preco,\n       desconto(100, 25)                 AS posicional,\n       desconto(100, minimo => 95)       AS nomeado,     -- skips pct\n       soma_todos(1, 2, 3.5)             AS variadic,\n       soma_todos(VARIADIC ARRAY[10, 20]) AS com_array;"
+  "src": "74ffc1e4f6a7",
+  "en": "CREATE FUNCTION discount(price numeric, pct numeric DEFAULT 10, minimum numeric DEFAULT 0)\nRETURNS numeric LANGUAGE sql IMMUTABLE\nAS $$ SELECT greatest(round(price * (1 - pct / 100), 2), minimum) $$;\n\nCREATE FUNCTION sum_all(VARIADIC vals numeric[])\nRETURNS numeric LANGUAGE sql IMMUTABLE\nAS $$ SELECT sum(v) FROM unnest(vals) v $$;\n\nSELECT discount(100)                     AS price_only,\n       discount(100, 25)                 AS positional,\n       discount(100, minimum => 95)       AS named,     -- skips pct\n       sum_all(1, 2, 3.5)             AS variadic,\n       sum_all(VARIADIC ARRAY[10, 20]) AS with_array;"
  },
  "c25-4/7:html": {
-  "src": "c2e24eb432de",
+  "src": "599c630120a6",
   "en": "<p>The <code>name =&gt; value</code> notation lets you skip arguments with defaults in the middle of the list and makes calls with many parameters readable. <code>VARIADIC</code> gathers the trailing arguments into an array; to pass a ready-made array, prefix it with <code>VARIADIC</code> in the call (that's how <code>format</code> and <code>concat</code> work under the hood).</p>",
   "allow": "code"
  },
@@ -516,16 +516,16 @@
   "en": "Which version gets called?"
  },
  "c25-4/11:html": {
-  "src": "a3fd2863b9e5",
-  "en": "<p>Note <code>rotulo(NULL)</code>: an untyped literal (<code>unknown</code>) prefers <code>text</code>. And <code>bigint</code> went to <code>numeric</code>, because there is no implicit conversion from <code>bigint</code> to <code>int</code> (it would lose information), but there is one to <code>numeric</code>. Now a real conflict, the kind that happens in migrations that “just add an optional parameter”:</p>"
+  "src": "bce260a67fbb",
+  "en": "<p>Note <code>label(NULL)</code>: an untyped literal (<code>unknown</code>) prefers <code>text</code>. And <code>bigint</code> went to <code>numeric</code>, because there is no implicit conversion from <code>bigint</code> to <code>int</code> (it would lose information), but there is one to <code>numeric</code>. Now a real conflict, the kind that happens in migrations that “just add an optional parameter”:</p>"
  },
  "c25-4/12:title": {
   "src": "8d136c6a6b75",
   "en": "Default + overloading = ambiguity"
  },
  "c25-4/12:sql": {
-  "src": "d956aeff99b1",
-  "en": "CREATE FUNCTION frete(cep text) RETURNS numeric LANGUAGE sql IMMUTABLE AS $$ SELECT 20 $$;\n-- the new \"compatible\" version gained an optional parameter...\nCREATE FUNCTION frete(cep text, expresso boolean DEFAULT false) RETURNS numeric\nLANGUAGE sql IMMUTABLE AS $$ SELECT CASE WHEN expresso THEN 45 ELSE 20 END $$;\n\nSELECT frete('01001-000');"
+  "src": "699afa4bc9c3",
+  "en": "CREATE FUNCTION freight(zip text) RETURNS numeric LANGUAGE sql IMMUTABLE AS $$ SELECT 20 $$;\n-- the new \"compatible\" version gained an optional parameter...\nCREATE FUNCTION freight(zip text, express boolean DEFAULT false) RETURNS numeric\nLANGUAGE sql IMMUTABLE AS $$ SELECT CASE WHEN express THEN 45 ELSE 20 END $$;\n\nSELECT freight('01001-000');"
  },
  "c25-4/13:label": {
   "src": "f270bd9cc0b8",
@@ -536,7 +536,7 @@
   "en": "CREATE OR REPLACE doesn't change the signature"
  },
  "c25-4/13/0:html": {
-  "src": "e372225dff93",
+  "src": "554e514914ce",
   "en": "<p><code>CREATE OR REPLACE FUNCTION</code> replaces a function with <em>the same input types</em>. If you change the types or add an argument, it creates another function next to the old one, and both now exist. Changing the return type or the names of <code>OUT</code> parameters is an error and requires <code>DROP</code> + <code>CREATE</code>, which wipes out the <code>GRANT</code>s and breaks whatever depends on it. In migrations, run <code>DROP FUNCTION f(old types)</code> explicitly and re-grant the privileges.</p>",
   "allow": "code"
  },
@@ -549,16 +549,16 @@
   "en": "Top products in a category"
  },
  "c25-4/14:task": {
-  "src": "9ee488c3a494",
-  "en": "<p>Create <code>top_produtos(cat int, n int DEFAULT 3)</code> with <code>RETURNS TABLE (id int, nome text, preco numeric)</code> that returns the <code>n</code> most expensive <strong>active</strong> products in category <code>cat</code> (tie-breaker by <code>id</code>). Then call it for category 4 with <code>n</code> equal to 2, using named notation for <code>n</code>.</p>"
+  "src": "a40f18ecb258",
+  "en": "<p>Create <code>top_products(cat int, n int DEFAULT 3)</code> with <code>RETURNS TABLE (id int, name text, price numeric)</code> that returns the <code>n</code> most expensive <strong>active</strong> products in category <code>cat</code> (tie-breaker by <code>id</code>). Then call it for category 4 with <code>n</code> equal to 2, using named notation for <code>n</code>.</p>"
  },
  "c25-4/14:hints/0": {
-  "src": "78400061ceb0",
-  "en": "Inside an SQL function with <code>RETURNS TABLE</code>, the names <code>id</code>, <code>nome</code> and <code>preco</code> are also parameters. Qualify the columns with the table alias to avoid confusion."
+  "src": "93fe53124c6c",
+  "en": "Inside an SQL function with <code>RETURNS TABLE</code>, the names <code>id</code>, <code>name</code> and <code>price</code> are also parameters. Qualify the columns with the table alias to avoid confusion."
  },
  "c25-4/14:hints/1": {
-  "src": "e54dfb895f52",
-  "en": "The call: <code>SELECT * FROM top_produtos(4, n =&gt; 2);</code>"
+  "src": "3e052d3968ec",
+  "en": "The call: <code>SELECT * FROM top_products(4, n =&gt; 2);</code>"
  },
  "c25-4/14/x0:html": {
   "src": "b56c457a89d6",
@@ -577,8 +577,8 @@
   "en": "Variables, %TYPE, %ROWTYPE and IF"
  },
  "c25-5/1:sql": {
-  "src": "d7c2db77cb61",
-  "en": "DO $$\nDECLARE\n  c        clientes%ROWTYPE;          -- an entire row of clientes\n  e        clientes.email%TYPE;       -- the column's type, whatever it is\n  gasto    numeric := 0;\n  faixa    text;\nBEGIN\n  SELECT * INTO c FROM clientes WHERE id = 4;\n  e := c.email;\n\n  SELECT coalesce(sum(pg.valor), 0) INTO gasto\n  FROM pedidos p JOIN pagamentos pg ON pg.pedido_id = p.id\n  WHERE p.cliente_id = c.id AND pg.pago_em IS NOT NULL;\n\n  IF gasto >= 40000 THEN\n    faixa := 'gold';\n  ELSIF gasto >= 20000 THEN\n    faixa := 'silver';\n  ELSE\n    faixa := 'bronze';\n  END IF;\n\n  RAISE NOTICE 'customer % (%) spent % → %', c.nome, e, gasto, faixa;\nEND\n$$;",
+  "src": "f55a64559e72",
+  "en": "DO $$\nDECLARE\n  c        customers%ROWTYPE;          -- an entire row of clientes\n  e        customers.email%TYPE;       -- the column's type, whatever it is\n  spent    numeric := 0;\n  range    text;\nBEGIN\n  SELECT * INTO c FROM customers WHERE id = 4;\n  e := c.email;\n\n  SELECT coalesce(sum(pg.value), 0) INTO spent\n  FROM orders p JOIN payments pg ON pg.order_id = p.id\n  WHERE p.customer_id = c.id AND pg.paid_at IS NOT NULL;\n\n  IF spent >= 40000 THEN\n    range := 'gold';\n  ELSIF spent >= 20000 THEN\n    range := 'silver';\n  ELSE\n    range := 'bronze';\n  END IF;\n\n  RAISE NOTICE 'customer % (%) spent % → %', c.name, e, spent, range;\nEND\n$$;",
   "allow": "literals"
  },
  "c25-5/2:html": {
@@ -594,21 +594,21 @@
   "en": "FOR over a query, FOREACH over an array, CONTINUE and EXIT"
  },
  "c25-5/4:sql": {
-  "src": "72a75f98d3fe",
-  "en": "DO $$\nDECLARE\n  r      record;\n  v_uf   text;\n  n      int := 0;\n  total  int := 0;\nBEGIN\n  -- FOR over the result of a query (uses a cursor underneath)\n  FOR r IN SELECT status, count(*) AS qtd FROM pedidos GROUP BY status ORDER BY status LOOP\n    RAISE NOTICE 'status %: %', r.status, r.qtd;\n  END LOOP;\n\n  -- FOREACH over the elements of an array\n  FOREACH v_uf IN ARRAY ARRAY['SP', 'RJ', 'MG'] LOOP\n    SELECT count(*) INTO n FROM clientes c WHERE c.uf = v_uf;\n    RAISE NOTICE '% → % customers', v_uf, n;\n  END LOOP;\n\n  -- numeric FOR with CONTINUE and EXIT\n  FOR i IN 1..100 LOOP\n    CONTINUE WHEN i % 2 = 0;\n    total := total + i;\n    EXIT WHEN total > 50;\n  END LOOP;\n  RAISE NOTICE 'sum of odd numbers until it exceeds 50: %', total;\nEND\n$$;",
+  "src": "33fef5d3c79d",
+  "en": "DO $$\nDECLARE\n  r      record;\n  v_state   text;\n  n      int := 0;\n  total  int := 0;\nBEGIN\n  -- FOR over the result of a query (uses a cursor underneath)\n  FOR r IN SELECT status, count(*) AS qty FROM orders GROUP BY status ORDER BY status LOOP\n    RAISE NOTICE 'status %: %', r.status, r.qty;\n  END LOOP;\n\n  -- FOREACH over the elements of an array\n  FOREACH v_state IN ARRAY ARRAY['SP', 'RJ', 'MG'] LOOP\n    SELECT count(*) INTO n FROM customers c WHERE c.state = v_state;\n    RAISE NOTICE '% → % customers', v_state, n;\n  END LOOP;\n\n  -- numeric FOR with CONTINUE and EXIT\n  FOR i IN 1..100 LOOP\n    CONTINUE WHEN i % 2 = 0;\n    total := total + i;\n    EXIT WHEN total > 50;\n  END LOOP;\n  RAISE NOTICE 'sum of odd numbers until it exceeds 50: %', total;\nEND\n$$;",
   "allow": "literals"
  },
  "c25-5/5:html": {
-  "src": "bd90aa33cd08",
-  "en": "<p><code>FOR r IN SELECT</code> opens a cursor and fetches the rows in batches, so it doesn't load the entire result into memory. The loop variable of a numeric <code>FOR</code> (<code>i</code>) is declared implicitly. And note the <code>v_</code> prefix in <code>v_uf</code>: it isn't cosmetic. Inside a query, PL/pgSQL replaces variable names with parameters before sending the text to the parser, and if a variable has the same name as a visible column, it refuses to guess:</p>"
+  "src": "872a652e82cf",
+  "en": "<p><code>FOR r IN SELECT</code> opens a cursor and fetches the rows in batches, so it doesn't load the entire result into memory. The loop variable of a numeric <code>FOR</code> (<code>i</code>) is declared implicitly. And note the <code>v_</code> prefix in <code>v_state</code>: it isn't cosmetic. Inside a query, PL/pgSQL replaces variable names with parameters before sending the text to the parser, and if a variable has the same name as a visible column, it refuses to guess:</p>"
  },
  "c25-5/6:title": {
   "src": "3f5deffee927",
   "en": "Name conflict between a variable and a column"
  },
  "c25-5/7:html": {
-  "src": "fa1826692892",
-  "en": "<p>Without qualification, PL/pgSQL doesn't guess: <code>42702</code>, <em>column reference \"uf\" is ambiguous</em>. The most common convention to avoid this is to prefix variables and parameters (<code>v_uf</code>, <code>p_customer_id</code>) and qualify columns with the table alias. Fix the previous example by renaming the variable <code>uf</code> to <code>v_uf</code> and see the right counts.</p>",
+  "src": "82719b40a80d",
+  "en": "<p>Without qualification, PL/pgSQL doesn't guess: <code>42702</code>, <em>column reference \"uf\" is ambiguous</em>. The most common convention to avoid this is to prefix variables and parameters (<code>v_state</code>, <code>p_customer_id</code>) and qualify columns with the table alias. Fix the previous example by renaming the variable <code>state</code> to <code>v_state</code> and see the right counts.</p>",
   "allow": "code"
  },
  "c25-5/8:text": {
@@ -624,8 +624,8 @@
   "en": "Without STRICT: first row and FOUND"
  },
  "c25-5/10:sql": {
-  "src": "e370286b8fde",
-  "en": "DO $$\nDECLARE v_nome text;\nBEGIN\n  SELECT nome INTO v_nome FROM clientes WHERE uf = 'SP' ORDER BY id;\n  RAISE NOTICE 'several rows: got %, FOUND = %', v_nome, FOUND;\n\n  SELECT nome INTO v_nome FROM clientes WHERE id = 999;\n  RAISE NOTICE 'no rows: v_nome = %, FOUND = %', v_nome, FOUND;\nEND\n$$;",
+  "src": "59071f78c5c1",
+  "en": "DO $$\nDECLARE v_name text;\nBEGIN\n  SELECT name INTO v_name FROM customers WHERE state = 'SP' ORDER BY id;\n  RAISE NOTICE 'several rows: got %, FOUND = %', v_name, FOUND;\n\n  SELECT name INTO v_name FROM customers WHERE id = 999;\n  RAISE NOTICE 'no rows: v_name = %, FOUND = %', v_name, FOUND;\nEND\n$$;",
   "allow": "literals"
  },
  "c25-5/11:title": {
@@ -653,8 +653,8 @@
   "en": "ROW_COUNT, FOUND and RETURNING INTO"
  },
  "c25-5/16:sql": {
-  "src": "41967bbce1e5",
-  "en": "DO $$\nDECLARE\n  n       int;\n  v_id    int;\n  v_saldo numeric;\nBEGIN\n  UPDATE contas SET limite = limite + 100 WHERE saldo > 100;\n  GET DIAGNOSTICS n = ROW_COUNT;\n  RAISE NOTICE 'accounts with a higher limit: %', n;\n\n  UPDATE contas SET saldo = saldo - 10 WHERE id = 99;\n  IF NOT FOUND THEN\n    RAISE NOTICE 'account 99 does not exist; nothing changed';\n  END IF;\n\n  UPDATE contas SET saldo = saldo + 50 WHERE id = 3\n  RETURNING id, saldo INTO v_id, v_saldo;\n  RAISE NOTICE 'account % now has a balance of %', v_id, v_saldo;\nEND\n$$;",
+  "src": "dccce8b5fbb8",
+  "en": "DO $$\nDECLARE\n  n       int;\n  v_id    int;\n  v_balance numeric;\nBEGIN\n  UPDATE accounts SET cap = cap + 100 WHERE balance > 100;\n  GET DIAGNOSTICS n = ROW_COUNT;\n  RAISE NOTICE 'accounts with a higher limit: %', n;\n\n  UPDATE accounts SET balance = balance - 10 WHERE id = 99;\n  IF NOT FOUND THEN\n    RAISE NOTICE 'account 99 does not exist; nothing changed';\n  END IF;\n\n  UPDATE accounts SET balance = balance + 50 WHERE id = 3\n  RETURNING id, balance INTO v_id, v_balance;\n  RAISE NOTICE 'account % now has a balance of %', v_id, v_balance;\nEND\n$$;",
   "allow": "literals"
  },
  "c25-5/17:text": {
@@ -670,13 +670,13 @@
   "en": "RETURN NEXT and RETURN QUERY"
  },
  "c25-5/19:sql": {
-  "src": "7dccc2eb9055",
-  "en": "CREATE FUNCTION extrato(p_conta int)\nRETURNS TABLE (descricao text, valor numeric, saldo_acumulado numeric)\nLANGUAGE plpgsql STABLE AS $$\nDECLARE\n  r record;\n  acumulado numeric := 0;\nBEGIN\n  FOR r IN SELECT m.descricao, m.valor FROM movimentos m WHERE m.conta_id = p_conta ORDER BY m.id LOOP\n    acumulado := acumulado + r.valor;\n    descricao := r.descricao;\n    valor := r.valor;\n    saldo_acumulado := acumulado;\n    RETURN NEXT;                 -- emits a row with the current values of the OUT columns\n  END LOOP;\n\n  RETURN QUERY SELECT 'account balance'::text, NULL::numeric, c.saldo FROM contas c WHERE c.id = p_conta;\nEND $$;\n\nSELECT * FROM extrato(1);\nSELECT * FROM extrato(4);",
+  "src": "645c7a76435e",
+  "en": "CREATE FUNCTION account_statement(p_account int)\nRETURNS TABLE (description text, value numeric, running_balance numeric)\nLANGUAGE plpgsql STABLE AS $$\nDECLARE\n  r record;\n  running numeric := 0;\nBEGIN\n  FOR r IN SELECT m.description, m.value FROM movements m WHERE m.account_id = p_account ORDER BY m.id LOOP\n    running := running + r.value;\n    description := r.description;\n    value := r.value;\n    running_balance := running;\n    RETURN NEXT;                 -- emits a row with the current values of the OUT columns\n  END LOOP;\n\n  RETURN QUERY SELECT 'account balance'::text, NULL::numeric, c.balance FROM accounts c WHERE c.id = p_account;\nEND $$;\n\nSELECT * FROM account_statement(1);\nSELECT * FROM account_statement(4);",
   "allow": "literals"
  },
  "c25-5/20:html": {
-  "src": "8146de235cfc",
-  "en": "<p>For a running balance, a window function (<code>sum(valor) OVER (ORDER BY id)</code>) does the same thing in plain SQL, and the planner can optimize it. The loop is only justified when each step depends on a decision that SQL doesn't express well.</p>"
+  "src": "d7e4442be5bb",
+  "en": "<p>For a running balance, a window function (<code>sum(value) OVER (ORDER BY id)</code>) does the same thing in plain SQL, and the planner can optimize it. The loop is only justified when each step depends on a decision that SQL doesn't express well.</p>"
  },
  "c25-5/21:num": {
   "src": "a986db88d593",
@@ -687,8 +687,8 @@
   "en": "Classifying customers in PL/pgSQL"
  },
  "c25-5/21:task": {
-  "src": "09e400ba078d",
-  "en": "<p>Create the function <code>faixa_cliente(p_id int) RETURNS text</code> in PL/pgSQL that sums the customer's payments with <code>pago_em</code> filled in and returns <code>'ouro'</code> (≥ 40000), <code>'prata'</code> (≥ 20000), <code>'bronze'</code> (&gt; 0) or <code>'sem compras'</code> (zero or no payment). Then list <code>id</code> and <code>faixa_cliente(id)</code> (column <code>faixa</code>) for the customers with <code>id</code> between 20 and 26.</p>"
+  "src": "2cea47d9ffe6",
+  "en": "<p>Create the function <code>customer_range(p_id int) RETURNS text</code> in PL/pgSQL that sums the customer's payments with <code>paid_at</code> filled in and returns <code>'ouro'</code> (≥ 40000), <code>'prata'</code> (≥ 20000), <code>'bronze'</code> (&gt; 0) or <code>'sem compras'</code> (zero or no payment). Then list <code>id</code> and <code>customer_range(id)</code> (column <code>range</code>) for the customers with <code>id</code> between 20 and 26.</p>"
  },
  "c25-5/21:hints/0": {
   "src": "96bdf89acb4e",
@@ -715,8 +715,8 @@
   "en": "<p>Write a <code>DO</code> block that looks up, with <code>SELECT … INTO STRICT</code>, the <code>email</code> of the customer with <code>id = 0</code>. The goal is to see error <code>P0002</code>.</p>"
  },
  "c25-5/22:hints/0": {
-  "src": "e02b3c58c131",
-  "en": "Declare a variable of type <code>clientes.email%TYPE</code>."
+  "src": "70deb07e94de",
+  "en": "Declare a variable of type <code>customers.email%TYPE</code>."
  },
  "c25-5/22/x0:html": {
   "src": "1cc3c82a23a0",
@@ -739,12 +739,12 @@
   "en": "A well-formed business error"
  },
  "c25-6/2:sql": {
-  "src": "5f36c7401bd9",
-  "en": "DO $$\nDECLARE\n  v_saldo numeric;\n  v_pedido numeric := 5000;\nBEGIN\n  SELECT saldo + limite INTO STRICT v_saldo FROM contas WHERE id = 2;\n  IF v_saldo < v_pedido THEN\n    RAISE EXCEPTION 'insufficient balance in account %', 2\n      USING ERRCODE = 'P0001',\n            DETAIL  = format('available %s, requested %s', v_saldo, v_pedido),\n            HINT    = 'Lower the amount or raise the account limit.';\n  END IF;\nEND\n$$;",
+  "src": "7bf845783346",
+  "en": "DO $$\nDECLARE\n  v_balance numeric;\n  v_order numeric := 5000;\nBEGIN\n  SELECT balance + cap INTO STRICT v_balance FROM accounts WHERE id = 2;\n  IF v_balance < v_order THEN\n    RAISE EXCEPTION 'insufficient balance in account %', 2\n      USING ERRCODE = 'P0001',\n            DETAIL  = format('available %s, requested %s', v_balance, v_order),\n            HINT    = 'Lower the amount or raise the account limit.';\n  END IF;\nEND\n$$;",
   "allow": "literals"
  },
  "c25-6/3:html": {
-  "src": "3c8df4628862",
+  "src": "c34b3f391542",
   "en": "<p>The app shows the message, the <code>DETAIL</code> and the <code>HINT</code> separately, exactly as <code>node-postgres</code> delivers them in <code>err.message</code>, <code>err.detail</code> and <code>err.hint</code>. The <code>ERRCODE</code> is what the application should inspect, never the message text (which can be translated with <code>lc_messages</code>).</p>",
   "allow": "code"
  },
@@ -775,8 +775,8 @@
   "en": "The EXCEPTION block undoes what the BEGIN did"
  },
  "c25-6/8:sql": {
-  "src": "2b54f82a11b3",
-  "en": "DO $$\nDECLARE\n  v_msg text; v_constraint text; v_tabela text;\nBEGIN\n  INSERT INTO movimentos (conta_id, valor, descricao) VALUES (1, 10, 'stays');\n\n  BEGIN\n    INSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 20, 'gone with the error');\n    INSERT INTO movimentos (conta_id, valor, descricao) VALUES (99, 30, 'nonexistent account');\n  EXCEPTION WHEN foreign_key_violation THEN\n    GET STACKED DIAGNOSTICS v_msg = MESSAGE_TEXT,\n                            v_constraint = CONSTRAINT_NAME,\n                            v_tabela = TABLE_NAME;\n    RAISE NOTICE 'caught [%] %: % (constraint %)', SQLSTATE, v_tabela, v_msg, v_constraint;\n  END;\nEND\n$$;\n\nSELECT conta_id, valor, descricao FROM movimentos WHERE descricao IN ('stays', 'gone with the error', 'nonexistent account');",
+  "src": "0ce556b40d6c",
+  "en": "DO $$\nDECLARE\n  v_msg text; v_constraint text; v_table text;\nBEGIN\n  INSERT INTO movements (account_id, value, description) VALUES (1, 10, 'stays');\n\n  BEGIN\n    INSERT INTO movements (account_id, value, description) VALUES (2, 20, 'gone with the error');\n    INSERT INTO movements (account_id, value, description) VALUES (99, 30, 'nonexistent account');\n  EXCEPTION WHEN foreign_key_violation THEN\n    GET STACKED DIAGNOSTICS v_msg = MESSAGE_TEXT,\n                            v_constraint = CONSTRAINT_NAME,\n                            v_table = TABLE_NAME;\n    RAISE NOTICE 'caught [%] %: % (constraint %)', SQLSTATE, v_table, v_msg, v_constraint;\n  END;\nEND\n$$;\n\nSELECT account_id, value, description FROM movements WHERE description IN ('stays', 'gone with the error', 'nonexistent account');",
   "allow": "literals"
  },
  "c25-6/9:html": {
@@ -789,16 +789,16 @@
   "en": "The cost: one subtransaction per entry into the block"
  },
  "c25-6/11:html": {
-  "src": "a2f71475a29e",
-  "en": "<p>That savepoint is a real <em>subtransaction</em>. It costs CPU to open and close and, if the block writes anything, it gets its <strong>own xid</strong>. A loop with an <code>EXCEPTION</code> block inside, run 500 times, creates 500 subtransactions. The example below runs outside the wrapper (it has explicit <code>BEGIN</code>/<code>ROLLBACK</code>) and measures the xid counter before and after each variant, using the setup's <code>rascunho</code> table:</p>"
+  "src": "a2e5e570468e",
+  "en": "<p>That savepoint is a real <em>subtransaction</em>. It costs CPU to open and close and, if the block writes anything, it gets its <strong>own xid</strong>. A loop with an <code>EXCEPTION</code> block inside, run 500 times, creates 500 subtransactions. The example below runs outside the wrapper (it has explicit <code>BEGIN</code>/<code>ROLLBACK</code>) and measures the xid counter before and after each variant, using the setup's <code>draft</code> table:</p>"
  },
  "c25-6/12:title": {
   "src": "f5942cf65855",
   "en": "How many xids each strategy consumes"
  },
  "c25-6/12:sql": {
-  "src": "ce9fa7606a87",
-  "en": "SELECT pg_current_xact_id() AS inicio;\n\nBEGIN;\nDO $$ BEGIN\n  FOR i IN 1..500 LOOP\n    INSERT INTO rascunho VALUES (i);            -- no EXCEPTION block\n  END LOOP;\nEND $$;\nROLLBACK;\nSELECT pg_current_xact_id() AS depois_sem_bloco;\n\nBEGIN;\nDO $$ BEGIN\n  FOR i IN 1..500 LOOP\n    BEGIN\n      INSERT INTO rascunho VALUES (i);          -- one EXCEPTION block per iteration\n    EXCEPTION WHEN unique_violation THEN NULL;\n    END;\n  END LOOP;\nEND $$;\nROLLBACK;\nSELECT pg_current_xact_id() AS depois_com_bloco;"
+  "src": "bedde01c8434",
+  "en": "SELECT pg_current_xact_id() AS starts_at;\n\nBEGIN;\nDO $$ BEGIN\n  FOR i IN 1..500 LOOP\n    INSERT INTO draft VALUES (i);            -- no EXCEPTION block\n  END LOOP;\nEND $$;\nROLLBACK;\nSELECT pg_current_xact_id() AS after_without_block;\n\nBEGIN;\nDO $$ BEGIN\n  FOR i IN 1..500 LOOP\n    BEGIN\n      INSERT INTO draft VALUES (i);          -- one EXCEPTION block per iteration\n    EXCEPTION WHEN unique_violation THEN NULL;\n    END;\n  END LOOP;\nEND $$;\nROLLBACK;\nSELECT pg_current_xact_id() AS after_with_block;"
  },
  "c25-6/13:html": {
   "src": "9e255a0cc684",
@@ -825,25 +825,25 @@
   "en": "A transfer with a business error"
  },
  "c25-6/15:task": {
-  "src": "1eccec1fc00c",
-  "en": "<p>Create the function <code>transferir(p_origem int, p_destino int, p_valor numeric) RETURNS void</code> in PL/pgSQL that: (1) does a <code>RAISE EXCEPTION</code> with <code>ERRCODE = 'LJ002'</code> if <code>p_valor &lt;= 0</code>; (2) debits the source and credits the destination in <code>contas.saldo</code>; (3) records two movements (a negative amount on the source and a positive one on the destination, both with the description <code>'transferência'</code>); (4) raises <code>'LJ001'</code> if the source ends up with <code>saldo &lt; -limite</code>. Then, in the same script, call <code>SELECT transferir(1, 3, 700)</code>.</p>"
+  "src": "a2dc21e96edd",
+  "en": "<p>Create the function <code>transfer(p_origin int, p_destination int, p_value numeric) RETURNS void</code> in PL/pgSQL that: (1) does a <code>RAISE EXCEPTION</code> with <code>ERRCODE = 'LJ002'</code> if <code>p_value &lt;= 0</code>; (2) debits the source and credits the destination in <code>accounts.balance</code>; (3) records two movements (a negative amount on the source and a positive one on the destination, both with the description <code>'transferência'</code>); (4) raises <code>'LJ001'</code> if the source ends up with <code>balance &lt; -cap</code>. Then, in the same script, call <code>SELECT transfer(1, 3, 700)</code>.</p>"
  },
  "c25-6/15:hints/0": {
-  "src": "7b1920286094",
-  "en": "Do the source's <code>UPDATE</code> with <code>RETURNING saldo, limite INTO …</code> and check afterward; the error undoes the debit, because the whole statement (the function call) fails."
+  "src": "22f30cbbd09b",
+  "en": "Do the source's <code>UPDATE</code> with <code>RETURNING balance, cap INTO …</code> and check afterward; the error undoes the debit, because the whole statement (the function call) fails."
  },
  "c25-6/15:hints/1": {
-  "src": "7e10417992ff",
-  "en": "The movements: <code>INSERT INTO movimentos (conta_id, valor, descricao) VALUES (p_origem, -p_valor, 'transferência'), (p_destino, p_valor, 'transferência');</code>"
+  "src": "edc3d823da77",
+  "en": "The movements: <code>INSERT INTO movements (account_id, value, description) VALUES (p_origin, -p_value, 'transferência'), (p_destination, p_value, 'transferência');</code>"
  },
  "c25-6/15:solution": {
-  "src": "b380a19cf886",
-  "en": "CREATE FUNCTION transferir(p_origem int, p_destino int, p_valor numeric) RETURNS void\nLANGUAGE plpgsql AS $$\nDECLARE\n  v_saldo numeric;\n  v_limite numeric;\nBEGIN\n  IF p_valor <= 0 THEN\n    RAISE EXCEPTION 'invalid amount: %', p_valor USING ERRCODE = 'LJ002';\n  END IF;\n\n  UPDATE contas SET saldo = saldo - p_valor WHERE id = p_origem\n  RETURNING saldo, limite INTO STRICT v_saldo, v_limite;\n\n  IF v_saldo < -v_limite THEN\n    RAISE EXCEPTION 'insufficient balance in account %', p_origem\n      USING ERRCODE = 'LJ001', DETAIL = format('resulting balance %s, limit %s', v_saldo, v_limite);\n  END IF;\n\n  UPDATE contas SET saldo = saldo + p_valor WHERE id = p_destino;\n  INSERT INTO movimentos (conta_id, valor, descricao)\n  VALUES (p_origem, -p_valor, 'transferência'), (p_destino, p_valor, 'transferência');\nEND $$;\n\nSELECT transferir(1, 3, 700);",
+  "src": "d4e0e9123c46",
+  "en": "CREATE FUNCTION transfer(p_origin int, p_destination int, p_value numeric) RETURNS void\nLANGUAGE plpgsql AS $$\nDECLARE\n  v_balance numeric;\n  v_limit numeric;\nBEGIN\n  IF p_value <= 0 THEN\n    RAISE EXCEPTION 'invalid amount: %', p_value USING ERRCODE = 'LJ002';\n  END IF;\n\n  UPDATE accounts SET balance = balance - p_value WHERE id = p_origin\n  RETURNING balance, cap INTO STRICT v_balance, v_limit;\n\n  IF v_balance < -v_limit THEN\n    RAISE EXCEPTION 'insufficient balance in account %', p_origin\n      USING ERRCODE = 'LJ001', DETAIL = format('resulting balance %s, limit %s', v_balance, v_limit);\n  END IF;\n\n  UPDATE accounts SET balance = balance + p_value WHERE id = p_destination;\n  INSERT INTO movements (account_id, value, description)\n  VALUES (p_origin, -p_value, 'transferência'), (p_destination, p_value, 'transferência');\nEND $$;\n\nSELECT transfer(1, 3, 700);",
   "allow": "literals"
  },
  "c25-6/15/x0:html": {
-  "src": "b866f2bfb382",
-  "en": "<p>The check compares balances and movements. Test the error paths too: <code>SELECT transferir(2, 3, 5000)</code> should fail with <code>LJ001</code> and leave no trace, because the <code>UPDATE</code> that already ran inside the function is undone along with the statement. <code>RETURNING … INTO STRICT</code> turns “nonexistent account” into a <code>P0002</code> instead of a silent debit of nothing. In production, think about lock order: two crossed transfers (1→3 and 3→1) can deadlock; locking both accounts in <code>id</code> order with <code>SELECT … FOR UPDATE</code> at the start avoids it.</p>"
+  "src": "e8b8a2d5e285",
+  "en": "<p>The check compares balances and movements. Test the error paths too: <code>SELECT transfer(2, 3, 5000)</code> should fail with <code>LJ001</code> and leave no trace, because the <code>UPDATE</code> that already ran inside the function is undone along with the statement. <code>RETURNING … INTO STRICT</code> turns “nonexistent account” into a <code>P0002</code> instead of a silent debit of nothing. In production, think about lock order: two crossed transfers (1→3 and 3→1) can deadlock; locking both accounts in <code>id</code> order with <code>SELECT … FOR UPDATE</code> at the start avoids it.</p>"
  },
  "c25-6/16:num": {
   "src": "8d6060ede114",
@@ -862,8 +862,13 @@
   "src": "6a6ef01d9fa1",
   "en": "<code>RAISE EXCEPTION USING ERRCODE = 'check_violation', MESSAGE = '…';</code> or <code>RAISE check_violation USING MESSAGE = '…';</code>"
  },
+ "c25-6/16:solution": {
+  "src": "3e7d6892a2c1",
+  "en": "DO $$ BEGIN\n  RAISE check_violation USING MESSAGE = 'stock cannot go negative';\nEND $$;",
+  "allow": "literals"
+ },
  "c25-6/16/x0:html": {
-  "src": "6a31e310d546",
+  "src": "afe372305766",
   "en": "<p>The <code>RAISE condition_name</code> form is a shortcut for <code>ERRCODE</code>. Reusing standard codes (<code>23514</code>) has an advantage: the application layer that already handles <code>CHECK</code> violations (mapping them to HTTP 422, for example) starts handling your rules too. The downside is that it becomes impossible to tell your rule from a real constraint by the code alone; the <code>constraint_name</code> field stays empty in your case.</p>",
   "allow": "code"
  },
@@ -876,8 +881,8 @@
   "en": "Catching without a loop of subtransactions"
  },
  "c25-6/17:task": {
-  "src": "9b9e632295ed",
-  "en": "<p>You need to insert the products with ids 1 to 40 into a temporary table with a <code>PRIMARY KEY</code>, but ids 1, 2 and 3 are already in it. In one script: create <code>CREATE TEMP TABLE vistos (id int PRIMARY KEY)</code>, insert 1, 2 and 3, and then insert 1 through 40 <strong>without</strong> using an <code>EXCEPTION</code> block and without an error. Finish with <code>SELECT count(*) FROM vistos</code>.</p>"
+  "src": "116120e5748b",
+  "en": "<p>You need to insert the products with ids 1 to 40 into a temporary table with a <code>PRIMARY KEY</code>, but ids 1, 2 and 3 are already in it. In one script: create <code>CREATE TEMP TABLE seen (id int PRIMARY KEY)</code>, insert 1, 2 and 3, and then insert 1 through 40 <strong>without</strong> using an <code>EXCEPTION</code> block and without an error. Finish with <code>SELECT count(*) FROM seen</code>.</p>"
  },
  "c25-6/17:hints/0": {
   "src": "a8db4c825d94",
@@ -916,7 +921,7 @@
   "en": "<p>The fix has two parts, one for each kind of thing that goes into the text:</p>"
  },
  "c25-7/6:html": {
-  "src": "cd40f28ac961",
+  "src": "432ede2c0b4b",
   "en": "<ul>\n  <li><strong>Identifiers</strong> (table, column, schema): <code>format('%I', name)</code> or <code>quote_ident(name)</code>. It adds double quotes when needed and doubles any inner quotes. The name becomes an identifier, never SQL.</li>\n  <li><strong>Values</strong>: pass them as parameters with <code>USING</code> and reference them as <code>$1</code>, <code>$2</code>. The value never goes through the parser as SQL text. When you can't use a parameter (inside a DDL statement, for example), use <code>%L</code> / <code>quote_literal</code> / <code>quote_nullable</code>.</li>\n</ul>",
   "allow": "code"
  },
@@ -925,21 +930,21 @@
   "en": "The safe version"
  },
  "c25-7/8:html": {
-  "src": "8f6c5ef7247d",
-  "en": "<p>The attempt now looks for customers whose state (UF) is literally <code>x' OR 'a'='a</code>, and finds none. Also try <code>contar_onde('clientes; DROP TABLE produtos', 'uf', 'SP')</code>: <code>%I</code> turns the whole thing into a quoted table name, which doesn't exist, and the error is <code>42P01</code>.</p>"
+  "src": "8e9ab5092388",
+  "en": "<p>The attempt now looks for customers whose state (UF) is literally <code>x' OR 'a'='a</code>, and finds none. Also try <code>count_where('customers; DROP TABLE products', 'state', 'SP')</code>: <code>%I</code> turns the whole thing into a quoted table name, which doesn't exist, and the error is <code>42P01</code>.</p>"
  },
  "c25-7/9:title": {
   "src": "8513b44c1837",
   "en": "What each format specifier produces"
  },
  "c25-7/9:sql": {
-  "src": "68c33ca497e7",
-  "en": "SELECT format('%I', 'nome')                AS ident_simples,\n       format('%I', 'Full Name')       AS ident_com_espaco,\n       format('%I', 'select')              AS palavra_reservada,\n       format('%L', 'O''Brien')            AS literal,\n       format('%L', NULL)                  AS literal_nulo,\n       format('%s', NULL)                  AS s_nulo,\n       format('%I.%I', 'c25', 'contas')    AS qualificado;",
+  "src": "3c7894f54ab8",
+  "en": "SELECT format('%I', 'name')                AS simple_ident,\n       format('%I', 'Full Name')       AS ident_with_space,\n       format('%I', 'select')              AS reserved_word,\n       format('%L', 'O''Brien')            AS literal,\n       format('%L', NULL)                  AS literal_null,\n       format('%s', NULL)                  AS s_null,\n       format('%I.%I', 'c25', 'accounts')    AS qualified;",
   "allow": "literals"
  },
  "c25-7/10:html": {
-  "src": "cb6d3fd588a6",
-  "en": "<p><code>%s</code> inserts the raw text, with no protection at all: use it only for fragments you wrote yourself (a keyword such as <code>ASC</code>/<code>DESC</code> chosen by a <code>CASE</code>). Note that <code>%I</code> with <code>'c25.contas'</code> would produce <code>\"c25.contas\"</code>, a single name with a dot inside; for qualified names, format each part.</p>"
+  "src": "a6db05850fac",
+  "en": "<p><code>%s</code> inserts the raw text, with no protection at all: use it only for fragments you wrote yourself (a keyword such as <code>ASC</code>/<code>DESC</code> chosen by a <code>CASE</code>). Note that <code>%I</code> with <code>'c25.accounts'</code> would produce <code>\"c25.accounts\"</code>, a single name with a dot inside; for qualified names, format each part.</p>"
  },
  "c25-7/11:label": {
   "src": "13919213daf3",
@@ -962,16 +967,16 @@
   "en": "Dynamic ordering without injection"
  },
  "c25-7/12:task": {
-  "src": "92bb07e935b0",
-  "en": "<p>Create <code>produtos_ordenados(p_coluna text, p_desc boolean)</code> that returns <code>SETOF produtos</code> ordered by the chosen column, descending if <code>p_desc</code>, always with <code>id</code> as the tie-breaker, limited to 5 rows. Use <code>RETURN QUERY EXECUTE</code> with <code>format</code>. Then return <code>id, nome, preco</code> from <code>produtos_ordenados('preco', true)</code>.</p>"
+  "src": "67ee9f380925",
+  "en": "<p>Create <code>sorted_products(p_column text, p_desc boolean)</code> that returns <code>SETOF products</code> ordered by the chosen column, descending if <code>p_desc</code>, always with <code>id</code> as the tie-breaker, limited to 5 rows. Use <code>RETURN QUERY EXECUTE</code> with <code>format</code>. Then return <code>id, name, price</code> from <code>sorted_products('price', true)</code>.</p>"
  },
  "c25-7/12:hints/0": {
   "src": "24bd06c6b52a",
   "en": "The column name goes in with <code>%I</code>. The direction is neither an identifier nor a value: choose <code>'DESC'</code> or <code>'ASC'</code> with a <code>CASE</code> and insert it with <code>%s</code>."
  },
  "c25-7/12/x0:html": {
-  "src": "74221fab19f8",
-  "en": "<p><code>%s</code> is safe here because the inserted text can only be one of two constants you wrote. A <code>p_direction text</code> parameter passed straight to <code>%s</code> would be injectable. For an API, an allowlist of columns (<code>IF p_coluna NOT IN ('preco', 'nome', 'estoque') THEN RAISE …</code>) is even better: <code>%I</code> prevents injection, but it doesn't prevent sorting by an unindexed column on a huge table.</p>",
+  "src": "bfcfd9e9f5dc",
+  "en": "<p><code>%s</code> is safe here because the inserted text can only be one of two constants you wrote. A <code>p_direction text</code> parameter passed straight to <code>%s</code> would be injectable. For an API, an allowlist of columns (<code>IF p_column NOT IN ('price', 'name', 'stock') THEN RAISE …</code>) is even better: <code>%I</code> prevents injection, but it doesn't prevent sorting by an unindexed column on a huge table.</p>",
   "allow": "code"
  },
  "c25-8:title": {
@@ -987,8 +992,8 @@
   "en": "<ul>\n  <li>They are invoked with <code>CALL</code>, not inside a query. They have no return value; they return data through <code>INOUT</code>/<code>OUT</code> parameters.</li>\n  <li>They can run <code>COMMIT</code> and <code>ROLLBACK</code> in the middle of the body, <strong>as long as</strong> the <code>CALL</code> is not inside an explicit transaction block and no intermediate caller is a function.</li>\n  <li>That makes them the natural place for batched maintenance jobs: archiving, migrating data, recomputing, each batch in its own transaction, without holding locks and without producing one giant transaction.</li>\n</ul>"
  },
  "c25-8/2:html": {
-  "src": "6ecbca69ed9f",
-  "en": "<p>Since a procedure with <code>COMMIT</code> can't run inside the <code>BEGIN … ROLLBACK</code> that protects the examples, statements with <code>CALL</code> run directly and <strong>persist</strong>. That's why this example only uses the <code>importacao</code> table, created in the chapter setup. The <code>carregar_importacao</code> procedure (see the setup) empties the table and inserts <code>total</code> rows in batches, doing a <code>COMMIT</code> after each one. The <code>xid</code> column defaults to <code>pg_current_xact_id()</code>, so it records which transaction each row was born in:</p>"
+  "src": "517778b57978",
+  "en": "<p>Since a procedure with <code>COMMIT</code> can't run inside the <code>BEGIN … ROLLBACK</code> that protects the examples, statements with <code>CALL</code> run directly and <strong>persist</strong>. That's why this example only uses the <code>imports</code> table, created in the chapter setup. The <code>load_import</code> procedure (see the setup) empties the table and inserts <code>total</code> rows in batches, doing a <code>COMMIT</code> after each one. The <code>xid</code> column defaults to <code>pg_current_xact_id()</code>, so it records which transaction each row was born in:</p>"
  },
  "c25-8/3:title": {
   "src": "18f58c642019",
@@ -1023,8 +1028,8 @@
   "en": "A procedure with INOUT"
  },
  "c25-8/11:html": {
-  "src": "b4aec53d98de",
-  "en": "<p><code>prokind</code> is <code>p</code> for procedures, <code>f</code> for functions, <code>a</code> for aggregates and <code>w</code> for window functions. This example only creates and inspects; try adding <code>CALL reajustar_limites(10);</code> and run it (the <code>CALL</code> takes the example out of the wrapper, so both the adjustment and the procedure are saved: to run it again, change <code>CREATE</code> to <code>CREATE OR REPLACE</code>, otherwise the error is <code>42723</code>).</p>"
+  "src": "964d1f54065f",
+  "en": "<p><code>prokind</code> is <code>p</code> for procedures, <code>f</code> for functions, <code>a</code> for aggregates and <code>w</code> for window functions. This example only creates and inspects; try adding <code>CALL raise_limits(10);</code> and run it (the <code>CALL</code> takes the example out of the wrapper, so both the adjustment and the procedure are saved: to run it again, change <code>CREATE</code> to <code>CREATE OR REPLACE</code>, otherwise the error is <code>42723</code>).</p>"
  },
  "c25-8/12:label": {
   "src": "f270bd9cc0b8",
@@ -1047,16 +1052,16 @@
   "en": "An archiving procedure"
  },
  "c25-8/13:task": {
-  "src": "39cb81e85eaf",
-  "en": "<p>Create the procedure <code>arquivar_movimentos(p_conta int, INOUT movidos int DEFAULT 0)</code> that copies the account's movements into a <code>movimentos_arquivo</code> table (create it first, in the same script, with <code>CREATE TABLE movimentos_arquivo (LIKE movimentos)</code>) and deletes the originals, returning in <code>movidos</code> how many rows were archived. Use <code>WITH … DELETE … RETURNING</code> to copy and delete in a single statement. Don't call the procedure: the check inspects the catalog.</p>"
+  "src": "c4104c85ebbf",
+  "en": "<p>Create the procedure <code>archive_movements(p_account int, INOUT moved int DEFAULT 0)</code> that copies the account's movements into a <code>movements_archive</code> table (create it first, in the same script, with <code>CREATE TABLE movements_archive (LIKE movements)</code>) and deletes the originals, returning in <code>moved</code> how many rows were archived. Use <code>WITH … DELETE … RETURNING</code> to copy and delete in a single statement. Don't call the procedure: the check inspects the catalog.</p>"
  },
  "c25-8/13:hints/1": {
-  "src": "3fd24b11b792",
-  "en": "Then, <code>GET DIAGNOSTICS movidos = ROW_COUNT;</code>"
+  "src": "a0ea0b4f357a",
+  "en": "Then, <code>GET DIAGNOSTICS moved = ROW_COUNT;</code>"
  },
  "c25-8/13/x0:html": {
-  "src": "e391387e8cce",
-  "en": "<p>The CTE with <code>DELETE … RETURNING</code> feeding an <code>INSERT</code> is atomic and reads each row once; there is no window between copying and deleting in which another transaction could insert something that would be deleted without being copied. <code>LIKE movimentos</code> copies columns and types, but not the <code>GENERATED ALWAYS</code> identity by default (<code>INCLUDING IDENTITY</code> would copy it), which is what you want here: the archive keeps the original id. To archive millions of rows, add a <code>LIMIT</code> through a subquery (<code>WHERE id IN (SELECT id … LIMIT 5000)</code>) and a loop with <code>COMMIT</code>.</p>"
+  "src": "a5f90d5211ab",
+  "en": "<p>The CTE with <code>DELETE … RETURNING</code> feeding an <code>INSERT</code> is atomic and reads each row once; there is no window between copying and deleting in which another transaction could insert something that would be deleted without being copied. <code>LIKE movements</code> copies columns and types, but not the <code>GENERATED ALWAYS</code> identity by default (<code>INCLUDING IDENTITY</code> would copy it), which is what you want here: the archive keeps the original id. To archive millions of rows, add a <code>LIMIT</code> through a subquery (<code>WHERE id IN (SELECT id … LIMIT 5000)</code>) and a loop with <code>COMMIT</code>.</p>"
  },
  "c25-9:title": {
   "src": "ee5962730b08",
@@ -1087,8 +1092,8 @@
   "en": "Who fires, in what order"
  },
  "c25-9/5:html": {
-  "src": "31713d572f9b",
-  "en": "<p>Read the messages from top to bottom. The order is: <code>BEFORE STATEMENT</code>; for each row, the <code>BEFORE ROW</code> triggers in <strong>alphabetical order of trigger name</strong> (<code>aa_antes</code> before <code>zz_antes</code>, even though it was created later); the row is written; the queued <code>AFTER ROW</code> triggers run at the end of the statement; and last, the <code>AFTER STATEMENT</code>. Alphabetical order is the only guaranteed order among triggers of the same kind, which is why teams use numeric prefixes (<code>t10_</code>, <code>t20_</code>) when order matters.</p>"
+  "src": "7f855a18b7d5",
+  "en": "<p>Read the messages from top to bottom. The order is: <code>BEFORE STATEMENT</code>; for each row, the <code>BEFORE ROW</code> triggers in <strong>alphabetical order of trigger name</strong> (<code>aa_before</code> before <code>zz_before</code>, even though it was created later); the row is written; the queued <code>AFTER ROW</code> triggers run at the end of the statement; and last, the <code>AFTER STATEMENT</code>. Alphabetical order is the only guaranteed order among triggers of the same kind, which is why teams use numeric prefixes (<code>t10_</code>, <code>t20_</code>) when order matters.</p>"
  },
  "c25-9/6:text": {
   "src": "b01fcba0fd2f",
@@ -1103,8 +1108,8 @@
   "en": "BEFORE ROW normalizes and filters"
  },
  "c25-9/8:sql": {
-  "src": "8af6faf9bf5e",
-  "en": "CREATE FUNCTION tg_normaliza_movimento() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  NEW.descricao := lower(btrim(NEW.descricao));\n  IF NEW.descricao LIKE 'test%' THEN\n    RETURN NULL;              -- discards the row without an error\n  END IF;\n  RETURN NEW;\nEND $$;\n\nCREATE TRIGGER normaliza BEFORE INSERT OR UPDATE ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_normaliza_movimento();\n\nINSERT INTO movimentos (conta_id, valor, descricao)\nVALUES (2, 15, '  PIX Received '), (2, 1, 'TEST of the integration'), (3, -5, 'Fee ');\n\nSELECT conta_id, valor, descricao FROM movimentos WHERE id > 6 ORDER BY id;",
+  "src": "90115d0c021e",
+  "en": "CREATE FUNCTION tg_normalize_movement() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  NEW.description := lower(btrim(NEW.description));\n  IF NEW.description LIKE 'test%' THEN\n    RETURN NULL;              -- discards the row without an error\n  END IF;\n  RETURN NEW;\nEND $$;\n\nCREATE TRIGGER normalize BEFORE INSERT OR UPDATE ON movements\nFOR EACH ROW EXECUTE FUNCTION tg_normalize_movement();\n\nINSERT INTO movements (account_id, value, description)\nVALUES (2, 15, '  PIX Received '), (2, 1, 'TEST of the integration'), (3, -5, 'Fee ');\n\nSELECT account_id, value, description FROM movements WHERE id > 6 ORDER BY id;",
   "allow": "literals"
  },
  "c25-9/9:html": {
@@ -1124,13 +1129,13 @@
   "en": "Only when the balance changes"
  },
  "c25-9/12:sql": {
-  "src": "f2e6edf604e0",
-  "en": "CREATE FUNCTION tg_rastro_saldo() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  RAISE NOTICE 'account %: % → %', NEW.id, OLD.saldo, NEW.saldo;\n  RETURN NULL;\nEND $$;\n\nCREATE TRIGGER saldo_mudou AFTER UPDATE ON contas\nFOR EACH ROW WHEN (OLD.saldo IS DISTINCT FROM NEW.saldo)\nEXECUTE FUNCTION tg_rastro_saldo();\n\nUPDATE contas SET limite = limite + 1;              -- 5 rows, no firing\nUPDATE contas SET saldo = saldo + 1 WHERE id <= 2;  -- fires twice\n\nSELECT tgname, tgenabled, pg_get_triggerdef(oid) AS definicao\nFROM pg_trigger WHERE tgrelid = 'contas'::regclass AND NOT tgisinternal;",
+  "src": "b502dcdb230f",
+  "en": "CREATE FUNCTION tg_trail_balance() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  RAISE NOTICE 'account %: % → %', NEW.id, OLD.balance, NEW.balance;\n  RETURN NULL;\nEND $$;\n\nCREATE TRIGGER balance_changed AFTER UPDATE ON accounts\nFOR EACH ROW WHEN (OLD.balance IS DISTINCT FROM NEW.balance)\nEXECUTE FUNCTION tg_trail_balance();\n\nUPDATE accounts SET cap = cap + 1;              -- 5 rows, no firing\nUPDATE accounts SET balance = balance + 1 WHERE id <= 2;  -- fires twice\n\nSELECT tgname, tgenabled, pg_get_triggerdef(oid) AS definition\nFROM pg_trigger WHERE tgrelid = 'accounts'::regclass AND NOT tgisinternal;",
   "allow": "literals"
  },
  "c25-9/13:html": {
-  "src": "3fd1c75452b1",
-  "en": "<p>You can also restrict by column in the event itself: <code>AFTER UPDATE OF saldo ON contas</code>. Careful, because the semantics differ: <code>UPDATE OF saldo</code> fires if <code>saldo</code> appears in the <code>SET</code>, even if the value doesn't change, and doesn't fire if another <code>BEFORE</code> trigger changed <code>saldo</code> without it being in the <code>SET</code>.</p>"
+  "src": "eaccebcde63e",
+  "en": "<p>You can also restrict by column in the event itself: <code>AFTER UPDATE OF balance ON accounts</code>. Careful, because the semantics differ: <code>UPDATE OF balance</code> fires if <code>balance</code> appears in the <code>SET</code>, even if the value doesn't change, and doesn't fire if another <code>BEFORE</code> trigger changed <code>balance</code> without it being in the <code>SET</code>.</p>"
  },
  "c25-9/14:text": {
   "src": "ec4fa253d8ff",
@@ -1145,8 +1150,8 @@
   "en": "One firing for a 1000-row INSERT"
  },
  "c25-9/16:sql": {
-  "src": "5de31531e19c",
-  "en": "CREATE FUNCTION tg_resumo_insert() RETURNS trigger LANGUAGE plpgsql AS $$\nDECLARE v_n bigint; v_soma numeric;\nBEGIN\n  SELECT count(*), sum(valor) INTO v_n, v_soma FROM novos;\n  RAISE NOTICE '% rows inserted into %, sum %', v_n, TG_TABLE_NAME, v_soma;\n  RETURN NULL;\nEND $$;\n\nCREATE TRIGGER resumo AFTER INSERT ON movimentos\nREFERENCING NEW TABLE AS novos\nFOR EACH STATEMENT EXECUTE FUNCTION tg_resumo_insert();\n\nINSERT INTO movimentos (conta_id, valor, descricao)\nSELECT 1 + g % 5, g, 'load' FROM generate_series(1, 1000) g;",
+  "src": "2519e73949f2",
+  "en": "CREATE FUNCTION tg_summary_insert() RETURNS trigger LANGUAGE plpgsql AS $$\nDECLARE v_n bigint; v_sum numeric;\nBEGIN\n  SELECT count(*), sum(value) INTO v_n, v_sum FROM new_rows;\n  RAISE NOTICE '% rows inserted into %, sum %', v_n, TG_TABLE_NAME, v_sum;\n  RETURN NULL;\nEND $$;\n\nCREATE TRIGGER summary AFTER INSERT ON movements\nREFERENCING NEW TABLE AS new_rows\nFOR EACH STATEMENT EXECUTE FUNCTION tg_summary_insert();\n\nINSERT INTO movements (account_id, value, description)\nSELECT 1 + g % 5, g, 'load' FROM generate_series(1, 1000) g;",
   "allow": "literals"
  },
  "c25-9/17:html": {
@@ -1162,16 +1167,16 @@
   "en": "Normalizing account holders"
  },
  "c25-9/18:task": {
-  "src": "2630aa711ebf",
-  "en": "<p>Create a <code>BEFORE INSERT OR UPDATE</code> trigger on <code>contas</code> that writes <code>titular</code> without leading or trailing spaces and with the first letter of each word capitalized (<code>initcap(btrim(…))</code>). Then insert the account <code>(20, '  maria   da silva ')</code> and update account 2 to the holder <code>'BRUNO LIMA '</code>.</p>"
+  "src": "4d93aae3a3d2",
+  "en": "<p>Create a <code>BEFORE INSERT OR UPDATE</code> trigger on <code>accounts</code> that writes <code>holder</code> without leading or trailing spaces and with the first letter of each word capitalized (<code>initcap(btrim(…))</code>). Then insert the account <code>(20, '  maria   da silva ')</code> and update account 2 to the holder <code>'BRUNO LIMA '</code>.</p>"
  },
  "c25-9/18:hints/0": {
-  "src": "3d490c6f6f2a",
-  "en": "The function: <code>NEW.titular := initcap(btrim(NEW.titular)); RETURN NEW;</code>"
+  "src": "cb36cd438908",
+  "en": "The function: <code>NEW.holder := initcap(btrim(NEW.holder)); RETURN NEW;</code>"
  },
  "c25-9/18/x0:html": {
-  "src": "1e9621a66597",
-  "en": "<p>Note that the duplicated inner spaces remain (<code>'Maria   Da Silva'</code>): <code>btrim</code> only cleans the ends. <code>regexp_replace(…, '\\s+', ' ', 'g')</code> would fix that. Normalization is one of the defensible uses of a <code>BEFORE</code> trigger, but consider the alternatives: a <code>CHECK (titular = initcap(btrim(titular)))</code> rejects dirty data instead of fixing it, and that forces the application to be explicit.</p>"
+  "src": "9c2f601c0f16",
+  "en": "<p>Note that the duplicated inner spaces remain (<code>'Maria   Da Silva'</code>): <code>btrim</code> only cleans the ends. <code>regexp_replace(…, '\\s+', ' ', 'g')</code> would fix that. Normalization is one of the defensible uses of a <code>BEFORE</code> trigger, but consider the alternatives: a <code>CHECK (holder = initcap(btrim(holder)))</code> rejects dirty data instead of fixing it, and that forces the application to be explicit.</p>"
  },
  "c25-9/19:num": {
   "src": "9de7c5678468",
@@ -1182,28 +1187,28 @@
   "en": "A per-statement summary with a transition table"
  },
  "c25-9/19:task": {
-  "src": "13ad7400156f",
-  "en": "<p>Create a table <code>cargas (tabela text, linhas bigint, total numeric)</code> and an <code>AFTER INSERT … FOR EACH STATEMENT</code> trigger on <code>movimentos</code>, with a transition table, that writes one row into <code>cargas</code> per statement: the table name (<code>TG_TABLE_NAME</code>), the number of rows and the sum of <code>valor</code>. Then run two <code>INSERT</code>s into <code>movimentos</code>: one with 3 rows (values 10, 20 and 30 on account 1) and another with 1 row (value 5 on account 2), all with the description <code>'x'</code>.</p>"
+  "src": "9176d987de67",
+  "en": "<p>Create a table <code>loads (table_name text, rows bigint, total numeric)</code> and an <code>AFTER INSERT … FOR EACH STATEMENT</code> trigger on <code>movements</code>, with a transition table, that writes one row into <code>loads</code> per statement: the table name (<code>TG_TABLE_NAME</code>), the number of rows and the sum of <code>value</code>. Then run two <code>INSERT</code>s into <code>movements</code>: one with 3 rows (values 10, 20 and 30 on account 1) and another with 1 row (value 5 on account 2), all with the description <code>'x'</code>.</p>"
  },
  "c25-9/19:hints/1": {
-  "src": "c98ff68afc34",
-  "en": "In the function: <code>INSERT INTO cargas SELECT TG_TABLE_NAME, count(*), sum(valor) FROM novos; RETURN NULL;</code>"
+  "src": "9a27421f472e",
+  "en": "In the function: <code>INSERT INTO loads SELECT TG_TABLE_NAME, count(*), sum(value) FROM new_rows; RETURN NULL;</code>"
  },
  "c25-9/19/x0:html": {
-  "src": "b6126427c862",
-  "en": "<p>A statement-level trigger fires even for an <code>INSERT … SELECT</code> that inserts nothing; in that case <code>novos</code> is empty and the function would write <code>(movimentos, 0, NULL)</code>. If that's noise, start with <code>IF NOT EXISTS (SELECT 1 FROM novos) THEN RETURN NULL; END IF;</code>. The transition table is materialized in a tuplestore, so for a load of millions of rows it takes up memory (and disk, beyond <code>work_mem</code>) until the end of the statement.</p>"
+  "src": "f8344fdb4b0f",
+  "en": "<p>A statement-level trigger fires even for an <code>INSERT … SELECT</code> that inserts nothing; in that case <code>new_rows</code> is empty and the function would write <code>(movements, 0, NULL)</code>. If that's noise, start with <code>IF NOT EXISTS (SELECT 1 FROM new_rows) THEN RETURN NULL; END IF;</code>. The transition table is materialized in a tuplestore, so for a load of millions of rows it takes up memory (and disk, beyond <code>work_mem</code>) until the end of the statement.</p>"
  },
  "c25-9/20:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
  "c25-9/20:question": {
-  "src": "2449457a3fee",
+  "src": "62b41d8f19de",
   "en": "A table has two <code>BEFORE INSERT … FOR EACH ROW</code> triggers: <code>validate</code>, which raises an exception if <code>NEW.value &lt; 0</code>, and <code>adjust</code>, which does <code>NEW.value := abs(NEW.value)</code>. What happens with <code>INSERT … VALUES (-5)</code>?",
   "allow": "code"
  },
  "c25-9/20:why": {
-  "src": "0aef98a832e1",
+  "src": "939ba58516a3",
   "en": "<p>Triggers of the same kind run in alphabetical order of name, and each <code>BEFORE ROW</code> trigger receives the <code>NEW</code> returned by the previous one. Renaming <code>adjust</code> to <code>zz_adjust</code> flips the result. Depending on names for ordering is fragile; if two triggers need an order, they should probably be a single function.</p>",
   "allow": "code"
  },
@@ -1212,17 +1217,17 @@
   "en": "It writes 5: PostgreSQL runs the triggers that modify the row first."
  },
  "c25-9/20:options/C": {
-  "src": "726a9add31a4",
+  "src": "d982a6884f08",
   "en": "It fails: triggers run in creation order, and <code>validate</code> was created first.",
   "allow": "code"
  },
  "c25-9/20:options/D": {
-  "src": "f04c3b10e8f6",
+  "src": "4c6e1218e79c",
   "en": "It fails: each <code>BEFORE</code> trigger receives the original <code>NEW</code>, so <code>validate</code> sees -5.",
   "allow": "code"
  },
  "c25-9/20:options/B": {
-  "src": "9e42c963e8c9",
+  "src": "647d646ca51d",
   "en": "It writes 5: <code>adjust</code> runs before <code>validate</code> in alphabetical order, and <code>validate</code> already receives the positive value.",
   "allow": "code"
  },
@@ -1243,8 +1248,8 @@
   "en": "Update timestamp"
  },
  "c25-10/2:sql": {
-  "src": "3d7a18946216",
-  "en": "CREATE FUNCTION tg_atualizado_em() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  NEW.atualizado_em := now();\n  RETURN NEW;\nEND $$;\n\nCREATE TRIGGER carimbo BEFORE UPDATE ON contas\nFOR EACH ROW WHEN (OLD.* IS DISTINCT FROM NEW.*)\nEXECUTE FUNCTION tg_atualizado_em();\n\nUPDATE contas SET saldo = saldo WHERE id = 1;       -- nothing changed: no timestamp\nUPDATE contas SET saldo = saldo + 10 WHERE id = 2;  -- changed: timestamp\nSELECT id, saldo, atualizado_em IS NOT NULL AS carimbada FROM contas ORDER BY id;"
+  "src": "e082f3b629fe",
+  "en": "CREATE FUNCTION tg_updated_at() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  NEW.updated_at := now();\n  RETURN NEW;\nEND $$;\n\nCREATE TRIGGER stamp BEFORE UPDATE ON accounts\nFOR EACH ROW WHEN (OLD.* IS DISTINCT FROM NEW.*)\nEXECUTE FUNCTION tg_updated_at();\n\nUPDATE accounts SET balance = balance WHERE id = 1;       -- nothing changed: no timestamp\nUPDATE accounts SET balance = balance + 10 WHERE id = 2;  -- changed: timestamp\nSELECT id, balance, updated_at IS NOT NULL AS stamped FROM accounts ORDER BY id;"
  },
  "c25-10/3:html": {
   "src": "afb9140d22eb",
@@ -1263,12 +1268,12 @@
   "en": "One audit trigger for every table"
  },
  "c25-10/6:sql": {
-  "src": "27e9faa8828b",
-  "en": "CREATE FUNCTION tg_auditar() RETURNS trigger LANGUAGE plpgsql AS $$\nDECLARE\n  v_antes  jsonb := CASE WHEN TG_OP <> 'INSERT' THEN to_jsonb(OLD) END;\n  v_depois jsonb := CASE WHEN TG_OP <> 'DELETE' THEN to_jsonb(NEW) END;\nBEGIN\n  IF TG_OP = 'UPDATE' THEN\n    -- keep only what changed\n    SELECT jsonb_object_agg(d.key, d.value) INTO v_depois\n    FROM jsonb_each(v_depois) d\n    WHERE v_antes -> d.key IS DISTINCT FROM d.value;\n    SELECT jsonb_object_agg(a.key, a.value) INTO v_antes\n    FROM jsonb_each(v_antes) a\n    WHERE v_depois ? a.key;\n  END IF;\n\n  INSERT INTO auditoria (tabela, operacao, antes, depois)\n  VALUES (TG_TABLE_SCHEMA || '.' || TG_TABLE_NAME, TG_OP, v_antes, v_depois);\n  RETURN NULL;\nEND $$;\n\nCREATE TRIGGER auditoria AFTER INSERT OR UPDATE OR DELETE ON contas\nFOR EACH ROW EXECUTE FUNCTION tg_auditar();\nCREATE TRIGGER auditoria AFTER INSERT OR UPDATE OR DELETE ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_auditar();\n\nUPDATE contas SET saldo = saldo - 100, limite = 600 WHERE id = 1;\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (1, -100, 'boleto');\nDELETE FROM contas WHERE id = 3;\n\nSELECT tabela, operacao, antes, depois, usuario FROM auditoria ORDER BY id;"
+  "src": "6bdac87ca330",
+  "en": "CREATE FUNCTION tg_audit() RETURNS trigger LANGUAGE plpgsql AS $$\nDECLARE\n  v_before  jsonb := CASE WHEN TG_OP <> 'INSERT' THEN to_jsonb(OLD) END;\n  v_after jsonb := CASE WHEN TG_OP <> 'DELETE' THEN to_jsonb(NEW) END;\nBEGIN\n  IF TG_OP = 'UPDATE' THEN\n    -- keep only what changed\n    SELECT jsonb_object_agg(d.key, d.value) INTO v_after\n    FROM jsonb_each(v_after) d\n    WHERE v_before -> d.key IS DISTINCT FROM d.value;\n    SELECT jsonb_object_agg(a.key, a.value) INTO v_before\n    FROM jsonb_each(v_before) a\n    WHERE v_after ? a.key;\n  END IF;\n\n  INSERT INTO audit_log (table_name, operation, before, after)\n  VALUES (TG_TABLE_SCHEMA || '.' || TG_TABLE_NAME, TG_OP, v_before, v_after);\n  RETURN NULL;\nEND $$;\n\nCREATE TRIGGER audit_log AFTER INSERT OR UPDATE OR DELETE ON accounts\nFOR EACH ROW EXECUTE FUNCTION tg_audit();\nCREATE TRIGGER audit_log AFTER INSERT OR UPDATE OR DELETE ON movements\nFOR EACH ROW EXECUTE FUNCTION tg_audit();\n\nUPDATE accounts SET balance = balance - 100, cap = 600 WHERE id = 1;\nINSERT INTO movements (account_id, value, description) VALUES (1, -100, 'boleto');\nDELETE FROM accounts WHERE id = 3;\n\nSELECT table_name, operation, before, after, user_account FROM audit_log ORDER BY id;"
  },
  "c25-10/7:html": {
-  "src": "e850ddb167e2",
-  "en": "<p>Note that the same trigger name (<code>auditoria</code>) can exist on different tables: the name is unique per table. The record stores <code>current_user</code>, which is the database user. In an application with a pool, everyone is the same user; to know who did it, the application has to say so, for example with <code>SET LOCAL app.usuario = '…'</code> and <code>current_setting('app.usuario', true)</code> in the trigger (the same mechanism as RLS in chapter 28). For compliance auditing that can't be turned off by whoever has access to the table, the answer is the <code>pgaudit</code> extension, in the server log.</p>"
+  "src": "1041f908dd33",
+  "en": "<p>Note that the same trigger name (<code>audit_log</code>) can exist on different tables: the name is unique per table. The record stores <code>current_user</code>, which is the database user. In an application with a pool, everyone is the same user; to know who did it, the application has to say so, for example with <code>SET LOCAL app.user_account = '…'</code> and <code>current_setting('app.user_account', true)</code> in the trigger (the same mechanism as RLS in chapter 28). For compliance auditing that can't be turned off by whoever has access to the table, the answer is the <code>pgaudit</code> extension, in the server log.</p>"
  },
  "c25-10/8:text": {
   "src": "dad083a3df09",
@@ -1283,8 +1288,8 @@
   "en": "A debit can't exceed balance + limit"
  },
  "c25-10/10:sql": {
-  "src": "e11163251cc0",
-  "en": "CREATE FUNCTION tg_valida_debito() RETURNS trigger LANGUAGE plpgsql AS $$\nDECLARE v_disp numeric;\nBEGIN\n  IF NEW.valor < 0 THEN\n    SELECT saldo + limite INTO STRICT v_disp FROM contas WHERE id = NEW.conta_id FOR UPDATE;\n    IF -NEW.valor > v_disp THEN\n      RAISE EXCEPTION 'a debit of % exceeds the available amount (%) in account %', -NEW.valor, v_disp, NEW.conta_id\n        USING ERRCODE = 'LJ001';\n    END IF;\n  END IF;\n  RETURN NEW;\nEND $$;\n\nCREATE TRIGGER valida_debito BEFORE INSERT ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_valida_debito();\n\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (5, -20, 'ok');\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (5, -50, 'over the limit');",
+  "src": "9b6c25c15891",
+  "en": "CREATE FUNCTION tg_validate_debit() RETURNS trigger LANGUAGE plpgsql AS $$\nDECLARE v_disp numeric;\nBEGIN\n  IF NEW.value < 0 THEN\n    SELECT balance + cap INTO STRICT v_disp FROM accounts WHERE id = NEW.account_id FOR UPDATE;\n    IF -NEW.value > v_disp THEN\n      RAISE EXCEPTION 'a debit of % exceeds the available amount (%) in account %', -NEW.value, v_disp, NEW.account_id\n        USING ERRCODE = 'LJ001';\n    END IF;\n  END IF;\n  RETURN NEW;\nEND $$;\n\nCREATE TRIGGER validate_debit BEFORE INSERT ON movements\nFOR EACH ROW EXECUTE FUNCTION tg_validate_debit();\n\nINSERT INTO movements (account_id, value, description) VALUES (5, -20, 'ok');\nINSERT INTO movements (account_id, value, description) VALUES (5, -50, 'over the limit');",
   "allow": "literals"
  },
  "c25-10/11:html": {
@@ -1296,8 +1301,8 @@
   "en": "Denormalized counters"
  },
  "c25-10/13:html": {
-  "src": "e63db52731fc",
-  "en": "<p>Storing <code>n_comentarios</code> in <code>posts</code> avoids a <code>count(*)</code> on every page. The trigger has to cover <code>INSERT</code>, <code>DELETE</code> and the <code>UPDATE</code> that moves the row to another owner:</p>"
+  "src": "b932761a5a11",
+  "en": "<p>Storing <code>n_comments</code> in <code>posts</code> avoids a <code>count(*)</code> on every page. The trigger has to cover <code>INSERT</code>, <code>DELETE</code> and the <code>UPDATE</code> that moves the row to another owner:</p>"
  },
  "c25-10/14:title": {
   "src": "c96a1b7dfecb",
@@ -1320,8 +1325,8 @@
   "en": "A recount-based counter loses comments"
  },
  "c25-10/18:html": {
-  "src": "a54231ddd55d",
-  "en": "<p><code>n_comentarios = n_comentarios + 1</code> is correct because, when B's <code>UPDATE</code> waits and the row changes, PostgreSQL re-evaluates the expression on the new version (the <em>EvalPlanQual</em> mechanism, from <a href=\"#c18-8\">chapter 18</a>). A subquery in the <code>SET</code> is not rerun with a fresh snapshot. Even when correct, the increment serializes every writer on the same post. For heavily contended counters (likes, views), the ways out are: <strong>partitioned counters</strong> (N rows per post, each writer increments one picked by hash, and reads sum them), <strong>asynchronous aggregation</strong> (insert events and consolidate periodically) or simply <code>count(*)</code> with a suitable index.</p>"
+  "src": "4123b820a48e",
+  "en": "<p><code>n_comments = n_comments + 1</code> is correct because, when B's <code>UPDATE</code> waits and the row changes, PostgreSQL re-evaluates the expression on the new version (the <em>EvalPlanQual</em> mechanism, from <a href=\"#c18-8\">chapter 18</a>). A subquery in the <code>SET</code> is not rerun with a fresh snapshot. Even when correct, the increment serializes every writer on the same post. For heavily contended counters (likes, views), the ways out are: <strong>partitioned counters</strong> (N rows per post, each writer increments one picked by hash, and reads sum them), <strong>asynchronous aggregation</strong> (insert events and consolidate periodically) or simply <code>count(*)</code> with a suitable index.</p>"
  },
  "c25-10/19:text": {
   "src": "fd0c804c9790",
@@ -1340,8 +1345,8 @@
   "en": "PostgreSQL"
  },
  "c25-10/21:text": {
-  "src": "052a4bf49f9f",
-  "en": "CREATE FUNCTION tg_toca() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  UPDATE contas SET atualizado_em = now() WHERE id = NEW.id;  -- fires its own trigger\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER toca AFTER UPDATE ON contas FOR EACH ROW EXECUTE FUNCTION tg_toca();\nUPDATE contas SET saldo = saldo WHERE id = 1;\n-- ERROR:  stack depth limit exceeded"
+  "src": "b524e7160def",
+  "en": "CREATE FUNCTION tg_touch() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  UPDATE accounts SET updated_at = now() WHERE id = NEW.id;  -- fires its own trigger\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER touch AFTER UPDATE ON accounts FOR EACH ROW EXECUTE FUNCTION tg_touch();\nUPDATE accounts SET balance = balance WHERE id = 1;\n-- ERROR:  stack depth limit exceeded"
  },
  "c25-10/22:html": {
   "src": "d06e0311e1fb",
@@ -1352,13 +1357,13 @@
   "en": "Depth guard"
  },
  "c25-10/23:sql": {
-  "src": "014a092e9da2",
-  "en": "CREATE FUNCTION tg_toca() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  RAISE NOTICE 'tg_toca at depth %', pg_trigger_depth();\n  UPDATE contas SET atualizado_em = now() WHERE id = NEW.id;\n  RETURN NULL;\nEND $$;\n\nCREATE TRIGGER toca AFTER UPDATE ON contas\nFOR EACH ROW WHEN (pg_trigger_depth() < 1)      -- only fires from \"outside\" SQL\nEXECUTE FUNCTION tg_toca();\n\nUPDATE contas SET saldo = saldo + 1 WHERE id = 1;\nSELECT id, saldo, atualizado_em IS NOT NULL AS tocada FROM contas WHERE id = 1;",
+  "src": "8545612828c3",
+  "en": "CREATE FUNCTION tg_touch() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  RAISE NOTICE 'tg_touch at depth %', pg_trigger_depth();\n  UPDATE accounts SET updated_at = now() WHERE id = NEW.id;\n  RETURN NULL;\nEND $$;\n\nCREATE TRIGGER touch AFTER UPDATE ON accounts\nFOR EACH ROW WHEN (pg_trigger_depth() < 1)      -- only fires from \"outside\" SQL\nEXECUTE FUNCTION tg_touch();\n\nUPDATE accounts SET balance = balance + 1 WHERE id = 1;\nSELECT id, balance, updated_at IS NOT NULL AS touched FROM accounts WHERE id = 1;",
   "allow": "literals"
  },
  "c25-10/24:html": {
-  "src": "999d93c5544f",
-  "en": "<p>The guard has a side effect: the trigger also stops firing when the change comes from <em>another</em> trigger (for example, a trigger on <code>movimentos</code> that updates <code>contas</code>). Intentional recursion, such as propagating totals up a tree, works without a guard as long as it terminates (at the root, there's no parent to update).</p>"
+  "src": "1bb0d2f9fe14",
+  "en": "<p>The guard has a side effect: the trigger also stops firing when the change comes from <em>another</em> trigger (for example, a trigger on <code>movements</code> that updates <code>accounts</code>). Intentional recursion, such as propagating totals up a tree, works without a guard as long as it terminates (at the root, there's no parent to update).</p>"
  },
  "c25-10/25:text": {
   "src": "232b8e65460a",
@@ -1373,8 +1378,8 @@
   "en": "Double entries checked at the end"
  },
  "c25-10/27:sql": {
-  "src": "fa69f7664ca9",
-  "en": "CREATE TABLE lancamentos (operacao int NOT NULL, conta_id int NOT NULL, valor numeric NOT NULL);\n\nCREATE FUNCTION tg_operacao_fecha() RETURNS trigger LANGUAGE plpgsql AS $$\nDECLARE v_soma numeric;\nBEGIN\n  SELECT sum(valor) INTO v_soma FROM lancamentos WHERE operacao = NEW.operacao;\n  IF v_soma <> 0 THEN\n    RAISE EXCEPTION 'operation % does not balance: sum %', NEW.operacao, v_soma USING ERRCODE = '23514';\n  END IF;\n  RETURN NULL;\nEND $$;\n\nCREATE CONSTRAINT TRIGGER operacao_fecha AFTER INSERT OR UPDATE ON lancamentos\nDEFERRABLE INITIALLY DEFERRED\nFOR EACH ROW EXECUTE FUNCTION tg_operacao_fecha();\n\nINSERT INTO lancamentos VALUES (1, 1, -300);   -- sum -300, but not checked yet\nINSERT INTO lancamentos VALUES (1, 4,  300);   -- sum 0\nINSERT INTO lancamentos VALUES (2, 1,  -50);   -- operation 2 incomplete\nSELECT operacao, sum(valor) FROM lancamentos GROUP BY operacao ORDER BY operacao;\nSET CONSTRAINTS ALL IMMEDIATE;                 -- same as what COMMIT would do",
+  "src": "663d03307353",
+  "en": "CREATE TABLE entries (operation int NOT NULL, account_id int NOT NULL, value numeric NOT NULL);\n\nCREATE FUNCTION tg_operation_balances() RETURNS trigger LANGUAGE plpgsql AS $$\nDECLARE v_sum numeric;\nBEGIN\n  SELECT sum(value) INTO v_sum FROM entries WHERE operation = NEW.operation;\n  IF v_sum <> 0 THEN\n    RAISE EXCEPTION 'operation % does not balance: sum %', NEW.operation, v_sum USING ERRCODE = '23514';\n  END IF;\n  RETURN NULL;\nEND $$;\n\nCREATE CONSTRAINT TRIGGER operation_balances AFTER INSERT OR UPDATE ON entries\nDEFERRABLE INITIALLY DEFERRED\nFOR EACH ROW EXECUTE FUNCTION tg_operation_balances();\n\nINSERT INTO entries VALUES (1, 1, -300);   -- sum -300, but not checked yet\nINSERT INTO entries VALUES (1, 4,  300);   -- sum 0\nINSERT INTO entries VALUES (2, 1,  -50);   -- operation 2 incomplete\nSELECT operation, sum(value) FROM entries GROUP BY operation ORDER BY operation;\nSET CONSTRAINTS ALL IMMEDIATE;                 -- same as what COMMIT would do",
   "allow": "literals"
  },
  "c25-10/28:html": {
@@ -1390,20 +1395,20 @@
   "en": "A movement counter per account"
  },
  "c25-10/29:task": {
-  "src": "412103217806",
-  "en": "<p>Add the column <code>n_movimentos int NOT NULL DEFAULT 0</code> to <code>contas</code>, initialize it with the real count of <code>movimentos</code>, and create a trigger that maintains it on <code>INSERT</code> and <code>DELETE</code> of movements (with increment/decrement, not a recount). Then insert two movements on account 3 (values 10 and 20, description <code>'x'</code>) and delete the movement whose description is <code>'tarifa'</code>.</p>"
+  "src": "cdc5348e5e73",
+  "en": "<p>Add the column <code>n_movements int NOT NULL DEFAULT 0</code> to <code>accounts</code>, initialize it with the real count of <code>movements</code>, and create a trigger that maintains it on <code>INSERT</code> and <code>DELETE</code> of movements (with increment/decrement, not a recount). Then insert two movements on account 3 (values 10 and 20, description <code>'x'</code>) and delete the movement whose description is <code>'tarifa'</code>.</p>"
  },
  "c25-10/29:hints/0": {
-  "src": "32429ff53407",
-  "en": "Initialization: <code>UPDATE contas c SET n_movimentos = (SELECT count(*) FROM movimentos m WHERE m.conta_id = c.id);</code>"
+  "src": "259e67fe30fc",
+  "en": "Initialization: <code>UPDATE accounts c SET n_movements = (SELECT count(*) FROM movements m WHERE m.account_id = c.id);</code>"
  },
  "c25-10/29:hints/1": {
-  "src": "f487a744249c",
-  "en": "In the trigger, use <code>TG_OP</code> to choose between <code>NEW.conta_id</code> (+1) and <code>OLD.conta_id</code> (-1)."
+  "src": "a099857ac528",
+  "en": "In the trigger, use <code>TG_OP</code> to choose between <code>NEW.account_id</code> (+1) and <code>OLD.account_id</code> (-1)."
  },
  "c25-10/29/x0:html": {
-  "src": "a8dfc89d8d3d",
-  "en": "<p>The check compares the counter with the real count on every account. In production, the initialization and the trigger creation have to happen atomically: if the application inserts a movement between the initial <code>UPDATE</code> and the <code>CREATE TRIGGER</code>, the counter starts out wrong. In a migration, do both in the same transaction (<code>CREATE TRIGGER</code> takes a <code>SHARE ROW EXCLUSIVE</code> lock on the table, which blocks writes until <code>COMMIT</code>). And remember <code>TRUNCATE</code>: it doesn't fire row-level triggers, so the counter goes wrong if someone truncates <code>movimentos</code>.</p>"
+  "src": "1fe08feca368",
+  "en": "<p>The check compares the counter with the real count on every account. In production, the initialization and the trigger creation have to happen atomically: if the application inserts a movement between the initial <code>UPDATE</code> and the <code>CREATE TRIGGER</code>, the counter starts out wrong. In a migration, do both in the same transaction (<code>CREATE TRIGGER</code> takes a <code>SHARE ROW EXCLUSIVE</code> lock on the table, which blocks writes until <code>COMMIT</code>). And remember <code>TRUNCATE</code>: it doesn't fire row-level triggers, so the counter goes wrong if someone truncates <code>movements</code>.</p>"
  },
  "c25-10/30:num": {
   "src": "97ca0730c880",
@@ -1414,21 +1419,21 @@
   "en": "A rule across rows"
  },
  "c25-10/30:task": {
-  "src": "2739f3e16fb5",
-  "en": "<p>Create a <code>BEFORE INSERT</code> trigger on <code>movimentos</code> that prevents an account from having more than 3 movements with the same <code>descricao</code>, raising <code>ERRCODE = 'LJ003'</code>. Then insert four <code>'pix'</code> movements on account 2, one per statement, to trigger the error.</p>"
+  "src": "93ff43d7d5ac",
+  "en": "<p>Create a <code>BEFORE INSERT</code> trigger on <code>movements</code> that prevents an account from having more than 3 movements with the same <code>description</code>, raising <code>ERRCODE = 'LJ003'</code>. Then insert four <code>'pix'</code> movements on account 2, one per statement, to trigger the error.</p>"
  },
  "c25-10/30:hints/0": {
-  "src": "73d9a2ae0040",
-  "en": "In the trigger: <code>IF (SELECT count(*) FROM movimentos WHERE conta_id = NEW.conta_id AND descricao = NEW.descricao) &gt;= 3 THEN RAISE EXCEPTION … USING ERRCODE = 'LJ003'; END IF;</code>"
+  "src": "8f69a5720c98",
+  "en": "In the trigger: <code>IF (SELECT count(*) FROM movements WHERE account_id = NEW.account_id AND description = NEW.description) &gt;= 3 THEN RAISE EXCEPTION … USING ERRCODE = 'LJ003'; END IF;</code>"
  },
  "c25-10/30:solution": {
-  "src": "de13bfec45ab",
-  "en": "CREATE FUNCTION tg_limite_descricao() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF (SELECT count(*) FROM movimentos\n      WHERE conta_id = NEW.conta_id AND descricao = NEW.descricao) >= 3 THEN\n    RAISE EXCEPTION 'account % already has 3 \"%\" movements', NEW.conta_id, NEW.descricao\n      USING ERRCODE = 'LJ003';\n  END IF;\n  RETURN NEW;\nEND $$;\n\nCREATE TRIGGER limite_descricao BEFORE INSERT ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_limite_descricao();\n\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 1, 'pix');\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 1, 'pix');\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 1, 'pix');\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 1, 'pix');",
+  "src": "912d656bf79a",
+  "en": "CREATE FUNCTION tg_limit_description() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF (SELECT count(*) FROM movements\n      WHERE account_id = NEW.account_id AND description = NEW.description) >= 3 THEN\n    RAISE EXCEPTION 'account % already has 3 \"%\" movements', NEW.account_id, NEW.description\n      USING ERRCODE = 'LJ003';\n  END IF;\n  RETURN NEW;\nEND $$;\n\nCREATE TRIGGER limit_description BEFORE INSERT ON movements\nFOR EACH ROW EXECUTE FUNCTION tg_limit_description();\n\nINSERT INTO movements (account_id, value, description) VALUES (2, 1, 'pix');\nINSERT INTO movements (account_id, value, description) VALUES (2, 1, 'pix');\nINSERT INTO movements (account_id, value, description) VALUES (2, 1, 'pix');\nINSERT INTO movements (account_id, value, description) VALUES (2, 1, 'pix');",
   "allow": "literals"
  },
  "c25-10/30/x0:html": {
-  "src": "fba26366927c",
-  "en": "<p>Also try inserting all four in a single <code>INSERT … VALUES (…), (…), (…), (…)</code>: the error appears just the same, because each <code>BEFORE ROW</code> trigger sees the rows the same statement already inserted before it. But the rule doesn't survive concurrency: two transactions with two movements each read “2” and pass. For cardinality rules under concurrency, lock the parent row (<code>SELECT … FROM contas WHERE id = NEW.conta_id FOR UPDATE</code>) before counting, or run under <code>SERIALIZABLE</code>.</p>"
+  "src": "f4225ba11b32",
+  "en": "<p>Also try inserting all four in a single <code>INSERT … VALUES (…), (…), (…), (…)</code>: the error appears just the same, because each <code>BEFORE ROW</code> trigger sees the rows the same statement already inserted before it. But the rule doesn't survive concurrency: two transactions with two movements each read “2” and pass. For cardinality rules under concurrency, lock the parent row (<code>SELECT … FROM accounts WHERE id = NEW.account_id FOR UPDATE</code>) before counting, or run under <code>SERIALIZABLE</code>.</p>"
  },
  "c25-11:title": {
   "src": "2516723a54d7",
@@ -1459,7 +1464,7 @@
   "en": "PostgreSQL"
  },
  "c25-11/4:text": {
-  "src": "438a57a2da34",
+  "src": "1e145cb12771",
   "en": "CREATE FUNCTION block_drop() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF current_setting('app.allow_drop', true) IS DISTINCT FROM 'yes' THEN\n    RAISE EXCEPTION 'DROP blocked: % (set app.allow_drop = yes in the migration)', tg_tag;\n  END IF;\nEND $$;\n\nCREATE EVENT TRIGGER no_drop ON ddl_command_start\n  WHEN TAG IN ('DROP TABLE', 'DROP SCHEMA')\n  EXECUTE FUNCTION block_drop();",
   "allow": "code,literals"
  },
@@ -1488,12 +1493,12 @@
   "en": "An empty trigger, one per row and one per statement"
  },
  "c25-11/8:sql": {
-  "src": "24828820cd00",
-  "en": "CREATE TABLE carga_a (id int, v int);\nCREATE TABLE carga_b (id int, v int);\nCREATE FUNCTION tg_nada() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;\nCREATE TRIGGER nada BEFORE INSERT ON carga_b FOR EACH ROW EXECUTE FUNCTION tg_nada();\n\n-- the same audit done two ways: a copy of each row in carga_aud\nCREATE TABLE carga_c (id int, v int);\nCREATE TABLE carga_d (id int, v int);\nCREATE TABLE carga_aud (id int, v int, em timestamptz);\nCREATE FUNCTION tg_por_linha() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN\n  INSERT INTO carga_aud VALUES (NEW.id, NEW.v, now());\n  RETURN NULL;\nEND $$;\nCREATE FUNCTION tg_por_instrucao() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN\n  INSERT INTO carga_aud SELECT id, v, now() FROM novas;\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER por_linha AFTER INSERT ON carga_c FOR EACH ROW EXECUTE FUNCTION tg_por_linha();\nCREATE TRIGGER por_instrucao AFTER INSERT ON carga_d\n  REFERENCING NEW TABLE AS novas FOR EACH STATEMENT EXECUTE FUNCTION tg_por_instrucao();\n\nEXPLAIN (ANALYZE, COSTS OFF, BUFFERS OFF)\nINSERT INTO carga_a SELECT g, g FROM generate_series(1, 30000) g;\n\nEXPLAIN (ANALYZE, COSTS OFF, BUFFERS OFF)\nINSERT INTO carga_b SELECT g, g FROM generate_series(1, 30000) g;\n\nEXPLAIN (ANALYZE, COSTS OFF, BUFFERS OFF)\nINSERT INTO carga_c SELECT g, g FROM generate_series(1, 30000) g;\n\nEXPLAIN (ANALYZE, COSTS OFF, BUFFERS OFF)\nINSERT INTO carga_d SELECT g, g FROM generate_series(1, 30000) g;"
+  "src": "d8dbdc5dc2d0",
+  "en": "CREATE TABLE load_a (id int, v int);\nCREATE TABLE load_b (id int, v int);\nCREATE FUNCTION tg_nothing() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;\nCREATE TRIGGER nothing BEFORE INSERT ON load_b FOR EACH ROW EXECUTE FUNCTION tg_nothing();\n\n-- the same audit done two ways: a copy of each row in load_aud\nCREATE TABLE load_c (id int, v int);\nCREATE TABLE load_d (id int, v int);\nCREATE TABLE load_aud (id int, v int, em timestamptz);\nCREATE FUNCTION tg_per_row() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN\n  INSERT INTO load_aud VALUES (NEW.id, NEW.v, now());\n  RETURN NULL;\nEND $$;\nCREATE FUNCTION tg_per_statement() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN\n  INSERT INTO load_aud SELECT id, v, now() FROM new_rows;\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER per_row AFTER INSERT ON load_c FOR EACH ROW EXECUTE FUNCTION tg_per_row();\nCREATE TRIGGER per_statement AFTER INSERT ON load_d\n  REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION tg_per_statement();\n\nEXPLAIN (ANALYZE, COSTS OFF, BUFFERS OFF)\nINSERT INTO load_a SELECT g, g FROM generate_series(1, 30000) g;\n\nEXPLAIN (ANALYZE, COSTS OFF, BUFFERS OFF)\nINSERT INTO load_b SELECT g, g FROM generate_series(1, 30000) g;\n\nEXPLAIN (ANALYZE, COSTS OFF, BUFFERS OFF)\nINSERT INTO load_c SELECT g, g FROM generate_series(1, 30000) g;\n\nEXPLAIN (ANALYZE, COSTS OFF, BUFFERS OFF)\nINSERT INTO load_d SELECT g, g FROM generate_series(1, 30000) g;"
  },
  "c25-11/9:html": {
-  "src": "176d2e7e3558",
-  "en": "<p>Compare the <code>Execution Time</code> and the trigger line in each plan. <code>Trigger nada</code> does nothing at all and already costs almost as much as the whole load without a trigger. <code>Trigger por_linha</code> has <code>calls=30000</code>, one call and one <code>INSERT</code> per row, and that is where most of the time goes. <code>Trigger por_instrucao</code> writes the same audit with <code>calls=1</code> and usually takes half that time or less. Run it two or three times, because the measurement moves with whatever else the machine is doing. It is cheaper, not free: the 30 thousand rows are still written twice, and the <em>transition table</em> takes up memory until the statement ends.</p>"
+  "src": "068c90c034c9",
+  "en": "<p>Compare the <code>Execution Time</code> and the trigger line in each plan. <code>Trigger nothing</code> does nothing at all and already costs almost as much as the whole load without a trigger. <code>Trigger per_row</code> has <code>calls=30000</code>, one call and one <code>INSERT</code> per row, and that is where most of the time goes. <code>Trigger per_statement</code> writes the same audit with <code>calls=1</code> and usually takes half that time or less. Run it two or three times, because the measurement moves with whatever else the machine is doing. It is cheaper, not free: the 30 thousand rows are still written twice, and the <em>transition table</em> takes up memory until the statement ends.</p>"
  },
  "c25-11/10:html": {
   "src": "042a87b059bc",
@@ -1504,7 +1509,7 @@
   "en": "When not to use triggers"
  },
  "c25-11/12:html": {
-  "src": "17baf1c81e2c",
+  "src": "156e83814884",
   "en": "<ul>\n  <li><strong>Business logic the application should see.</strong> An <code>INSERT</code> that writes to five tables behind the scenes is invisible to whoever reads the code, to the unit tests and to whoever debugs a deadlock. If the rule belongs to the domain, an explicit function (<code>SELECT record_sale(…)</code>) or the application layer keeps the flow in plain sight.</li>\n  <li><strong>External effects.</strong> Sending email, calling HTTP or publishing to a queue from a trigger happens before the <code>COMMIT</code>; if the transaction aborts, the effect is already out. Use the <em>outbox</em> pattern: the trigger (or the application) writes to a table, and a consumer processes it after the commit. <code>NOTIFY</code> is transactional and only delivered on commit.</li>\n  <li><strong>Trigger cascades.</strong> A trigger that fires a trigger that fires a trigger: hard-to-predict order, deadlocks across tables, recursion.</li>\n  <li><strong>Things the database already does.</strong> Values derived from the row itself are <code>GENERATED ALWAYS AS (…) STORED</code> (or <code>VIRTUAL</code>, in PG 18); referential integrity is <code>FOREIGN KEY</code>; conditional uniqueness is a partial unique index; overlap is <code>EXCLUDE</code>.</li>\n</ul>",
   "allow": "code"
  },
@@ -1589,12 +1594,22 @@
   "en": "<p>The trigger from the exercise “A rule across rows” counts the movements and then decides. With two transactions running at once, both count 2, both let the row through, and the account ends up with 4. The starter code contains the trigger: change the function so that the second transaction <strong>waits</strong> for the first before counting, by locking the account row. Then insert a <code>'pix'</code> movement of 10 into account 2.</p>"
  },
  "c25-11/16:hints/0": {
-  "src": "377fe363e2c8",
-  "en": "Locking rows of <code>movimentos</code> is not enough: the one that will cause the trouble does not exist yet. What the two transactions share is the account."
+  "src": "a192b7b84adb",
+  "en": "Locking rows of <code>movements</code> is not enough: the one that will cause the trouble does not exist yet. What the two transactions share is the account."
  },
  "c25-11/16:hints/1": {
-  "src": "0e4181f8d970",
-  "en": "<code>PERFORM 1 FROM contas WHERE id = NEW.conta_id FOR UPDATE;</code>, before the <code>IF</code>."
+  "src": "9c3cff9edba8",
+  "en": "<code>PERFORM 1 FROM accounts WHERE id = NEW.account_id FOR UPDATE;</code>, before the <code>IF</code>."
+ },
+ "c25-11/16:starter": {
+  "src": "192e57059130",
+  "en": "CREATE FUNCTION tg_limit_description() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF (SELECT count(*) FROM movements\n      WHERE account_id = NEW.account_id AND description = NEW.description) >= 3 THEN\n    RAISE EXCEPTION 'limit reached' USING ERRCODE = 'LJ003';\n  END IF;\n  RETURN NEW;\nEND $$;\n\nCREATE TRIGGER limit_description BEFORE INSERT ON movements\nFOR EACH ROW EXECUTE FUNCTION tg_limit_description();",
+  "allow": "literals"
+ },
+ "c25-11/16:solution": {
+  "src": "253d8c4f3f65",
+  "en": "CREATE FUNCTION tg_limit_description() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM 1 FROM accounts WHERE id = NEW.account_id FOR UPDATE;\n  IF (SELECT count(*) FROM movements\n      WHERE account_id = NEW.account_id AND description = NEW.description) >= 3 THEN\n    RAISE EXCEPTION 'limit reached' USING ERRCODE = 'LJ003';\n  END IF;\n  RETURN NEW;\nEND $$;\n\nCREATE TRIGGER limit_description BEFORE INSERT ON movements\nFOR EACH ROW EXECUTE FUNCTION tg_limit_description();\n\nINSERT INTO movements (account_id, value, description) VALUES (2, 10, 'pix');",
+  "allow": "literals"
  },
  "c25-11/16/x0:html": {
   "src": "2d1b1f485981",
@@ -1609,8 +1624,8 @@
   "en": "Trigger or generated column?"
  },
  "c25-11/17:task": {
-  "src": "22b2458ecbc0",
-  "en": "<p>Instead of a trigger, add to <code>contas</code> a generated column <code>disponivel numeric GENERATED ALWAYS AS (saldo + limite) STORED</code>. Then increase the balance of account 2 by 100 and return <code>id</code>, <code>saldo</code>, <code>limite</code> and <code>disponivel</code> for all accounts.</p>"
+  "src": "c161a6228ae5",
+  "en": "<p>Instead of a trigger, add to <code>accounts</code> a generated column <code>available numeric GENERATED ALWAYS AS (balance + cap) STORED</code>. Then increase the balance of account 2 by 100 and return <code>id</code>, <code>balance</code>, <code>cap</code> and <code>available</code> for all accounts.</p>"
  },
  "c25-11/17/x0:html": {
   "src": "9e2ab423f898",
@@ -1659,20 +1674,5 @@
  "c25-12/2:html": {
   "src": "1ec08b6e3301",
   "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/xfunc-volatility.html\">Function Volatility Categories</a> and <a href=\"https://www.postgresql.org/docs/current/plpgsql.html\">PL/pgSQL</a>, in the official documentation.</li>\n  <li><a href=\"https://wiki.postgresql.org/wiki/Inlining_of_SQL_functions\">Inlining of SQL functions</a>, on the PostgreSQL wiki: the complete rules.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/trigger-definition.html\">Overview of Trigger Behavior</a> and <a href=\"https://www.postgresql.org/docs/current/event-triggers.html\">Event Triggers</a>.</li>\n  <li>GitLab, <a href=\"https://about.gitlab.com/blog/2021/09/29/why-we-spent-the-last-month-eliminating-postgresql-subtransactions/\">Why we spent the last month eliminating PostgreSQL subtransactions</a>.</li>\n</ul>"
- },
- "c25-6/16:solution": {
-  "src": "3e7d6892a2c1",
-  "en": "DO $$ BEGIN\n  RAISE check_violation USING MESSAGE = 'stock cannot go negative';\nEND $$;",
-  "allow": "literals"
- },
- "c25-11/16:starter": {
-  "src": "b31a6514a9c5",
-  "en": "CREATE FUNCTION tg_limite_descricao() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF (SELECT count(*) FROM movimentos\n      WHERE conta_id = NEW.conta_id AND descricao = NEW.descricao) >= 3 THEN\n    RAISE EXCEPTION 'limit reached' USING ERRCODE = 'LJ003';\n  END IF;\n  RETURN NEW;\nEND $$;\n\nCREATE TRIGGER limite_descricao BEFORE INSERT ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_limite_descricao();",
-  "allow": "literals"
- },
- "c25-11/16:solution": {
-  "src": "fc90e49b45c4",
-  "en": "CREATE FUNCTION tg_limite_descricao() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM 1 FROM contas WHERE id = NEW.conta_id FOR UPDATE;\n  IF (SELECT count(*) FROM movimentos\n      WHERE conta_id = NEW.conta_id AND descricao = NEW.descricao) >= 3 THEN\n    RAISE EXCEPTION 'limit reached' USING ERRCODE = 'LJ003';\n  END IF;\n  RETURN NEW;\nEND $$;\n\nCREATE TRIGGER limite_descricao BEFORE INSERT ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_limite_descricao();\n\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 10, 'pix');",
-  "allow": "literals"
  }
 }

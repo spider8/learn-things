@@ -36,13 +36,13 @@ package struct MigrationWindow: Hashable, Sendable {
     private static func measured(_ task: Task, direct: Bool) -> [Phase] {
         func phase(_ sql: String, _ lock: Lock, _ milliseconds: Double, grows: Bool = true) -> Phase { Phase(sql: sql, lock: lock, milliseconds: milliseconds, grows: grows) }
         switch (task, direct) {
-        case (.check, true): return [phase("ADD CONSTRAINT k CHECK (valor > 0)", .accessExclusive, 107)]
-        case (.check, false): return [phase("ADD CONSTRAINT k CHECK (valor > 0) NOT VALID", .accessExclusive, 0.2, grows: false), phase("VALIDATE CONSTRAINT k", .shareUpdateExclusive, 65)]
-        case (.notNull, true): return [phase("ALTER COLUMN cliente_id SET NOT NULL", .accessExclusive, 36)]
-        case (.notNull, false): return [phase("ADD CONSTRAINT k NOT NULL cliente_id NOT VALID", .accessExclusive, 0.1, grows: false), phase("VALIDATE CONSTRAINT k", .shareUpdateExclusive, 37)]
-        case (.foreignKey, true): return [phase("ADD CONSTRAINT k FOREIGN KEY (cliente_id) REFERENCES clientes", .shareRowExclusive, 125)]
+        case (.check, true): return [phase("ADD CONSTRAINT k CHECK (value > 0)", .accessExclusive, 107)]
+        case (.check, false): return [phase("ADD CONSTRAINT k CHECK (value > 0) NOT VALID", .accessExclusive, 0.2, grows: false), phase("VALIDATE CONSTRAINT k", .shareUpdateExclusive, 65)]
+        case (.notNull, true): return [phase("ALTER COLUMN customer_id SET NOT NULL", .accessExclusive, 36)]
+        case (.notNull, false): return [phase("ADD CONSTRAINT k NOT NULL customer_id NOT VALID", .accessExclusive, 0.1, grows: false), phase("VALIDATE CONSTRAINT k", .shareUpdateExclusive, 37)]
+        case (.foreignKey, true): return [phase("ADD CONSTRAINT k FOREIGN KEY (customer_id) REFERENCES customers", .shareRowExclusive, 125)]
         case (.foreignKey, false):
-            return [phase("ADD CONSTRAINT k FOREIGN KEY (cliente_id) REFERENCES clientes NOT VALID", .shareRowExclusive, 0.2, grows: false), phase("VALIDATE CONSTRAINT k", .shareUpdateExclusive, 121)]
+            return [phase("ADD CONSTRAINT k FOREIGN KEY (customer_id) REFERENCES customers NOT VALID", .shareRowExclusive, 0.2, grows: false), phase("VALIDATE CONSTRAINT k", .shareUpdateExclusive, 121)]
         case (.index, true): return [phase("CREATE INDEX", .share, 465)]
         case (.index, false): return [phase("CREATE INDEX CONCURRENTLY", .shareUpdateExclusive, 686)]
         case (.uuid, _): return [phase("ADD COLUMN u uuid DEFAULT gen_random_uuid()", .accessExclusive, 5_766)]

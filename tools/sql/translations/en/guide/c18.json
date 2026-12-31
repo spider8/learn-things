@@ -84,8 +84,8 @@
   "en": "A transfer inside a transaction"
  },
  "c18-1/4:html": {
-  "src": "9b73973d5084",
-  "en": "<p>Inside the transaction, the session itself already sees the new balances. When the example ends, the implicit <code>ROLLBACK</code> discards everything. Run <code>SELECT * FROM c18.contas</code> in the Query editor to confirm the balances are back to 1000, 500 and 250.</p>"
+  "src": "a18c37c96d49",
+  "en": "<p>Inside the transaction, the session itself already sees the new balances. When the example ends, the implicit <code>ROLLBACK</code> discards everything. Run <code>SELECT * FROM c18.accounts</code> in the Query editor to confirm the balances are back to 1000, 500 and 250.</p>"
  },
  "c18-1/5:text": {
   "src": "1173ec8509f4",
@@ -120,16 +120,16 @@
   "en": "A complete transfer"
  },
  "c18-1/11:task": {
-  "src": "bc4b2f76e65f",
-  "en": "<p>Transfer 300 from Bruno's account (<code>id = 2</code>) to Ana's (<code>id = 1</code>): debit, credit and record the transfer in <code>transferencias</code> (columns <code>de</code>, <code>para</code>, <code>valor</code>). Finish with a query that returns <code>id</code> and <code>saldo</code> for every account.</p>"
+  "src": "e8d8c6126978",
+  "en": "<p>Transfer 300 from Bruno's account (<code>id = 2</code>) to Ana's (<code>id = 1</code>): debit, credit and record the transfer in <code>transfers</code> (columns <code>from_account</code>, <code>to_account</code>, <code>value</code>). Finish with a query that returns <code>id</code> and <code>balance</code> for every account.</p>"
  },
  "c18-1/11:hints/0": {
   "src": "885b4f97daa1",
   "en": "Two <code>UPDATE</code>s and one <code>INSERT</code>. The checker already runs everything in a rolled-back transaction, so you don't need <code>BEGIN</code>."
  },
  "c18-1/11/x0:html": {
-  "src": "5b425f45396a",
-  "en": "<p>Notice that the final query doesn't include <code>transferencias.id</code>: it comes from a sequence (<code>GENERATED ALWAYS AS IDENTITY</code>), and sequences <strong>are not transactional</strong>. Every run, even a rolled-back one, consumes a value. If the checker compared that id, your answer and the solution would never match. It is the best-known exception to atomicity, and the next section shows why it exists.</p>"
+  "src": "0ffd5cda68e0",
+  "en": "<p>Notice that the final query doesn't include <code>transfers.id</code>: it comes from a sequence (<code>GENERATED ALWAYS AS IDENTITY</code>), and sequences <strong>are not transactional</strong>. Every run, even a rolled-back one, consumes a value. If the checker compared that id, your answer and the solution would never match. It is the best-known exception to atomicity, and the next section shows why it exists.</p>"
  },
  "c18-2:title": {
   "src": "115b582e2c5e",
@@ -144,8 +144,8 @@
   "en": "One error, and the whole transaction is unusable"
  },
  "c18-2/1:sql": {
-  "src": "b77067cc75f4",
-  "en": "BEGIN;\nUPDATE contas SET saldo = saldo + 1 WHERE id = 1;\nINSERT INTO contas VALUES (2, 'Bruno again', 10);   -- 23505: duplicate id\nSELECT saldo FROM contas WHERE id = 1;                -- 25P02\nCOMMIT;                                               -- becomes ROLLBACK\nSELECT saldo FROM contas WHERE id = 1;                -- outside the transaction: 1000",
+  "src": "5946c463c148",
+  "en": "BEGIN;\nUPDATE accounts SET balance = balance + 1 WHERE id = 1;\nINSERT INTO accounts VALUES (2, 'Bruno again', 10);   -- 23505: duplicate id\nSELECT balance FROM accounts WHERE id = 1;                -- 25P02\nCOMMIT;                                               -- becomes ROLLBACK\nSELECT balance FROM accounts WHERE id = 1;                -- outside the transaction: 1000",
   "allow": "literals"
  },
  "c18-2/2:html": {
@@ -169,7 +169,7 @@
   "en": "SAVEPOINT: atomicity in smaller pieces"
  },
  "c18-2/5:html": {
-  "src": "52d3ce37697e",
+  "src": "a8d05a409bbd",
   "en": "<p>A <code>SAVEPOINT</code> marks a point inside the transaction. <code>ROLLBACK TO SAVEPOINT name</code> undoes everything after it <strong>and takes the transaction out of the aborted state</strong>, keeping what came before. <code>RELEASE SAVEPOINT name</code> discards the mark (the work still stands; you just can't go back to that point anymore).</p>",
   "allow": "code"
  },
@@ -178,8 +178,8 @@
   "en": "Recovering from an error with SAVEPOINT"
  },
  "c18-2/6:sql": {
-  "src": "de106e1b1e93",
-  "en": "BEGIN;\nUPDATE contas SET saldo = saldo - 100 WHERE id = 1;\nSAVEPOINT antes_do_bonus;\nUPDATE contas SET saldo = saldo - 5000 WHERE id = 2;  -- 23514: violates CHECK (saldo >= 0)\nROLLBACK TO SAVEPOINT antes_do_bonus;                 -- leaves the aborted state\nUPDATE contas SET saldo = saldo + 100 WHERE id = 2;\nSELECT id, saldo FROM contas ORDER BY id;\nROLLBACK;"
+  "src": "125b648dc8c0",
+  "en": "BEGIN;\nUPDATE accounts SET balance = balance - 100 WHERE id = 1;\nSAVEPOINT before_bonus;\nUPDATE accounts SET balance = balance - 5000 WHERE id = 2;  -- 23514: violates CHECK (saldo >= 0)\nROLLBACK TO SAVEPOINT before_bonus;                 -- leaves the aborted state\nUPDATE accounts SET balance = balance + 100 WHERE id = 2;\nSELECT id, balance FROM accounts ORDER BY id;\nROLLBACK;"
  },
  "c18-2/7:html": {
   "src": "53123418dfe2",
@@ -194,8 +194,8 @@
   "en": "Nested savepoints"
  },
  "c18-2/9:sql": {
-  "src": "a943445f20c7",
-  "en": "INSERT INTO pessoas VALUES (10, 'Davi', NULL);\nSAVEPOINT s1;\nINSERT INTO pessoas VALUES (11, 'Eva', NULL);\nSAVEPOINT s2;\nINSERT INTO pessoas VALUES (12, 'Fábio', NULL);\nROLLBACK TO SAVEPOINT s1;      -- undoes Eva and Fábio; s2 no longer exists\nINSERT INTO pessoas VALUES (13, 'Gina', NULL);\nSELECT id, nome FROM pessoas ORDER BY id;",
+  "src": "10f3e1d49a94",
+  "en": "INSERT INTO people VALUES (10, 'Davi', NULL);\nSAVEPOINT s1;\nINSERT INTO people VALUES (11, 'Eva', NULL);\nSAVEPOINT s2;\nINSERT INTO people VALUES (12, 'Fábio', NULL);\nROLLBACK TO SAVEPOINT s1;      -- undoes Eva and Fábio; s2 no longer exists\nINSERT INTO people VALUES (13, 'Gina', NULL);\nSELECT id, name FROM people ORDER BY id;",
   "allow": "portuguese"
  },
  "c18-2/10:text": {
@@ -223,8 +223,8 @@
   "en": "Each row's xmin shows the subtransaction"
  },
  "c18-2/14:sql": {
-  "src": "cd96c16420ac",
-  "en": "UPDATE contas SET saldo = saldo + 1 WHERE id = 1;\nSAVEPOINT s;\nUPDATE contas SET saldo = saldo + 1 WHERE id = 2;\nSELECT pg_current_xact_id() AS xid_principal;\nSELECT id, saldo, xmin FROM contas WHERE id IN (1, 2) ORDER BY id;"
+  "src": "eaca3cf2c3b5",
+  "en": "UPDATE accounts SET balance = balance + 1 WHERE id = 1;\nSAVEPOINT s;\nUPDATE accounts SET balance = balance + 1 WHERE id = 2;\nSELECT pg_current_xact_id() AS main_xid;\nSELECT id, balance, xmin FROM accounts WHERE id IN (1, 2) ORDER BY id;"
  },
  "c18-2/15:html": {
   "src": "5a3079bdb003",
@@ -235,8 +235,8 @@
   "en": "EXCEPTION in PL/pgSQL is a savepoint"
  },
  "c18-2/16:sql": {
-  "src": "01dc0c3bc9e3",
-  "en": "DO $$\nBEGIN\n  UPDATE contas SET saldo = saldo + 10 WHERE id = 3;\n  BEGIN\n    UPDATE contas SET saldo = saldo - 99999 WHERE id = 3;   -- violates the CHECK\n  EXCEPTION WHEN check_violation THEN\n    RAISE NOTICE 'debit refused, credit of 10 kept';\n  END;\nEND $$;\nSELECT id, saldo FROM contas WHERE id = 3;",
+  "src": "03aad1a272bf",
+  "en": "DO $$\nBEGIN\n  UPDATE accounts SET balance = balance + 10 WHERE id = 3;\n  BEGIN\n    UPDATE accounts SET balance = balance - 99999 WHERE id = 3;   -- violates the CHECK\n  EXCEPTION WHEN check_violation THEN\n    RAISE NOTICE 'debit refused, credit of 10 kept';\n  END;\nEND $$;\nSELECT id, balance FROM accounts WHERE id = 3;",
   "allow": "literals"
  },
  "c18-2/17:label": {
@@ -276,8 +276,8 @@
   "en": "Undo only the wrong part"
  },
  "c18-2/22:task": {
-  "src": "16905b5f2aee",
-  "en": "<p>In a single transaction: (1) debit 100 from Ana (<code>id = 1</code>); (2) create a savepoint; (3) debit 100 from Bruno (<code>id = 2</code>); (4) realize Bruno's debit was a mistake and go back to the savepoint; (5) debit 100 from Carla (<code>id = 3</code>). Finish with <code>SELECT id, saldo FROM contas</code>.</p>"
+  "src": "ad4885ba9c5a",
+  "en": "<p>In a single transaction: (1) debit 100 from Ana (<code>id = 1</code>); (2) create a savepoint; (3) debit 100 from Bruno (<code>id = 2</code>); (4) realize Bruno's debit was a mistake and go back to the savepoint; (5) debit 100 from Carla (<code>id = 3</code>). Finish with <code>SELECT id, balance FROM accounts</code>.</p>"
  },
  "c18-2/22:hints/0": {
   "src": "75dc07551f2a",
@@ -296,8 +296,8 @@
   "en": "A stack of savepoints"
  },
  "c18-2/23:task": {
-  "src": "9ed81cf669a4",
-  "en": "<p>Insert into <code>pessoas</code> the people 20 (“Hugo”), 21 (“Iara”) and 22 (“Júlio”), with a null <code>conjuge_id</code>, creating a savepoint <code>p1</code> before Iara and a <code>p2</code> before Júlio. Then go back to <code>p2</code>, insert 23 (“Kátia”), go back to <code>p1</code> and insert 24 (“Lia”). Finish with <code>SELECT id, nome FROM pessoas</code>. Before running it, predict who is left.</p>",
+  "src": "048b9dad1189",
+  "en": "<p>Insert into <code>people</code> the people 20 (“Hugo”), 21 (“Iara”) and 22 (“Júlio”), with a null <code>spouse_id</code>, creating a savepoint <code>p1</code> before Iara and a <code>p2</code> before Júlio. Then go back to <code>p2</code>, insert 23 (“Kátia”), go back to <code>p1</code> and insert 24 (“Lia”). Finish with <code>SELECT id, name FROM people</code>. Before running it, predict who is left.</p>",
   "allow": "portuguese"
  },
  "c18-2/23:hints/0": {
@@ -370,32 +370,32 @@
   "en": "The same UPDATE, three moments of checking"
  },
  "c18-3/6:caption": {
-  "src": "7410d0971552",
-  "en": "The index on <code>posicao</code>, row by row. What changes is when somebody asks whether there are two in the same position."
+  "src": "68f371fd7d6b",
+  "en": "The index on <code>position</code>, row by row. What changes is when somebody asks whether there are two in the same position."
  },
  "c18-3/7:title": {
   "src": "aa3ebef373e4",
   "en": "Plain UNIQUE: checked row by row"
  },
  "c18-3/8:html": {
-  "src": "b8cfa1d055a4",
-  "en": "<p>The <code>fila</code> table has the same shape, but the constraint is <code>DEFERRABLE INITIALLY IMMEDIATE</code>. It is still “immediate” (checked before the statement finishes), only now at the end of the statement, as the standard requires. The same <code>UPDATE</code> goes through:</p>"
+  "src": "c4a2502df168",
+  "en": "<p>The <code>queue</code> table has the same shape, but the constraint is <code>DEFERRABLE INITIALLY IMMEDIATE</code>. It is still “immediate” (checked before the statement finishes), only now at the end of the statement, as the standard requires. The same <code>UPDATE</code> goes through:</p>"
  },
  "c18-3/9:title": {
   "src": "91661f4eca70",
   "en": "DEFERRABLE UNIQUE: checked at the end of the statement"
  },
  "c18-3/10:html": {
-  "src": "cce1bc2824ff",
-  "en": "<p>To defer until commit, the transaction asks for it explicitly. Here we swap positions 1 and 3 in two separate statements; between them, there are two rows with <code>posicao = 3</code>:</p>"
+  "src": "fe093a76323a",
+  "en": "<p>To defer until commit, the transaction asks for it explicitly. Here we swap positions 1 and 3 in two separate statements; between them, there are two rows with <code>position = 3</code>:</p>"
  },
  "c18-3/11:title": {
   "src": "f81eaacbf3bd",
   "en": "Deferring until commit with SET CONSTRAINTS"
  },
  "c18-3/11:sql": {
-  "src": "2e288fa0cf94",
-  "en": "SET CONSTRAINTS fila_posicao_key DEFERRED;\nUPDATE fila SET posicao = 3 WHERE paciente = 'Paulo';\nSELECT * FROM fila ORDER BY posicao;        -- two rows with position 3, for now\nUPDATE fila SET posicao = 1 WHERE paciente = 'Renato';\nSELECT * FROM fila ORDER BY posicao;"
+  "src": "1a8dca62468d",
+  "en": "SET CONSTRAINTS queue_position_key DEFERRED;\nUPDATE queue SET position = 3 WHERE patient = 'Paulo';\nSELECT * FROM queue ORDER BY position;        -- two rows with position 3, for now\nUPDATE queue SET position = 1 WHERE patient = 'Renato';\nSELECT * FROM queue ORDER BY position;"
  },
  "c18-3/12:html": {
   "src": "ef678cb77002",
@@ -406,8 +406,8 @@
   "en": "Forcing the deferred check"
  },
  "c18-3/13:sql": {
-  "src": "c5d9884c3de8",
-  "en": "SET CONSTRAINTS ALL DEFERRED;\nUPDATE fila SET posicao = 2 WHERE paciente = 'Paulo';\nSET CONSTRAINTS ALL IMMEDIATE;   -- the pending check runs here and fails"
+  "src": "993f5f59f6d9",
+  "en": "SET CONSTRAINTS ALL DEFERRED;\nUPDATE queue SET position = 2 WHERE patient = 'Paulo';\nSET CONSTRAINTS ALL IMMEDIATE;   -- the pending check runs here and fails"
  },
  "c18-3/14:text": {
   "src": "f7aeb9f86489",
@@ -422,8 +422,8 @@
   "en": "Inserting a cycle with a deferred FK"
  },
  "c18-3/16:sql": {
-  "src": "64bed19760fd",
-  "en": "SET CONSTRAINTS pessoas_conjuge_id_fkey DEFERRED;\nINSERT INTO pessoas VALUES (1, 'Marta', 2);\nINSERT INTO pessoas VALUES (2, 'Nuno', 1);\nSET CONSTRAINTS ALL IMMEDIATE;   -- checks now: all good\nSELECT * FROM pessoas ORDER BY id;"
+  "src": "47eea48ee015",
+  "en": "SET CONSTRAINTS people_spouse_id_fkey DEFERRED;\nINSERT INTO people VALUES (1, 'Marta', 2);\nINSERT INTO people VALUES (2, 'Nuno', 1);\nSET CONSTRAINTS ALL IMMEDIATE;   -- checks now: all good\nSELECT * FROM people ORDER BY id;"
  },
  "c18-3/17:label": {
   "src": "13919213daf3",
@@ -462,8 +462,8 @@
   "en": "<p>Write a statement that tries to make Carla's balance (<code>id = 3</code>) negative. The goal is to see PostgreSQL reject it with <code>23514</code> (<code>check_violation</code>).</p>"
  },
  "c18-3/21/x0:html": {
-  "src": "3efbf4b25952",
-  "en": "<p>The message includes the constraint's name (<code>contas_saldo_check</code>, generated automatically) and, in the <code>DETAIL</code>, the row that failed. Give constraints explicit names (<code>CONSTRAINT non_negative_balance CHECK (…)</code>): the name is what your application will use to translate the error into a message for the user.</p>",
+  "src": "5bbffe2db8ca",
+  "en": "<p>The message includes the constraint's name (<code>accounts_balance_check</code>, generated automatically) and, in the <code>DETAIL</code>, the row that failed. Give constraints explicit names (<code>CONSTRAINT non_negative_balance CHECK (…)</code>): the name is what your application will use to translate the error into a message for the user.</p>",
   "allow": "code"
  },
  "c18-3/22:num": {
@@ -475,20 +475,20 @@
   "en": "Push the ranking down without DEFERRABLE"
  },
  "c18-3/22:task": {
-  "src": "8739c887b37b",
-  "en": "<p>The <code>ranking</code> table has a <strong>non-deferrable</strong> <code>UNIQUE (posicao)</code>, and <code>UPDATE ranking SET posicao = posicao + 1</code> fails. Without changing the constraint, write statements that push every player down one position (Rita goes to 2, Saulo to 3, and so on).</p>"
+  "src": "fcb3d320455b",
+  "en": "<p>The <code>ranking</code> table has a <strong>non-deferrable</strong> <code>UNIQUE (position)</code>, and <code>UPDATE ranking SET position = position + 1</code> fails. Without changing the constraint, write statements that push every player down one position (Rita goes to 2, Saulo to 3, and so on).</p>"
  },
  "c18-3/22:hints/0": {
   "src": "6849a9055ade",
   "en": "The problem is colliding with values that still exist. Is there a range of values where nobody is?"
  },
  "c18-3/22:hints/1": {
-  "src": "2d57b533f9c0",
-  "en": "Two steps: first send everyone to negative values (<code>-(posicao + 1)</code>), then flip the sign."
+  "src": "d139b9a33da3",
+  "en": "Two steps: first send everyone to negative values (<code>-(position + 1)</code>), then flip the sign."
  },
  "c18-3/22/x0:html": {
-  "src": "1dfe8694f805",
-  "en": "<p>The negatives trick works because no intermediate value collides: the first <code>UPDATE</code> takes {1,2,3,4} to {-2,-3,-4,-5}, the second to {2,3,4,5}. An alternative that sometimes shows up online is <code>UPDATE … FROM (SELECT … ORDER BY posicao DESC)</code>, relying on the update order; that order is not guaranteed and breaks when the plan changes. With a <code>DEFERRABLE INITIALLY IMMEDIATE</code> constraint, a single <code>UPDATE</code> would be enough.</p>"
+  "src": "92849e19ed5d",
+  "en": "<p>The negatives trick works because no intermediate value collides: the first <code>UPDATE</code> takes {1,2,3,4} to {-2,-3,-4,-5}, the second to {2,3,4,5}. An alternative that sometimes shows up online is <code>UPDATE … FROM (SELECT … ORDER BY position DESC)</code>, relying on the update order; that order is not guaranteed and breaks when the plan changes. With a <code>DEFERRABLE INITIALLY IMMEDIATE</code> constraint, a single <code>UPDATE</code> would be enough.</p>"
  },
  "c18-3/23:num": {
   "src": "a986db88d593",
@@ -499,11 +499,11 @@
   "en": "Make the FK deferrable"
  },
  "c18-3/23:task": {
-  "src": "5e0171d1cd92",
-  "en": "<p>The FK from <code>transferencias.de</code> to <code>contas</code> is named <code>transferencias_de_fkey</code>. Change it to <code>DEFERRABLE INITIALLY DEFERRED</code> without recreating it.</p>"
+  "src": "efd8bfa9293f",
+  "en": "<p>The FK from <code>transfers.from_account</code> to <code>accounts</code> is named <code>transfers_from_account_fkey</code>. Change it to <code>DEFERRABLE INITIALLY DEFERRED</code> without recreating it.</p>"
  },
  "c18-3/23:hints/0": {
-  "src": "02d23d7d8d8e",
+  "src": "9c156d33aa74",
   "en": "<code>ALTER TABLE … ALTER CONSTRAINT name …</code>",
   "allow": "code"
  },
@@ -520,17 +520,17 @@
   "en": "Reverse the queue in one statement"
  },
  "c18-3/24:task": {
-  "src": "5a9717cc9470",
-  "en": "<p>Reverse the order of <code>fila</code> (Paulo, at 1, goes to 3; Renato goes to 1; Quitéria stays at 2) using <strong>a single</strong> <code>UPDATE</code>, without <code>SET CONSTRAINTS</code>. Finish with <code>SELECT posicao, paciente FROM fila</code>.</p>",
+  "src": "30c721ad8d93",
+  "en": "<p>Reverse the order of <code>queue</code> (Paulo, at 1, goes to 3; Renato goes to 1; Quitéria stays at 2) using <strong>a single</strong> <code>UPDATE</code>, without <code>SET CONSTRAINTS</code>. Finish with <code>SELECT position, patient FROM queue</code>.</p>",
   "allow": "portuguese"
  },
  "c18-3/24:hints/0": {
-  "src": "42e4af1c93ae",
-  "en": "With 3 positions, the new position is <code>4 - posicao</code>. The constraint is <code>DEFERRABLE INITIALLY IMMEDIATE</code>: when is it checked?"
+  "src": "eb59bb6efe41",
+  "en": "With 3 positions, the new position is <code>4 - position</code>. The constraint is <code>DEFERRABLE INITIALLY IMMEDIATE</code>: when is it checked?"
  },
  "c18-3/24/x0:html": {
-  "src": "11b0e6072ecd",
-  "en": "<p>It goes through because the check happens at the end of the statement, when there are no duplicates anymore. Do the same on <code>ranking</code> (<code>SET posicao = 5 - posicao</code>) and watch it fail with <code>23505</code>: the only difference between the tables is the word <code>DEFERRABLE</code>.</p>"
+  "src": "61588fb8365b",
+  "en": "<p>It goes through because the check happens at the end of the statement, when there are no duplicates anymore. Do the same on <code>ranking</code> (<code>SET position = 5 - position</code>) and watch it fail with <code>23505</code>: the only difference between the tables is the word <code>DEFERRABLE</code>.</p>"
  },
  "c18-4:title": {
   "src": "dad952493a97",
@@ -581,8 +581,8 @@
   "en": "Rollback writes WAL too"
  },
  "c18-4/8:sql": {
-  "src": "13158950b8bd",
-  "en": "SELECT set_config('guia.lsn', pg_current_wal_insert_lsn()::text, false) AS lsn_inicial;\nBEGIN;\nINSERT INTO wal_demo SELECT g, 'x' FROM generate_series(100, 1099) g;\nROLLBACK;\nINSERT INTO wal_demo VALUES (0, 'force a flush') ON CONFLICT (id) DO UPDATE SET v = EXCLUDED.v;\nSELECT \"resource_manager/record_type\" AS tipo, count, round(combined_size_percentage::numeric, 1) AS pct_bytes\nFROM pg_get_wal_stats(current_setting('guia.lsn')::pg_lsn, pg_current_wal_flush_lsn(), true)\nWHERE count > 0\nORDER BY count DESC;",
+  "src": "550746d391df",
+  "en": "SELECT set_config('guia.lsn', pg_current_wal_insert_lsn()::text, false) AS lsn_initial;\nBEGIN;\nINSERT INTO wal_demo SELECT g, 'x' FROM generate_series(100, 1099) g;\nROLLBACK;\nINSERT INTO wal_demo VALUES (0, 'force a flush') ON CONFLICT (id) DO UPDATE SET v = EXCLUDED.v;\nSELECT \"resource_manager/record_type\" AS type, count, round(combined_size_percentage::numeric, 1) AS pct_bytes\nFROM pg_get_wal_stats(current_setting('guia.lsn')::pg_lsn, pg_current_wal_flush_lsn(), true)\nWHERE count > 0\nORDER BY count DESC;",
   "allow": "literals"
  },
  "c18-4/9:html": {
@@ -947,7 +947,7 @@
   "en": "SQL"
  },
  "c18-5/12:text": {
-  "src": "f0e8c304f4cf",
+  "src": "4488640a042c",
   "en": "BEGIN ISOLATION LEVEL SERIALIZABLE;                 -- compact form\nSTART TRANSACTION ISOLATION LEVEL REPEATABLE READ;  -- standard form\nSET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SERIALIZABLE;  -- session default\nALTER ROLE reports SET default_transaction_isolation = 'repeatable read';  -- a role's default",
   "allow": "code"
  },
@@ -1000,8 +1000,8 @@
   "en": "The level comes first"
  },
  "c18-5/20:task": {
-  "src": "bbfaadfd5a90",
-  "en": "<p>Write a script that reads something from <code>contas</code> and only then tries to change the transaction's isolation level to <code>REPEATABLE READ</code>, triggering error <code>25001</code>.</p>"
+  "src": "3c13ecf0fa15",
+  "en": "<p>Write a script that reads something from <code>accounts</code> and only then tries to change the transaction's isolation level to <code>REPEATABLE READ</code>, triggering error <code>25001</code>.</p>"
  },
  "c18-5/20/x0:html": {
   "src": "4eb9d3c700c4",
@@ -1048,8 +1048,8 @@
   "en": "<p>Go back to the figure in section 5 and choose <em>lost update</em>. Both sessions read 100, A writes 150, B writes 80, and the 50 deposited are gone. The problem is not the concurrent write: PostgreSQL blocks that one, and B waits for A to finish. The problem is that the 80 was worked out outside the database, from a stale read.</p>"
  },
  "c18-6/2:html": {
-  "src": "85df413f61a5",
-  "en": "<p>The lab records this scenario and then the first fix: let the database do the math. In <code>UPDATE contas SET saldo = saldo - 20</code>, the expression is evaluated against the row version that the <code>UPDATE</code> actually locks. If the row changed while it was waiting for the lock, PostgreSQL rereads the new version before applying the expression.</p>"
+  "src": "5ca5bac190dd",
+  "en": "<p>The lab records this scenario and then the first fix: let the database do the math. In <code>UPDATE accounts SET balance = balance - 20</code>, the expression is evaluated against the row version that the <code>UPDATE</code> actually locks. If the row changed while it was waiting for the lock, PostgreSQL rereads the new version before applying the expression.</p>"
  },
  "c18-6/3:title": {
   "src": "924abacb53da",
@@ -1072,8 +1072,8 @@
   "en": "Withdrawal with a guard, in one statement"
  },
  "c18-6/7:sql": {
-  "src": "6aec2552cb81",
-  "en": "UPDATE contas\nSET saldo = saldo - 700\nWHERE id = 1 AND saldo >= 700\nRETURNING id, saldo;\n\n-- A second attempt finds a balance of 300 and updates nothing (UPDATE 0)\nUPDATE contas\nSET saldo = saldo - 700\nWHERE id = 1 AND saldo >= 700\nRETURNING id, saldo;"
+  "src": "bd15eeccd275",
+  "en": "UPDATE accounts\nSET balance = balance - 700\nWHERE id = 1 AND balance >= 700\nRETURNING id, balance;\n\n-- A second attempt finds a balance of 300 and updates nothing (UPDATE 0)\nUPDATE accounts\nSET balance = balance - 700\nWHERE id = 1 AND balance >= 700\nRETURNING id, balance;"
  },
  "c18-6/8:html": {
   "src": "9ccbd19b9c45",
@@ -1116,8 +1116,8 @@
   "en": "REPEATABLE READ detects the lost update with 40001"
  },
  "c18-6/18:html": {
-  "src": "f3668d0b4bd3",
-  "en": "<p>The error appears even if B uses <code>SET saldo = saldo - 20</code>: in <code>REPEATABLE READ</code>, any attempt to change or lock (<code>FOR UPDATE</code>) a row modified by a transaction that committed after your snapshot fails. If A had done a <code>ROLLBACK</code>, B would proceed normally: the error only exists when there actually is a committed concurrent write.</p>"
+  "src": "d828593e7a0d",
+  "en": "<p>The error appears even if B uses <code>SET balance = balance - 20</code>: in <code>REPEATABLE READ</code>, any attempt to change or lock (<code>FOR UPDATE</code>) a row modified by a transaction that committed after your snapshot fails. If A had done a <code>ROLLBACK</code>, B would proceed normally: the error only exists when there actually is a committed concurrent write.</p>"
  },
  "c18-6/19:text": {
   "src": "625016e0c657",
@@ -1132,12 +1132,12 @@
   "en": "Optimistic locking"
  },
  "c18-6/21:sql": {
-  "src": "a750daa2bbcc",
-  "en": "-- The screen read: sku CAN-001, quantity 10, version 3\nUPDATE estoque\nSET quantidade = 8, versao = versao + 1\nWHERE sku = 'CAN-001' AND versao = 3\nRETURNING sku, quantidade, versao;\n\n-- Another screen, which also read version 3, tries to save later: 0 rows\nUPDATE estoque\nSET quantidade = 9, versao = versao + 1\nWHERE sku = 'CAN-001' AND versao = 3\nRETURNING sku, quantidade, versao;"
+  "src": "b2a1cc2f2260",
+  "en": "-- The screen read: sku CAN-001, quantity 10, version 3\nUPDATE stock\nSET quantity = 8, version = version + 1\nWHERE sku = 'CAN-001' AND version = 3\nRETURNING sku, quantity, version;\n\n-- Another screen, which also read version 3, tries to save later: 0 rows\nUPDATE stock\nSET quantity = 9, version = version + 1\nWHERE sku = 'CAN-001' AND version = 3\nRETURNING sku, quantity, version;"
  },
  "c18-6/22:html": {
-  "src": "d2627af8f923",
-  "en": "<p>This is what JPA/Hibernate does with <code>@Version</code> and TypeORM with <code>@VersionColumn</code>. The second write doesn't silently lose data: it gets zero rows, and the application decides (reload, merge, show the conflict). In <code>READ COMMITTED</code>, if both arrive at the same time, the second waits for the lock, re-evaluates <code>versao = 3</code> against the new version (now 4) and updates nothing, which is exactly what you want.</p>"
+  "src": "802184b9304a",
+  "en": "<p>This is what JPA/Hibernate does with <code>@Version</code> and TypeORM with <code>@VersionColumn</code>. The second write doesn't silently lose data: it gets zero rows, and the application decides (reload, merge, show the conflict). In <code>READ COMMITTED</code>, if both arrive at the same time, the second waits for the lock, re-evaluates <code>version = 3</code> against the new version (now 4) and updates nothing, which is exactly what you want.</p>"
  },
  "c18-6/23:num": {
   "src": "92ca2f1402eb",
@@ -1148,16 +1148,16 @@
   "en": "Atomic withdrawal"
  },
  "c18-6/23:task": {
-  "src": "19d335d3516d",
-  "en": "<p>Write <strong>a single statement</strong> that debits 300 from Bruno's account (<code>id = 2</code>, balance 500) and 300 from Carla's account (<code>id = 3</code>, balance 250), each <strong>only if its own balance is sufficient</strong>, and returns the <code>id</code> and the resulting <code>saldo</code> of the accounts that were debited.</p>"
+  "src": "e8ec0ffe4507",
+  "en": "<p>Write <strong>a single statement</strong> that debits 300 from Bruno's account (<code>id = 2</code>, balance 500) and 300 from Carla's account (<code>id = 3</code>, balance 250), each <strong>only if its own balance is sufficient</strong>, and returns the <code>id</code> and the resulting <code>balance</code> of the accounts that were debited.</p>"
  },
  "c18-6/23:hints/0": {
   "src": "22818e5debbd",
   "en": "Condition in the <code>WHERE</code>, math in the <code>SET</code>, and <code>RETURNING</code>."
  },
  "c18-6/23/x0:html": {
-  "src": "b29c506c8cc5",
-  "en": "<p>Even without the guard, the <code>CHECK (saldo &gt;= 0)</code> would prevent a negative balance, but through an error (<code>23514</code>), which aborts the transaction: Carla's account would take Bruno's debit down with it. The guard in the <code>WHERE</code> turns “insufficient funds” into a normal result (zero rows), which the application handles without an exception and without losing the rest of the transaction. The <code>CHECK</code> stays there as a safety net.</p>"
+  "src": "5bf26bb058e1",
+  "en": "<p>Even without the guard, the <code>CHECK (balance &gt;= 0)</code> would prevent a negative balance, but through an error (<code>23514</code>), which aborts the transaction: Carla's account would take Bruno's debit down with it. The guard in the <code>WHERE</code> turns “insufficient funds” into a normal result (zero rows), which the application handles without an exception and without losing the rest of the transaction. The <code>CHECK</code> stays there as a safety net.</p>"
  },
  "c18-6/24:num": {
   "src": "1cea257ee243",
@@ -1168,16 +1168,16 @@
   "en": "Optimistic version"
  },
  "c18-6/24:task": {
-  "src": "ceaa4db4eafa",
-  "en": "<p>The inventory screen read two items: <code>CAD-002</code> with <code>versao = 1</code> and <code>CAN-001</code> with <code>versao = 2</code>. The user sold 3 units of each. Write a single optimistic <code>UPDATE</code> that saves the new quantity (computed in the database from the current one), increments the version and only applies to the items nobody has touched since they were read. Return <code>sku</code>, <code>quantidade</code>, <code>versao</code>.</p>"
+  "src": "f64e1567c786",
+  "en": "<p>The inventory screen read two items: <code>CAD-002</code> with <code>version = 1</code> and <code>CAN-001</code> with <code>version = 2</code>. The user sold 3 units of each. Write a single optimistic <code>UPDATE</code> that saves the new quantity (computed in the database from the current one), increments the version and only applies to the items nobody has touched since they were read. Return <code>sku</code>, <code>quantity</code>, <code>version</code>.</p>"
  },
  "c18-6/24:hints/0": {
-  "src": "461f8e695098",
-  "en": "The version condition goes in the <code>WHERE</code>, together with each item's <code>sku</code>: <code>(sku, versao) IN (…)</code> compares both at once. <code>versao = versao + 1</code> goes in the <code>SET</code>."
+  "src": "42ea497c3577",
+  "en": "The version condition goes in the <code>WHERE</code>, together with each item's <code>sku</code>: <code>(sku, version) IN (…)</code> compares both at once. <code>version = version + 1</code> goes in the <code>SET</code>."
  },
  "c18-6/24/x0:html": {
-  "src": "cc1f70df06c6",
-  "en": "<p>Only <code>CAD-002</code> comes back. <code>CAN-001</code> is already at version 3: someone changed it after the read, and the application notices from the missing row, rereads the item and decides again. With the version checked, it makes no difference whether you write the quantity computed on the screen or <code>quantidade - 3</code>: if the version matched, nobody touched the row. Computing in the database is the more robust form because it stays correct even if someone forgets the version check somewhere else in the code. A variant without an extra column uses <code>xmin</code> as the version (<code>WHERE … AND xmin = '1234'</code>), but <code>xmin</code> changes with any update, including to irrelevant columns, and doesn't survive a dump and restore.</p>"
+  "src": "71070003fd61",
+  "en": "<p>Only <code>CAD-002</code> comes back. <code>CAN-001</code> is already at version 3: someone changed it after the read, and the application notices from the missing row, rereads the item and decides again. With the version checked, it makes no difference whether you write the quantity computed on the screen or <code>quantity - 3</code>: if the version matched, nobody touched the row. Computing in the database is the more robust form because it stays correct even if someone forgets the version check somewhere else in the code. A variant without an extra column uses <code>xmin</code> as the version (<code>WHERE … AND xmin = '1234'</code>), but <code>xmin</code> changes with any update, including to irrelevant columns, and doesn't survive a dump and restore.</p>"
  },
  "c18-6/25:num": {
   "src": "2d52d196a987",
@@ -1188,16 +1188,16 @@
   "en": "Predict the lab"
  },
  "c18-6/25:task": {
-  "src": "055129346f75",
-  "en": "<p>In the lab “REPEATABLE READ detects the lost update”, suppose two changes: at step 6, B runs <code>UPDATE contas SET saldo = saldo - 20 WHERE id = 1</code> (atomic), and at step 7, A does <code>ROLLBACK</code> instead of <code>COMMIT</code>. What happens to B in each variation on its own, and what is the balance at the end, before any retry?</p><p>Answer by replacing the values in the <code>VALUES</code>: in the column <code>b</code>, <code>40001</code> if B gets the error or <code>ok</code> if B commits.</p>"
+  "src": "a8bf279a8c44",
+  "en": "<p>In the lab “REPEATABLE READ detects the lost update”, suppose two changes: at step 6, B runs <code>UPDATE accounts SET balance = balance - 20 WHERE id = 1</code> (atomic), and at step 7, A does <code>ROLLBACK</code> instead of <code>COMMIT</code>. What happens to B in each variation on its own, and what is the balance at the end, before any retry?</p><p>Answer by replacing the values in the <code>VALUES</code>: in the column <code>b</code>, <code>40001</code> if B gets the error or <code>ok</code> if B commits.</p>"
  },
  "c18-6/25:starter": {
-  "src": "0af19958f04f",
-  "en": "SELECT *\nFROM (VALUES\n  (1, '?', 0),   -- B atomic, A runs COMMIT\n  (2, '?', 0)    -- B writes 80, A runs ROLLBACK\n) AS v (variacao, b, saldo_final);"
+  "src": "45d967da26e8",
+  "en": "SELECT *\nFROM (VALUES\n  (1, '?', 0),   -- B atomic, A runs COMMIT\n  (2, '?', 0)    -- B writes 80, A runs ROLLBACK\n) AS v (change, b, final_balance);"
  },
  "c18-6/25:solution": {
-  "src": "55478d56b7b0",
-  "en": "SELECT *\nFROM (VALUES\n  (1, '40001', 150),   -- B atomic, A runs COMMIT: B gets the error anyway\n  (2, 'ok', 80)        -- B writes 80, A runs ROLLBACK: B goes on, and 80 is correct\n) AS v (variacao, b, saldo_final);"
+  "src": "7bcdf8e110d5",
+  "en": "SELECT *\nFROM (VALUES\n  (1, '40001', 150),   -- B atomic, A runs COMMIT: B gets the error anyway\n  (2, 'ok', 80)        -- B writes 80, A runs ROLLBACK: B goes on, and 80 is correct\n) AS v (change, b, final_balance);"
  },
  "c18-6/25/x0:html": {
   "src": "d85435dc53d2",
@@ -1212,24 +1212,24 @@
   "en": "A transfer in a single statement"
  },
  "c18-6/26:task": {
-  "src": "ef2dfbb03db7",
-  "en": "<p>Using a CTE with <code>UPDATE … RETURNING</code> (a <em>data-modifying CTE</em>), write <strong>a single statement</strong> that collects, for Ana (1), 300 from Bruno (2) and 300 from Carla (3): each of them is debited only if they have the funds, Ana receives the sum of what was actually debited, and <code>transferencias</code> gets one row (<code>de</code>, <code>para</code>, <code>valor</code>) per debit made. The checker compares the balances and the transfers.</p>"
+  "src": "e118b2100312",
+  "en": "<p>Using a CTE with <code>UPDATE … RETURNING</code> (a <em>data-modifying CTE</em>), write <strong>a single statement</strong> that collects, for Ana (1), 300 from Bruno (2) and 300 from Carla (3): each of them is debited only if they have the funds, Ana receives the sum of what was actually debited, and <code>transfers</code> gets one row (<code>from_account</code>, <code>to_account</code>, <code>value</code>) per debit made. The checker compares the balances and the transfers.</p>"
  },
  "c18-6/26:hints/0": {
-  "src": "db22fd2d8320",
-  "en": "Three chained parts: <code>debito</code> with <code>RETURNING id</code>, <code>credito</code> adding <code>300 * (SELECT count(*) FROM debito)</code>, and the <code>INSERT … SELECT … FROM debito</code>."
+  "src": "380afa9000ef",
+  "en": "Three chained parts: <code>debito</code> with <code>RETURNING id</code>, <code>credito</code> adding <code>300 * (SELECT count(*) FROM debit)</code>, and the <code>INSERT … SELECT … FROM debit</code>."
  },
  "c18-6/26/x0:html": {
-  "src": "85697d49029e",
-  "en": "<p>A single statement is an autocommit transaction, so there is no window between debit and credit. An important detail: all parts of a data-modifying CTE see the <strong>same snapshot</strong>, taken before any of them runs. If the final query ran <code>SELECT saldo FROM contas</code>, it would see the <em>old</em> balances; to see the effect, use <code>RETURNING</code>. And two CTEs must not change the same row: the result is unpredictable.</p>"
+  "src": "dc2ad6cbee5b",
+  "en": "<p>A single statement is an autocommit transaction, so there is no window between debit and credit. An important detail: all parts of a data-modifying CTE see the <strong>same snapshot</strong>, taken before any of them runs. If the final query ran <code>SELECT balance FROM accounts</code>, it would see the <em>old</em> balances; to see the effect, use <code>RETURNING</code>. And two CTEs must not change the same row: the result is unpredictable.</p>"
  },
  "c18-6/27:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
  "c18-6/27:question": {
-  "src": "76533148380f",
-  "en": "An endpoint does, in <code>READ COMMITTED</code>: <code>SELECT estoque FROM produtos WHERE id = $1</code>; if <code>estoque &gt;= qty</code>, it runs <code>UPDATE produtos SET estoque = $new WHERE id = $1</code> with <code>$new</code> computed in Node. Under load, the stock ends up wrong. Which change, <strong>on its own</strong>, does not fix it?",
+  "src": "6c53f5894fd8",
+  "en": "An endpoint does, in <code>READ COMMITTED</code>: <code>SELECT stock FROM products WHERE id = $1</code>; if <code>stock &gt;= qty</code>, it runs <code>UPDATE products SET stock = $new WHERE id = $1</code> with <code>$new</code> computed in Node. Under load, the stock ends up wrong. Which change, <strong>on its own</strong>, does not fix it?",
   "allow": "code"
  },
  "c18-6/27:why": {
@@ -1237,8 +1237,8 @@
   "en": "<p>The <code>CHECK</code> prevents negative stock, but it doesn't prevent the lost update: two sales of 1 unit against a stock of 5 write 4 and 4, and both pass the <code>CHECK</code>. The other three options eliminate the window between read and write: the conditional <code>UPDATE</code> does the math in the database, <code>FOR UPDATE</code> locks the row on read, and <code>REPEATABLE READ</code> detects the conflict and forces a retry.</p>"
  },
  "c18-6/27:options/A": {
-  "src": "89c9bada40d7",
-  "en": "Replace the <code>UPDATE</code> with <code>SET estoque = estoque - $qty WHERE id = $1 AND estoque &gt;= $qty</code> and drop the <code>SELECT</code>.",
+  "src": "485a11a243fb",
+  "en": "Replace the <code>UPDATE</code> with <code>SET stock = stock - $qty WHERE id = $1 AND stock &gt;= $qty</code> and drop the <code>SELECT</code>.",
   "allow": "code"
  },
  "c18-6/27:options/B": {
@@ -1246,8 +1246,8 @@
   "en": "Add <code>FOR UPDATE</code> to the <code>SELECT</code>, inside an explicit transaction."
  },
  "c18-6/27:options/D": {
-  "src": "59225dca27e8",
-  "en": "Add a <code>CHECK (estoque &gt;= 0)</code> to the table."
+  "src": "d531ab305fca",
+  "en": "Add a <code>CHECK (stock &gt;= 0)</code> to the table."
  },
  "c18-6/27:options/C": {
   "src": "cdb37c68f846",
@@ -1334,12 +1334,12 @@
   "en": "SIReadLocks: PK lookup versus Seq Scan"
  },
  "c18-7/18:html": {
-  "src": "03a697b82370",
-  "en": "<p>The PK lookup records one lock on the tuple read and another on the index page that was traversed (the index page lock is what detects an <code>INSERT</code> of a new doctor into the range that was read, that is, a phantom). The <code>count(*)</code> does a Seq Scan and takes the whole <code>plantao</code> relation; the tuple lock, now covered by the relation lock, disappears from the list (the index page lock stays, because it belongs to another relation). On large tables, indexes on the <code>WHERE</code> columns greatly reduce SSI's false positives.</p>"
+  "src": "d579fa4de4d5",
+  "en": "<p>The PK lookup records one lock on the tuple read and another on the index page that was traversed (the index page lock is what detects an <code>INSERT</code> of a new doctor into the range that was read, that is, a phantom). The <code>count(*)</code> does a Seq Scan and takes the whole <code>on_call_shifts</code> relation; the tuple lock, now covered by the relation lock, disappears from the list (the index page lock stays, because it belongs to another relation). On large tables, indexes on the <code>WHERE</code> columns greatly reduce SSI's false positives.</p>"
  },
  "c18-7/19:html": {
-  "src": "512248810009",
-  "en": "<p>The <code>enable_seqscan = off</code> is only there because <code>plantao</code> has three rows. After an <code>ANALYZE</code>, the planner knows that and prefers to read the whole table even to look up one doctor, and the first query would already mark the relation.</p>"
+  "src": "cb7fa9bb275f",
+  "en": "<p>The <code>enable_seqscan = off</code> is only there because <code>on_call_shifts</code> has three rows. After an <code>ANALYZE</code>, the planner knows that and prefers to read the whole table even to look up one doctor, and the first query would already mark the relation.</p>"
  },
  "c18-7/20:label": {
   "src": "13919213daf3",
@@ -1366,16 +1366,16 @@
   "en": "Lock the rows the rule reads"
  },
  "c18-7/23:sql": {
-  "src": "a4cdbd872e15",
-  "en": "SELECT medico FROM plantao WHERE de_plantao ORDER BY medico FOR UPDATE;\n-- the application counts the locked rows; if there are 2 or more, Alice can leave\nUPDATE plantao SET de_plantao = false WHERE medico = 'Alice';\nSELECT * FROM plantao ORDER BY medico;"
+  "src": "de2a31415273",
+  "en": "SELECT doctor FROM on_call_shifts WHERE on_call ORDER BY doctor FOR UPDATE;\n-- the application counts the locked rows; if there are 2 or more, Alice can leave\nUPDATE on_call_shifts SET on_call = false WHERE doctor = 'Alice';\nSELECT * FROM on_call_shifts ORDER BY doctor;"
  },
  "c18-7/24:html": {
   "src": "af1a18a0f0eb",
   "en": "<p>With <code>FOR UPDATE</code>, Bob's transaction blocks on the read until Alice commits. When it wakes up, PostgreSQL rechecks each locked row against the <code>WHERE</code>: Alice is no longer on call and drops out of the result. Bob gets only his own row, counts 1 and gives up. The <code>ORDER BY</code> isn't cosmetic: always locking in the same order avoids a deadlock between the two transactions.</p>"
  },
  "c18-7/25:html": {
-  "src": "ffb33843c7bc",
-  "en": "<p>This trick fails when the rule depends on rows that <strong>don't exist yet</strong> (“no booking overlapping this time slot”): there is nothing to lock. Then the options are a parent row to lock (the room, the shift), an advisory lock with a key derived from the resource, or a constraint that expresses the rule. For overlapping ranges, there is one: <code>EXCLUDE USING gist (sala WITH =, periodo WITH &amp;&amp;)</code>.</p>"
+  "src": "dabdb3b5922f",
+  "en": "<p>This trick fails when the rule depends on rows that <strong>don't exist yet</strong> (“no booking overlapping this time slot”): there is nothing to lock. Then the options are a parent row to lock (the room, the shift), an advisory lock with a key derived from the resource, or a constraint that expresses the rule. For overlapping ranges, there is one: <code>EXCLUDE USING gist (room WITH =, period WITH &amp;&amp;)</code>.</p>"
  },
  "c18-7/26:num": {
   "src": "9de7c5678468",
@@ -1386,8 +1386,8 @@
   "en": "What locks did your read leave behind?"
  },
  "c18-7/26:task": {
-  "src": "a3459473a819",
-  "en": "<p>In <code>SERIALIZABLE</code>, read Caio's row in <code>plantao</code> by primary key and then list your session's SIReadLocks: columns <code>locktype</code> and <code>relation</code> (converted to text with <code>::regclass::text</code>). The table is so small that the planner may prefer to read it whole: start with <code>SET LOCAL enable_seqscan = off</code>.</p>"
+  "src": "cc2f8c8ceead",
+  "en": "<p>In <code>SERIALIZABLE</code>, read Caio's row in <code>on_call_shifts</code> by primary key and then list your session's SIReadLocks: columns <code>locktype</code> and <code>relation</code> (converted to text with <code>::regclass::text</code>). The table is so small that the planner may prefer to read it whole: start with <code>SET LOCAL enable_seqscan = off</code>.</p>"
  },
  "c18-7/26:hints/0": {
   "src": "3254aa1b94af",
@@ -1398,8 +1398,8 @@
   "en": "Filter <code>pg_locks</code> by <code>pid = pg_backend_pid()</code> and <code>mode = 'SIReadLock'</code>."
  },
  "c18-7/26/x0:html": {
-  "src": "3c4bc18495b4",
-  "en": "<p>Two rows: <code>tuple</code> on <code>plantao</code> and <code>page</code> on <code>plantao_pkey</code>. The tuple lock detects someone changing Caio's row; the index page lock detects someone inserting a key into the stretch of the index the lookup traversed. Change the query to <code>WHERE NOT de_plantao</code> (no index) and watch everything turn into a single <code>relation</code> lock.</p>"
+  "src": "9180836de3fb",
+  "en": "<p>Two rows: <code>tuple</code> on <code>on_call_shifts</code> and <code>page</code> on <code>on_call_shifts_pkey</code>. The tuple lock detects someone changing Caio's row; the index page lock detects someone inserting a key into the stretch of the index the lookup traversed. Change the query to <code>WHERE NOT on_call</code> (no index) and watch everything turn into a single <code>relation</code> lock.</p>"
  },
  "c18-7/27:num": {
   "src": "4f752f8ee69c",
@@ -1410,16 +1410,16 @@
   "en": "Room booking without SERIALIZABLE"
  },
  "c18-7/27:task": {
-  "src": "99ec83c49794",
-  "en": "<p>A table <code>reservas(sala_id, inicio, fim)</code> receives concurrent inserts in <code>READ COMMITTED</code>. The application runs <code>SELECT count(*) FROM reservas WHERE sala_id = $1 AND inicio &lt; $fim AND fim &gt; $inicio</code> and inserts if it returns zero. Explain why <code>SELECT … FOR UPDATE</code> doesn't solve it, and propose two solutions that do.</p>"
+  "src": "12c5244b04c5",
+  "en": "<p>A table <code>bookings(room_id, starts_at, ends_at)</code> receives concurrent inserts in <code>READ COMMITTED</code>. The application runs <code>SELECT count(*) FROM bookings WHERE room_id = $1 AND starts_at &lt; $ends_at AND ends_at &gt; $starts_at</code> and inserts if it returns zero. Explain why <code>SELECT … FOR UPDATE</code> doesn't solve it, and propose two solutions that do.</p>"
  },
  "c18-7/27:solution": {
-  "src": "72619998f8a3",
-  "en": "CREATE TABLE reservas (sala_id int NOT NULL, inicio timestamptz NOT NULL, fim timestamptz NOT NULL, CHECK (fim > inicio));\n-- 1) Exclusion constraint (the best):\nALTER TABLE reservas ADD COLUMN periodo tstzrange GENERATED ALWAYS AS (tstzrange(inicio, fim)) STORED;\nCREATE EXTENSION IF NOT EXISTS btree_gist;\nALTER TABLE reservas ADD CONSTRAINT sem_sobreposicao EXCLUDE USING gist (sala_id WITH =, periodo WITH &&);\n-- 2) Materialize the conflict in a parent row:\n--    BEGIN; SELECT 1 FROM salas WHERE id = $1 FOR UPDATE; SELECT count(*) ...; INSERT ...; COMMIT;\n--    (or pg_advisory_xact_lock($1) in place of FOR UPDATE)"
+  "src": "d495e56ad7e2",
+  "en": "CREATE TABLE bookings (room_id int NOT NULL, starts_at timestamptz NOT NULL, ends_at timestamptz NOT NULL, CHECK (ends_at > starts_at));\n-- 1) Exclusion constraint (the best):\nALTER TABLE bookings ADD COLUMN period tstzrange GENERATED ALWAYS AS (tstzrange(starts_at, ends_at)) STORED;\nCREATE EXTENSION IF NOT EXISTS btree_gist;\nALTER TABLE bookings ADD CONSTRAINT without_overlap EXCLUDE USING gist (room_id WITH =, period WITH &&);\n-- 2) Materialize the conflict in a parent row:\n--    BEGIN; SELECT 1 FROM salas WHERE id = $1 FOR UPDATE; SELECT count(*) ...; INSERT ...; COMMIT;\n--    (or pg_advisory_xact_lock($1) in place of FOR UPDATE)"
  },
  "c18-7/27/x0:html": {
-  "src": "afb3bb2a16f3",
-  "en": "<p>With <code>count(*)</code>, PostgreSQL rejects <code>FOR UPDATE</code>: the result of an aggregate doesn't point back to the table's rows, so there is nothing to lock. Switching the query to <code>SELECT sala_id … FOR UPDATE</code> and counting in the application doesn't solve it either. The conflict is about a row that doesn't exist yet: when the two transactions run the <code>SELECT</code>, there is no overlapping booking, so <code>FOR UPDATE</code> locks zero rows and both insert. The <code>EXCLUDE</code> constraint solves it in the index, which makes the concurrent inserts conflict (the second waits for the first and fails with <code>23P01</code>). The parent row (or advisory lock) serializes all bookings for the same room; it is simpler to understand, but it also serializes bookings that don't overlap. A third option is to run these transactions in <code>SERIALIZABLE</code>, with retry.</p>"
+  "src": "13451d6e8c85",
+  "en": "<p>With <code>count(*)</code>, PostgreSQL rejects <code>FOR UPDATE</code>: the result of an aggregate doesn't point back to the table's rows, so there is nothing to lock. Switching the query to <code>SELECT room_id … FOR UPDATE</code> and counting in the application doesn't solve it either. The conflict is about a row that doesn't exist yet: when the two transactions run the <code>SELECT</code>, there is no overlapping booking, so <code>FOR UPDATE</code> locks zero rows and both insert. The <code>EXCLUDE</code> constraint solves it in the index, which makes the concurrent inserts conflict (the second waits for the first and fails with <code>23P01</code>). The parent row (or advisory lock) serializes all bookings for the same room; it is simpler to understand, but it also serializes bookings that don't overlap. A third option is to run these transactions in <code>SERIALIZABLE</code>, with retry.</p>"
  },
  "c18-7/28:label": {
   "src": "50c498779dda",
@@ -1454,8 +1454,8 @@
   "en": "Quick check"
  },
  "c18-7/29:question": {
-  "src": "04852db4c759",
-  "en": "A report in <code>READ COMMITTED</code> runs <code>SELECT sum(valor) FROM pagamentos</code> and then <code>SELECT sum(total) FROM pedidos</code>, and the numbers sometimes “don't add up” by a few cents. Which anomaly is it, and what is the cheapest fix?"
+  "src": "2fe7be661791",
+  "en": "A report in <code>READ COMMITTED</code> runs <code>SELECT sum(value) FROM payments</code> and then <code>SELECT sum(total) FROM orders</code>, and the numbers sometimes “don't add up” by a few cents. Which anomaly is it, and what is the cheapest fix?"
  },
  "c18-7/29:why": {
   "src": "0e97053a8a09",
@@ -1514,8 +1514,8 @@
   "en": "When re-evaluation matters"
  },
  "c18-8/7:html": {
-  "src": "05cb42139038",
-  "en": "<ul>\n  <li><strong>Guards on the row itself work.</strong> <code>WHERE saldo &gt;= 80</code>, <code>WHERE versao = 3</code>, <code>WHERE status = 'pendente'</code>: the condition is checked again on the version that is about to be changed. That is why job queues with <code>UPDATE … WHERE status = 'pendente'</code> don't run the same job twice.</li>\n  <li><strong>Conditions that depend on <em>other</em> rows are not fully rechecked.</strong> In an <code>UPDATE … FROM other_table</code> or with a subquery, the unlocked rows from the other tables are reused as they were read in the original snapshot. <code>UPDATE produtos SET preco = preco * 1.1 WHERE categoria_id IN (SELECT id FROM categorias WHERE active)</code> doesn't notice a category deactivated in the meantime.</li>\n  <li><strong>Rows that start satisfying the <code>WHERE</code> are missed</strong>, as in the lab. A bulk update running concurrently with another bulk update can leave rows behind.</li>\n  <li><strong>Subqueries are not rerun.</strong> In <code>UPDATE jobs … WHERE id = (SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 1)</code>, the subquery picks an id in the original snapshot; if another transaction took that job, the recheck only looks at the chosen row, and the statement updates zero rows (or, without the status condition in the outer <code>WHERE</code>, processes the job again). <a href=\"#c20-5\">Chapter 20</a> records this on a job queue.</li>\n</ul>",
+  "src": "db3962b12b99",
+  "en": "<ul>\n  <li><strong>Guards on the row itself work.</strong> <code>WHERE balance &gt;= 80</code>, <code>WHERE version = 3</code>, <code>WHERE status = 'pendente'</code>: the condition is checked again on the version that is about to be changed. That is why job queues with <code>UPDATE … WHERE status = 'pendente'</code> don't run the same job twice.</li>\n  <li><strong>Conditions that depend on <em>other</em> rows are not fully rechecked.</strong> In an <code>UPDATE … FROM other_table</code> or with a subquery, the unlocked rows from the other tables are reused as they were read in the original snapshot. <code>UPDATE products SET price = price * 1.1 WHERE category_id IN (SELECT id FROM categories WHERE active)</code> doesn't notice a category deactivated in the meantime.</li>\n  <li><strong>Rows that start satisfying the <code>WHERE</code> are missed</strong>, as in the lab. A bulk update running concurrently with another bulk update can leave rows behind.</li>\n  <li><strong>Subqueries are not rerun.</strong> In <code>UPDATE jobs … WHERE id = (SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 1)</code>, the subquery picks an id in the original snapshot; if another transaction took that job, the recheck only looks at the chosen row, and the statement updates zero rows (or, without the status condition in the outer <code>WHERE</code>, processes the job again). <a href=\"#c20-5\">Chapter 20</a> records this on a job queue.</li>\n</ul>",
   "allow": "code"
  },
  "c18-8/8:label": {
@@ -1563,16 +1563,16 @@
   "en": "Upsert with a count"
  },
  "c18-8/12:task": {
-  "src": "22633f705581",
-  "en": "<p>Using <code>INSERT … ON CONFLICT</code>, record the arrival of 6 units of sku <code>MES-003</code> (which already exists with quantity 0) and 2 units of the new sku <code>LUM-004</code>, adding to the existing quantity when the sku already exists and incrementing the version in that case. Return <code>sku</code>, <code>quantidade</code> and <code>versao</code> of the affected rows.</p>"
+  "src": "d821348279fe",
+  "en": "<p>Using <code>INSERT … ON CONFLICT</code>, record the arrival of 6 units of sku <code>MONTH-003</code> (which already exists with quantity 0) and 2 units of the new sku <code>LUM-004</code>, adding to the existing quantity when the sku already exists and incrementing the version in that case. Return <code>sku</code>, <code>quantity</code> and <code>version</code> of the affected rows.</p>"
  },
  "c18-8/12:hints/0": {
   "src": "2a37cd9ffcc8",
   "en": "A single <code>INSERT … VALUES (…), (…)</code> with <code>ON CONFLICT (sku) DO UPDATE</code>; <code>EXCLUDED</code> is the proposed row."
  },
  "c18-8/12/x0:html": {
-  "src": "e388a3445b1a",
-  "en": "<p><code>MES-003</code> comes back with quantity 6 and version 8; <code>LUM-004</code> is inserted with the default version 1. An <code>INSERT … ON CONFLICT</code> can't affect the same row twice in the same statement: if the list had <code>MES-003</code> twice, PostgreSQL would reject it with <code>21000</code> (“ON CONFLICT DO UPDATE command cannot affect row a second time”). Aggregate first, with <code>SELECT sku, sum(q) … GROUP BY sku</code>.</p>"
+  "src": "168153d0495e",
+  "en": "<p><code>MONTH-003</code> comes back with quantity 6 and version 8; <code>LUM-004</code> is inserted with the default version 1. An <code>INSERT … ON CONFLICT</code> can't affect the same row twice in the same statement: if the list had <code>MONTH-003</code> twice, PostgreSQL would reject it with <code>21000</code> (“ON CONFLICT DO UPDATE command cannot affect row a second time”). Aggregate first, with <code>SELECT sku, sum(q) … GROUP BY sku</code>.</p>"
  },
  "c18-9:title": {
   "src": "f35824caff79",
@@ -1603,8 +1603,8 @@
   "en": "The transaction itself is not visible through the snapshot"
  },
  "c18-9/5:sql": {
-  "src": "3d6952129c7b",
-  "en": "UPDATE contas SET saldo = saldo WHERE id = 1;\nSELECT pg_current_xact_id() AS meu_xid,\n       pg_current_snapshot() AS snapshot,\n       pg_visible_in_snapshot(pg_current_xact_id(), pg_current_snapshot()) AS meu_xid_visivel;\nSELECT saldo FROM contas WHERE id = 1;   -- but I see what I wrote"
+  "src": "079b9f6388ed",
+  "en": "UPDATE accounts SET balance = balance WHERE id = 1;\nSELECT pg_current_xact_id() AS my_xid,\n       pg_current_snapshot() AS snapshot,\n       pg_visible_in_snapshot(pg_current_xact_id(), pg_current_snapshot()) AS my_xid_visible;\nSELECT balance FROM accounts WHERE id = 1;   -- but I see what I wrote"
  },
  "c18-9/6:html": {
   "src": "2f0c2258dd46",
@@ -1711,16 +1711,16 @@
   "en": "Visible to whom?"
  },
  "c18-9/23:task": {
-  "src": "a221b72f3be7",
-  "en": "<p>In a single query, without writing anything first, return in one row two boolean columns: <code>proprio</code>, whether the current transaction's xid (which <code>pg_current_xact_id()</code> assigns right there) is visible in the query's snapshot according to <code>pg_visible_in_snapshot</code>; and <code>anterior</code>, whether the xid immediately before that snapshot's <code>xmin</code> (<code>xmin</code> minus 1) is visible.</p>"
+  "src": "5373618ad3f4",
+  "en": "<p>In a single query, without writing anything first, return in one row two boolean columns: <code>own</code>, whether the current transaction's xid (which <code>pg_current_xact_id()</code> assigns right there) is visible in the query's snapshot according to <code>pg_visible_in_snapshot</code>; and <code>previous</code>, whether the xid immediately before that snapshot's <code>xmin</code> (<code>xmin</code> minus 1) is visible.</p>"
  },
  "c18-9/23:hints/0": {
   "src": "0f713a33d5bb",
   "en": "The <code>xmin</code> comes from <code>pg_snapshot_xmin(pg_current_snapshot())</code>; convert to do the arithmetic: <code>(… ::text::bigint - 1)::text::xid8</code>."
  },
  "c18-9/23/x0:html": {
-  "src": "a8cfc2594d01",
-  "en": "<p><code>proprio</code> is false and <code>anterior</code> is true. The snapshot is taken before the query runs and your xid is born during it, so it sits at <code>xmax</code> or above. Everything below <code>xmin</code> finished before the snapshot and is visible, whatever happens on other connections; the current xid minus 1 isn't: it may belong to another transaction that is still open. Writing first would also take away the certainty about <code>proprio</code>: the snapshot never lists your own xid among the active ones, and if a transaction newer than yours has already finished, your xid, still open, shows up as visible. The visibility of your own writes doesn't go through the snapshot, but through the check “is this xid the current transaction's?” plus the <em>command id</em>. In diagnostic code, never use <code>pg_visible_in_snapshot</code> to ask about your own transaction.</p>"
+  "src": "58e7ee9c47e2",
+  "en": "<p><code>own</code> is false and <code>previous</code> is true. The snapshot is taken before the query runs and your xid is born during it, so it sits at <code>xmax</code> or above. Everything below <code>xmin</code> finished before the snapshot and is visible, whatever happens on other connections; the current xid minus 1 isn't: it may belong to another transaction that is still open. Writing first would also take away the certainty about <code>own</code>: the snapshot never lists your own xid among the active ones, and if a transaction newer than yours has already finished, your xid, still open, shows up as visible. The visibility of your own writes doesn't go through the snapshot, but through the check “is this xid the current transaction's?” plus the <em>command id</em>. In diagnostic code, never use <code>pg_visible_in_snapshot</code> to ask about your own transaction.</p>"
  },
  "c18-10:title": {
   "src": "ebd476d48fcf",
@@ -1743,8 +1743,8 @@
   "en": "TypeScript"
  },
  "c18-10/2:text": {
-  "src": "5cd3d426a1b9",
-  "en": "import { Pool, PoolClient } from 'pg';\n\nconst RETRYABLE = new Set(['40001', '40P01']); // serialization_failure, deadlock_detected\n\nexport async function withTransaction<T>(\n  pool: Pool,\n  fn: (client: PoolClient) => Promise<T>,\n  { isolation = 'SERIALIZABLE', maxAttempts = 5 } = {},\n): Promise<T> {\n  for (let attempt = 1; ; attempt++) {\n    const client = await pool.connect();\n    try {\n      await client.query(`BEGIN ISOLATION LEVEL ${isolation}`);\n      const result = await fn(client);          // ALL reads and writes in here\n      await client.query('COMMIT');             // 40001 can also come from here\n      return result;\n    } catch (err: any) {\n      await client.query('ROLLBACK').catch(() => {});\n      if (!RETRYABLE.has(err.code) || attempt >= maxAttempts) throw err;\n    } finally {\n      client.release();                         // the wait below does not hold the connection\n    }\n    const base = 10 * 2 ** attempt;             // 20, 40, 80, 160 ms...\n    await new Promise((r) => setTimeout(r, base / 2 + Math.random() * base));\n  }\n}\n\n// usage: the whole function is retried, including the SELECT\nawait withTransaction(pool, async (c) => {\n  const { rows } = await c.query('SELECT count(*)::int AS n FROM plantao WHERE de_plantao');\n  if (rows[0].n < 2) throw new Error('cannot leave the on-call shift');\n  await c.query('UPDATE plantao SET de_plantao = false WHERE medico = $1', [medico]);\n});",
+  "src": "cb0d1d43def3",
+  "en": "import { Pool, PoolClient } from 'pg';\n\nconst RETRYABLE = new Set(['40001', '40P01']); // serialization_failure, deadlock_detected\n\nexport async function withTransaction<T>(\n  pool: Pool,\n  fn: (client: PoolClient) => Promise<T>,\n  { isolation = 'SERIALIZABLE', maxAttempts = 5 } = {},\n): Promise<T> {\n  for (let attempt = 1; ; attempt++) {\n    const client = await pool.connect();\n    try {\n      await client.query(`BEGIN ISOLATION LEVEL ${isolation}`);\n      const result = await fn(client);          // ALL reads and writes in here\n      await client.query('COMMIT');             // 40001 can also come from here\n      return result;\n    } catch (err: any) {\n      await client.query('ROLLBACK').catch(() => {});\n      if (!RETRYABLE.has(err.code) || attempt >= maxAttempts) throw err;\n    } finally {\n      client.release();                         // the wait below does not hold the connection\n    }\n    const base = 10 * 2 ** attempt;             // 20, 40, 80, 160 ms...\n    await new Promise((r) => setTimeout(r, base / 2 + Math.random() * base));\n  }\n}\n\n// usage: the whole function is retried, including the SELECT\nawait withTransaction(pool, async (c) => {\n  const { rows } = await c.query('SELECT count(*)::int AS n FROM plantao WHERE on_call');\n  if (rows[0].n < 2) throw new Error('cannot leave the on-call shift');\n  await c.query('UPDATE plantao SET on_call = false WHERE medico = $1', [doctor]);\n});",
   "allow": "literals"
  },
  "c18-10/3:label": {
@@ -1820,7 +1820,7 @@
   "en": "Code review"
  },
  "c18-10/6:task": {
-  "src": "1e7fc2e6b4fa",
+  "src": "a4ed6b52ec17",
   "en": "<p>Find the three problems in this retry helper:</p>\n    <pre>async function pagar(pedidoId) {\n  const { rows } = await pool.query(\n    'SELECT total FROM pedidos WHERE id = $1', [pedidoId]);\n  for (let i = 0; i &lt; 3; i++) {\n    try {\n      await client.query('BEGIN ISOLATION LEVEL SERIALIZABLE');\n      await gateway.cobrar(rows[0].total);\n      await client.query('INSERT INTO pagamentos …');\n      await client.query('COMMIT');\n      return;\n    } catch (e) {\n      if (e.code !== '40001') throw e;\n    }\n  }\n}</pre>"
  },
  "c18-10/6:solution": {
@@ -1880,12 +1880,12 @@
   "en": "If the two transactions read the same correct picture and wrote in different places, the picture does not help: only whoever follows the dependencies notices."
  },
  "c18-10/8:starter": {
-  "src": "65c9eaa7d874",
-  "en": "SELECT caso, upper(nivel) AS nivel\nFROM (VALUES\n  (1, '?'), -- reading a value the other transaction has not committed yet\n  (2, '?'), -- two doctors leave the shift together, each after counting 2\n  (3, '?'), -- adding up balances, one at a time, while a transfer commits\n  (4, '?'), -- overwriting somebody else's deposit with a value worked out before it\n  (5, '?'), -- counting the orders twice and finding one more\n  (6, '?')  -- two bookings of the same room, each after counting zero\n) AS p (caso, nivel)\nORDER BY caso;"
+  "src": "00e22a121f90",
+  "en": "SELECT scenario, upper(level) AS level\nFROM (VALUES\n  (1, '?'), -- reading a value the other transaction has not committed yet\n  (2, '?'), -- two doctors leave the shift together, each after counting 2\n  (3, '?'), -- adding up balances, one at a time, while a transfer commits\n  (4, '?'), -- overwriting somebody else's deposit with a value worked out before it\n  (5, '?'), -- counting the orders twice and finding one more\n  (6, '?')  -- two bookings of the same room, each after counting zero\n) AS p (scenario, level)\nORDER BY scenario;"
  },
  "c18-10/8:solution": {
-  "src": "f1cc3e8b7181",
-  "en": "SELECT caso, upper(nivel) AS nivel\nFROM (VALUES\n  (1, 'READ COMMITTED'),   -- reading a value the other transaction has not committed yet\n  (2, 'SERIALIZABLE'),     -- two doctors leave the shift together, each after counting 2\n  (3, 'REPEATABLE READ'),  -- adding up balances, one at a time, while a transfer commits\n  (4, 'REPEATABLE READ'),  -- overwriting somebody else's deposit with a value worked out before it\n  (5, 'REPEATABLE READ'),  -- counting the orders twice and finding one more\n  (6, 'SERIALIZABLE')      -- two bookings of the same room, each after counting zero\n) AS p (caso, nivel)\nORDER BY caso;"
+  "src": "04755162046c",
+  "en": "SELECT scenario, upper(level) AS level\nFROM (VALUES\n  (1, 'READ COMMITTED'),   -- reading a value the other transaction has not committed yet\n  (2, 'SERIALIZABLE'),     -- two doctors leave the shift together, each after counting 2\n  (3, 'REPEATABLE READ'),  -- adding up balances, one at a time, while a transfer commits\n  (4, 'REPEATABLE READ'),  -- overwriting somebody else's deposit with a value worked out before it\n  (5, 'REPEATABLE READ'),  -- counting the orders twice and finding one more\n  (6, 'SERIALIZABLE')      -- two bookings of the same room, each after counting zero\n) AS p (scenario, level)\nORDER BY scenario;"
  },
  "c18-10/8/x0:html": {
   "src": "113c5dd5fb19",

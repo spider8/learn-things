@@ -20,8 +20,8 @@
   "en": "A table and what it leaves in the catalog"
  },
  "c02-1/2:html": {
-  "src": "721143381da2",
-  "en": "<p>Look at the generated names: <code>assinatura_pkey</code>, <code>assinatura_cliente_id_fkey</code>, <code>assinatura_plano_check</code> and <code>assinatura_check</code> (the table-level CHECK, which involves two columns, has no single column to take its name from). Starting with PostgreSQL 18, <code>NOT NULL</code> constraints also become rows in <code>pg_constraint</code>, with <code>contype = 'n'</code>. If you are going to reference a constraint in a migration or handle it in an error, name it yourself with <code>CONSTRAINT name …</code>.</p>",
+  "src": "813d70859dd7",
+  "en": "<p>Look at the generated names: <code>subscription_pkey</code>, <code>subscription_customer_id_fkey</code>, <code>subscription_plan_check</code> and <code>subscription_check</code> (the table-level CHECK, which involves two columns, has no single column to take its name from). Starting with PostgreSQL 18, <code>NOT NULL</code> constraints also become rows in <code>pg_constraint</code>, with <code>contype = 'n'</code>. If you are going to reference a constraint in a migration or handle it in an error, name it yourself with <code>CONSTRAINT name …</code>.</p>",
   "allow": "code"
  },
  "c02-1/3:text": {
@@ -29,13 +29,13 @@
   "en": "The equivalent of psql's \\d"
  },
  "c02-1/4:html": {
-  "src": "7b6f31d5d13e",
+  "src": "90a1ab0c5d84",
   "en": "<p>psql's <code>\\d table</code> is just a set of catalog queries. You can reproduce the column part with <code>pg_attribute</code> and <code>pg_attrdef</code>; <code>format_type</code> shows the type with its modifiers (<code>numeric(10,2)</code>) and <code>pg_get_expr</code> decompiles the default:</p>",
   "allow": "code"
  },
  "c02-1/5:title": {
-  "src": "05cc24015102",
-  "en": "\\d produtos, by hand"
+  "src": "cc675a8c2539",
+  "en": "\\d products, by hand"
  },
  "c02-1/6:html": {
   "src": "359b4e93bfd7",
@@ -46,16 +46,16 @@
   "en": "Names: lowercase, quotes and 63 bytes"
  },
  "c02-1/8:html": {
-  "src": "6867d175bd88",
-  "en": "<p>Unquoted identifiers are folded to lowercase: <code>CREATE TABLE Pedido</code> creates <code>pedido</code>. With quotes, the name is preserved exactly and requires quotes forever after. This is the source of the classic “the table exists but PostgreSQL says it doesn't”, common when an ORM generates <code>\"Pedido\"</code>:</p>"
+  "src": "b6d9b8504d1e",
+  "en": "<p>Unquoted identifiers are folded to lowercase: <code>CREATE TABLE Purchase</code> creates <code>purchase</code>. With quotes, the name is preserved exactly and requires quotes forever after. This is the source of the classic “the table exists but PostgreSQL says it doesn't”, common when an ORM generates <code>\"Purchase\"</code>:</p>"
  },
  "c02-1/9:title": {
   "src": "f6a72e882777",
   "en": "Quotes preserve uppercase (and charge for it)"
  },
  "c02-1/9:sql": {
-  "src": "1063d55bc4bd",
-  "en": "CREATE TABLE \"PedidoLegado\" (id int);\nSELECT * FROM \"PedidoLegado\";   -- ok\nSELECT * FROM PedidoLegado;     -- becomes pedidolegado, which does not exist"
+  "src": "4419e4be291b",
+  "en": "CREATE TABLE \"LegacyOrder\" (id int);\nSELECT * FROM \"LegacyOrder\";   -- ok\nSELECT * FROM LegacyOrder;     -- becomes legacyorder, which does not exist"
  },
  "c02-1/10:html": {
   "src": "8b2b9f49a0e3",
@@ -74,32 +74,32 @@
   "en": "Create the coupon table"
  },
  "c02-1/12:task": {
-  "src": "191030a0bc02",
-  "en": "<p>Create the <code>cupom</code> table with: <code>codigo</code> (<code>text</code>, primary key), <code>desconto_pct</code> (<code>numeric(5,2)</code>, required), <code>valido_ate</code> (<code>date</code>, optional) and <code>ativo</code> (<code>boolean</code>, required, default <code>true</code>), in that order.</p>"
+  "src": "a1d457282d37",
+  "en": "<p>Create the <code>coupon</code> table with: <code>code</code> (<code>text</code>, primary key), <code>discount_pct</code> (<code>numeric(5,2)</code>, required), <code>valid_until</code> (<code>date</code>, optional) and <code>active</code> (<code>boolean</code>, required, default <code>true</code>), in that order.</p>"
  },
  "c02-1/12:hints/0": {
   "src": "42d0643be621",
   "en": "<code>PRIMARY KEY</code> already implies <code>NOT NULL</code>."
  },
  "c02-1/12/x0:html": {
-  "src": "5c1af8270184",
-  "en": "<p>The check reads <code>information_schema.columns</code>, which shows the type in the standard's vocabulary (<code>numeric</code> with precision and scale as separate fields) and the default as text. Using <code>text</code> as a PK is legitimate for short codes typed by humans; note that the comparison is case-sensitive, so <code>'natal10'</code> and <code>'NATAL10'</code> would be different coupons. A <code>CHECK (codigo = upper(codigo))</code> solves it at input time.</p>"
+  "src": "0c033e2b08fb",
+  "en": "<p>The check reads <code>information_schema.columns</code>, which shows the type in the standard's vocabulary (<code>numeric</code> with precision and scale as separate fields) and the default as text. Using <code>text</code> as a PK is legitimate for short codes typed by humans; note that the comparison is case-sensitive, so <code>'natal10'</code> and <code>'NATAL10'</code> would be different coupons. A <code>CHECK (code = upper(code))</code> solves it at input time.</p>"
  },
  "c02-1/13:num": {
   "src": "0d7c3f08e1f3",
   "en": "Exercise 2"
  },
  "c02-1/13:title": {
-  "src": "bdffadec8fcf",
-  "en": "The \\d of itens_pedido"
+  "src": "ff94a4b17534",
+  "en": "The \\d of order_items"
  },
  "c02-1/13:task": {
-  "src": "d388b52fdb6d",
-  "en": "<p>Using <code>pg_attribute</code>, list the columns of <code>public.itens_pedido</code> with <code>coluna</code>, <code>tipo</code> (via <code>format_type</code>) and <code>not_null</code>, ordered by <code>attnum</code>. Exclude system and dropped columns.</p>"
+  "src": "0da495c6bbaa",
+  "en": "<p>Using <code>pg_attribute</code>, list the columns of <code>public.order_items</code> with <code>column_name</code>, <code>type</code> (via <code>format_type</code>) and <code>not_null</code>, ordered by <code>attnum</code>. Exclude system and dropped columns.</p>"
  },
  "c02-1/13/x0:html": {
-  "src": "7b8cba9ad4fd",
-  "en": "<p><code>'public.itens_pedido'::regclass</code> converts the name into an OID, resolving it through the <code>search_path</code> if you don't qualify the schema. Without <code>format_type</code>, <code>atttypid</code> would show only the type's OID, and <code>atttypmod</code> would hold the precision and scale of <code>numeric(10,2)</code> in an encoded integer.</p>"
+  "src": "86307dc5a405",
+  "en": "<p><code>'public.order_items'::regclass</code> converts the name into an OID, resolving it through the <code>search_path</code> if you don't qualify the schema. Without <code>format_type</code>, <code>atttypid</code> would show only the type's OID, and <code>atttypmod</code> would hold the precision and scale of <code>numeric(10,2)</code> in an encoded integer.</p>"
  },
  "c02-2:title": {
   "src": "1a1f85a39f4b",
@@ -154,8 +154,8 @@
   "en": "numeric(5,2): rounds the scale, rejects the precision"
  },
  "c02-2/11:sql": {
-  "src": "d43599f888d6",
-  "en": "CREATE TABLE preco_teste (v numeric(5,2));\nINSERT INTO preco_teste VALUES (123.456);   -- becomes 123.46\nSELECT * FROM preco_teste;\nINSERT INTO preco_teste VALUES (1234.5);    -- 4 integer digits don't fit in (5,2)"
+  "src": "9a5ca3e18ced",
+  "en": "CREATE TABLE test_price (v numeric(5,2));\nINSERT INTO test_price VALUES (123.456);   -- becomes 123.46\nSELECT * FROM test_price;\nINSERT INTO test_price VALUES (1234.5);    -- 4 integer digits don't fit in (5,2)"
  },
  "c02-2/12:text": {
   "src": "64d78881b967",
@@ -230,8 +230,8 @@
   "en": "Adding ten cents ten times"
  },
  "c02-2/25:task": {
-  "src": "59c52af36217",
-  "en": "<p>With <code>generate_series(1, 10)</code>, add 0.1 ten times as <code>double precision</code> and as <code>numeric</code>. Return one row with <code>soma_double</code>, <code>soma_numeric</code> and <code>double_e_um</code> (whether the double sum equals 1).</p>"
+  "src": "f6cf39f71c93",
+  "en": "<p>With <code>generate_series(1, 10)</code>, add 0.1 ten times as <code>double precision</code> and as <code>numeric</code>. Return one row with <code>sum_double</code>, <code>sum_numeric</code> and <code>double_and_one</code> (whether the double sum equals 1).</p>"
  },
  "c02-2/25:hints/0": {
   "src": "ee693c88a14f",
@@ -258,8 +258,8 @@
   "en": "varchar(n): error on write, truncation on cast"
  },
  "c02-3/2:sql": {
-  "src": "34a2ba9d246a",
-  "en": "SELECT 'abcdef'::varchar(3) AS cast_trunca_sem_aviso;\nCREATE TABLE sigla (v varchar(3));\nINSERT INTO sigla VALUES ('abc   ');   -- excess spaces are cut off: ok\nINSERT INTO sigla VALUES ('abcd');     -- 22001"
+  "src": "25cbe577c958",
+  "en": "SELECT 'abcdef'::varchar(3) AS cast_truncates_silently;\nCREATE TABLE acronym (v varchar(3));\nINSERT INTO acronym VALUES ('abc   ');   -- excess spaces are cut off: ok\nINSERT INTO acronym VALUES ('abcd');     -- 22001"
  },
  "c02-3/3:html": {
   "src": "d601b220ec42",
@@ -270,8 +270,8 @@
   "en": "char(n): the padding that disappears and comes back"
  },
  "c02-3/5:html": {
-  "src": "3996263af863",
-  "en": "<p>Notice: <code>length</code> ignores the padding spaces, but <code>octet_length</code> counts them (the value is stored with them). The <code>||</code> operator converts <code>char</code> to <code>text</code> and discards the spaces; <code>concat()</code> keeps them. Comparisons between <code>char</code> values ignore trailing spaces; between <code>varchar</code> values, they don't. The store uses <code>char(2)</code> in <code>clientes.uf</code>, where the length is always exact and none of this shows up. Outside that case, avoid <code>char(n)</code>.</p>"
+  "src": "0ac47e7883bc",
+  "en": "<p>Notice: <code>length</code> ignores the padding spaces, but <code>octet_length</code> counts them (the value is stored with them). The <code>||</code> operator converts <code>char</code> to <code>text</code> and discards the spaces; <code>concat()</code> keeps them. Comparisons between <code>char</code> values ignore trailing spaces; between <code>varchar</code> values, they don't. The store uses <code>char(2)</code> in <code>customers.state</code>, where the length is always exact and none of this shows up. Outside that case, avoid <code>char(n)</code>.</p>"
  },
  "c02-3/6:label": {
   "src": "86e48f9205c0",
@@ -318,8 +318,8 @@
   "en": "A three-letter UF"
  },
  "c02-3/13:task": {
-  "src": "0c165b545486",
-  "en": "<p>The <code>clientes.uf</code> column is <code>char(2)</code>. Try to store a three-letter state code (UF) on an existing customer and trigger the length error.</p>"
+  "src": "0133188f29ca",
+  "en": "<p>The <code>customers.state</code> column is <code>char(2)</code>. Try to store a three-letter state code (UF) on an existing customer and trigger the length error.</p>"
  },
  "c02-3/13/x0:html": {
   "src": "e3b4a79c003a",
@@ -334,12 +334,12 @@
   "en": "Characters versus bytes"
  },
  "c02-3/14:task": {
-  "src": "50f8c835bf17",
-  "en": "<p>List the customers whose <code>nome</code> has more bytes than characters (that is, it contains some non-ASCII character). Columns: <code>nome</code>, <code>caracteres</code>, <code>bytes</code>.</p>"
+  "src": "7fe22cef6d19",
+  "en": "<p>List the customers whose <code>name</code> has more bytes than characters (that is, it contains some non-ASCII character). Columns: <code>name</code>, <code>characters</code>, <code>bytes</code>.</p>"
  },
  "c02-3/14:hints/0": {
-  "src": "e1b89c4a6e1a",
-  "en": "<code>length(nome)</code> and <code>octet_length(nome)</code>."
+  "src": "d2e8660497f6",
+  "en": "<code>length(name)</code> and <code>octet_length(name)</code>."
  },
  "c02-3/14/x0:html": {
   "src": "329d224be7ac",
@@ -375,8 +375,8 @@
   "en": "Same instant, three sessions"
  },
  "c02-4/5:html": {
-  "src": "21a4a05eb761",
-  "en": "<p>The <code>instante</code> column of all three results is the same stored value. The <code>sem_fuso_ignora_o_offset</code> column, in the third, shows the behavior of <code>timestamp</code>: the literal's <code>-03</code> was simply ignored. (The <code>SET</code> lasts until the end of the example's transaction, which is rolled back; the session goes back to <code>America/Sao_Paulo</code>.)</p>"
+  "src": "c213051f1165",
+  "en": "<p>The <code>instant</code> column of all three results is the same stored value. The <code>without_time_zone_ignores_offset</code> column, in the third, shows the behavior of <code>timestamp</code>: the literal's <code>-03</code> was simply ignored. (The <code>SET</code> lasts until the end of the example's transaction, which is rolled back; the session goes back to <code>America/Sao_Paulo</code>.)</p>"
  },
  "c02-4/6:html": {
   "src": "4d57734f903a",
@@ -487,16 +487,16 @@
   "en": "Order 1 on other clocks"
  },
  "c02-4/22:task": {
-  "src": "cb81aa4ac953",
-  "en": "<p>For the order with <code>id = 1</code>, show the <code>criado_em</code> instant as wall-clock time in UTC (<code>utc</code>) and in Tokyo (<code>toquio</code>), both as <code>timestamp</code> without time zone.</p>"
+  "src": "a54a21943af3",
+  "en": "<p>For the order with <code>id = 1</code>, show the <code>created_at</code> instant as wall-clock time in UTC (<code>utc</code>) and in Tokyo (<code>tokyo</code>), both as <code>timestamp</code> without time zone.</p>"
  },
  "c02-4/22:hints/0": {
-  "src": "652aa06233ab",
-  "en": "<code>criado_em AT TIME ZONE 'UTC'</code> and <code>AT TIME ZONE 'Asia/Tokyo'</code>."
+  "src": "fe612675539a",
+  "en": "<code>created_at AT TIME ZONE 'UTC'</code> and <code>AT TIME ZONE 'Asia/Tokyo'</code>."
  },
  "c02-4/22/x0:html": {
-  "src": "eb16eccc1512",
-  "en": "<p>Since <code>criado_em</code> is <code>timestamptz</code>, <code>AT TIME ZONE</code> returns <code>timestamp</code>: the clock numbers at that place. An alternative is <code>SET TimeZone = 'Asia/Tokyo'</code> and reading the column directly, but that changes the whole session (and, in a connection pool, it can leak into the next request that gets the same connection, unless it is <code>SET LOCAL</code>).</p>"
+  "src": "c40ae99f6dbe",
+  "en": "<p>Since <code>created_at</code> is <code>timestamptz</code>, <code>AT TIME ZONE</code> returns <code>timestamp</code>: the clock numbers at that place. An alternative is <code>SET TimeZone = 'Asia/Tokyo'</code> and reading the column directly, but that changes the whole session (and, in a connection pool, it can leak into the next request that gets the same connection, unless it is <code>SET LOCAL</code>).</p>"
  },
  "c02-4/23:num": {
   "src": "31d774355b16",
@@ -507,8 +507,8 @@
   "en": "The last day of each month"
  },
  "c02-4/23:task": {
-  "src": "0bc7fecf6b9c",
-  "en": "<p>Generate the last day of each month of 2025, as <code>date</code>, in ascending order. One column: <code>ultimo_dia</code>.</p>"
+  "src": "141999b9654d",
+  "en": "<p>Generate the last day of each month of 2025, as <code>date</code>, in ascending order. One column: <code>last_day</code>.</p>"
  },
  "c02-4/23:hints/0": {
   "src": "3144ae2d84b7",
@@ -531,8 +531,8 @@
   "en": "Length of service"
  },
  "c02-4/24:task": {
-  "src": "78054c656af5",
-  "en": "<p>For each employee, show <code>nome</code> and <code>tempo_de_casa</code>: the <code>age()</code> between December 31, 2025 and <code>admitido_em</code>.</p>"
+  "src": "407e0053143c",
+  "en": "<p>For each employee, show <code>name</code> and <code>tenure</code>: the <code>age()</code> between December 31, 2025 and <code>hired_at</code>.</p>"
  },
  "c02-4/24/x0:html": {
   "src": "360d124ef479",
@@ -547,12 +547,12 @@
   "en": "Orders per hour in UTC"
  },
  "c02-4/25:task": {
-  "src": "889a257aca5f",
-  "en": "<p>Count the orders by hour of the day <strong>in UTC</strong> (0 to 23). Columns: <code>hora_utc</code> (integer) and <code>pedidos</code>. Only hours with at least one order appear.</p>"
+  "src": "3b0a2a052eb7",
+  "en": "<p>Count the orders by hour of the day <strong>in UTC</strong> (0 to 23). Columns: <code>utc_time</code> (integer) and <code>orders</code>. Only hours with at least one order appear.</p>"
  },
  "c02-4/25:hints/0": {
-  "src": "ac6a52c77e78",
-  "en": "<code>extract(hour FROM criado_em)</code> uses the session's time zone. Convert first."
+  "src": "44af2fbed7ae",
+  "en": "<code>extract(hour FROM created_at)</code> uses the session's time zone. Convert first."
  },
  "c02-4/25/x0:html": {
   "src": "4f764412ba74",
@@ -615,8 +615,8 @@
   "en": "Closed domain: enum, CHECK or lookup table"
  },
  "c02-5/13:html": {
-  "src": "ebd68634f8e1",
-  "en": "<p><code>pedidos.status</code> has five possible values. There are three ways to enforce that, and the difference lies in the cost of change:</p>"
+  "src": "1c067798c8ec",
+  "en": "<p><code>orders.status</code> has five possible values. There are three ways to enforce that, and the difference lies in the cost of change:</p>"
  },
  "c02-5/14:head/3": {
   "src": "4a361c5c08f1",
@@ -683,8 +683,8 @@
   "en": "Alphabetical"
  },
  "c02-5/14:rows/3/3": {
-  "src": "de8d241e1a94",
-  "en": "An <code>ordem</code> column, if you want"
+  "src": "c432a521a5ef",
+  "en": "An <code>sort_order</code> column, if you want"
  },
  "c02-5/14:rows/4/0": {
   "src": "0525df39eb81",
@@ -731,8 +731,8 @@
   "en": "A new status in the CHECK"
  },
  "c02-5/18:task": {
-  "src": "99e0ccb0ee74",
-  "en": "<p>The store now accepts returns. Change the rule on <code>pedidos.status</code> (the <code>pedidos_status_check</code> CHECK) so it also accepts <code>'devolvido'</code>, keeping the five current values and the same constraint name.</p>"
+  "src": "6c4162b12245",
+  "en": "<p>The store now accepts returns. Change the rule on <code>orders.status</code> (the <code>orders_status_check</code> CHECK) so it also accepts <code>'devolvido'</code>, keeping the five current values and the same constraint name.</p>"
  },
  "c02-5/18:hints/0": {
   "src": "758e9d6e2eb7",
@@ -751,12 +751,12 @@
   "en": "An enum with severity order"
  },
  "c02-5/19:task": {
-  "src": "15bc2414f4f5",
-  "en": "<p>Create the enum type <code>severidade</code> with the values <code>'info'</code>, <code>'aviso'</code> and <code>'erro'</code>, in that order. Then add <code>'critico'</code> at the end and <code>'debug'</code> <strong>before</strong> <code>'info'</code>.</p>"
+  "src": "aeb9fb5c94b7",
+  "en": "<p>Create the enum type <code>severity</code> with the values <code>'info'</code>, <code>'aviso'</code> and <code>'erro'</code>, in that order. Then add <code>'critico'</code> at the end and <code>'debug'</code> <strong>before</strong> <code>'info'</code>.</p>"
  },
  "c02-5/19/x0:html": {
-  "src": "8606e7bb69df",
-  "en": "<p><code>pg_enum.enumsortorder</code> is a <code>real</code>: inserting between two values produces a fractional position between the neighbors (an <code>AFTER 'info'</code> would get 1.5), and inserting before the first, like <code>'debug'</code>, uses a number smaller than its own (0), without renumbering anything. That is why <code>ADD VALUE</code> is cheap. The declaration order is what <code>ORDER BY severidade</code> and <code>severidade &gt;= 'erro'</code> use, which makes enum a good fit for ordinal levels like these.</p>"
+  "src": "5020dce86723",
+  "en": "<p><code>pg_enum.enumsortorder</code> is a <code>real</code>: inserting between two values produces a fractional position between the neighbors (an <code>AFTER 'info'</code> would get 1.5), and inserting before the first, like <code>'debug'</code>, uses a number smaller than its own (0), without renumbering anything. That is why <code>ADD VALUE</code> is cheap. The declaration order is what <code>ORDER BY severity</code> and <code>severity &gt;= 'erro'</code> use, which makes enum a good fit for ordinal levels like these.</p>"
  },
  "c02-6:title": {
   "src": "d3ce9e65863f",
@@ -779,8 +779,8 @@
   "en": "GENERATED ALWAYS rejects a manual value"
  },
  "c02-6/3:sql": {
-  "src": "9be7f0301881",
-  "en": "CREATE TABLE nota_fiscal (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, valor numeric);\nINSERT INTO nota_fiscal (valor) VALUES (10);          -- ok, id generated\nINSERT INTO nota_fiscal (id, valor) VALUES (99, 20);  -- 428C9"
+  "src": "56f8f9994e55",
+  "en": "CREATE TABLE invoice_number (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, value numeric);\nINSERT INTO invoice_number (value) VALUES (10);          -- ok, id generated\nINSERT INTO invoice_number (id, value) VALUES (99, 20);  -- 428C9"
  },
  "c02-6/4:html": {
   "src": "7a6453db9f27",
@@ -791,8 +791,8 @@
   "en": "Manual ids and the lagging sequence"
  },
  "c02-6/5:sql": {
-  "src": "f177c84abc9a",
-  "en": "CREATE TABLE importado (id int GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, nome text);\nINSERT INTO importado (id, nome) VALUES (1, 'a'), (2, 'b'), (3, 'c');   -- load with explicit ids\nSELECT max(id) AS maior_id, pg_sequence_last_value(pg_get_serial_sequence('importado', 'id')) AS seq FROM importado;\nINSERT INTO importado (nome) VALUES ('novo');   -- the sequence returns 1: 23505"
+  "src": "0da81e806f59",
+  "en": "CREATE TABLE imported (id int GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, name text);\nINSERT INTO imported (id, name) VALUES (1, 'a'), (2, 'b'), (3, 'c');   -- load with explicit ids\nSELECT max(id) AS highest_id, pg_sequence_last_value(pg_get_serial_sequence('imported', 'id')) AS seq FROM imported;\nINSERT INTO imported (name) VALUES ('novo');   -- the sequence returns 1: 23505"
  },
  "c02-6/6:text": {
   "src": "bc5f25c33d2e",
@@ -807,8 +807,8 @@
   "en": "Id 2 was consumed by the INSERT that failed"
  },
  "c02-6/8:sql": {
-  "src": "771f84bb8384",
-  "en": "CREATE TABLE ticket (id int GENERATED ALWAYS AS IDENTITY, assunto text CHECK (assunto <> ''));\nINSERT INTO ticket (assunto) VALUES ('first');\nSAVEPOINT antes_do_erro;\nINSERT INTO ticket (assunto) VALUES ('');            -- violates the CHECK after calling nextval\nROLLBACK TO SAVEPOINT antes_do_erro;\nINSERT INTO ticket (assunto) VALUES ('third');\nSELECT * FROM ticket;",
+  "src": "d47bb66f80c7",
+  "en": "CREATE TABLE ticket (id int GENERATED ALWAYS AS IDENTITY, subject text CHECK (subject <> ''));\nINSERT INTO ticket (subject) VALUES ('first');\nSAVEPOINT before_error;\nINSERT INTO ticket (subject) VALUES ('');            -- violates the CHECK after calling nextval\nROLLBACK TO SAVEPOINT before_error;\nINSERT INTO ticket (subject) VALUES ('third');\nSELECT * FROM ticket;",
   "allow": "literals"
  },
  "c02-6/9:html": {
@@ -840,12 +840,12 @@
   "en": "VIRTUAL is the default in PostgreSQL 18"
  },
  "c02-6/15:sql": {
-  "src": "b8924975a119",
-  "en": "CREATE TABLE item_calc (\n  quantidade int     NOT NULL,\n  preco      numeric NOT NULL,\n  total_v    numeric GENERATED ALWAYS AS (quantidade * preco),          -- VIRTUAL\n  total_s    numeric GENERATED ALWAYS AS (quantidade * preco) STORED\n);\nINSERT INTO item_calc (quantidade, preco) VALUES (3, 10.5);\nSELECT * FROM item_calc;\nSELECT attname, attgenerated FROM pg_attribute\nWHERE attrelid = 'item_calc'::regclass AND attnum > 0 ORDER BY attnum;"
+  "src": "e97ce180f710",
+  "en": "CREATE TABLE item_calc (\n  quantity int     NOT NULL,\n  price      numeric NOT NULL,\n  total_v    numeric GENERATED ALWAYS AS (quantity * price),          -- VIRTUAL\n  total_s    numeric GENERATED ALWAYS AS (quantity * price) STORED\n);\nINSERT INTO item_calc (quantity, price) VALUES (3, 10.5);\nSELECT * FROM item_calc;\nSELECT attname, attgenerated FROM pg_attribute\nWHERE attrelid = 'item_calc'::regclass AND attnum > 0 ORDER BY attnum;"
  },
  "c02-6/16:html": {
-  "src": "b4b965adf291",
-  "en": "<p>To see that the virtual column takes no space, look at the stored tuple with <code>pageinspect</code>, the extension that reads the bytes of a page. The tuple has bytes for the three stored columns (<code>quantidade</code>, <code>preco</code>, <code>total_s</code>); <code>total_v</code> is not there:</p>"
+  "src": "402c6fb23b8a",
+  "en": "<p>To see that the virtual column takes no space, look at the stored tuple with <code>pageinspect</code>, the extension that reads the bytes of a page. The tuple has bytes for the three stored columns (<code>quantity</code>, <code>price</code>, <code>total_s</code>); <code>total_v</code> is not there:</p>"
  },
  "c02-6/17:title": {
   "src": "42dcbe7d1c76",
@@ -872,12 +872,12 @@
   "en": "Forcing an id"
  },
  "c02-6/21:task": {
-  "src": "aa74d6948d5c",
-  "en": "<p>The <code>c02.sala_reserva</code> table has <code>id GENERATED ALWAYS AS IDENTITY</code>. Try to insert a reservation with an explicit <code>id</code> and trigger the error.</p>"
+  "src": "b5e506c5e810",
+  "en": "<p>The <code>c02.room_booking</code> table has <code>id GENERATED ALWAYS AS IDENTITY</code>. Try to insert a reservation with an explicit <code>id</code> and trigger the error.</p>"
  },
  "c02-6/21:hints/0": {
-  "src": "d4a5d08eba30",
-  "en": "Provide <code>id</code>, <code>sala</code> and <code>periodo</code> in the <code>INSERT</code>."
+  "src": "0364f2b240ce",
+  "en": "Provide <code>id</code>, <code>room</code> and <code>period</code> in the <code>INSERT</code>."
  },
  "c02-6/21/x0:html": {
   "src": "c958aa40f09a",
@@ -892,16 +892,16 @@
   "en": "Fix the legacy sequence"
  },
  "c02-6/22:task": {
-  "src": "86d5d5f51c14",
-  "en": "<p>In the <code>legado</code> table, ids 1 to 5 were inserted manually and the identity's sequence fell behind. Adjust the sequence so that the next generated id is <code>max(id) + 1</code>, computed from the data (don't write the number 5 or 6 by hand).</p>"
+  "src": "337769ac86b5",
+  "en": "<p>In the <code>legacy</code> table, ids 1 to 5 were inserted manually and the identity's sequence fell behind. Adjust the sequence so that the next generated id is <code>max(id) + 1</code>, computed from the data (don't write the number 5 or 6 by hand).</p>"
  },
  "c02-6/22:hints/0": {
-  "src": "0aad4958e87d",
-  "en": "<code>pg_get_serial_sequence('legado', 'id')</code> gives the sequence name, identity columns included."
+  "src": "6b4672dd21c5",
+  "en": "<code>pg_get_serial_sequence('legacy', 'id')</code> gives the sequence name, identity columns included."
  },
  "c02-6/22/x0:html": {
-  "src": "eb40fc627df9",
-  "en": "<p><code>setval(seq, n)</code> makes the next <code>nextval</code> return <code>n + 1</code>. For identity there is also <code>ALTER TABLE legado ALTER COLUMN id RESTART WITH 6</code>, but it requires the literal number. This adjustment is a mandatory step after any load with explicit ids (a data restore, a migration from another database); it is the cause of many “mysterious” <code>23505</code> errors right after a deploy. Remember that <code>setval</code> is not transactional: even with <code>ROLLBACK</code>, it stays.</p>"
+  "src": "632490ff3975",
+  "en": "<p><code>setval(seq, n)</code> makes the next <code>nextval</code> return <code>n + 1</code>. For identity there is also <code>ALTER TABLE legacy ALTER COLUMN id RESTART WITH 6</code>, but it requires the literal number. This adjustment is a mandatory step after any load with explicit ids (a data restore, a migration from another database); it is the cause of many “mysterious” <code>23505</code> errors right after a deploy. Remember that <code>setval</code> is not transactional: even with <code>ROLLBACK</code>, it stays.</p>"
  },
  "c02-6/23:num": {
   "src": "4f752f8ee69c",
@@ -912,8 +912,8 @@
   "en": "A generated, stored total"
  },
  "c02-6/23:task": {
-  "src": "a463a328af4d",
-  "en": "<p>Create the <code>linha_nf</code> table with <code>quantidade int NOT NULL</code>, <code>preco_unitario numeric(10,2) NOT NULL</code> and a generated column <code>total</code> = <code>quantidade * preco_unitario</code>, <strong>stored</strong> (so it can be indexed). Then insert the row (2, 19.90).</p>"
+  "src": "25273059162b",
+  "en": "<p>Create the <code>nf_line</code> table with <code>quantity int NOT NULL</code>, <code>unit_price numeric(10,2) NOT NULL</code> and a generated column <code>total</code> = <code>quantity * unit_price</code>, <strong>stored</strong> (so it can be indexed). Then insert the row (2, 19.90).</p>"
  },
  "c02-6/23/x0:html": {
   "src": "fa6f121077f7",
@@ -948,20 +948,20 @@
   "en": "A CHECK involving two columns"
  },
  "c02-7/5:sql": {
-  "src": "4a9c1bbfb560",
-  "en": "CREATE TABLE promocao (\n  id      int PRIMARY KEY,\n  inicio  date NOT NULL,\n  fim     date NOT NULL,\n  pct     numeric(5,2) NOT NULL CHECK (pct > 0 AND pct <= 90),\n  CONSTRAINT promocao_periodo_valido CHECK (fim > inicio)\n);\nINSERT INTO promocao VALUES (1, '2025-11-28', '2025-11-30', 30);   -- ok\nINSERT INTO promocao VALUES (2, '2025-12-10', '2025-12-01', 10);   -- 23514"
+  "src": "1182768a28c6",
+  "en": "CREATE TABLE promotion (\n  id      int PRIMARY KEY,\n  starts_at  date NOT NULL,\n  ends_at     date NOT NULL,\n  pct     numeric(5,2) NOT NULL CHECK (pct > 0 AND pct <= 90),\n  CONSTRAINT promotion_valid_period CHECK (ends_at > starts_at)\n);\nINSERT INTO promotion VALUES (1, '2025-11-28', '2025-11-30', 30);   -- ok\nINSERT INTO promotion VALUES (2, '2025-12-10', '2025-12-01', 10);   -- 23514"
  },
  "c02-7/6:html": {
-  "src": "0c425471d0cd",
-  "en": "<p>The error message names <code>promocao_periodo_valido</code>: compare that with a generated name like <code>promocao_check</code>, which tells whoever reads the log nothing.</p>"
+  "src": "f68e093e42c5",
+  "en": "<p>The error message names <code>promotion_valid_period</code>: compare that with a generated name like <code>promotion_check</code>, which tells whoever reads the log nothing.</p>"
  },
  "c02-7/7:text": {
   "src": "7cbcab096171",
   "en": "What CHECK can't do"
  },
  "c02-7/8:html": {
-  "src": "a99a46dd39aa",
-  "en": "<ul>\n  <li><strong>Look at other rows or other tables.</strong> Subqueries are forbidden (<code>0A000</code>). “At most 3 addresses per customer” or “the price can't exceed the supplier's” need a trigger, an <code>EXCLUDE</code> constraint or a different model.</li>\n  <li><strong>Depend on something that changes.</strong> PostgreSQL accepts non-immutable functions in a CHECK (such as <code>CHECK (data &gt;= current_date)</code>), but the rule is only checked when the row is written. A dump and restore the next day fails when reloading “yesterday's” rows. Use only immutable expressions.</li>\n  <li><strong>Reject NULL.</strong> CHECK rejects only FALSE; UNKNOWN passes. <code>CHECK (pct &gt; 0)</code> accepts a null <code>pct</code>.</li>\n</ul>"
+  "src": "8a37b095a9e6",
+  "en": "<ul>\n  <li><strong>Look at other rows or other tables.</strong> Subqueries are forbidden (<code>0A000</code>). “At most 3 addresses per customer” or “the price can't exceed the supplier's” need a trigger, an <code>EXCLUDE</code> constraint or a different model.</li>\n  <li><strong>Depend on something that changes.</strong> PostgreSQL accepts non-immutable functions in a CHECK (such as <code>CHECK (date &gt;= current_date)</code>), but the rule is only checked when the row is written. A dump and restore the next day fails when reloading “yesterday's” rows. Use only immutable expressions.</li>\n  <li><strong>Reject NULL.</strong> CHECK rejects only FALSE; UNKNOWN passes. <code>CHECK (pct &gt; 0)</code> accepts a null <code>pct</code>.</li>\n</ul>"
  },
  "c02-7/9:title": {
   "src": "e755c7aaa222",
@@ -980,8 +980,8 @@
   "en": "Constraint and index: two faces"
  },
  "c02-7/13:html": {
-  "src": "efa28812d734",
-  "en": "<p>Notice that the FKs also show up in the result: an FK's <code>conindid</code> points to the <em>parent's</em> unique index that it uses for validation (<code>produtos_pkey</code>, <code>clientes_pkey</code>). That is why an FK's target must have a unique index, and why you can't drop that index without dropping the FK.</p>"
+  "src": "54b364557f6a",
+  "en": "<p>Notice that the FKs also show up in the result: an FK's <code>conindid</code> points to the <em>parent's</em> unique index that it uses for validation (<code>products_pkey</code>, <code>customers_pkey</code>). That is why an FK's target must have a unique index, and why you can't drop that index without dropping the FK.</p>"
  },
  "c02-7/14:html": {
   "src": "54c5e41b60ad",
@@ -992,8 +992,8 @@
   "en": "Uniqueness the constraint can't express: partial and expression indexes"
  },
  "c02-7/15:sql": {
-  "src": "fc646bfab219",
-  "en": "CREATE TABLE usuario (\n  id     int PRIMARY KEY,\n  email  text NOT NULL,\n  ativo  boolean NOT NULL DEFAULT true\n);\n-- case-insensitive unique email, and only among active users\nCREATE UNIQUE INDEX usuario_email_ativo_uq ON usuario (lower(email)) WHERE ativo;\nINSERT INTO usuario VALUES (1, 'ana@ex.com', false), (2, 'ANA@ex.com', true);  -- ok: user 1 is inactive\nINSERT INTO usuario VALUES (3, 'Ana@Ex.com', true);                             -- 23505"
+  "src": "8102ea0bb92f",
+  "en": "CREATE TABLE user_account (\n  id     int PRIMARY KEY,\n  email  text NOT NULL,\n  active  boolean NOT NULL DEFAULT true\n);\n-- case-insensitive unique email, and only among active users\nCREATE UNIQUE INDEX user_email_active_uq ON user_account (lower(email)) WHERE active;\nINSERT INTO user_account VALUES (1, 'ana@ex.com', false), (2, 'ANA@ex.com', true);  -- ok: user 1 is inactive\nINSERT INTO user_account VALUES (3, 'Ana@Ex.com', true);                             -- 23505"
  },
  "c02-7/16:num": {
   "src": "97ca0730c880",
@@ -1004,12 +1004,12 @@
   "en": "Zero price"
  },
  "c02-7/16:task": {
-  "src": "e0b4b27ff8ba",
-  "en": "<p>The <code>produtos</code> table has <code>CHECK (preco &gt; 0)</code>. Trigger the violation by changing the price of an existing product.</p>"
+  "src": "7e1ef47b5652",
+  "en": "<p>The <code>products</code> table has <code>CHECK (price &gt; 0)</code>. Trigger the violation by changing the price of an existing product.</p>"
  },
  "c02-7/16/x0:html": {
-  "src": "4fc3f54b456d",
-  "en": "<p>The CHECK runs on <code>UPDATE</code> too, against the whole new row. <code>UPDATE produtos SET preco = NULL</code>, on the other hand, would fail for a different reason (<code>23502</code>, NOT NULL): the CHECK alone would let NULL through.</p>"
+  "src": "7b715bd21b45",
+  "en": "<p>The CHECK runs on <code>UPDATE</code> too, against the whole new row. <code>UPDATE products SET price = NULL</code>, on the other hand, would fail for a different reason (<code>23502</code>, NOT NULL): the CHECK alone would let NULL through.</p>"
  },
  "c02-7/17:num": {
   "src": "7b2ad5d56360",
@@ -1020,16 +1020,16 @@
   "en": "Price ranges with a named CHECK"
  },
  "c02-7/17:task": {
-  "src": "33fc627b1620",
-  "en": "<p>Create the <code>faixa_preco</code> table with <code>nome text PRIMARY KEY</code>, <code>minimo numeric NOT NULL</code> and <code>maximo numeric</code> (null = no ceiling). Add a table CHECK named <code>faixa_preco_ordem</code> ensuring that <code>maximo</code> is greater than <code>minimo</code> when provided, and a CHECK named <code>faixa_preco_minimo_positivo</code> with <code>minimo &gt;= 0</code>.</p>"
+  "src": "07b2e9a210af",
+  "en": "<p>Create the <code>price_range</code> table with <code>name text PRIMARY KEY</code>, <code>minimum numeric NOT NULL</code> and <code>maximum numeric</code> (null = no ceiling). Add a table CHECK named <code>price_range_order</code> ensuring that <code>maximum</code> is greater than <code>minimum</code> when provided, and a CHECK named <code>price_range_positive_minimum</code> with <code>minimum &gt;= 0</code>.</p>"
  },
  "c02-7/17:hints/0": {
-  "src": "5df2e7fb3dfb",
-  "en": "Since CHECK accepts UNKNOWN, <code>CHECK (maximo &gt; minimo)</code> already lets a null <code>maximo</code> through. But making it explicit helps the reader."
+  "src": "88ec3fe6f113",
+  "en": "Since CHECK accepts UNKNOWN, <code>CHECK (maximum &gt; minimum)</code> already lets a null <code>maximum</code> through. But making it explicit helps the reader."
  },
  "c02-7/17/x0:html": {
-  "src": "100bf0cdb77b",
-  "en": "<p>The check inserts valid and invalid ranges, so both <code>CHECK (maximo &gt; minimo)</code> and <code>CHECK (maximo IS NULL OR maximo &gt; minimo)</code> pass: the two are equivalent precisely because of three-valued logic. The second form documents the intent; the first relies on the reader remembering the rule. Note that <code>faixa_preco_ordem</code> doesn't prevent overlapping ranges across different rows: that is a job for <code>EXCLUDE</code>.</p>"
+  "src": "eb30c6492e2b",
+  "en": "<p>The check inserts valid and invalid ranges, so both <code>CHECK (maximum &gt; minimum)</code> and <code>CHECK (maximum IS NULL OR maximum &gt; minimum)</code> pass: the two are equivalent precisely because of three-valued logic. The second form documents the intent; the first relies on the reader remembering the rule. Note that <code>price_range_order</code> doesn't prevent overlapping ranges across different rows: that is a job for <code>EXCLUDE</code>.</p>"
  },
  "c02-7/18:num": {
   "src": "2418af01c72c",
@@ -1040,12 +1040,12 @@
   "en": "The CHECK that looks at another table"
  },
  "c02-7/18:task": {
-  "src": "4feaee876841",
-  "en": "<p>Try to create an <code>item_carrinho</code> table with a <code>produto_id</code> column and a CHECK requiring the product to be active (<code>SELECT ativo FROM produtos …</code>). Watch PostgreSQL refuse.</p>"
+  "src": "eb474b0949c8",
+  "en": "<p>Try to create an <code>cart_item</code> table with a <code>product_id</code> column and a CHECK requiring the product to be active (<code>SELECT active FROM products …</code>). Watch PostgreSQL refuse.</p>"
  },
  "c02-7/18/x0:html": {
-  "src": "e417dcdf6d53",
-  "en": "<p>Even if it were allowed, the CHECK would only run when the cart item was written: deactivating the product later wouldn't violate anything. Rules across tables need to be checked on both sides (a trigger on the item and on the product) or modeled as an FK, for example to a table of sellable products, or with a composite FK <code>(produto_id, ativo) REFERENCES produtos (id, ativo)</code> (which requires a <code>UNIQUE (id, ativo)</code> on <code>produtos</code>) plus a CHECK <code>ativo</code> on the child.</p>"
+  "src": "b7c819bf5470",
+  "en": "<p>Even if it were allowed, the CHECK would only run when the cart item was written: deactivating the product later wouldn't violate anything. Rules across tables need to be checked on both sides (a trigger on the item and on the product) or modeled as an FK, for example to a table of sellable products, or with a composite FK <code>(product_id, active) REFERENCES products (id, active)</code> (which requires a <code>UNIQUE (id, active)</code> on <code>products</code>) plus a CHECK <code>active</code> on the child.</p>"
  },
  "c02-8:title": {
   "src": "1c2124740226",
@@ -1124,8 +1124,8 @@
   "en": "CASCADE and SET NULL in action"
  },
  "c02-8/3:sql": {
-  "src": "5e7d2176cb8a",
-  "en": "CREATE TABLE autor (id int PRIMARY KEY, nome text);\nCREATE TABLE post (\n  id       int PRIMARY KEY,\n  autor_id int REFERENCES autor ON DELETE SET NULL,\n  titulo   text\n);\nCREATE TABLE comentario (\n  id      int PRIMARY KEY,\n  post_id int NOT NULL REFERENCES post ON DELETE CASCADE,\n  texto   text\n);\nINSERT INTO autor VALUES (1, 'Ana');\nINSERT INTO post VALUES (10, 1, 'Indexes'), (11, 1, 'MVCC');\nINSERT INTO comentario VALUES (100, 10, 'Great'), (101, 10, 'Question'), (102, 11, 'Thanks');\n\nDELETE FROM autor WHERE id = 1;     -- posts lose their author (SET NULL)\nSELECT * FROM post ORDER BY id;\nDELETE FROM post WHERE id = 10;     -- post 10's comments go with it (CASCADE)\nSELECT * FROM comentario ORDER BY id;",
+  "src": "dfa1d82fd22b",
+  "en": "CREATE TABLE author (id int PRIMARY KEY, name text);\nCREATE TABLE post (\n  id       int PRIMARY KEY,\n  author_id int REFERENCES author ON DELETE SET NULL,\n  title   text\n);\nCREATE TABLE comment (\n  id      int PRIMARY KEY,\n  post_id int NOT NULL REFERENCES post ON DELETE CASCADE,\n  content   text\n);\nINSERT INTO author VALUES (1, 'Ana');\nINSERT INTO post VALUES (10, 1, 'Indexes'), (11, 1, 'MVCC');\nINSERT INTO comment VALUES (100, 10, 'Great'), (101, 10, 'Question'), (102, 11, 'Thanks');\n\nDELETE FROM author WHERE id = 1;     -- posts lose their author (SET NULL)\nSELECT * FROM post ORDER BY id;\nDELETE FROM post WHERE id = 10;     -- post 10's comments go with it (CASCADE)\nSELECT * FROM comment ORDER BY id;",
   "allow": "literals"
  },
  "c02-8/4:label": {
@@ -1137,8 +1137,8 @@
   "en": "Chained CASCADE"
  },
  "c02-8/4/0:html": {
-  "src": "85e396856644",
-  "en": "<p><code>ON DELETE CASCADE</code> is recursive: if <code>comentario</code> had children with CASCADE, they would go too. A <code>DELETE</code> of one row can wipe out millions across several tables, holding locks on all of them, and the only trace is the row count of the original statement. Use CASCADE where the child's life genuinely is the parent's, and document it.</p>"
+  "src": "6a668994cfba",
+  "en": "<p><code>ON DELETE CASCADE</code> is recursive: if <code>comment</code> had children with CASCADE, they would go too. A <code>DELETE</code> of one row can wipe out millions across several tables, holding locks on all of them, and the only trace is the row count of the original statement. Use CASCADE where the child's life genuinely is the parent's, and document it.</p>"
  },
  "c02-8/5:text": {
   "src": "b964e4ba3966",
@@ -1153,8 +1153,8 @@
   "en": "NO ACTION: checked at the end of the statement"
  },
  "c02-8/7:sql": {
-  "src": "593625d6344c",
-  "en": "CREATE TABLE pai (id int PRIMARY KEY);\nCREATE TABLE filho (id int, pai_id int REFERENCES pai ON DELETE NO ACTION);\nINSERT INTO pai VALUES (1);\nINSERT INTO filho VALUES (1, 1);\n-- deletes and reinserts parent 1 in a single statement\nWITH d AS (DELETE FROM pai WHERE id = 1 RETURNING id)\nINSERT INTO pai SELECT id FROM d;\nSELECT * FROM pai;   -- at the end of the statement, the child has a parent: ok"
+  "src": "bdf71268c65a",
+  "en": "CREATE TABLE parent (id int PRIMARY KEY);\nCREATE TABLE child (id int, parent_id int REFERENCES parent ON DELETE NO ACTION);\nINSERT INTO parent VALUES (1);\nINSERT INTO child VALUES (1, 1);\n-- deletes and reinserts parent 1 in a single statement\nWITH d AS (DELETE FROM parent WHERE id = 1 RETURNING id)\nINSERT INTO parent SELECT id FROM d;\nSELECT * FROM parent;   -- at the end of the statement, the child has a parent: ok"
  },
  "c02-8/8:title": {
   "src": "81296617658f",
@@ -1169,8 +1169,8 @@
   "en": "An FK doesn't create an index on the child"
  },
  "c02-8/11:html": {
-  "src": "53bef1a16dcb",
-  "en": "<p>PostgreSQL requires a unique index on the <em>referenced</em> side (the parent's PK or UNIQUE), but creates nothing on the referencing side. Without an index on <code>filho.pai_id</code>, every <code>DELETE</code> on the parent (and every <code>UPDATE</code> of the key) does a Seq Scan on the child to look for references. In production, this shows up as “deleting a customer takes 4 seconds” or as long locks during batch cleanups.</p>"
+  "src": "744fb5e5432c",
+  "en": "<p>PostgreSQL requires a unique index on the <em>referenced</em> side (the parent's PK or UNIQUE), but creates nothing on the referencing side. Without an index on <code>child.parent_id</code>, every <code>DELETE</code> on the parent (and every <code>UPDATE</code> of the key) does a Seq Scan on the child to look for references. In production, this shows up as “deleting a customer takes 4 seconds” or as long locks during batch cleanups.</p>"
  },
  "c02-8/12:title": {
   "src": "60027f014717",
@@ -1189,16 +1189,16 @@
   "en": "Photos that die with the review"
  },
  "c02-8/14:task": {
-  "src": "a443dd9717e9",
-  "en": "<p>Create the <code>avaliacao_foto</code> table with <code>id int PRIMARY KEY</code>, <code>avaliacao_id int NOT NULL</code> referencing <code>avaliacoes(id)</code> with <code>ON DELETE CASCADE</code>, and <code>url text NOT NULL</code>. Also create an index on <code>avaliacao_id</code>.</p>"
+  "src": "efbd8dbdad61",
+  "en": "<p>Create the <code>review_photo</code> table with <code>id int PRIMARY KEY</code>, <code>review_id int NOT NULL</code> referencing <code>reviews(id)</code> with <code>ON DELETE CASCADE</code>, and <code>url text NOT NULL</code>. Also create an index on <code>review_id</code>.</p>"
  },
  "c02-8/14:hints/0": {
-  "src": "9db405c7b88c",
-  "en": "<code>REFERENCES avaliacoes (id) ON DELETE CASCADE</code> and then <code>CREATE INDEX ON avaliacao_foto (avaliacao_id)</code>."
+  "src": "c80c69f3613e",
+  "en": "<code>REFERENCES reviews (id) ON DELETE CASCADE</code> and then <code>CREATE INDEX ON review_photo (review_id)</code>."
  },
  "c02-8/14/x0:html": {
-  "src": "ee48971dfe99",
-  "en": "<p>With CASCADE, deleting a review fires an internal <code>DELETE FROM avaliacao_foto WHERE avaliacao_id = $1</code>; the index turns that lookup into an Index Scan. Remember that CASCADE deletes the rows, not the files: if the photo lives in external storage, someone still has to clean up the file (a classic case for an “orphaned files” queue fed by a trigger or by the DELETE's own <code>RETURNING</code>).</p>"
+  "src": "f0746d4cdbcf",
+  "en": "<p>With CASCADE, deleting a review fires an internal <code>DELETE FROM review_photo WHERE review_id = $1</code>; the index turns that lookup into an Index Scan. Remember that CASCADE deletes the rows, not the files: if the photo lives in external storage, someone still has to clean up the file (a classic case for an “orphaned files” queue fed by a trigger or by the DELETE's own <code>RETURNING</code>).</p>"
  },
  "c02-8/15:num": {
   "src": "52ca9178491f",
@@ -1209,8 +1209,8 @@
   "en": "FKs without an index"
  },
  "c02-8/15:task": {
-  "src": "8be41f889608",
-  "en": "<p>List the single-column FKs in the <code>public</code> schema whose source column is <strong>not</strong> the first column of any index on the child table. Columns: <code>tabela</code> (as text) and <code>conname</code>.</p>"
+  "src": "340c6b2c32ff",
+  "en": "<p>List the single-column FKs in the <code>public</code> schema whose source column is <strong>not</strong> the first column of any index on the child table. Columns: <code>table_name</code> (as text) and <code>conname</code>.</p>"
  },
  "c02-8/15:hints/0": {
   "src": "376ca2f2e563",
@@ -1221,8 +1221,8 @@
   "en": "Indexes: <code>pg_index</code>, where <code>indkey</code> is an <code>int2vector</code> indexed from 0: the first column is <code>indkey[0]</code>. Use <code>NOT EXISTS</code>."
  },
  "c02-8/15/x0:html": {
-  "src": "6f6d5a23530c",
-  "en": "<p>The result is the store's three self-references (<code>categorias.pai_id</code>, <code>clientes.indicado_por</code>, <code>funcionarios.gerente_id</code>). Notice that <code>avaliacoes.produto_id</code> doesn't appear: it is the first column of the index behind <code>UNIQUE (produto_id, cliente_id)</code>, which serves the lookup. And <code>itens_pedido.pedido_id</code> is covered by the composite PK. This query (in a version that handles composite FKs) is a good item for a schema review checklist.</p>"
+  "src": "9e6b4160da05",
+  "en": "<p>The result is the store's three self-references (<code>categories.parent_id</code>, <code>customers.referred_by</code>, <code>employees.manager_id</code>). Notice that <code>reviews.product_id</code> doesn't appear: it is the first column of the index behind <code>UNIQUE (product_id, customer_id)</code>, which serves the lookup. And <code>order_items.order_id</code> is covered by the composite PK. This query (in a version that handles composite FKs) is a good item for a schema review checklist.</p>"
  },
  "c02-9:title": {
   "src": "11e90a7da8a5",
@@ -1237,8 +1237,8 @@
   "en": "Swapping positions with an immediate UNIQUE"
  },
  "c02-9/1:sql": {
-  "src": "4d982a120483",
-  "en": "-- c02.fila: posicao is UNIQUE (not deferrable)\nUPDATE fila SET posicao = CASE id WHEN 1 THEN 2 WHEN 2 THEN 1 END WHERE id IN (1, 2);"
+  "src": "9eeb58069d62",
+  "en": "-- c02.queue: position is UNIQUE (not deferrable)\nUPDATE queue SET position = CASE id WHEN 1 THEN 2 WHEN 2 THEN 1 END WHERE id IN (1, 2);"
  },
  "c02-9/2:html": {
   "src": "f2274f8eca96",
@@ -1249,7 +1249,7 @@
   "en": "DEFERRABLE"
  },
  "c02-9/4:html": {
-  "src": "ca99ea60c779",
+  "src": "85c95fc0f71f",
   "en": "<ul>\n  <li><code>NOT DEFERRABLE</code> (default): immediate check.</li>\n  <li><code>DEFERRABLE INITIALLY IMMEDIATE</code>: checks at the end of each statement, and the transaction can defer it with <code>SET CONSTRAINTS name DEFERRED</code>.</li>\n  <li><code>DEFERRABLE INITIALLY DEFERRED</code>: checks at <code>COMMIT</code>, unless the transaction asks for <code>SET CONSTRAINTS … IMMEDIATE</code>.</li>\n</ul>",
   "allow": "code"
  },
@@ -1270,8 +1270,8 @@
   "en": "Chicken and egg with deferred FKs"
  },
  "c02-9/8:sql": {
-  "src": "166471ed357c",
-  "en": "CREATE TABLE departamento (\n  id         int PRIMARY KEY,\n  nome       text NOT NULL,\n  gerente_id int NOT NULL\n);\nCREATE TABLE colaborador (\n  id      int PRIMARY KEY,\n  nome    text NOT NULL,\n  depto_id int NOT NULL REFERENCES departamento DEFERRABLE INITIALLY DEFERRED\n);\nALTER TABLE departamento ADD FOREIGN KEY (gerente_id) REFERENCES colaborador\n  DEFERRABLE INITIALLY DEFERRED;\n\nINSERT INTO departamento VALUES (1, 'Dados', 10);    -- employee 10 doesn't exist yet\nINSERT INTO colaborador  VALUES (10, 'Tânia', 1);\nSET CONSTRAINTS ALL IMMEDIATE;                       -- check now: everything is consistent\nSELECT d.nome, c.nome AS gerente FROM departamento d JOIN colaborador c ON c.id = d.gerente_id;"
+  "src": "d0258621f9ed",
+  "en": "CREATE TABLE department (\n  id         int PRIMARY KEY,\n  name       text NOT NULL,\n  manager_id int NOT NULL\n);\nCREATE TABLE contributor (\n  id      int PRIMARY KEY,\n  name    text NOT NULL,\n  dept_id int NOT NULL REFERENCES department DEFERRABLE INITIALLY DEFERRED\n);\nALTER TABLE department ADD FOREIGN KEY (manager_id) REFERENCES contributor\n  DEFERRABLE INITIALLY DEFERRED;\n\nINSERT INTO department VALUES (1, 'Dados', 10);    -- employee 10 doesn't exist yet\nINSERT INTO contributor  VALUES (10, 'Tânia', 1);\nSET CONSTRAINTS ALL IMMEDIATE;                       -- check now: everything is consistent\nSELECT d.name, c.name AS manager FROM department d JOIN contributor c ON c.id = d.manager_id;"
  },
  "c02-9/9:html": {
   "src": "1a2de39ab85c",
@@ -1282,21 +1282,21 @@
   "en": "RESTRICT ignores deferral"
  },
  "c02-9/10:sql": {
-  "src": "5dbd035e8bba",
-  "en": "CREATE TABLE pai (id int PRIMARY KEY);\nCREATE TABLE filho (id int, pai_id int REFERENCES pai ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED);\nINSERT INTO pai VALUES (1);\nINSERT INTO filho VALUES (1, 1);\nDELETE FROM pai WHERE id = 1;     -- RESTRICT: fails here, deferrable or not"
+  "src": "8e3557ec610a",
+  "en": "CREATE TABLE parent (id int PRIMARY KEY);\nCREATE TABLE child (id int, parent_id int REFERENCES parent ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED);\nINSERT INTO parent VALUES (1);\nINSERT INTO child VALUES (1, 1);\nDELETE FROM parent WHERE id = 1;     -- RESTRICT: fails here, deferrable or not"
  },
  "c02-9/11:title": {
   "src": "f66cf7d2b248",
   "en": "Deferred NO ACTION: the parent can come back before commit"
  },
  "c02-9/11:sql": {
-  "src": "d14b64ccd57c",
-  "en": "CREATE TABLE pai (id int PRIMARY KEY);\nCREATE TABLE filho (id int, pai_id int REFERENCES pai ON DELETE NO ACTION DEFERRABLE INITIALLY DEFERRED);\nINSERT INTO pai VALUES (1);\nINSERT INTO filho VALUES (1, 1);\nDELETE FROM pai WHERE id = 1;     -- no error: check deferred\nINSERT INTO pai VALUES (1);\nSET CONSTRAINTS ALL IMMEDIATE;    -- check: the child has a parent\nSELECT 'consistent' AS estado;",
+  "src": "02fed55d27ae",
+  "en": "CREATE TABLE parent (id int PRIMARY KEY);\nCREATE TABLE child (id int, parent_id int REFERENCES parent ON DELETE NO ACTION DEFERRABLE INITIALLY DEFERRED);\nINSERT INTO parent VALUES (1);\nINSERT INTO child VALUES (1, 1);\nDELETE FROM parent WHERE id = 1;     -- no error: check deferred\nINSERT INTO parent VALUES (1);\nSET CONSTRAINTS ALL IMMEDIATE;    -- check: the child has a parent\nSELECT 'consistent' AS state;",
   "allow": "literals"
  },
  "c02-9/12:html": {
-  "src": "46916c358f98",
-  "en": "<p>Remove the <code>INSERT INTO pai VALUES (1)</code> from the last example and run it: error <code>23503</code> shows up at the <code>SET CONSTRAINTS</code>, which is where the <code>COMMIT</code> would fail. That is the cost of deferral: the error appears far from the statement that caused it, and a long transaction only discovers the violation at the end.</p>"
+  "src": "916202b62e65",
+  "en": "<p>Remove the <code>INSERT INTO parent VALUES (1)</code> from the last example and run it: error <code>23503</code> shows up at the <code>SET CONSTRAINTS</code>, which is where the <code>COMMIT</code> would fail. That is the cost of deferral: the error appears far from the statement that caused it, and a long transaction only discovers the violation at the end.</p>"
  },
  "c02-9/13:label": {
   "src": "13919213daf3",
@@ -1323,11 +1323,11 @@
   "en": "Two bookings of the same room at the same time"
  },
  "c02-9/16:sql": {
-  "src": "5b0234182120",
-  "en": "-- c02.sala_reserva: EXCLUDE USING gist (sala WITH =, periodo WITH &&)\nSELECT sala, periodo FROM sala_reserva ORDER BY sala, periodo;\nINSERT INTO sala_reserva (sala, periodo) VALUES (2, '[2025-06-02 10:00-03, 2025-06-02 11:00-03)');"
+  "src": "693a284dc973",
+  "en": "-- c02.room_booking: EXCLUDE USING gist (sala WITH =, periodo WITH &&)\nSELECT room, period FROM room_booking ORDER BY room, period;\nINSERT INTO room_booking (room, period) VALUES (2, '[2025-06-02 10:00-03, 2025-06-02 11:00-03)');"
  },
  "c02-9/17:html": {
-  "src": "85a73b8d941f",
+  "src": "4063daae013c",
   "en": "<p>Notice that room 1 has one booking that ends at 10:00 and another that starts at 10:00: the half-open range <code>[start, end)</code> means touching is not overlapping. The modern SQL chapter (JSONB, arrays and ranges) covers ranges in detail; what matters here is that this rule, impossible with CHECK and with UNIQUE, is a declarative constraint, enforced by the index, safe under concurrency.</p>",
   "allow": "code"
  },
@@ -1368,19 +1368,19 @@
   "en": "Swapping positions in the queue"
  },
  "c02-9/19:task": {
-  "src": "e3e8a9b3a9ae",
-  "en": "<p>In the <code>fila</code> table, swap the positions of Ana (id 1) and Carla (id 3) with a single <code>UPDATE</code>. To do that, first make the uniqueness constraint on <code>posicao</code> deferrable (keeping the name <code>fila_posicao_key</code>).</p>"
+  "src": "830bfac9c9b0",
+  "en": "<p>In the <code>queue</code> table, swap the positions of Ana (id 1) and Carla (id 3) with a single <code>UPDATE</code>. To do that, first make the uniqueness constraint on <code>position</code> deferrable (keeping the name <code>queue_position_key</code>).</p>"
  },
  "c02-9/19:hints/0": {
-  "src": "51c37d48e0d0",
-  "en": "<code>ALTER CONSTRAINT</code> doesn't change a UNIQUE's deferrability. Drop it and recreate it: <code>DROP CONSTRAINT fila_posicao_key, ADD CONSTRAINT fila_posicao_key UNIQUE (posicao) DEFERRABLE</code>."
+  "src": "8a370d0904b6",
+  "en": "<code>ALTER CONSTRAINT</code> doesn't change a UNIQUE's deferrability. Drop it and recreate it: <code>DROP CONSTRAINT queue_position_key, ADD CONSTRAINT queue_position_key UNIQUE (position) DEFERRABLE</code>."
  },
  "c02-9/19:hints/1": {
   "src": "d0566e1dc724",
   "en": "With <code>DEFERRABLE INITIALLY IMMEDIATE</code> (the default for <code>DEFERRABLE</code>), the check already moves to the end of the statement."
  },
  "c02-9/19/x0:html": {
-  "src": "72a4afcbb790",
+  "src": "57475fcaffeb",
   "en": "<p>Without making the constraint deferrable, the traditional way out is a temporary value (move Ana to position 0 or -1, then Carla, then Ana) in three statements, which requires the range of values to have a “free slot”. In production, recreating a UNIQUE recreates the index. On a large table, build the index first with <code>CREATE UNIQUE INDEX CONCURRENTLY</code> and swap the constraint with <code>ADD CONSTRAINT … UNIQUE USING INDEX name DEFERRABLE</code>: the index is reused (PostgreSQL just turns off the <code>pg_index.indimmediate</code> flag), and the swap becomes a catalog-only change.</p>",
   "allow": "code"
  },
@@ -1393,8 +1393,8 @@
   "en": "Conflicting booking"
  },
  "c02-9/20:task": {
-  "src": "f192b5c89494",
-  "en": "<p>Insert into <code>sala_reserva</code> a booking for room 1 that overlaps one of the existing ones by just 15 minutes.</p>"
+  "src": "2b673929f908",
+  "en": "<p>Insert into <code>room_booking</code> a booking for room 1 that overlaps one of the existing ones by just 15 minutes.</p>"
  },
  "c02-9/20:hints/0": {
   "src": "3cc23bc59162",
@@ -1410,16 +1410,16 @@
   "en": "Domains"
  },
  "c02-10/0:html": {
-  "src": "11eef5ec27e9",
-  "en": "<p><code>CREATE DOMAIN</code> creates a type based on another, with its own constraints: the relational model's idea of a domain, with a name and reuse. An <code>email</code>, <code>cep</code> or <code>percentual</code> domain defined once applies to every column that uses it, and changing the rule is an <code>ALTER DOMAIN</code>.</p>"
+  "src": "e56a72a08923",
+  "en": "<p><code>CREATE DOMAIN</code> creates a type based on another, with its own constraints: the relational model's idea of a domain, with a name and reuse. An <code>email</code>, <code>zip</code> or <code>percent</code> domain defined once applies to every column that uses it, and changing the rule is an <code>ALTER DOMAIN</code>.</p>"
  },
  "c02-10/1:title": {
   "src": "c82d8dcc318b",
   "en": "A domain for CEP (Brazilian postal code)"
  },
  "c02-10/1:sql": {
-  "src": "413ebf9f3cf6",
-  "en": "CREATE DOMAIN cep AS text\n  CONSTRAINT cep_formato CHECK (VALUE ~ '^\\d{5}-\\d{3}$');\nCREATE TABLE endereco_entrega (id int PRIMARY KEY, cep cep NOT NULL);\nINSERT INTO endereco_entrega VALUES (1, '01310-100');   -- ok\nSELECT '04538-133'::cep AS cast_valido;\nINSERT INTO endereco_entrega VALUES (2, '1310100');     -- 23514, names cep_formato"
+  "src": "2b5025151718",
+  "en": "CREATE DOMAIN zip AS text\n  CONSTRAINT zip_format CHECK (VALUE ~ '^\\d{5}-\\d{3}$');\nCREATE TABLE shipping_address (id int PRIMARY KEY, zip zip NOT NULL);\nINSERT INTO shipping_address VALUES (1, '01310-100');   -- ok\nSELECT '04538-133'::zip AS valid_cast;\nINSERT INTO shipping_address VALUES (2, '1310100');     -- 23514, names zip_format"
  },
  "c02-10/2:html": {
   "src": "0f3612650e0a",
@@ -1454,8 +1454,8 @@
   "en": "An email domain"
  },
  "c02-10/6:task": {
-  "src": "4bb15fabda41",
-  "en": "<p>Create the <code>email_simples</code> domain based on <code>text</code> with a constraint requiring exactly one <code>@</code> with at least one character before it and a dot after it (use the regex <code>'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$'</code>). The check tests that <code>'ana@ex.com'</code> is accepted and <code>'ana.ex.com'</code> is rejected, and tries other valid and invalid strings.</p>"
+  "src": "64e08d4458a5",
+  "en": "<p>Create the <code>simple_email</code> domain based on <code>text</code> with a constraint requiring exactly one <code>@</code> with at least one character before it and a dot after it (use the regex <code>'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$'</code>). The check tests that <code>'ana@ex.com'</code> is accepted and <code>'ana.ex.com'</code> is rejected, and tries other valid and invalid strings.</p>"
  },
  "c02-10/6/x0:html": {
   "src": "7f0314574886",
@@ -1482,18 +1482,18 @@
   "en": "Detecting a rewrite through the relfilenode"
  },
  "c02-11/3:sql": {
-  "src": "74cbe229edb3",
-  "en": "-- marca(): compares the current filenode with the previous step's (RETURNING old/new, PG 18)\nCREATE TEMP TABLE fn AS SELECT pg_relation_filenode('eventos') AS f;\nCREATE FUNCTION pg_temp.marca(p text) RETURNS TABLE (comando text, reescreveu boolean)\nLANGUAGE sql AS $$\n  UPDATE fn SET f = pg_relation_filenode('eventos') RETURNING p, old.f <> new.f;\n$$;\n\nALTER TABLE eventos ADD COLUMN origem text;\nSELECT * FROM pg_temp.marca('ADD COLUMN without default');\nALTER TABLE eventos ADD COLUMN prioridade int NOT NULL DEFAULT 0;\nSELECT * FROM pg_temp.marca('ADD COLUMN ... DEFAULT 0');\nALTER TABLE eventos ADD COLUMN visto timestamptz DEFAULT now();\nSELECT * FROM pg_temp.marca('ADD COLUMN ... DEFAULT now()');\nALTER TABLE eventos ALTER COLUMN origem TYPE varchar(100);\nSELECT * FROM pg_temp.marca('text -> varchar(100)');\nALTER TABLE eventos ALTER COLUMN origem TYPE varchar(200);\nSELECT * FROM pg_temp.marca('varchar(100) -> varchar(200)');\nALTER TABLE eventos ALTER COLUMN origem TYPE text;\nSELECT * FROM pg_temp.marca('varchar(200) -> text');\nALTER TABLE eventos ADD COLUMN ruido float8 DEFAULT random();\nSELECT * FROM pg_temp.marca('ADD COLUMN ... DEFAULT random()');\nALTER TABLE eventos ALTER COLUMN prioridade TYPE bigint;\nSELECT * FROM pg_temp.marca('int -> bigint');",
+  "src": "07c116e6fa51",
+  "en": "-- marca(): compares the current filenode with the previous step's (RETURNING old/new, PG 18)\nCREATE TEMP TABLE fn AS SELECT pg_relation_filenode('events') AS f;\nCREATE FUNCTION pg_temp.marks(p text) RETURNS TABLE (command text, rewrote boolean)\nLANGUAGE sql AS $$\n  UPDATE fn SET f = pg_relation_filenode('events') RETURNING p, old.f <> new.f;\n$$;\n\nALTER TABLE events ADD COLUMN origin text;\nSELECT * FROM pg_temp.marks('ADD COLUMN without default');\nALTER TABLE events ADD COLUMN priority int NOT NULL DEFAULT 0;\nSELECT * FROM pg_temp.marks('ADD COLUMN ... DEFAULT 0');\nALTER TABLE events ADD COLUMN seen timestamptz DEFAULT now();\nSELECT * FROM pg_temp.marks('ADD COLUMN ... DEFAULT now()');\nALTER TABLE events ALTER COLUMN origin TYPE varchar(100);\nSELECT * FROM pg_temp.marks('text -> varchar(100)');\nALTER TABLE events ALTER COLUMN origin TYPE varchar(200);\nSELECT * FROM pg_temp.marks('varchar(100) -> varchar(200)');\nALTER TABLE events ALTER COLUMN origin TYPE text;\nSELECT * FROM pg_temp.marks('varchar(200) -> text');\nALTER TABLE events ADD COLUMN noise float8 DEFAULT random();\nSELECT * FROM pg_temp.marks('ADD COLUMN ... DEFAULT random()');\nALTER TABLE events ALTER COLUMN priority TYPE bigint;\nSELECT * FROM pg_temp.marks('int -> bigint');",
   "allow": "literals"
  },
  "c02-11/4:html": {
-  "src": "ab6d36035b77",
+  "src": "d45af1fe524c",
   "en": "<p>Read it line by line. <code>ADD COLUMN</code> without a default only changes the catalog: the old rows don't have the column, and it reads as NULL. Since PostgreSQL 11, <code>ADD COLUMN … DEFAULT constant</code> doesn't rewrite either (the <em>fast path</em>): the value is kept in <code>pg_attribute.attmissingval</code>, and old rows that lack the column return that value on read. Type changes fall into two groups. <em>Binary-compatible</em> ones, where the on-disk format doesn't change, only alter the catalog: raising a <code>varchar</code>'s limit, or switching <code>varchar</code> to <code>text</code>. The rest rewrite: <code>text</code> to <code>varchar(100)</code> (PostgreSQL applies the length-coercion function to each value and writes the table again), <code>int</code> to <code>bigint</code> (the value takes a different size). A <strong>volatile</strong> default (<code>random()</code>, <code>clock_timestamp()</code>, <code>gen_random_uuid()</code>), on the other hand, needs a different value per row, and that forces a rewrite of the whole table.</p>",
   "allow": "code"
  },
  "c02-11/5:html": {
-  "src": "8c6e4289bd18",
-  "en": "<p>The most common case sits in the middle. <code>now()</code> is neither constant nor volatile: it is <code>STABLE</code>, and returns the same value for the whole statement. PostgreSQL computes it once during the <code>ALTER</code>, keeps the result in the catalog and rewrites nothing. The price is in the meaning: after <code>ADD COLUMN visto timestamptz DEFAULT now()</code>, every old row shows the instant of the migration, which is not when it was seen.</p>"
+  "src": "073302cc2b76",
+  "en": "<p>The most common case sits in the middle. <code>now()</code> is neither constant nor volatile: it is <code>STABLE</code>, and returns the same value for the whole statement. PostgreSQL computes it once during the <code>ALTER</code>, keeps the result in the catalog and rewrites nothing. The price is in the meaning: after <code>ADD COLUMN seen timestamptz DEFAULT now()</code>, every old row shows the instant of the migration, which is not when it was seen.</p>"
  },
  "c02-11/6:title": {
   "src": "5df698011164",
@@ -1520,8 +1520,8 @@
   "en": "Spreadsheet text to date and numeric"
  },
  "c02-11/10:sql": {
-  "src": "02975705b95f",
-  "en": "-- c02.cadastro came from a spreadsheet: dates and amounts as Brazilian-formatted text\nSELECT * FROM cadastro ORDER BY id;\nALTER TABLE cadastro\n  ALTER COLUMN nascimento TYPE date USING to_date(nascimento, 'DD/MM/YYYY'),\n  ALTER COLUMN saldo TYPE numeric(12,2)\n    USING replace(replace(saldo, '.', ''), ',', '.')::numeric;\nSELECT id, nome, nascimento, saldo, pg_typeof(saldo) FROM cadastro ORDER BY id;"
+  "src": "9718e84437c9",
+  "en": "-- c02.registration came from a spreadsheet: dates and amounts as Brazilian-formatted text\nSELECT * FROM registration ORDER BY id;\nALTER TABLE registration\n  ALTER COLUMN birth TYPE date USING to_date(birth, 'DD/MM/YYYY'),\n  ALTER COLUMN balance TYPE numeric(12,2)\n    USING replace(replace(balance, '.', ''), ',', '.')::numeric;\nSELECT id, name, birth, balance, pg_typeof(balance) FROM registration ORDER BY id;"
  },
  "c02-11/11:html": {
   "src": "0272c06c910d",
@@ -1532,8 +1532,8 @@
   "en": "Changing an integer's type: a full rewrite"
  },
  "c02-11/12:sql": {
-  "src": "0a2e3db10d66",
-  "en": "CREATE TEMP TABLE antes AS SELECT pg_relation_filenode('eventos') AS f;\nALTER TABLE eventos ALTER COLUMN id TYPE int;      -- bigint -> int: rewrites the table and the PK index\nSELECT pg_relation_filenode('eventos') <> (SELECT f FROM antes) AS reescreveu,\n       pg_size_pretty(pg_total_relation_size('eventos')) AS tamanho;"
+  "src": "aeed3fdb0a23",
+  "en": "CREATE TEMP TABLE before AS SELECT pg_relation_filenode('events') AS f;\nALTER TABLE events ALTER COLUMN id TYPE int;      -- bigint -> int: rewrites the table and the PK index\nSELECT pg_relation_filenode('events') <> (SELECT f FROM before) AS rewrote,\n       pg_size_pretty(pg_total_relation_size('events')) AS size;"
  },
  "c02-11/13:text": {
   "src": "832881d1086e",
@@ -1648,12 +1648,12 @@
   "en": "Convert the phone numbers"
  },
  "c02-11/23:task": {
-  "src": "0e6515faaffe",
-  "en": "<p>In <code>cadastro</code>, normalize the <code>telefone</code> column so it holds only digits, changing its type to <code>varchar(11)</code> in the same statement (use <code>USING</code>). Null phone numbers stay null.</p>"
+  "src": "40932546df9e",
+  "en": "<p>In <code>registration</code>, normalize the <code>phone</code> column so it holds only digits, changing its type to <code>varchar(11)</code> in the same statement (use <code>USING</code>). Null phone numbers stay null.</p>"
  },
  "c02-11/23:hints/0": {
-  "src": "f3806d14c96c",
-  "en": "<code>regexp_replace(telefone, '\\D', '', 'g')</code> removes everything that isn't a digit."
+  "src": "f9bd5799b3c5",
+  "en": "<code>regexp_replace(phone, '\\D', '', 'g')</code> removes everything that isn't a digit."
  },
  "c02-11/23/x0:html": {
   "src": "2d7d5134406c",
@@ -1668,16 +1668,16 @@
   "en": "Non-negative balance, from now on"
  },
  "c02-11/24:task": {
-  "src": "c07a4d5f6afe",
-  "en": "<p>Convert <code>cadastro.saldo</code> to <code>numeric(12,2)</code> (the text uses a period as the thousands separator and a comma as the decimal separator) and add the constraint <code>cadastro_saldo_nao_negativo</code> (<code>saldo &gt;= 0</code>) <strong>without validating</strong> the existing rows, because Bruno has a negative balance and the finance team still has to deal with it.</p>"
+  "src": "db48111f1d35",
+  "en": "<p>Convert <code>registration.balance</code> to <code>numeric(12,2)</code> (the text uses a period as the thousands separator and a comma as the decimal separator) and add the constraint <code>registration_balance_non_negative</code> (<code>balance &gt;= 0</code>) <strong>without validating</strong> the existing rows, because Bruno has a negative balance and the finance team still has to deal with it.</p>"
  },
  "c02-11/24:hints/0": {
-  "src": "1c21903752d6",
-  "en": "Two actions: <code>ALTER COLUMN saldo TYPE … USING …</code> and <code>ADD CONSTRAINT … CHECK (…) NOT VALID</code>."
+  "src": "941b626e31ef",
+  "en": "Two actions: <code>ALTER COLUMN balance TYPE … USING …</code> and <code>ADD CONSTRAINT … CHECK (…) NOT VALID</code>."
  },
  "c02-11/24/x0:html": {
-  "src": "6b959d98afea",
-  "en": "<p>A <code>NOT VALID</code> constraint already applies to <code>INSERT</code> and <code>UPDATE</code>: an <code>UPDATE cadastro SET nome = 'Bruno L.' WHERE id = 2</code> would fail, because the new row (with a balance of -20.50) violates the CHECK. In other words, the invalid rows are “frozen” until they are fixed. When the finance team sorts it out, <code>VALIDATE CONSTRAINT</code> confirms that no row violates the rule.</p>"
+  "src": "dc4997d9944a",
+  "en": "<p>A <code>NOT VALID</code> constraint already applies to <code>INSERT</code> and <code>UPDATE</code>: an <code>UPDATE registration SET name = 'Bruno L.' WHERE id = 2</code> would fail, because the new row (with a balance of -20.50) violates the CHECK. In other words, the invalid rows are “frozen” until they are fixed. When the finance team sorts it out, <code>VALIDATE CONSTRAINT</code> confirms that no row violates the rule.</p>"
  },
  "c02-11/25:num": {
   "src": "8a0f7bbbeccf",
@@ -1688,16 +1688,16 @@
   "en": "From NOT VALID to VALIDATE"
  },
  "c02-11/25:task": {
-  "src": "65e1c0ea59b4",
-  "en": "<p>Finance has settled the case from the previous exercise: Bruno's debt was forgiven, and the balance should become zero. The editor already has the first part of the migration. Complete the script: fix the balance and leave the constraint <code>cadastro_saldo_nao_negativo</code> <strong>validated</strong>, without deleting any row and without changing anyone else's balance.</p>"
+  "src": "fde8d04f54e8",
+  "en": "<p>Finance has settled the case from the previous exercise: Bruno's debt was forgiven, and the balance should become zero. The editor already has the first part of the migration. Complete the script: fix the balance and leave the constraint <code>registration_balance_non_negative</code> <strong>validated</strong>, without deleting any row and without changing anyone else's balance.</p>"
  },
  "c02-11/25:hints/0": {
   "src": "82a4c45c8b89",
   "en": "Two statements are missing. The order matters: validation fails while there is a row that breaks the rule."
  },
  "c02-11/25:hints/1": {
-  "src": "5f29358067a8",
-  "en": "An <code>UPDATE</code> on the negative rows only and then <code>ALTER TABLE cadastro VALIDATE CONSTRAINT …</code>."
+  "src": "ffd83e0b419c",
+  "en": "An <code>UPDATE</code> on the negative rows only and then <code>ALTER TABLE registration VALIDATE CONSTRAINT …</code>."
  },
  "c02-11/25/x0:html": {
   "src": "e5f13a43c0b6",
@@ -1712,16 +1712,16 @@
   "en": "Schemas and search_path"
  },
  "c02-12/1:html": {
-  "src": "1e2dc7bee475",
-  "en": "<p>A schema is a namespace inside the database: <code>public.produtos</code> and <code>c02.produtos</code> are different tables. Unqualified names are resolved through the <code>search_path</code>, in order: the first schema that has the object wins. In this guide, each chapter runs with its own schema first: <code>c02, public</code>. That is why <code>cadastro</code> resolves to <code>c02.cadastro</code> and <code>produtos</code> to <code>public.produtos</code>. And that is why creating a table with the name of a store table <em>hides</em> the original:</p>"
+  "src": "d79162687f74",
+  "en": "<p>A schema is a namespace inside the database: <code>public.products</code> and <code>c02.products</code> are different tables. Unqualified names are resolved through the <code>search_path</code>, in order: the first schema that has the object wins. In this guide, each chapter runs with its own schema first: <code>c02, public</code>. That is why <code>registration</code> resolves to <code>c02.registration</code> and <code>products</code> to <code>public.products</code>. And that is why creating a table with the name of a store table <em>hides</em> the original:</p>"
  },
  "c02-12/2:title": {
   "src": "1e599cbc6ea6",
   "en": "Shadowing through the search_path"
  },
  "c02-12/2:sql": {
-  "src": "a45641b02cf0",
-  "en": "SHOW search_path;\nSELECT count(*) AS produtos_da_loja FROM produtos;\nCREATE TABLE produtos (id int, nome text);      -- goes into c02, the first in the search_path\nSELECT count(*) AS produtos_agora FROM produtos;\nSELECT count(*) AS public_produtos FROM public.produtos;\nSELECT 'produtos'::regclass::oid = 'public.produtos'::regclass::oid AS resolve_para_public;"
+  "src": "4138c98dab1b",
+  "en": "SHOW search_path;\nSELECT count(*) AS store_products FROM products;\nCREATE TABLE products (id int, name text);      -- goes into c02, the first in the search_path\nSELECT count(*) AS products_now FROM products;\nSELECT count(*) AS public_products FROM public.products;\nSELECT 'products'::regclass::oid = 'public.products'::regclass::oid AS resolve_to_public;"
  },
  "c02-12/3:label": {
   "src": "f270bd9cc0b8",
@@ -1752,8 +1752,8 @@
   "en": "Temporary: its own schema and priority in the search_path"
  },
  "c02-12/7:sql": {
-  "src": "68ef68863ef3",
-  "en": "CREATE TEMP TABLE clientes (id int, nome text);   -- hides public.clientes in this session!\nINSERT INTO clientes VALUES (1, 'session only');\nSELECT * FROM clientes;\nSELECT relname, relpersistence, relnamespace::regnamespace AS schema\nFROM pg_class WHERE relname = 'clientes' ORDER BY relpersistence;",
+  "src": "8b2ee53e9ff2",
+  "en": "CREATE TEMP TABLE customers (id int, name text);   -- hides public.customers in this session!\nINSERT INTO customers VALUES (1, 'session only');\nSELECT * FROM customers;\nSELECT relname, relpersistence, relnamespace::regnamespace AS schema\nFROM pg_class WHERE relname = 'customers' ORDER BY relpersistence;",
   "allow": "literals"
  },
  "c02-12/8:text": {
@@ -1785,20 +1785,20 @@
   "en": "DROP CASCADE takes things with it (and tells you)"
  },
  "c02-12/14:sql": {
-  "src": "cd537fc93543",
-  "en": "CREATE VIEW v_clientes_sp AS SELECT id, nome FROM clientes WHERE uf = 'SP';\nDROP TABLE clientes CASCADE;\n-- the child tables are still there, but with no FK to clientes\nSELECT count(*) AS pedidos_ainda_existem FROM pedidos;\nSELECT conrelid::regclass AS tabela, conname FROM pg_constraint\nWHERE contype = 'f' AND conname LIKE '%cliente_id%';"
+  "src": "16af67d9ca8d",
+  "en": "CREATE VIEW v_customers_sp AS SELECT id, name FROM customers WHERE state = 'SP';\nDROP TABLE customers CASCADE;\n-- the child tables are still there, but with no FK to clientes\nSELECT count(*) AS orders_still_exist FROM orders;\nSELECT conrelid::regclass AS table_name, conname FROM pg_constraint\nWHERE contype = 'f' AND conname LIKE '%customer_id%';"
  },
  "c02-12/15:html": {
-  "src": "adaa207a0ecb",
-  "en": "<p>Read the <code>NOTICE</code>: <code>CASCADE</code> removed the view and the FK <em>constraints</em> on <code>pedidos</code> and <code>avaliacoes</code> that pointed to clientes, but not the <code>pedidos</code> and <code>avaliacoes</code> tables. (The objects from the <code>c12</code> and <code>c21</code> schemas in the list belong to other chapters of the course, which use the same store tables.) They still have their <code>cliente_id</code> columns, now with no referential integrity at all. In a real environment, this would go unnoticed until someone spotted orders from customers who don't exist. Always read the <code>NOTICE</code> list (the example runs in a rolled-back transaction: nothing was lost).</p>"
+  "src": "239b890eb415",
+  "en": "<p>Read the <code>NOTICE</code>: <code>CASCADE</code> removed the view and the FK <em>constraints</em> on <code>orders</code> and <code>reviews</code> that pointed to customers, but not the <code>orders</code> and <code>reviews</code> tables. (The objects from the <code>c12</code> and <code>c21</code> schemas in the list belong to other chapters of the course, which use the same store tables.) They still have their <code>customer_id</code> columns, now with no referential integrity at all. In a real environment, this would go unnoticed until someone spotted orders from customers who don't exist. Always read the <code>NOTICE</code> list (the example runs in a rolled-back transaction: nothing was lost).</p>"
  },
  "c02-12/16:title": {
-  "src": "aaf4b5672deb",
-  "en": "Who depends on clientes?"
+  "src": "5922d253c9f8",
+  "en": "Who depends on customers?"
  },
  "c02-12/17:html": {
-  "src": "436e335ba1d4",
-  "en": "<p>The <code>deptype</code> says how each dependency behaves on <code>DROP</code>. <code>n</code> (normal): the dependent blocks the object's <code>DROP</code>, unless <code>CASCADE</code> is used; that is the case for the FKs on <code>pedidos</code> and <code>avaliacoes</code>, and also for the objects that other chapters of the course created on top of <code>clientes</code>, in the <code>c12</code> and <code>c21</code> schemas. <code>a</code> (automatic): the dependent goes along without needing <code>CASCADE</code>, like the table's own constraints. <code>i</code> (internal): it is part of the object's implementation, like the composite type every table has. The self-referencing FK appears twice because it depends on <code>clientes</code> in two roles: as the owning table and as the referenced table.</p>"
+  "src": "ccebfbc4983f",
+  "en": "<p>The <code>deptype</code> says how each dependency behaves on <code>DROP</code>. <code>n</code> (normal): the dependent blocks the object's <code>DROP</code>, unless <code>CASCADE</code> is used; that is the case for the FKs on <code>orders</code> and <code>reviews</code>, and also for the objects that other chapters of the course created on top of <code>customers</code>, in the <code>c12</code> and <code>c21</code> schemas. <code>a</code> (automatic): the dependent goes along without needing <code>CASCADE</code>, like the table's own constraints. <code>i</code> (internal): it is part of the object's implementation, like the composite type every table has. The self-referencing FK appears twice because it depends on <code>customers</code> in two roles: as the owning table and as the referenced table.</p>"
  },
  "c02-12/18:num": {
   "src": "8c62bada6284",
@@ -1809,12 +1809,12 @@
   "en": "A schema for marketing"
  },
  "c02-12/18:task": {
-  "src": "d0d812a6cce6",
-  "en": "<p>Create the <code>marketing</code> schema and, inside it, the <code>campanha</code> table with <code>id int PRIMARY KEY</code>, <code>nome text NOT NULL</code> and <code>cupom text</code>.</p>"
+  "src": "6b68d3ee1650",
+  "en": "<p>Create the <code>marketing</code> schema and, inside it, the <code>campaign</code> table with <code>id int PRIMARY KEY</code>, <code>name text NOT NULL</code> and <code>coupon text</code>.</p>"
  },
  "c02-12/18:hints/0": {
-  "src": "5895b995446b",
-  "en": "Qualify the name: <code>CREATE TABLE marketing.campanha (…)</code>."
+  "src": "96ed7ef59f35",
+  "en": "Qualify the name: <code>CREATE TABLE marketing.campaign (…)</code>."
  },
  "c02-12/18/x0:html": {
   "src": "ca05a6c863af",
@@ -1829,23 +1829,23 @@
   "en": "A protected dependency"
  },
  "c02-12/19:task": {
-  "src": "016fa3a8878b",
-  "en": "<p>Create a view over <code>produtos</code> and then try to drop the <code>preco</code> column from <code>produtos</code>, so that PostgreSQL refuses because of the view.</p>\n<p>The error detail also mentions <code>c21.v_precos</code>, a view that chapter 21 of the course created in the same database. Yours must appear in the list.</p>"
+  "src": "32c43bb0bdec",
+  "en": "<p>Create a view over <code>products</code> and then try to drop the <code>price</code> column from <code>products</code>, so that PostgreSQL refuses because of the view.</p>\n<p>The error detail also mentions <code>c21.v_prices</code>, a view that chapter 21 of the course created in the same database. Yours must appear in the list.</p>"
  },
  "c02-12/19:hints/0": {
-  "src": "5bd3ab8f56b0",
-  "en": "The view must use the <code>preco</code> column."
+  "src": "31bae72c401d",
+  "en": "The view must use the <code>price</code> column."
  },
  "c02-12/19/x0:html": {
-  "src": "3cfc83a065ef",
-  "en": "<p>Views store the already-analyzed query (columns by number, not by name), which is why they depend on each column they use. <code>ALTER TABLE … RENAME COLUMN preco TO valor</code>, on the other hand, works: the view keeps pointing to the same column, which only changed its name. To change the type of a column used by a view, you have to drop and recreate the view in the same transaction.</p>"
+  "src": "50536e2101d2",
+  "en": "<p>Views store the already-analyzed query (columns by number, not by name), which is why they depend on each column they use. <code>ALTER TABLE … RENAME COLUMN price TO value</code>, on the other hand, works: the view keeps pointing to the same column, which only changed its name. To change the type of a column used by a view, you have to drop and recreate the view in the same transaction.</p>"
  },
  "c02-13:title": {
   "src": "3c7fd301b5d3",
   "en": "Summary and pitfalls"
  },
  "c02-13/0:html": {
-  "src": "e9f180abd774",
+  "src": "2adc8569917d",
   "en": "<ul>\n  <li>DDL in PostgreSQL is transactional: <code>CREATE</code>, <code>ALTER</code> and <code>DROP</code> can be rolled back. Test migrations inside <code>BEGIN … ROLLBACK</code>.</li>\n  <li>Name your constraints (<code>CONSTRAINT name …</code>). Unquoted identifiers become lowercase; quoted ones require quotes forever. Names longer than 63 bytes are truncated with a <code>NOTICE</code>.</li>\n  <li>Integer overflow is error <code>22003</code>. PKs of tables that grow without bound: <code>bigint</code>. Integer division truncates: cast before dividing.</li>\n  <li><code>numeric</code> is exact and rounds the scale on write; <code>real</code>/<code>double</code> are binary. <code>round</code> on <code>numeric</code> rounds half away from zero; on <code>double</code>, half to even. Avoid <code>money</code>.</li>\n  <li><code>text</code> = <code>varchar</code> in performance. <code>varchar(n)</code> errors on write (<code>22001</code>) and truncates on cast. <code>char(n)</code> pads with spaces and compares ignoring them: avoid it.</li>\n  <li><code>timestamptz</code> stores an instant in UTC, with no time zone; input and output use the session's <code>TimeZone</code>. <code>AT TIME ZONE</code> converts between <code>timestamptz</code> and wall-clock time. <code>extract</code>, <code>date_trunc</code> and <code>::date</code> depend on the session's time zone.</li>\n  <li><code>interval</code> keeps months, days and microseconds separate: <code>'1 month'</code> is not 30 days, <code>'1 day'</code> is not 24 hours on a daylight saving day.</li>\n  <li><code>uuidv7()</code> (PG 18) is time-ordered and B-tree friendly; v4 scatters insertions. <code>jsonb</code> &gt; <code>json</code> (which doesn't even have equality). Arrays are 1-based and return NULL out of range.</li>\n  <li>enum: cheap to extend, impossible to shrink, declaration order. CHECK: easy to read, changing it scans the table. Lookup + FK: flexible and with metadata.</li>\n  <li>Prefer <code>GENERATED ALWAYS AS IDENTITY</code> to <code>serial</code>. Sequences are not transactional (gaps are normal) and need <code>setval</code> after loads with explicit ids.</li>\n  <li>Generated columns: <code>VIRTUAL</code> is the default in PG 18 (computed on read, not indexable); <code>STORED</code> writes to the heap. The expression must be immutable.</li>\n  <li>CHECK rejects only FALSE (NULL passes), can't see other rows or tables, and shouldn't use volatile functions. UNIQUE is an index; a partial or expression unique index covers what the constraint can't express.</li>\n  <li>FK: <code>NO ACTION</code> checks at the end of the statement and can be deferred; <code>RESTRICT</code> is immediate and errors with <code>23001</code> (<code>23503</code> up to PostgreSQL 17). CASCADE is recursive. An FK doesn't create an index on the child: create it yourself.</li>\n  <li><code>DEFERRABLE</code> solves swaps of unique values and circular references; <code>NOT NULL</code> and CHECK are never deferrable. <code>EXCLUDE</code> prevents overlap (<code>23P01</code>).</li>\n  <li>Domains give a name to type + rule; put <code>NOT NULL</code> on the column, not on the domain.</li>\n  <li><code>ALTER TABLE</code>: ask whether it rewrites (the relfilenode changes) and which lock it takes. <code>ADD COLUMN</code> with a constant default or <code>now()</code> is instant; with a volatile default, it rewrites. A type change almost always rewrites. Use <code>NOT VALID</code> + <code>VALIDATE</code> and <code>lock_timeout</code>.</li>\n  <li><code>search_path</code> decides which object an unqualified name finds; temporary tables come before everything. <code>DROP … CASCADE</code> removes dependents, including other tables' FKs: read the <code>NOTICE</code>.</li>\n</ul>",
   "allow": "code"
  },

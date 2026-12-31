@@ -1,4 +1,4 @@
-/// `vendas` do capítulo 16, linha a linha, pelas mesmas contas da carga.
+/// `sales` do capítulo 16, linha a linha, pelas mesmas contas da carga.
 public enum SalesTable {
     public static let rows = 120_000, users = 20_000, pages = 1023
 
@@ -12,7 +12,7 @@ public enum SalesTable {
     public static func instant(_ id: Int) -> Int { id / 3 * 786 }
 }
 
-/// Uma página funda da lista, com o índice `(criado_em, id)`: quantas páginas de 8 KB cada forma lê.
+/// Uma página funda da lista, com o índice `(created_at, id)`: quantas páginas de 8 KB cada forma lê.
 /// Medido no servidor; `OptimizationFigureTests` mede de novo.
 public struct DeepPage: Sendable {
     public enum Form: CaseIterable, Sendable { case offset, keyset, expandedOr }
@@ -104,7 +104,7 @@ public struct ParentDelete: Sendable {
         .map { ParentDelete(rows: $0.0, own: $0.1, scanning: $0.2, seeking: $0.3) }
 
     public func trigger(indexed: Bool) -> Double { indexed ? seeking : scanning }
-    /// As páginas de `vendas`, ou do índice dela, lidas em cada verificação.
+    /// As páginas de `sales`, ou do índice dela, lidas em cada verificação.
     public static func pagesPerCheck(indexed: Bool) -> Int { indexed ? 2 : SalesTable.pages }
 }
 
@@ -147,7 +147,7 @@ public struct ReportPlan: Sendable {
     }
 
     public static let before = ReportPlan([
-        (0, "Seq Scan on vendas", [.time]),
+        (0, "Seq Scan on sales", [.time]),
         (1, "cost=0.00..2823.00 rows=105", [.estimate]),
         (1, "actual time=0.036..5.286 rows=104.00 loops=1", [.time, .estimate]),
         (1, "Rows Removed by Filter: 119896", [.waste]),
@@ -155,7 +155,7 @@ public struct ReportPlan: Sendable {
     ], ms: 5.3, discarded: 119_896, pages: 1023)
 
     public static let after = ReportPlan([
-        (0, "Bitmap Heap Scan on vendas", [.time]),
+        (0, "Bitmap Heap Scan on sales", [.time]),
         (1, "cost=5.37..313.15 rows=105", [.estimate]),
         (1, "actual time=0.033..0.139 rows=104.00 loops=1", [.time, .estimate]),
         (1, "Heap Blocks: exact=104", [.waste]),

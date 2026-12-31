@@ -24,7 +24,7 @@
   "en": "CASE"
  },
  "c03-1/3:html": {
-  "src": "5d7f0984e0cf",
+  "src": "4231ea589080",
   "en": "<p><code>CASE</code> comes in two forms. The <em>searched</em> form (<code>CASE WHEN cond THEN …</code>) tests conditions in order and returns the first true branch. The <em>simple</em> form (<code>CASE expr WHEN value THEN …</code>) compares an expression with values, using <code>=</code> (so <code>WHEN NULL</code> never matches). Without <code>ELSE</code>, the result is NULL. All branches must have compatible types.</p>",
   "allow": "code"
  },
@@ -33,8 +33,8 @@
   "en": "The two forms of CASE"
  },
  "c03-1/4:sql": {
-  "src": "22f7f32033d5",
-  "en": "SELECT id, nome, preco,\n       CASE\n         WHEN preco < 200   THEN 'cheap'\n         WHEN preco < 1000  THEN 'medium'\n         ELSE 'expensive'\n       END AS faixa,\n       CASE ativo WHEN true THEN 'on sale' WHEN false THEN 'discontinued' END AS situacao\nFROM produtos\nWHERE id IN (4, 12, 14, 19, 33)\nORDER BY id;",
+  "src": "1cd9ff1e1d35",
+  "en": "SELECT id, name, price,\n       CASE\n         WHEN price < 200   THEN 'cheap'\n         WHEN price < 1000  THEN 'medium'\n         ELSE 'expensive'\n       END AS range,\n       CASE active WHEN true THEN 'on sale' WHEN false THEN 'discontinued' END AS situation\nFROM products\nWHERE id IN (4, 12, 14, 19, 33)\nORDER BY id;",
   "allow": "literals"
  },
  "c03-1/5:html": {
@@ -75,8 +75,8 @@
   "en": "format(): %s, %I and %L"
  },
  "c03-1/13:sql": {
-  "src": "8fb075b9c90d",
-  "en": "SELECT format('%s bought %s items', 'Ana', 3)                         AS texto,\n       format('SELECT * FROM %I WHERE nome = %L', 'Pedidos 2025', 'O''Brien') AS sql_seguro,\n       format('UPDATE t SET obs = %L', NULL)                            AS literal_nulo;",
+  "src": "e3b8b704081e",
+  "en": "SELECT format('%s bought %s items', 'Ana', 3)                         AS content,\n       format('SELECT * FROM %I WHERE name = %L', 'Pedidos 2025', 'O''Brien') AS sql_safe,\n       format('UPDATE t SET obs = %L', NULL)                            AS literal_null;",
   "allow": "literals"
  },
  "c03-1/14:label": {
@@ -100,16 +100,16 @@
   "en": "Price range"
  },
  "c03-1/15:task": {
-  "src": "5bc683106456",
-  "en": "<p>For each product, return <code>id</code>, <code>nome</code> and <code>faixa</code>: <code>'até 100'</code> for a price up to 100.00 (inclusive), <code>'até 1000'</code> for a price up to 1000.00 (inclusive) and <code>'acima de 1000'</code> for the rest.</p>"
+  "src": "20ec1b5b4a89",
+  "en": "<p>For each product, return <code>id</code>, <code>name</code> and <code>range</code>: <code>'até 100'</code> for a price up to 100.00 (inclusive), <code>'até 1000'</code> for a price up to 1000.00 (inclusive) and <code>'acima de 1000'</code> for the rest.</p>"
  },
  "c03-1/15:hints/0": {
   "src": "bfd392a2fcd5",
   "en": "The searched <code>CASE</code> tests in order; the first true condition wins."
  },
  "c03-1/15/x0:html": {
-  "src": "b27a28b6079b",
-  "en": "<p>Since the branches are tested in order, the second one doesn't need <code>preco &gt; 100 AND</code>. That order is also an evaluation guarantee: <code>CASE</code> is the construct in which PostgreSQL promises not to evaluate a branch whose condition wasn't met (with the caveat of constants, which can be folded during planning, and of aggregates, which are computed beforehand); <code>COALESCE</code> gives a similar guarantee for the arguments after the first non-null one. <code>AND</code>/<code>OR</code> in <code>WHERE</code> have no guaranteed evaluation order, which is why <code>CASE</code> is what guards against division by zero.</p>"
+  "src": "fa1166179c44",
+  "en": "<p>Since the branches are tested in order, the second one doesn't need <code>price &gt; 100 AND</code>. That order is also an evaluation guarantee: <code>CASE</code> is the construct in which PostgreSQL promises not to evaluate a branch whose condition wasn't met (with the caveat of constants, which can be folded during planning, and of aggregates, which are computed beforehand); <code>COALESCE</code> gives a similar guarantee for the arguments after the first non-null one. <code>AND</code>/<code>OR</code> in <code>WHERE</code> have no guaranteed evaluation order, which is why <code>CASE</code> is what guards against division by zero.</p>"
  },
  "c03-1/16:num": {
   "src": "0d7c3f08e1f3",
@@ -125,8 +125,8 @@
   "allow": "portuguese"
  },
  "c03-1/16:hints/0": {
-  "src": "648d7140002c",
-  "en": "<code>split_part(nome, ' ', 1)</code> and <code>split_part(nome, ' ', 2)</code> split the names."
+  "src": "cd4a6c550c40",
+  "en": "<code>split_part(name, ' ', 1)</code> and <code>split_part(name, ' ', 2)</code> split the names."
  },
  "c03-1/16:hints/1": {
   "src": "3261127113bf",
@@ -145,12 +145,12 @@
   "en": "City/UF or unknown"
  },
  "c03-1/17:task": {
-  "src": "70e7e4d762d3",
-  "en": "<p>For each customer, build <code>local</code> in the format <code>cidade/UF</code>, leaving out whichever part is null (and the slash with it). If both are null, show <code>'desconhecido'</code>. Columns: <code>id</code>, <code>local</code>.</p>"
+  "src": "cc4dc86fd5b2",
+  "en": "<p>For each customer, build <code>location</code> in the format <code>city/STATE</code>, leaving out whichever part is null (and the slash with it). If both are null, show <code>'desconhecido'</code>. Columns: <code>id</code>, <code>location</code>.</p>"
  },
  "c03-1/17:hints/0": {
-  "src": "e51a42aa962e",
-  "en": "<code>concat_ws('/', cidade, uf)</code> skips NULLs. With everything NULL, it returns an empty string, not NULL."
+  "src": "9eb04a1fd1ff",
+  "en": "<code>concat_ws('/', city, state)</code> skips NULLs. With everything NULL, it returns an empty string, not NULL."
  },
  "c03-1/17/x0:html": {
   "src": "8520ffeac98d",
@@ -177,8 +177,8 @@
   "en": "Division by zero"
  },
  "c03-2/4:html": {
-  "src": "ea8adc4836cd",
-  "en": "<p>The error appears when execution reaches the first product with zero stock, and the whole query fails. <code>preco / NULLIF(estoque, 0)</code> returns NULL on those rows.</p>"
+  "src": "c81fd73ef35e",
+  "en": "<p>The error appears when execution reaches the first product with zero stock, and the whole query fails. <code>price / NULLIF(stock, 0)</code> returns NULL on those rows.</p>"
  },
  "c03-2/5:title": {
   "src": "4319310e2bf4",
@@ -193,7 +193,7 @@
   "en": "Dates: truncate, extract, measure"
  },
  "c03-2/8:html": {
-  "src": "fc950dcc62fb",
+  "src": "99d647a9dd73",
   "en": "<p><code>date_trunc(field, ts)</code> zeroes everything below the field (start of the month, of the ISO week, of the hour). <code>extract(field FROM ts)</code> extracts a number. Both, applied to <code>timestamptz</code>, use the session's time zone; <code>date_trunc</code> has a third form that takes the time zone explicitly.</p>",
   "allow": "code"
  },
@@ -202,8 +202,8 @@
   "en": "date_trunc and extract"
  },
  "c03-2/10:html": {
-  "src": "50c51d973fb9",
-  "en": "<p>The same instant (March 31 at 23:30 Brasília time) is in March in the session's time zone and in April in UTC: <code>mes_utc</code> is April 1 00:00 UTC, displayed in the session's time zone as March 31 21:00. <code>dow</code> numbers Sunday as 0; <code>isodow</code>, as 7. Weeks from <code>date_trunc('week', …)</code> start on Monday (ISO).</p>",
+  "src": "9398a891efd4",
+  "en": "<p>The same instant (March 31 at 23:30 Brasília time) is in March in the session's time zone and in April in UTC: <code>utc_month</code> is April 1 00:00 UTC, displayed in the session's time zone as March 31 21:00. <code>dow</code> numbers Sunday as 0; <code>isodow</code>, as 7. Weeks from <code>date_trunc('week', …)</code> start on Monday (ISO).</p>",
   "allow": "portuguese"
  },
  "c03-2/11:title": {
@@ -227,8 +227,8 @@
   "en": "Orders per day, including days with no orders"
  },
  "c03-2/16:html": {
-  "src": "3ac610b6bd53",
-  "en": "<p>The join condition is a half-open range over <code>criado_em</code>, not <code>p.criado_em::date = d</code>: comparing the bare column allows the index on <code>pedidos(criado_em)</code> to be used, and a cast on the column would prevent it. Since <code>d</code> is <code>timestamptz</code> (that is what <code>generate_series</code> returns with an <code>interval</code>), the bounds are midnight in the session's time zone.</p>"
+  "src": "b87355f2e8c2",
+  "en": "<p>The join condition is a half-open range over <code>created_at</code>, not <code>p.created_at::date = d</code>: comparing the bare column allows the index on <code>orders(created_at)</code> to be used, and a cast on the column would prevent it. Since <code>d</code> is <code>timestamptz</code> (that is what <code>generate_series</code> returns with an <code>interval</code>), the bounds are midnight in the session's time zone.</p>"
  },
  "c03-2/17:title": {
   "src": "cbbbf9505db1",
@@ -243,16 +243,16 @@
   "en": "Coupon percentage"
  },
  "c03-2/18:task": {
-  "src": "8d7d8b68c87e",
-  "en": "<p>Return the percentage of orders that used a coupon, with 2 decimal places. One column, <code>pct_cupom</code>.</p>"
+  "src": "764a81028c50",
+  "en": "<p>Return the percentage of orders that used a coupon, with 2 decimal places. One column, <code>pct_coupon</code>.</p>"
  },
  "c03-2/18:hints/0": {
   "src": "24b45a23f828",
   "en": "Watch out for integer division: <code>100.0 * …</code>."
  },
  "c03-2/18/x0:html": {
-  "src": "06a18a60998d",
-  "en": "<p><code>count(cupom)</code> counts the non-null values, so you don't even need <code>FILTER</code>. With <code>100 * count(cupom) / count(*)</code>, the answer would be 17 instead of 17.50: integer division truncates, and the mistake goes unnoticed because the number “looks right”.</p>"
+  "src": "2d3f09659b43",
+  "en": "<p><code>count(coupon)</code> counts the non-null values, so you don't even need <code>FILTER</code>. With <code>100 * count(coupon) / count(*)</code>, the answer would be 17 instead of 17.50: integer division truncates, and the mistake goes unnoticed because the number “looks right”.</p>"
  },
  "c03-2/19:num": {
   "src": "846513e669a2",
@@ -263,12 +263,12 @@
   "en": "Orders by day of the week"
  },
  "c03-2/19:task": {
-  "src": "d71a6cf9eb30",
-  "en": "<p>Count the orders by ISO day of the week (1 = Monday, 7 = Sunday), in the session's time zone. Columns: <code>dia_semana</code> (integer) and <code>pedidos</code>.</p>"
+  "src": "f6fb79709e0d",
+  "en": "<p>Count the orders by ISO day of the week (1 = Monday, 7 = Sunday), in the session's time zone. Columns: <code>weekday</code> (integer) and <code>orders</code>.</p>"
  },
  "c03-2/19/x0:html": {
-  "src": "67464100ee11",
-  "en": "<p><code>extract</code> returns <code>numeric</code> (since PostgreSQL 14; before that, <code>double</code>), which is why the cast to <code>int</code> keeps the output clean. For day names, <code>to_char(criado_em, 'TMDay')</code> works, but it depends on <code>lc_time</code>; a <code>CASE</code> or an array <code>(ARRAY['Mon','Tue',…])[isodow]</code> is deterministic.</p>",
+  "src": "841863cbed43",
+  "en": "<p><code>extract</code> returns <code>numeric</code> (since PostgreSQL 14; before that, <code>double</code>), which is why the cast to <code>int</code> keeps the output clean. For day names, <code>to_char(created_at, 'TMDay')</code> works, but it depends on <code>lc_time</code>; a <code>CASE</code> or an array <code>(ARRAY['Mon','Tue',…])[isodow]</code> is deterministic.</p>",
   "allow": "code"
  },
  "c03-2/20:num": {
@@ -280,20 +280,20 @@
   "en": "A week of February, without gaps"
  },
  "c03-2/20:task": {
-  "src": "5bfd3f19a5b5",
-  "en": "<p>For each day from February 1, 2025 to February 7, 2025 (inclusive), show <code>dia</code> (<code>date</code>) and <code>receita</code>: the sum of <code>valor</code> of the payments with <code>pago_em</code> on that day (session time zone), with 0 on days without payments. Order by day.</p>"
+  "src": "e02e26d9b2b9",
+  "en": "<p>For each day from February 1, 2025 to February 7, 2025 (inclusive), show <code>day</code> (<code>date</code>) and <code>revenue</code>: the sum of <code>value</code> of the payments with <code>paid_at</code> on that day (session time zone), with 0 on days without payments. Order by day.</p>"
  },
  "c03-2/20:hints/0": {
-  "src": "d71ae641d848",
-  "en": "Start from <code>generate_series</code> and do a <code>LEFT JOIN pagamentos</code> with the range condition in the <code>ON</code>."
+  "src": "ba2ff91a6efa",
+  "en": "Start from <code>generate_series</code> and do a <code>LEFT JOIN payments</code> with the range condition in the <code>ON</code>."
  },
  "c03-2/20:hints/1": {
-  "src": "57922fc5f6e0",
-  "en": "<code>COALESCE(sum(pg.valor), 0)</code>: the <code>sum</code> of no rows is NULL."
+  "src": "6e849d4824dd",
+  "en": "<code>COALESCE(sum(pg.value), 0)</code>: the <code>sum</code> of no rows is NULL."
  },
  "c03-2/20/x0:html": {
-  "src": "49a55859020d",
-  "en": "<p>Three details work together: the <code>LEFT JOIN</code> keeps the days without payments, the condition goes in the <code>ON</code> (in the <code>WHERE</code>, it would eliminate those days), and <code>COALESCE</code> turns the NULL from the empty <code>sum</code> into 0. Payments for canceled orders have a NULL <code>pago_em</code> and drop out naturally, because no comparison with NULL is true.</p>"
+  "src": "acbdb4d1dcf6",
+  "en": "<p>Three details work together: the <code>LEFT JOIN</code> keeps the days without payments, the condition goes in the <code>ON</code> (in the <code>WHERE</code>, it would eliminate those days), and <code>COALESCE</code> turns the NULL from the empty <code>sum</code> into 0. Payments for canceled orders have a NULL <code>paid_at</code> and drop out naturally, because no comparison with NULL is true.</p>"
  },
  "c03-2/21:num": {
   "src": "f2a01a932e34",
@@ -304,16 +304,16 @@
   "en": "An order before sign-up"
  },
  "c03-2/21:task": {
-  "src": "086a76b4b843",
-  "en": "<p>Find an inconsistency in the data: customers whose first order is earlier than their sign-up date (<code>clientes.criado_em</code>). Columns: <code>id</code>, <code>nome</code>, <code>cadastro</code>, <code>primeiro_pedido</code> (the <code>date</code> of the first order, in the session's time zone).</p>"
+  "src": "8aa98c5e79dc",
+  "en": "<p>Find an inconsistency in the data: customers whose first order is earlier than their sign-up date (<code>customers.created_at</code>). Columns: <code>id</code>, <code>name</code>, <code>registration</code>, <code>first_order</code> (the <code>date</code> of the first order, in the session's time zone).</p>"
  },
  "c03-2/21:hints/0": {
-  "src": "0e66db7d5ad3",
-  "en": "Group orders by customer with <code>min(criado_em)</code> and compare with the sign-up date in <code>HAVING</code>."
+  "src": "5b1a36793368",
+  "en": "Group orders by customer with <code>min(created_at)</code> and compare with the sign-up date in <code>HAVING</code>."
  },
  "c03-2/21/x0:html": {
-  "src": "4f4a0f738721",
-  "en": "<p>Comparing <code>timestamptz</code> with <code>date</code> works (the <code>date</code> becomes midnight in the session's time zone), but converting explicitly makes the intent clear. The <code>HAVING</code> can use <code>c.criado_em</code> because the grouping is by the PK of <code>clientes</code> (functional dependency). Rules like “an order can't predate the sign-up” span tables, so no CHECK guarantees them; audit queries like this one are the safety net.</p>"
+  "src": "01f980127b7d",
+  "en": "<p>Comparing <code>timestamptz</code> with <code>date</code> works (the <code>date</code> becomes midnight in the session's time zone), but converting explicitly makes the intent clear. The <code>HAVING</code> can use <code>c.created_at</code> because the grouping is by the PK of <code>customers</code> (functional dependency). Rules like “an order can't predate the sign-up” span tables, so no CHECK guarantees them; audit queries like this one are the safety net.</p>"
  },
  "c03-3:title": {
   "src": "c20ea07e32d2",
@@ -328,16 +328,16 @@
   "en": "Multi-row, omitted columns and DEFAULT"
  },
  "c03-3/1:sql": {
-  "src": "9a901e97fb21",
-  "en": "INSERT INTO catalogo (sku, nome, preco)                 -- ativo and atualizado_em omitted\nVALUES (101, 'Cabo HDMI', 39.90),\n       (102, 'Suporte de monitor', 189.00);\nINSERT INTO catalogo (sku, nome, preco, ativo, atualizado_em)\nVALUES (103, 'Mousepad', 49.90, DEFAULT, now());        -- explicit DEFAULT in one column\nSELECT sku, nome, preco, ativo, atualizado_em IS NOT NULL AS tem_data\nFROM catalogo WHERE sku > 100 ORDER BY sku;"
+  "src": "3ef420c20724",
+  "en": "INSERT INTO catalog (sku, name, price)                 -- ativo and updated_at omitted\nVALUES (101, 'Cabo HDMI', 39.90),\n       (102, 'Suporte de monitor', 189.00);\nINSERT INTO catalog (sku, name, price, active, updated_at)\nVALUES (103, 'Mousepad', 49.90, DEFAULT, now());        -- explicit DEFAULT in one column\nSELECT sku, name, price, active, updated_at IS NOT NULL AS has_date\nFROM catalog WHERE sku > 100 ORDER BY sku;"
  },
  "c03-3/2:title": {
   "src": "acb86377d387",
   "en": "All or nothing"
  },
  "c03-3/2:sql": {
-  "src": "5400838c503e",
-  "en": "INSERT INTO catalogo (sku, nome, preco)\nVALUES (201, 'Valid', 10),\n       (202, 'Zero price', 0),       -- violates the CHECK\n       (203, 'Also valid', 20);",
+  "src": "12edaf04981e",
+  "en": "INSERT INTO catalog (sku, name, price)\nVALUES (201, 'Valid', 10),\n       (202, 'Zero price', 0),       -- violates the CHECK\n       (203, 'Also valid', 20);",
   "allow": "literals"
  },
  "c03-3/3:html": {
@@ -385,12 +385,12 @@
   "en": "Three new products"
  },
  "c03-3/12:task": {
-  "src": "6a2438a42e56",
-  "en": "<p>Insert into <code>catalogo</code>, in a single <code>INSERT</code>, the products: sku 301 “Webcam 4K” at 899.00; sku 302 “Microfone USB” at 459.00 (inactive); sku 303 “Ring light” at 129.90. Leave <code>atualizado_em</code> null.</p>"
+  "src": "def9b4ac3abf",
+  "en": "<p>Insert into <code>catalog</code>, in a single <code>INSERT</code>, the products: sku 301 “Webcam 4K” at 899.00; sku 302 “Microfone USB” at 459.00 (inactive); sku 303 “Ring light” at 129.90. Leave <code>updated_at</code> null.</p>"
  },
  "c03-3/12:hints/0": {
-  "src": "618a7d79ed55",
-  "en": "List the columns <code>(sku, nome, preco, ativo)</code> and use <code>DEFAULT</code> or <code>true</code> for the active ones."
+  "src": "2d8744f5b6ee",
+  "en": "List the columns <code>(sku, name, price, active)</code> and use <code>DEFAULT</code> or <code>true</code> for the active ones."
  },
  "c03-3/12/x0:html": {
   "src": "d5c620a39a0e",
@@ -405,8 +405,8 @@
   "en": "Books in the catalog"
  },
  "c03-3/13:task": {
-  "src": "28ca9b4fcc1b",
-  "en": "<p>With an <code>INSERT … SELECT</code>, copy into <code>catalogo</code> all the products in <code>public.produtos</code> from category 12 (Tecnologia), using <code>id</code> as <code>sku</code>, the same name, the price with a 10% discount (rounded to 2 decimal places) and the same <code>ativo</code>.</p>"
+  "src": "7f910fac4230",
+  "en": "<p>With an <code>INSERT … SELECT</code>, copy into <code>catalog</code> all the products in <code>public.products</code> from category 12 (Tecnologia), using <code>id</code> as <code>sku</code>, the same name, the price with a 10% discount (rounded to 2 decimal places) and the same <code>active</code>.</p>"
  },
  "c03-3/13/x0:html": {
   "src": "0d8bd38a3688",
@@ -441,8 +441,8 @@
   "en": "Renamed aliases and DELETE"
  },
  "c03-4/6:html": {
-  "src": "53c3c2205a35",
-  "en": "<p>The most useful application is in upserts, which we will see later: <code>old IS NULL</code> tells whether the row was inserted or updated. To ask the opposite, use the key: <code>old.sku IS NOT NULL</code>. <code>old IS NOT NULL</code> is only true when <em>all</em> the columns are non-null (chapter 1), and a catalog row with a null <code>atualizado_em</code> would answer false. Before PostgreSQL 18, the trick was <code>RETURNING (xmax = 0) AS inserted</code>, which relies on an internal MVCC detail (the <code>xmax</code> of a freshly inserted tuple is zero; one updated by <code>ON CONFLICT</code> gets the lock's <code>xmax</code>). It works, but it isn't an API.</p>",
+  "src": "f46b39a5cc78",
+  "en": "<p>The most useful application is in upserts, which we will see later: <code>old IS NULL</code> tells whether the row was inserted or updated. To ask the opposite, use the key: <code>old.sku IS NOT NULL</code>. <code>old IS NOT NULL</code> is only true when <em>all</em> the columns are non-null (chapter 1), and a catalog row with a null <code>updated_at</code> would answer false. Before PostgreSQL 18, the trick was <code>RETURNING (xmax = 0) AS inserted</code>, which relies on an internal MVCC detail (the <code>xmax</code> of a freshly inserted tuple is zero; one updated by <code>ON CONFLICT</code> gets the lock's <code>xmax</code>). It works, but it isn't an API.</p>",
   "allow": "code,literals"
  },
  "c03-4/7:label": {
@@ -466,8 +466,8 @@
   "en": "The id the database generated"
  },
  "c03-4/8:task": {
-  "src": "f4f01c9d43a1",
-  "en": "<p>Insert into <code>movimento_estoque</code> a sale of 2 units of product 5 (<code>delta</code> = -2, <code>motivo</code> = <code>'venda'</code>) and return, with <code>RETURNING</code>, the columns <code>produto_id</code>, <code>delta</code> and <code>motivo</code>.</p>"
+  "src": "ed5f08e8dcfc",
+  "en": "<p>Insert into <code>stock_movement</code> a sale of 2 units of product 5 (<code>delta</code> = -2, <code>reason</code> = <code>'venda'</code>) and return, with <code>RETURNING</code>, the columns <code>product_id</code>, <code>delta</code> and <code>reason</code>.</p>"
  },
  "c03-4/8/x0:html": {
   "src": "e2f4f09c791f",
@@ -482,12 +482,12 @@
   "en": "A price increase with before and after"
  },
  "c03-4/9:task": {
-  "src": "f2aa4b5a943c",
-  "en": "<p>Raise by 8% (rounded to 2 decimal places) the price of the active products in category 13 in <code>public.produtos</code>, and return <code>id</code>, <code>preco_antigo</code> and <code>preco_novo</code>, in a single statement.</p>"
+  "src": "64ed03bbb4c9",
+  "en": "<p>Raise by 8% (rounded to 2 decimal places) the price of the active products in category 13 in <code>public.products</code>, and return <code>id</code>, <code>old_price</code> and <code>new_price</code>, in a single statement.</p>"
  },
  "c03-4/9/x0:html": {
-  "src": "34569f72fa6f",
-  "en": "<p>Without <code>old</code>, the alternative would be to compute the old price backward (<code>new.preco / 1.08</code>, which isn't even exact because of rounding) or to read it first in a separate query, with the risk of another transaction changing the value in between. This <code>RETURNING</code> is exactly what you would write to a price history table.</p>"
+  "src": "104d630fda38",
+  "en": "<p>Without <code>old</code>, the alternative would be to compute the old price backward (<code>new.price / 1.08</code>, which isn't even exact because of rounding) or to read it first in a separate query, with the risk of another transaction changing the value in between. This <code>RETURNING</code> is exactly what you would write to a price history table.</p>"
  },
  "c03-5:title": {
   "src": "0325bceb7f05",
@@ -502,8 +502,8 @@
   "en": "SET sees the old row"
  },
  "c03-5/1:sql": {
-  "src": "c3114781d1bb",
-  "en": "CREATE TABLE par (a int, b int);\nINSERT INTO par VALUES (1, 2);\nUPDATE par SET a = b, b = a;      -- in imperative languages, both would end up as 2\nSELECT * FROM par;"
+  "src": "a3ac2be988a9",
+  "en": "CREATE TABLE pair (a int, b int);\nINSERT INTO pair VALUES (1, 2);\nUPDATE pair SET a = b, b = a;      -- in imperative languages, both would end up as 2\nSELECT * FROM pair;"
  },
  "c03-5/2:html": {
   "src": "5886889d4f5e",
@@ -514,16 +514,16 @@
   "en": "A scalar subquery with two rows"
  },
  "c03-5/3:sql": {
-  "src": "367eba975110",
-  "en": "-- preco_reajuste has two rows for product 4\nUPDATE catalogo c\nSET preco = (SELECT r.novo_preco FROM preco_reajuste r WHERE r.produto_id = c.sku)\nWHERE sku IN (1, 4);"
+  "src": "4deb4ebe7d7c",
+  "en": "-- price_adjustment has two rows for product 4\nUPDATE catalog c\nSET price = (SELECT r.new_price FROM price_adjustment r WHERE r.product_id = c.sku)\nWHERE sku IN (1, 4);"
  },
  "c03-5/4:title": {
   "src": "ae56ace4f810",
   "en": "A subquery with no row: NULL in place of the value"
  },
  "c03-5/4:sql": {
-  "src": "49f21cd9aab6",
-  "en": "-- sku 2 has no price change: the subquery returns NULL, and only NOT NULL saves the data\nUPDATE catalogo c\nSET preco = (SELECT r.novo_preco FROM preco_reajuste r WHERE r.produto_id = c.sku)\nWHERE sku = 2;"
+  "src": "f1263a15ad24",
+  "en": "-- sku 2 has no price change: the subquery returns NULL, and only NOT NULL saves the data\nUPDATE catalog c\nSET price = (SELECT r.new_price FROM price_adjustment r WHERE r.product_id = c.sku)\nWHERE sku = 2;"
  },
  "c03-5/5:text": {
   "src": "7db3abb5cb3d",
@@ -558,8 +558,8 @@
   "en": "The result depends on the physical order"
  },
  "c03-5/11:sql": {
-  "src": "b0d907bbe868",
-  "en": "-- Two copies of the same price changes, written in different orders\nCREATE TABLE r_ordem1 AS SELECT * FROM preco_reajuste ORDER BY produto_id, origem DESC;\nCREATE TABLE r_ordem2 AS SELECT * FROM preco_reajuste ORDER BY produto_id, origem;\n\nUPDATE catalogo c SET preco = r.novo_preco FROM r_ordem1 r WHERE r.produto_id = c.sku AND c.sku = 4\nRETURNING 'order 1' AS fonte, c.sku, c.preco;\nUPDATE catalogo c SET preco = 129.90 WHERE sku = 4;   -- back to the original price\nUPDATE catalogo c SET preco = r.novo_preco FROM r_ordem2 r WHERE r.produto_id = c.sku AND c.sku = 4\nRETURNING 'order 2' AS fonte, c.sku, c.preco;",
+  "src": "5abf4dc1e054",
+  "en": "-- Two copies of the same price changes, written in different orders\nCREATE TABLE r_order1 AS SELECT * FROM price_adjustment ORDER BY product_id, origin DESC;\nCREATE TABLE r_order2 AS SELECT * FROM price_adjustment ORDER BY product_id, origin;\n\nUPDATE catalog c SET price = r.new_price FROM r_order1 r WHERE r.product_id = c.sku AND c.sku = 4\nRETURNING 'order 1' AS source, c.sku, c.price;\nUPDATE catalog c SET price = 129.90 WHERE sku = 4;   -- back to the original price\nUPDATE catalog c SET price = r.new_price FROM r_order2 r WHERE r.product_id = c.sku AND c.sku = 4\nRETURNING 'order 2' AS source, c.sku, c.price;",
   "allow": "literals"
  },
  "c03-5/12:html": {
@@ -575,7 +575,7 @@
   "en": "Guarantee one match per row"
  },
  "c03-5/13/0:html": {
-  "src": "528d789b0fad",
+  "src": "ed4d687ad87e",
   "en": "<p>Before an <code>UPDATE … FROM</code>, make sure the source has at most one row per join key: aggregate (<code>min</code>, <code>max</code>, <code>DISTINCT ON</code> with an explicit priority rule) in a subquery. To detect the problem, run <code>SELECT key, count(*) FROM source GROUP BY key HAVING count(*) &gt; 1</code>. <code>MERGE</code>, by contrast, rejects the ambiguous case with error <code>21000</code>, and that is one of the arguments in its favor.</p>",
   "allow": "code"
  },
@@ -584,7 +584,7 @@
   "en": "Quick check"
  },
  "c03-5/14:question": {
-  "src": "8137e29cf2f7",
+  "src": "a78ec7843bdb",
   "en": "An <code>UPDATE target SET v = s.v FROM source s WHERE s.id = target.id</code> runs on a target row that matches three rows of <code>source</code>. What happens?",
   "allow": "code"
  },
@@ -622,8 +622,8 @@
   "en": "Update only what changes"
  },
  "c03-5/17:sql": {
-  "src": "80ae24073dcc",
-  "en": "UPDATE catalogo SET ativo = true;                               -- touches every row\nUPDATE catalogo SET ativo = true WHERE ativo IS DISTINCT FROM true;  -- touches only the ones that change"
+  "src": "6dd9c2f22305",
+  "en": "UPDATE catalog SET active = true;                               -- touches every row\nUPDATE catalog SET active = true WHERE active IS DISTINCT FROM true;  -- touches only the ones that change"
  },
  "c03-5/18:html": {
   "src": "832e0d9055a8",
@@ -638,12 +638,12 @@
   "en": "Apply the supplier's price changes"
  },
  "c03-5/19:task": {
-  "src": "51ece460c350",
-  "en": "<p>Using <code>UPDATE … FROM</code>, apply to <code>catalogo</code> the price changes in <code>preco_reajuste</code> with <code>origem = 'fornecedor'</code>, and stamp <code>atualizado_em</code> with <code>now()</code> on the changed rows.</p>"
+  "src": "0959dfdd7453",
+  "en": "<p>Using <code>UPDATE … FROM</code>, apply to <code>catalog</code> the price changes in <code>price_adjustment</code> with <code>origin = 'fornecedor'</code>, and stamp <code>updated_at</code> with <code>now()</code> on the changed rows.</p>"
  },
  "c03-5/19:hints/0": {
-  "src": "d2a0376cf3a2",
-  "en": "Join on <code>r.produto_id = c.sku</code> and filter the source in the <code>WHERE</code>."
+  "src": "eea59bac79b5",
+  "en": "Join on <code>r.product_id = c.sku</code> and filter the source in the <code>WHERE</code>."
  },
  "c03-5/19/x0:html": {
   "src": "37524d55b500",
@@ -658,16 +658,16 @@
   "en": "Price changes without ambiguity"
  },
  "c03-5/20:task": {
-  "src": "d6f78b09a02d",
-  "en": "<p>Apply to <code>catalogo</code> <strong>all</strong> the price changes in <code>preco_reajuste</code> (from both sources) with a deterministic rule: when a product has more than one change, the <strong>lowest</strong> price wins. A single <code>UPDATE</code>.</p>"
+  "src": "5c1370478eca",
+  "en": "<p>Apply to <code>catalog</code> <strong>all</strong> the price changes in <code>price_adjustment</code> (from both sources) with a deterministic rule: when a product has more than one change, the <strong>lowest</strong> price wins. A single <code>UPDATE</code>.</p>"
  },
  "c03-5/20:hints/0": {
-  "src": "1d7224ae3672",
-  "en": "Aggregate the source first: <code>FROM (SELECT produto_id, min(novo_preco) AS preco FROM preco_reajuste GROUP BY produto_id) r</code>."
+  "src": "c0f194411457",
+  "en": "Aggregate the source first: <code>FROM (SELECT product_id, min(new_price) AS price FROM price_adjustment GROUP BY product_id) r</code>."
  },
  "c03-5/20/x0:html": {
-  "src": "cc96dbf018b9",
-  "en": "<p>After the <code>GROUP BY produto_id</code>, the subquery has at most one row per product, and the <code>UPDATE … FROM</code> becomes deterministic again. For a priority rule that isn't min/max (for example, “promo beats fornecedor”), use <code>DISTINCT ON (produto_id) … ORDER BY produto_id, origem = 'promo' DESC</code>: the rule is written down in the <code>ORDER BY</code>.</p>"
+  "src": "200768c4797d",
+  "en": "<p>After the <code>GROUP BY product_id</code>, the subquery has at most one row per product, and the <code>UPDATE … FROM</code> becomes deterministic again. For a priority rule that isn't min/max (for example, “promo beats fornecedor”), use <code>DISTINCT ON (product_id) … ORDER BY product_id, origin = 'promo' DESC</code>: the rule is written down in the <code>ORDER BY</code>.</p>"
  },
  "c03-6:title": {
   "src": "42f35afa8d3b",
@@ -682,8 +682,8 @@
   "en": "DELETE … USING and the equivalent with EXISTS"
  },
  "c03-6/1:sql": {
-  "src": "36d8b23e8ce8",
-  "en": "-- Removes from the catalog the items that are out of stock in the products table\nDELETE FROM catalogo c\nUSING produtos p\nWHERE p.id = c.sku AND p.estoque = 0\nRETURNING c.sku, c.nome;\n\nDELETE FROM catalogo c\nWHERE EXISTS (SELECT 1 FROM preco_reajuste r WHERE r.produto_id = c.sku)\nRETURNING c.sku;"
+  "src": "6e3761cdcfa2",
+  "en": "-- Removes from the catalog the items that are out of stock in the products table\nDELETE FROM catalog c\nUSING products p\nWHERE p.id = c.sku AND p.stock = 0\nRETURNING c.sku, c.name;\n\nDELETE FROM catalog c\nWHERE EXISTS (SELECT 1 FROM price_adjustment r WHERE r.product_id = c.sku)\nRETURNING c.sku;"
  },
  "c03-6/2:text": {
   "src": "91ab73959edf",
@@ -698,8 +698,8 @@
   "en": "Deduplication with a self-join"
  },
  "c03-6/5:html": {
-  "src": "99b8578760cc",
-  "en": "<p>Row 4 matches two <code>k</code> rows (ids 1 and 3) and is deleted only once. After this cleanup, the natural next step is <code>ALTER TABLE inscricao ADD UNIQUE (email)</code>, so the problem doesn't come back.</p>"
+  "src": "f6abbf412ebc",
+  "en": "<p>Row 4 matches two <code>k</code> rows (ids 1 and 3) and is deleted only once. After this cleanup, the natural next step is <code>ALTER TABLE signup ADD UNIQUE (email)</code>, so the problem doesn't come back.</p>"
  },
  "c03-6/6:text": {
   "src": "72e09cea338e",
@@ -726,8 +726,8 @@
   "en": "Clean up the catalog"
  },
  "c03-6/10:task": {
-  "src": "87cf2a2a3a7b",
-  "en": "<p>Delete from <code>catalogo</code> the skus that don't appear in <code>feed_fornecedor</code>, using <code>NOT EXISTS</code> or <code>USING</code> (whichever is possible).</p>"
+  "src": "91adcd78cba5",
+  "en": "<p>Delete from <code>catalog</code> the skus that don't appear in <code>feed_supplier</code>, using <code>NOT EXISTS</code> or <code>USING</code> (whichever is possible).</p>"
  },
  "c03-6/10:hints/0": {
   "src": "ac7b12b7c758",
@@ -782,7 +782,7 @@
   "en": "The conflict target"
  },
  "c03-7/9:html": {
-  "src": "5de2638d5f42",
+  "src": "758cb0fa8651",
   "en": "<p>The <em>conflict target</em> says which unique index arbitrates the conflict: a list of columns (PostgreSQL infers the index), <code>ON CONSTRAINT name</code>, or nothing (only allowed with <code>DO NOTHING</code>, in which case any uniqueness violation is ignored). If no unique index matches the list, it is error <code>42P10</code>. With <strong>partial</strong> unique indexes, inference requires you to repeat the predicate:</p>",
   "allow": "code"
  },
@@ -791,8 +791,8 @@
   "en": "Partial index: the target needs the WHERE"
  },
  "c03-7/10:sql": {
-  "src": "a7b19ce70abc",
-  "en": "CREATE TABLE conta (id int PRIMARY KEY, email text NOT NULL, ativa boolean NOT NULL);\nCREATE UNIQUE INDEX conta_email_ativa ON conta (email) WHERE ativa;\nINSERT INTO conta VALUES (1, 'ana@x.com', true);\n-- with the predicate, the partial index is found:\nINSERT INTO conta VALUES (2, 'ana@x.com', true)\nON CONFLICT (email) WHERE ativa DO UPDATE SET id = EXCLUDED.id;\n-- without it, it isn't:\nINSERT INTO conta VALUES (3, 'ana@x.com', true)\nON CONFLICT (email) DO NOTHING;"
+  "src": "6a3b2e3ce026",
+  "en": "CREATE TABLE account (id int PRIMARY KEY, email text NOT NULL, active boolean NOT NULL);\nCREATE UNIQUE INDEX account_email_active ON account (email) WHERE active;\nINSERT INTO account VALUES (1, 'ana@x.com', true);\n-- with the predicate, the partial index is found:\nINSERT INTO account VALUES (2, 'ana@x.com', true)\nON CONFLICT (email) WHERE active DO UPDATE SET id = EXCLUDED.id;\n-- without it, it isn't:\nINSERT INTO account VALUES (3, 'ana@x.com', true)\nON CONFLICT (email) DO NOTHING;"
  },
  "c03-7/11:text": {
   "src": "71e099f262a6",
@@ -819,8 +819,8 @@
   "en": "Two proposed rows for the same key"
  },
  "c03-7/17:html": {
-  "src": "d5ffce7fc7fe",
-  "en": "<p>If the same statement proposes two rows with the same key, the second would try to update a row that the statement itself has already inserted or updated, and the result would depend on the order. PostgreSQL refuses with <code>21000</code>. When building batch upserts in the application, deduplicate the keys first (or aggregate: <code>SELECT pagina, sum(total) … GROUP BY pagina</code>). Curiously, with <code>DO NOTHING</code> there is no error: the second row is simply ignored.</p>"
+  "src": "387210b30c01",
+  "en": "<p>If the same statement proposes two rows with the same key, the second would try to update a row that the statement itself has already inserted or updated, and the result would depend on the order. PostgreSQL refuses with <code>21000</code>. When building batch upserts in the application, deduplicate the keys first (or aggregate: <code>SELECT page, sum(total) … GROUP BY page</code>). Curiously, with <code>DO NOTHING</code> there is no error: the second row is simply ignored.</p>"
  },
  "c03-7/18:label": {
   "src": "f270bd9cc0b8",
@@ -839,12 +839,12 @@
   "en": "The conflict that wasn't the expected one"
  },
  "c03-7/19:sql": {
-  "src": "8c91738f3ce3",
-  "en": "CREATE TABLE tag (id int GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, nome text UNIQUE);\nINSERT INTO tag (id, nome) VALUES (1, 'sql'), (2, 'postgres');   -- load with manual ids\n-- nextval returns 1: a conflict on the PK, not on the name\nINSERT INTO tag (nome) VALUES ('mvcc') ON CONFLICT DO NOTHING RETURNING *;\nSELECT * FROM tag ORDER BY id;"
+  "src": "98ba21b42209",
+  "en": "CREATE TABLE tag (id int GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, name text UNIQUE);\nINSERT INTO tag (id, name) VALUES (1, 'sql'), (2, 'postgres');   -- load with manual ids\n-- nextval returns 1: a conflict on the PK, not on the name\nINSERT INTO tag (name) VALUES ('mvcc') ON CONFLICT DO NOTHING RETURNING *;\nSELECT * FROM tag ORDER BY id;"
  },
  "c03-7/20:html": {
-  "src": "5b6a78d924fd",
-  "en": "<p>The <code>mvcc</code> tag was not written, and nothing warned you. The <code>ON CONFLICT</code> without a target swallowed a PK violation that was a symptom of another problem (the lagging sequence from the previous chapter). Specify the target: with <code>ON CONFLICT (nome) DO NOTHING</code>, the PK conflict would become error <code>23505</code> and you would discover the problem.</p>"
+  "src": "05fa03741142",
+  "en": "<p>The <code>mvcc</code> tag was not written, and nothing warned you. The <code>ON CONFLICT</code> without a target swallowed a PK violation that was a symptom of another problem (the lagging sequence from the previous chapter). Specify the target: with <code>ON CONFLICT (name) DO NOTHING</code>, the PK conflict would become error <code>23505</code> and you would discover the problem.</p>"
  },
  "c03-7/21:num": {
   "src": "4f752f8ee69c",
@@ -855,12 +855,12 @@
   "en": "Count the visits"
  },
  "c03-7/21:task": {
-  "src": "7fbedd6a7293",
-  "en": "<p>With a single <code>INSERT … ON CONFLICT</code>, record 3 visits to <code>/produtos</code> and 1 to <code>/checkout</code> (a new page), adding to the existing total. Set <code>ultima</code> to <code>'2025-11-03 12:00-03'</code> on both.</p>"
+  "src": "a1de068d4c8a",
+  "en": "<p>With a single <code>INSERT … ON CONFLICT</code>, record 3 visits to <code>/products</code> and 1 to <code>/checkout</code> (a new page), adding to the existing total. Set <code>last</code> to <code>'2025-11-03 12:00-03'</code> on both.</p>"
  },
  "c03-7/21/x0:html": {
-  "src": "b0f85f120717",
-  "en": "<p><code>visita.total + EXCLUDED.total</code> is evaluated with the existing row locked (<code>ON CONFLICT</code> takes a row lock before the <code>UPDATE</code>), so two sessions incrementing the same page at the same time don't lose increments. For heavily contended counters, that row becomes a contention point; the alternative is to write events (one <code>INSERT</code> per visit) and aggregate periodically.</p>"
+  "src": "1eab2fab7e19",
+  "en": "<p><code>visit.total + EXCLUDED.total</code> is evaluated with the existing row locked (<code>ON CONFLICT</code> takes a row lock before the <code>UPDATE</code>), so two sessions incrementing the same page at the same time don't lose increments. For heavily contended counters, that row becomes a contention point; the alternative is to write events (one <code>INSERT</code> per visit) and aggregate periodically.</p>"
  },
  "c03-7/22:num": {
   "src": "97ca0730c880",
@@ -871,16 +871,16 @@
   "en": "An upsert that returns only what changed"
  },
  "c03-7/22:task": {
-  "src": "11949f6e14bb",
-  "en": "<p>Upsert into <code>catalogo</code> the rows (1, 'Notebook Pro 14', 8999.00), (2, 'Notebook Air 13', 4999.00) and (50, 'Pen drive 64GB', 59.00), updating <code>nome</code> and <code>preco</code> <strong>only when either of them changed</strong>. Return with <code>RETURNING</code> the <code>sku</code>, the stored <code>preco</code> and an <code>inserida</code> column (true for new rows).</p>"
+  "src": "49ac0d634cca",
+  "en": "<p>Upsert into <code>catalog</code> the rows (1, 'Notebook Pro 14', 8999.00), (2, 'Notebook Air 13', 4999.00) and (50, 'Pen drive 64GB', 59.00), updating <code>name</code> and <code>price</code> <strong>only when either of them changed</strong>. Return with <code>RETURNING</code> the <code>sku</code>, the stored <code>price</code> and an <code>inserted</code> column (true for new rows).</p>"
  },
  "c03-7/22:hints/1": {
-  "src": "d1e97e51b3c6",
-  "en": "For <code>inserida</code>, PostgreSQL 18: <code>old IS NULL</code>."
+  "src": "dd6b6a3f04ae",
+  "en": "For <code>inserted</code>, PostgreSQL 18: <code>old IS NULL</code>."
  },
  "c03-7/22/x0:html": {
-  "src": "47328d9ac1d4",
-  "en": "<p>Sku 1 already has exactly these values and doesn't appear in the result: the <code>WHERE</code> avoided the update, and rows that aren't updated aren't returned. To find out how many rows were “skipped because they were equal”, compare the number of rows sent with the size of the <code>RETURNING</code>. Without <code>old IS NULL</code>, the <code>inserida</code> column would be the <code>xmax = 0</code> trick.</p>"
+  "src": "d9e844262f59",
+  "en": "<p>Sku 1 already has exactly these values and doesn't appear in the result: the <code>WHERE</code> avoided the update, and rows that aren't updated aren't returned. To find out how many rows were “skipped because they were equal”, compare the number of rows sent with the size of the <code>RETURNING</code>. Without <code>old IS NULL</code>, the <code>inserted</code> column would be the <code>xmax = 0</code> trick.</p>"
  },
  "c03-7/23:num": {
   "src": "7b2ad5d56360",
@@ -891,12 +891,12 @@
   "en": "The same key twice"
  },
  "c03-7/23:task": {
-  "src": "fc470aa5e497",
-  "en": "<p>Write an upsert into <code>visita</code> that proposes the same page twice in the same statement, with <code>DO UPDATE</code>, and trigger the cardinality error.</p>"
+  "src": "df7216333a2e",
+  "en": "<p>Write an upsert into <code>visit</code> that proposes the same page twice in the same statement, with <code>DO UPDATE</code>, and trigger the cardinality error.</p>"
  },
  "c03-7/23/x0:html": {
-  "src": "725fac2d7da5",
-  "en": "<p>The error happens even if <code>/x</code> doesn't exist beforehand: the first row is inserted, and the second tries to update the row the statement itself just inserted. The fix is to aggregate the proposed rows by key before the upsert: <code>INSERT … SELECT pagina, sum(total) FROM (VALUES …) v(pagina, total) GROUP BY pagina ON CONFLICT …</code>.</p>"
+  "src": "84803b18d3e3",
+  "en": "<p>The error happens even if <code>/x</code> doesn't exist beforehand: the first row is inserted, and the second tries to update the row the statement itself just inserted. The fix is to aggregate the proposed rows by key before the upsert: <code>INSERT … SELECT page, sum(total) FROM (VALUES …) v(page, total) GROUP BY page ON CONFLICT …</code>.</p>"
  },
  "c03-8:title": {
   "src": "1e0d71f7c2ca",
@@ -919,8 +919,8 @@
   "en": "Synchronizing the catalog with the feed"
  },
  "c03-8/4:html": {
-  "src": "075a4f1abee3",
-  "en": "<p>Read the result through the <code>acao</code> column. Skus 2 and 5 changed price (<code>UPDATE</code>); 11 and 12 are new (<code>INSERT</code>); the ones not in the feed were deactivated (also <code>UPDATE</code>, through the <code>NOT MATCHED BY SOURCE</code> clause); 1 and 3 fell into <code>DO NOTHING</code> and don't appear. The order of the <code>WHEN MATCHED</code> clauses matters: the conditional one comes before the unconditional one. The other way round, PostgreSQL rejects the command with <code>42601</code>, because the second clause would never be reached.</p>"
+  "src": "ef67a481db7d",
+  "en": "<p>Read the result through the <code>action</code> column. Skus 2 and 5 changed price (<code>UPDATE</code>); 11 and 12 are new (<code>INSERT</code>); the ones not in the feed were deactivated (also <code>UPDATE</code>, through the <code>NOT MATCHED BY SOURCE</code> clause); 1 and 3 fell into <code>DO NOTHING</code> and don't appear. The order of the <code>WHEN MATCHED</code> clauses matters: the conditional one comes before the unconditional one. The other way round, PostgreSQL rejects the command with <code>42601</code>, because the second clause would never be reached.</p>"
  },
  "c03-8/5:title": {
   "src": "fa63e14e1f18",
@@ -975,16 +975,16 @@
   "en": "Synchronize without deleting"
  },
  "c03-8/13:task": {
-  "src": "4272b6f12c92",
-  "en": "<p>Write a <code>MERGE</code> from <code>feed_fornecedor</code> into <code>catalogo</code> that: updates <code>preco</code> when it differs; inserts the new skus (active); and marks as <code>ativo = false</code> the catalog skus that are not in the feed. Don't change <code>atualizado_em</code>.</p>"
+  "src": "e136798db269",
+  "en": "<p>Write a <code>MERGE</code> from <code>feed_supplier</code> into <code>catalog</code> that: updates <code>price</code> when it differs; inserts the new skus (active); and marks as <code>active = false</code> the catalog skus that are not in the feed. Don't change <code>updated_at</code>.</p>"
  },
  "c03-8/13:hints/0": {
-  "src": "14e65bfbefbc",
-  "en": "Three clauses: <code>WHEN MATCHED AND c.preco &lt;&gt; f.preco</code>, <code>WHEN NOT MATCHED</code> and <code>WHEN NOT MATCHED BY SOURCE</code>."
+  "src": "8b8b47312bc3",
+  "en": "Three clauses: <code>WHEN MATCHED AND c.price &lt;&gt; f.price</code>, <code>WHEN NOT MATCHED</code> and <code>WHEN NOT MATCHED BY SOURCE</code>."
  },
  "c03-8/13/x0:html": {
-  "src": "b2dc59332388",
-  "en": "<p>In the <code>NOT MATCHED BY SOURCE</code> clause, only the target's columns exist (there is no source row), so referencing <code>f.preco</code> there is an error. If a sku missing from the feed were already inactive, this version would “deactivate” it again, creating a new row version for nothing; with <code>WHEN NOT MATCHED BY SOURCE AND c.ativo</code>, as in the section's example, it would be skipped. In daily synchronizations of millions of rows, that condition is the difference between rewriting the whole table and touching only what changed.</p>"
+  "src": "41215e229339",
+  "en": "<p>In the <code>NOT MATCHED BY SOURCE</code> clause, only the target's columns exist (there is no source row), so referencing <code>f.price</code> there is an error. If a sku missing from the feed were already inactive, this version would “deactivate” it again, creating a new row version for nothing; with <code>WHEN NOT MATCHED BY SOURCE AND c.active</code>, as in the section's example, it would be skipped. In daily synchronizations of millions of rows, that condition is the difference between rewriting the whole table and touching only what changed.</p>"
  },
  "c03-8/14:num": {
   "src": "e815d4ec5460",
@@ -995,8 +995,8 @@
   "en": "How much the MERGE did"
  },
  "c03-8/14:task": {
-  "src": "a612e718e16b",
-  "en": "<p>Run the same <code>MERGE</code> as in the previous exercise, but inside a CTE, and return how many rows underwent each action. Columns: <code>acao</code> (the text from <code>merge_action()</code>) and <code>linhas</code>.</p>"
+  "src": "6fab2e6dd733",
+  "en": "<p>Run the same <code>MERGE</code> as in the previous exercise, but inside a CTE, and return how many rows underwent each action. Columns: <code>action</code> (the text from <code>merge_action()</code>) and <code>rows</code>.</p>"
  },
  "c03-8/14/x0:html": {
   "src": "1895be079adf",
@@ -1135,8 +1135,8 @@
   "en": "Row triggers: DELETE fires them, TRUNCATE doesn't"
  },
  "c03-9/7:sql": {
-  "src": "c7bfbdc62507",
-  "en": "CREATE TABLE fila_email (id int, para text);\nCREATE TABLE auditoria (op text, id int);\nCREATE FUNCTION pg_temp.audita() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO auditoria VALUES (TG_OP, OLD.id);\n  RETURN OLD;\nEND $$;\nCREATE TRIGGER fila_email_audit BEFORE DELETE ON fila_email\n  FOR EACH ROW EXECUTE FUNCTION pg_temp.audita();\n\nINSERT INTO fila_email SELECT g, 'x@y.com' FROM generate_series(1, 5) g;\nDELETE FROM fila_email WHERE id <= 2;   -- 2 rows audited\nTRUNCATE fila_email;                    -- 3 rows vanish with no audit\nSELECT op, count(*) FROM auditoria GROUP BY op;"
+  "src": "071c5d1e0120",
+  "en": "CREATE TABLE email_queue (id int, recipient text);\nCREATE TABLE audit_log (op text, id int);\nCREATE FUNCTION pg_temp.audit() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO audit_log VALUES (TG_OP, OLD.id);\n  RETURN OLD;\nEND $$;\nCREATE TRIGGER email_queue_audit BEFORE DELETE ON email_queue\n  FOR EACH ROW EXECUTE FUNCTION pg_temp.audit();\n\nINSERT INTO email_queue SELECT g, 'x@y.com' FROM generate_series(1, 5) g;\nDELETE FROM email_queue WHERE id <= 2;   -- 2 rows audited\nTRUNCATE email_queue;                    -- 3 rows vanish with no audit\nSELECT op, count(*) FROM audit_log GROUP BY op;"
  },
  "c03-9/8:title": {
   "src": "4024466cd78c",
@@ -1147,8 +1147,8 @@
   "en": "TRUNCATE of a referenced table"
  },
  "c03-9/10:html": {
-  "src": "04b40fa2ecf2",
-  "en": "<p><code>TRUNCATE pedidos CASCADE</code> would also empty <code>itens_pedido</code> and <code>pagamentos</code> (and say so in a <code>NOTICE</code>). Unlike <code>ON DELETE CASCADE</code>, it doesn't check row by row: it empties the referencing tables entirely, even the rows that don't point to anything that was removed.</p>"
+  "src": "9926cbaa1fe9",
+  "en": "<p><code>TRUNCATE orders CASCADE</code> would also empty <code>order_items</code> and <code>payments</code> (and say so in a <code>NOTICE</code>). Unlike <code>ON DELETE CASCADE</code>, it doesn't check row by row: it empties the referencing tables entirely, even the rows that don't point to anything that was removed.</p>"
  },
  "c03-9/11:label": {
   "src": "50c498779dda",
@@ -1187,12 +1187,12 @@
   "en": "TRUNCATE blocked"
  },
  "c03-9/12:task": {
-  "src": "7a1ccd2ff35f",
-  "en": "<p>Try to empty the <code>produtos</code> table with <code>TRUNCATE</code>, without <code>CASCADE</code>, and see why PostgreSQL refuses.</p>"
+  "src": "b12754044335",
+  "en": "<p>Try to empty the <code>products</code> table with <code>TRUNCATE</code>, without <code>CASCADE</code>, and see why PostgreSQL refuses.</p>"
  },
  "c03-9/12/x0:html": {
-  "src": "675bbc216d91",
-  "en": "<p><code>itens_pedido</code> and <code>avaliacoes</code> reference <code>produtos</code>. <code>TRUNCATE</code> doesn't check whether there are child rows: the mere existence of the FK is enough to refuse (code <code>0A000</code>, <em>feature not supported</em>). <code>DELETE FROM produtos</code> would also fail, but with <code>23503</code> and only because of the rows that are actually referenced.</p>"
+  "src": "e0a1cb334d55",
+  "en": "<p><code>order_items</code> and <code>reviews</code> reference <code>products</code>. <code>TRUNCATE</code> doesn't check whether there are child rows: the mere existence of the FK is enough to refuse (code <code>0A000</code>, <em>feature not supported</em>). <code>DELETE FROM products</code> would also fail, but with <code>23503</code> and only because of the rows that are actually referenced.</p>"
  },
  "c03-9/13:num": {
   "src": "25266529ac63",
@@ -1203,12 +1203,12 @@
   "en": "Restart the numbering"
  },
  "c03-9/13:task": {
-  "src": "bf3a8f88d665",
-  "en": "<p>Empty <code>movimento_estoque</code> restarting the identity, and insert two movements: product 1, delta 10, motivo <code>'inventario'</code>; product 2, delta 5, motivo <code>'inventario'</code>.</p>"
+  "src": "b57c3adc3141",
+  "en": "<p>Empty <code>stock_movement</code> restarting the identity, and insert two movements: product 1, delta 10, reason <code>'inventario'</code>; product 2, delta 5, reason <code>'inventario'</code>.</p>"
  },
  "c03-9/13/x0:html": {
-  "src": "3123db5ae02b",
-  "en": "<p>With <code>RESTART IDENTITY</code>, the ids start over at 1, and that restart <em>is</em> transactional (it is done as part of the <code>TRUNCATE</code>, unlike a standalone <code>setval</code>). <code>DELETE FROM movimento_estoque</code> instead of <code>TRUNCATE</code> would leave the sequence where it was, and the check would see larger ids.</p>"
+  "src": "b341d5839929",
+  "en": "<p>With <code>RESTART IDENTITY</code>, the ids start over at 1, and that restart <em>is</em> transactional (it is done as part of the <code>TRUNCATE</code>, unlike a standalone <code>setval</code>). <code>DELETE FROM stock_movement</code> instead of <code>TRUNCATE</code> would leave the sequence where it was, and the check would see larger ids.</p>"
  },
  "c03-10:title": {
   "src": "835c5ba8e64a",
@@ -1223,8 +1223,8 @@
   "en": "Moving rows atomically"
  },
  "c03-10/1:sql": {
-  "src": "e770eb095b2c",
-  "en": "-- the skus that left the supplier's feed go to another table\nCREATE TABLE catalogo_fora_de_linha (LIKE catalogo);\nWITH movidos AS (\n  DELETE FROM catalogo c\n  WHERE NOT EXISTS (SELECT 1 FROM feed_fornecedor f WHERE f.sku = c.sku)\n  RETURNING *\n)\nINSERT INTO catalogo_fora_de_linha SELECT * FROM movidos\nRETURNING sku, nome;\nSELECT count(*) AS restam_no_catalogo FROM catalogo;"
+  "src": "ca2ba062a145",
+  "en": "-- the skus that left the supplier's feed go to another table\nCREATE TABLE catalog_out_of_line (LIKE catalog);\nWITH moved AS (\n  DELETE FROM catalog c\n  WHERE NOT EXISTS (SELECT 1 FROM feed_supplier f WHERE f.sku = c.sku)\n  RETURNING *\n)\nINSERT INTO catalog_out_of_line SELECT * FROM moved\nRETURNING sku, name;\nSELECT count(*) AS left_in_catalog FROM catalog;"
  },
  "c03-10/2:html": {
   "src": "4a937d49f684",
@@ -1235,8 +1235,8 @@
   "en": "The FK is checked at the end of the statement"
  },
  "c03-10/4:html": {
-  "src": "8bb8634facbc",
-  "en": "<p>The pending orders have items, and <code>itens_pedido</code> would keep pointing to orders that vanished. The whole statement is undone. The solution is to delete the items in the same statement, in one more CTE: since the check only happens at the end, the order of the CTEs doesn't matter. The exercise at the end of the section does exactly that.</p>"
+  "src": "373488cc822d",
+  "en": "<p>The pending orders have items, and <code>order_items</code> would keep pointing to orders that vanished. The whole statement is undone. The solution is to delete the items in the same statement, in one more CTE: since the check only happens at the end, the order of the CTEs doesn't matter. The exercise at the end of the section does exactly that.</p>"
  },
  "c03-10/5:text": {
   "src": "26b3868ae4fe",
@@ -1259,8 +1259,8 @@
   "en": "The main query doesn't see the CTE's INSERT"
  },
  "c03-10/9:html": {
-  "src": "63be320e9ff5",
-  "en": "<p>Inside the statement, <code>visita</code> still has the rows from before (<code>/promo</code> doesn't appear); the next statement already sees it. A serious consequence: two sub-statements that modify the <strong>same row</strong> don't coordinate. Only one of the two takes effect, and which one is unspecified:</p>"
+  "src": "29820c826eb2",
+  "en": "<p>Inside the statement, <code>visit</code> still has the rows from before (<code>/promo</code> doesn't appear); the next statement already sees it. A serious consequence: two sub-statements that modify the <strong>same row</strong> don't coordinate. Only one of the two takes effect, and which one is unspecified:</p>"
  },
  "c03-10/10:title": {
   "src": "ff6264748629",
@@ -1283,8 +1283,8 @@
   "en": "An order and its items in one statement"
  },
  "c03-10/15:html": {
-  "src": "5fd55dc82313",
-  "en": "<p>The FK <code>itens_pedido.pedido_id → pedidos.id</code> is checked at the end of the statement, when order 1001 already exists, even though the items' <code>INSERT</code> doesn't “see” the order in the snapshot.</p>"
+  "src": "1d8eb49d0a43",
+  "en": "<p>The FK <code>order_items.order_id → orders.id</code> is checked at the end of the statement, when order 1001 already exists, even though the items' <code>INSERT</code> doesn't “see” the order in the snapshot.</p>"
  },
  "c03-10/16:label": {
   "src": "13919213daf3",
@@ -1335,12 +1335,12 @@
   "en": "Archive the canceled orders completely"
  },
  "c03-10/18:task": {
-  "src": "712e24ecaf53",
-  "en": "<p>In a single statement, archive the orders with status <code>'cancelado'</code>: delete their items from <code>itens_pedido</code>, their payments from <code>pagamentos</code>, delete the orders from <code>pedidos</code> and write them to <code>pedido_arquivo</code> (columns <code>id</code>, <code>cliente_id</code>, <code>criado_em</code>, <code>status</code>, <code>cupom</code>).</p>"
+  "src": "098f6fa407e0",
+  "en": "<p>In a single statement, archive the orders with status <code>'cancelado'</code>: delete their items from <code>order_items</code>, their payments from <code>payments</code>, delete the orders from <code>orders</code> and write them to <code>orders_archive</code> (columns <code>id</code>, <code>customer_id</code>, <code>created_at</code>, <code>status</code>, <code>coupon</code>).</p>"
  },
  "c03-10/18:hints/0": {
-  "src": "643bca60025f",
-  "en": "One CTE with <code>DELETE FROM pedidos … RETURNING *</code>, two more deleting items and payments with <code>pedido_id IN (SELECT id FROM p)</code>, and the <code>INSERT</code> as the main query."
+  "src": "a8f3670c41d9",
+  "en": "One CTE with <code>DELETE FROM orders … RETURNING *</code>, two more deleting items and payments with <code>order_id IN (SELECT id FROM p)</code>, and the <code>INSERT</code> as the main query."
  },
  "c03-10/18:hints/1": {
   "src": "bbef4d86ed3c",
@@ -1359,23 +1359,23 @@
   "en": "An order with items and a total"
  },
  "c03-10/19:task": {
-  "src": "a9f9fcc27fca",
-  "en": "<p>In a single statement, create order 2001 for customer 3 (<code>criado_em</code> = <code>'2025-12-31 09:00-03'</code>, status <code>'pendente'</code>) with the items: product 23, quantity 1; product 27, quantity 2. The unit price is the product's current price. Return <code>pedido_id</code>, <code>itens</code> (the number of item rows) and <code>total</code>.</p>"
+  "src": "54906359b191",
+  "en": "<p>In a single statement, create order 2001 for customer 3 (<code>created_at</code> = <code>'2025-12-31 09:00-03'</code>, status <code>'pendente'</code>) with the items: product 23, quantity 1; product 27, quantity 2. The unit price is the product's current price. Return <code>order_id</code>, <code>items</code> (the number of item rows) and <code>total</code>.</p>"
  },
  "c03-10/19:hints/0": {
   "src": "33444bab8b4c",
   "en": "Chain them: the order's CTE returns the <code>id</code>; the items' CTE uses it and returns the subtotals; the main query aggregates the items' <code>RETURNING</code>."
  },
  "c03-10/19/x0:html": {
-  "src": "76cb7fb6ebdc",
-  "en": "<p>Computing the total with <code>SELECT … FROM itens_pedido WHERE pedido_id = 2001</code> in the main query would return zero rows: the freshly inserted items are not in the statement's snapshot. Only <code>RETURNING</code> carries data between the parts. In the application, this saves three round trips and an explicit transaction.</p>"
+  "src": "59ec56450cad",
+  "en": "<p>Computing the total with <code>SELECT … FROM order_items WHERE order_id = 2001</code> in the main query would return zero rows: the freshly inserted items are not in the statement's snapshot. Only <code>RETURNING</code> carries data between the parts. In the application, this saves three round trips and an explicit transaction.</p>"
  },
  "c03-11:title": {
   "src": "a614e7cd03b0",
   "en": "COPY and bulk loads"
  },
  "c03-11/0:html": {
-  "src": "32072db7a9c9",
+  "src": "787bd427b195",
   "en": "<p><code>COPY</code> is the fastest way to get data into and out of PostgreSQL: a stream of rows in text, CSV or binary, processed without the cost of parsing and planning a statement per row. <code>COPY table FROM STDIN</code> reads from the client; <code>COPY table FROM '/path'</code> reads a file <em>on the server</em> (requires privileges); psql's <code>\\copy</code> is a shortcut that reads a file on your machine and sends it via <code>STDIN</code>. The examples below are read-only: they depend on a file on disk or on a client, such as <code>psql</code>, that sends the rows through <code>STDIN</code>.</p>",
   "allow": "code"
  },
@@ -1388,8 +1388,8 @@
   "en": "psql"
  },
  "c03-11/1:text": {
-  "src": "a7822eea6962",
-  "en": "-- Export a report to CSV on your machine\n\\copy (SELECT id, nome, preco FROM produtos WHERE ativo ORDER BY id) TO 'produtos.csv' WITH (FORMAT csv, HEADER)\n\n-- Load a CSV into a staging table\n\\copy staging_produtos FROM 'feed.csv' WITH (FORMAT csv, HEADER, NULL '')\n\n-- On the server, reading from STDIN (what \\copy does under the hood)\nCOPY staging_produtos (sku, nome, preco) FROM STDIN WITH (FORMAT csv);\n1,Notebook Pro 14,8999.00\n2,Notebook Air 13,5299.00\n\\."
+  "src": "ef36d0c772a0",
+  "en": "-- Export a report to CSV on your machine\n\\copy (SELECT id, name, price FROM products WHERE active ORDER BY id) TO 'products.csv' WITH (FORMAT csv, HEADER)\n\n-- Load a CSV into a staging table\n\\copy staging_products FROM 'feed.csv' WITH (FORMAT csv, HEADER, NULL '')\n\n-- On the server, reading from STDIN (what \\copy does under the hood)\nCOPY staging_products (sku, name, price) FROM STDIN WITH (FORMAT csv);\n1,Notebook Pro 14,8999.00\n2,Notebook Air 13,5299.00\n\\."
  },
  "c03-11/2:html": {
   "src": "3947a953e2fe",
@@ -1408,8 +1408,8 @@
   "en": "TypeScript"
  },
  "c03-11/4:text": {
-  "src": "944269391bbc",
-  "en": "// Node: streaming a CSV into PostgreSQL with pg-copy-streams\nimport { pipeline } from 'node:stream/promises';\nimport fs from 'node:fs';\nimport { from as copyFrom } from 'pg-copy-streams';\n\nconst client = await pool.connect();\ntry {\n  const ingest = client.query(copyFrom(\n    \"COPY staging_produtos (sku, nome, preco) FROM STDIN WITH (FORMAT csv, HEADER)\"));\n  await pipeline(fs.createReadStream('feed.csv'), ingest);\n  console.log('rows:', ingest.rowCount);\n} finally {\n  client.release();\n}"
+  "src": "4d42edb2f3f6",
+  "en": "// Node: streaming a CSV into PostgreSQL with pg-copy-streams\nimport { pipeline } from 'node:stream/promises';\nimport fs from 'node:fs';\nimport { from as copyFrom } from 'pg-copy-streams';\n\nconst client = await pool.connect();\ntry {\n  const ingest = client.query(copyFrom(\n    \"COPY staging_products (sku, nome, preco) FROM STDIN WITH (FORMAT csv, HEADER)\"));\n  await pipeline(fs.createReadStream('feed.csv'), ingest);\n  console.log('rows:', ingest.rowCount);\n} finally {\n  client.release();\n}"
  },
  "c03-11/5:text": {
   "src": "1eed1e5e1128",
@@ -1424,15 +1424,15 @@
   "en": "unnest of parallel arrays: the driver pattern"
  },
  "c03-11/7:sql": {
-  "src": "1475897e562d",
-  "en": "-- In the application: client.query(sql, [skus, nomes, precos])\nINSERT INTO catalogo (sku, nome, preco)\nSELECT * FROM unnest(\n  ARRAY[401, 402, 403]::int[],                         -- $1\n  ARRAY['Cabo USB-C', 'Carregador 65W', 'Hub HDMI']::text[],  -- $2\n  ARRAY[49.90, 199.00, 159.00]::numeric[]              -- $3\n) AS t(sku, nome, preco)\nON CONFLICT (sku) DO UPDATE SET nome = EXCLUDED.nome, preco = EXCLUDED.preco\nRETURNING sku, nome, preco;"
+  "src": "47390e50d828",
+  "en": "-- In the application: client.query(sql, [skus, nomes, prices])\nINSERT INTO catalog (sku, name, price)\nSELECT * FROM unnest(\n  ARRAY[401, 402, 403]::int[],                         -- $1\n  ARRAY['Cabo USB-C', 'Carregador 65W', 'Hub HDMI']::text[],  -- $2\n  ARRAY[49.90, 199.00, 159.00]::numeric[]              -- $3\n) AS t(sku, name, price)\nON CONFLICT (sku) DO UPDATE SET name = EXCLUDED.name, price = EXCLUDED.price\nRETURNING sku, name, price;"
  },
  "c03-11/8:title": {
   "src": "9fa797b31a8f",
   "en": "A JSON payload as a relation"
  },
  "c03-11/9:html": {
-  "src": "6c274ebef2e2",
+  "src": "4ddb262f0428",
   "en": "<p><code>jsonb_to_recordset</code> (or <code>json_populate_recordset(NULL::table, …)</code>, which uses the row type of an existing table) turns a JSON array into a typed relation, ready for <code>INSERT … SELECT</code>. It is handy when the API already receives the batch as JSON.</p>",
   "allow": "code"
  },
@@ -1445,8 +1445,8 @@
   "en": "A batch via arrays"
  },
  "c03-11/10:task": {
-  "src": "9813a80dfa27",
-  "en": "<p>Using <code>unnest</code> of three arrays (sku, name, price), insert into <code>catalogo</code> the products 601 “Caneca térmica” at 89.90 and 602 “Squeeze 1L” at 39.90. If the sku already exists, update the price.</p>",
+  "src": "52039dd36f43",
+  "en": "<p>Using <code>unnest</code> of three arrays (sku, name, price), insert into <code>catalog</code> the products 601 “Caneca térmica” at 89.90 and 602 “Squeeze 1L” at 39.90. If the sku already exists, update the price.</p>",
   "allow": "portuguese"
  },
  "c03-11/10/x0:html": {
@@ -1466,16 +1466,16 @@
   "en": "Stock from the movements"
  },
  "c03-12/0:task": {
-  "src": "06d3ac4a4549",
-  "en": "<p>In <code>public.produtos</code>, add to each product's <code>estoque</code> the total <code>delta</code> of its movements in <code>movimento_estoque</code> (only the products that have movements). Use a single <code>UPDATE … FROM</code> with no match ambiguity.</p>"
+  "src": "ec0e618eb7c0",
+  "en": "<p>In <code>public.products</code>, add to each product's <code>stock</code> the total <code>delta</code> of its movements in <code>stock_movement</code> (only the products that have movements). Use a single <code>UPDATE … FROM</code> with no match ambiguity.</p>"
  },
  "c03-12/0:hints/0": {
-  "src": "533721b3bc6c",
-  "en": "Product 4 has two movements: aggregate the source by <code>produto_id</code> before the join."
+  "src": "c54c62513cbd",
+  "en": "Product 4 has two movements: aggregate the source by <code>product_id</code> before the join."
  },
  "c03-12/0/x0:html": {
-  "src": "f5f401bf93d4",
-  "en": "<p>Without the aggregation, product 4 would match two movements (+50 and -3), and the <code>UPDATE … FROM</code> would apply only one of them: the stock would end up at 200 or 147, depending on the physical order, instead of 197. It is the same bug from the <code>UPDATE</code> section, now with numbers someone is going to check in the warehouse. The <code>CHECK (estoque &gt;= 0)</code> on <code>produtos</code> is also at work: a movement that left the stock negative would make the whole statement fail.</p>"
+  "src": "a3f8af33c664",
+  "en": "<p>Without the aggregation, product 4 would match two movements (+50 and -3), and the <code>UPDATE … FROM</code> would apply only one of them: the stock would end up at 200 or 147, depending on the physical order, instead of 197. It is the same bug from the <code>UPDATE</code> section, now with numbers someone is going to check in the warehouse. The <code>CHECK (stock &gt;= 0)</code> on <code>products</code> is also at work: a movement that left the stock negative would make the whole statement fail.</p>"
  },
  "c03-12/1:num": {
   "src": "8a0f7bbbeccf",
@@ -1486,12 +1486,12 @@
   "en": "Price history in one statement"
  },
  "c03-12/1:task": {
-  "src": "32f1f737f539",
-  "en": "<p>Create (in the same script) the table <code>historico_preco (produto_id int, antes numeric, depois numeric)</code>. Then, in a single statement, cut by 10% (2 decimal places) the price of the products in category 4 with stock greater than 50, record each change in <code>historico_preco</code> and return <code>produto_id</code>, <code>antes</code> and <code>depois</code> of the rows written to the history.</p>"
+  "src": "5c41130d3890",
+  "en": "<p>Create (in the same script) the table <code>price_history (product_id int, before numeric, after numeric)</code>. Then, in a single statement, cut by 10% (2 decimal places) the price of the products in category 4 with stock greater than 50, record each change in <code>price_history</code> and return <code>product_id</code>, <code>before</code> and <code>after</code> of the rows written to the history.</p>"
  },
  "c03-12/1:hints/0": {
-  "src": "2ed3ff376a85",
-  "en": "A CTE with the <code>UPDATE … RETURNING id, old.preco, new.preco</code> and the main query as <code>INSERT INTO historico_preco SELECT … FROM cte RETURNING *</code>."
+  "src": "b3da58f9d130",
+  "en": "A CTE with the <code>UPDATE … RETURNING id, old.price, new.price</code> and the main query as <code>INSERT INTO price_history SELECT … FROM cte RETURNING *</code>."
  },
  "c03-12/1/x0:html": {
   "src": "1e1a8ad1b3f7",

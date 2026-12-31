@@ -1,6 +1,6 @@
 // O conteúdo em inglês é uma fonte própria, separada da do português.
 //
-// Resources/sql/pt/*.json sai do tools/sql/extract.mjs (HTML de origem + adaptações + correções), menos
+// Resources/sql/pt/*.json sai do tools/sql/extract.mjs (o que está em tools/sql/sources), menos
 // o concurrency.json, os roteiros e o modo livre do laboratório de concorrência, que é escrito à mão. O texto
 // em inglês fica em tools/sql/translations/en/, uma entrada por texto traduzível, com a chave do lugar
 // dele na estrutura em português (capítulo, seção, índice do bloco, campo) e o hash do texto em

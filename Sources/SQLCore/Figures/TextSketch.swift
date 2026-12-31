@@ -2,7 +2,7 @@ import Foundation
 
 /// A frase do capítulo 10 e as buscas no `faq`, por configuração de busca textual.
 package struct SearchSketch: Sendable {
-    package enum Configuration: String, CaseIterable, Sendable { case portuguese, simple, english, noAccent = "pt_sem_acento" }
+    package enum Configuration: String, CaseIterable, Sendable { case portuguese, simple, english, noAccent = "pt_without_accent" }
     package enum Query: String, CaseIterable, Sendable {
         case cancelamento, cartao, notebook, phrase = "\"prazo de entrega\"", reversed = "\"entrega prazo\""
         package var words: [String] { rawValue.replacingOccurrences(of: "\"", with: "").components(separatedBy: " ") }

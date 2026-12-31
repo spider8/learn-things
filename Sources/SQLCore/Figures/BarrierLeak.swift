@@ -1,4 +1,4 @@
-/// O filtro da view e a função do leitor sobre a tabela `funcionarios`: quem é avaliado primeiro, e o que a função vê.
+/// O filtro da view e a função do leitor sobre a tabela `employees`: quem é avaliado primeiro, e o que a função vê.
 package struct BarrierLeak: Hashable, Sendable {
     package struct Employee: Hashable, Sendable {
         package let name: String, department: String, salary: Int

@@ -22,7 +22,7 @@ struct SQLPreparationTests {
             }
             try await group.waitForAll()
         }
-        let names = try server.connect(database: "postgres").execNow("SELECT datname FROM pg_database WHERE datname LIKE 'loja%' ORDER BY 1")
-        #expect(names.result.rows.compactMap(\.first) == ["loja", "loja_correcao", "loja_modelo"])
+        let names = try server.connect(database: "postgres").execNow("SELECT datname FROM pg_database WHERE datname LIKE 'store%' ORDER BY 1")
+        #expect(names.result.rows.compactMap(\.first) == ["store", "store_grading", "store_template"])
     }
 }

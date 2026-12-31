@@ -25,7 +25,7 @@ struct RowLockWaitFigure: View {
         return HStack(spacing: 14) {
             field("ctid", "(0,\(version.item))", Theme.text)
             field("id", "1", Theme.text)
-            field("saldo", lang.number(version.balance), Theme.text)
+            field("balance", lang.number(version.balance), Theme.text)
             field("xmax", lang.t("xid of \(version.xmax ?? "")", "xid de \(version.xmax ?? "")"), tint)
         }
         .padding(.horizontal, 14)

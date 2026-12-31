@@ -28,8 +28,8 @@
   "en": "Go"
  },
  "c24-1/2:text": {
-  "src": "4784ee1b0e8c",
-  "en": "type Row []any\n\ntype Iterator interface {\n\tOpen() error\n\tNext() (Row, bool, error) // ok == false: no more rows\n\tClose() error\n}\n\n// SeqScan: walks the heap pages, slot by slot.\ntype SeqScan struct {\n\ttable      *Table\n\tpage, slot int\n}\n\nfunc (s *SeqScan) Open() error { s.page, s.slot = 0, 0; return nil }\nfunc (s *SeqScan) Close() error { return nil }\nfunc (s *SeqScan) Next() (Row, bool, error) {\n\tfor s.page < s.table.NumPages() {\n\t\tp := s.table.Page(s.page) // in PostgreSQL: buffer pool, pin + lock on the page\n\t\tfor s.slot < p.NumSlots() {\n\t\t\tt := p.Tuple(s.slot)\n\t\t\ts.slot++\n\t\t\tif t.VisibleTo(currentSnapshot) { // MVCC: xmin/xmax against the snapshot\n\t\t\t\treturn t.Values(), true, nil\n\t\t\t}\n\t\t}\n\t\ts.page, s.slot = s.page+1, 0\n\t}\n\treturn nil, false, nil\n}\n\n// Filter: pulls from the child until it finds a row that satisfies the predicate.\ntype Filter struct {\n\tchild Iterator\n\tpred  func(Row) bool\n}\n\nfunc (f *Filter) Open() error  { return f.child.Open() }\nfunc (f *Filter) Close() error { return f.child.Close() }\nfunc (f *Filter) Next() (Row, bool, error) {\n\tfor {\n\t\tr, ok, err := f.child.Next()\n\t\tif !ok || err != nil {\n\t\t\treturn nil, false, err\n\t\t}\n\t\tif f.pred(r) {\n\t\t\treturn r, true, nil\n\t\t}\n\t}\n}\n\n// Limit: after n rows, it simply stops calling the child.\ntype Limit struct {\n\tchild   Iterator\n\tn, seen int\n}\n\nfunc (l *Limit) Open() error  { l.seen = 0; return l.child.Open() }\nfunc (l *Limit) Close() error { return l.child.Close() }\nfunc (l *Limit) Next() (Row, bool, error) {\n\tif l.seen >= l.n {\n\t\treturn nil, false, nil\n\t}\n\tr, ok, err := l.child.Next()\n\tif ok {\n\t\tl.seen++\n\t}\n\treturn r, ok, err\n}\n\n// SELECT * FROM ped WHERE valor > 900 LIMIT 5\nplan := &Limit{n: 5, child: &Filter{\n\tpred:  func(r Row) bool { return r[3].(float64) > 900 },\n\tchild: &SeqScan{table: ped},\n}}\nplan.Open()\ndefer plan.Close()\nfor r, ok, _ := plan.Next(); ok; r, ok, _ = plan.Next() {\n\tsend(r) // in PostgreSQL: the DestReceiver sends the row to the client\n}"
+  "src": "8a5992aeec4e",
+  "en": "type Row []any\n\ntype Iterator interface {\n\tOpen() error\n\tNext() (Row, bool, error) // ok == false: no more rows\n\tClose() error\n}\n\n// SeqScan: walks the heap pages, slot by slot.\ntype SeqScan struct {\n\ttable      *Table\n\tpage, slot int\n}\n\nfunc (s *SeqScan) Open() error { s.page, s.slot = 0, 0; return nil }\nfunc (s *SeqScan) Close() error { return nil }\nfunc (s *SeqScan) Next() (Row, bool, error) {\n\tfor s.page < s.table.NumPages() {\n\t\tp := s.table.Page(s.page) // in PostgreSQL: buffer pool, pin + lock on the page\n\t\tfor s.slot < p.NumSlots() {\n\t\t\tt := p.Tuple(s.slot)\n\t\t\ts.slot++\n\t\t\tif t.VisibleTo(currentSnapshot) { // MVCC: xmin/xmax against the snapshot\n\t\t\t\treturn t.Values(), true, nil\n\t\t\t}\n\t\t}\n\t\ts.page, s.slot = s.page+1, 0\n\t}\n\treturn nil, false, nil\n}\n\n// Filter: pulls from the child until it finds a row that satisfies the predicate.\ntype Filter struct {\n\tchild Iterator\n\tpred  func(Row) bool\n}\n\nfunc (f *Filter) Open() error  { return f.child.Open() }\nfunc (f *Filter) Close() error { return f.child.Close() }\nfunc (f *Filter) Next() (Row, bool, error) {\n\tfor {\n\t\tr, ok, err := f.child.Next()\n\t\tif !ok || err != nil {\n\t\t\treturn nil, false, err\n\t\t}\n\t\tif f.pred(r) {\n\t\t\treturn r, true, nil\n\t\t}\n\t}\n}\n\n// Limit: after n rows, it simply stops calling the child.\ntype Limit struct {\n\tchild   Iterator\n\tn, seen int\n}\n\nfunc (l *Limit) Open() error  { l.seen = 0; return l.child.Open() }\nfunc (l *Limit) Close() error { return l.child.Close() }\nfunc (l *Limit) Next() (Row, bool, error) {\n\tif l.seen >= l.n {\n\t\treturn nil, false, nil\n\t}\n\tr, ok, err := l.child.Next()\n\tif ok {\n\t\tl.seen++\n\t}\n\treturn r, ok, err\n}\n\n// SELECT * FROM orders WHERE value > 900 LIMIT 5\nplan := &Limit{n: 5, child: &Filter{\n\tpred:  func(r Row) bool { return r[3].(float64) > 900 },\n\tchild: &SeqScan{table: orders},\n}}\nplan.Open()\ndefer plan.Close()\nfor r, ok, _ := plan.Next(); ok; r, ok, _ = plan.Next() {\n\tsend(r) // in PostgreSQL: the DestReceiver sends the row to the client\n}"
  },
  "c24-1/3:html": {
   "src": "10707135f904",
@@ -52,16 +52,16 @@
   "en": "<p>The <code>Seq Scan</code> was estimated at about 20 thousand rows (the <code>rows</code> inside the cost: what it would produce if read to the end), but <code>actual rows</code> is 5. It read some 50 tuples (<code>Rows Removed by Filter</code>), touched 2 pages and was abandoned. The total cost of the <code>Limit</code>, less than 1, is a tiny fraction of the scan's cost: the planner knows it will only consume 5 of the 20 thousand rows. The request going down and the row coming up, one at a time, are in the <a href=\"#c21-9\">figure in chapter 21</a>: compare the <code>LIMIT</code> there with and without a <code>Sort</code> in the middle.</p>"
  },
  "c24-1/8:html": {
-  "src": "d9793e05b4b7",
-  "en": "<p>To read plans with SQL, the setup created <code>nos(q)</code>, which runs <code>EXPLAIN ANALYZE</code> and returns each node as a row, in pre-order (parent before children):</p>"
+  "src": "082992b59168",
+  "en": "<p>To read plans with SQL, the setup created <code>nodes(q)</code>, which runs <code>EXPLAIN ANALYZE</code> and returns each node as a row, in pre-order (parent before children):</p>"
  },
  "c24-1/9:title": {
   "src": "76bdccf41e67",
   "en": "The plan as a table"
  },
  "c24-1/10:html": {
-  "src": "b5b0cfb43b1b",
-  "en": "<p>In the second plan, look at the <code>loops</code> column: the inner side of the nested loop runs 11 times, once per customer, and <code>linhas</code> is the <strong>average per execution</strong>. This is the most common plan-reading mistake: <code>actual rows=10 loops=11</code> means 110 rows in total, not 10.</p>"
+  "src": "6d018ffd6e50",
+  "en": "<p>In the second plan, look at the <code>loops</code> column: the inner side of the nested loop runs 11 times, once per customer, and <code>rows</code> is the <strong>average per execution</strong>. This is the most common plan-reading mistake: <code>actual rows=10 loops=11</code> means 110 rows in total, not 10.</p>"
  },
  "c24-1/11:num": {
   "src": "f5b9babc8778",
@@ -72,12 +72,12 @@
   "en": "How many rows the scan produced"
  },
  "c24-1/11:task": {
-  "src": "ec2a46976aaf",
-  "en": "<p>Using <code>nos()</code>, return the <code>no</code> and <code>linhas</code> columns of the <code>Seq Scan</code> node of the query <code>SELECT * FROM ped WHERE valor &gt; 990 LIMIT 3</code>.</p>"
+  "src": "4ab1ba3a6a67",
+  "en": "<p>Using <code>nodes()</code>, return the <code>no</code> and <code>rows</code> columns of the <code>Seq Scan</code> node of the query <code>SELECT * FROM ord WHERE value &gt; 990 LIMIT 3</code>.</p>"
  },
  "c24-1/11:hints/0": {
-  "src": "743b5636bf43",
-  "en": "<code>SELECT no, linhas FROM nos('...') WHERE no = 'Seq Scan'</code>. Inside the string, single quotes must be doubled; or use <code>$$...$$</code>."
+  "src": "0235ee096151",
+  "en": "<code>SELECT no, rows FROM nodes('...') WHERE no = 'Seq Scan'</code>. Inside the string, single quotes must be doubled; or use <code>$$...$$</code>."
  },
  "c24-1/11/x0:html": {
   "src": "538234dd178b",
@@ -124,8 +124,8 @@
   "en": "Startup cost: Sort versus an index"
  },
  "c24-2/4:html": {
-  "src": "e50f7748962a",
-  "en": "<p>The <code>Sort</code> by <code>valor</code> has a high startup: it must read and sort 200 thousand rows before returning the first. With <code>LIMIT 5</code> the startup is still high (the Sort still needs to see everything), although it gets much cheaper (we'll see the top-N heapsort). Ordering by <code>id</code>, there's an index that already delivers the rows in order: a startup of <code>0.42</code> and the <code>Limit</code> costs almost nothing. The planner chooses plans with this in mind: for queries with <code>LIMIT</code>, it weighs the cost by the fraction of rows that will be consumed.</p>"
+  "src": "ac3893d53bb3",
+  "en": "<p>The <code>Sort</code> by <code>value</code> has a high startup: it must read and sort 200 thousand rows before returning the first. With <code>LIMIT 5</code> the startup is still high (the Sort still needs to see everything), although it gets much cheaper (we'll see the top-N heapsort). Ordering by <code>id</code>, there's an index that already delivers the rows in order: a startup of <code>0.42</code> and the <code>Limit</code> costs almost nothing. The planner chooses plans with this in mind: for queries with <code>LIMIT</code>, it weighs the cost by the fraction of rows that will be consumed.</p>"
  },
  "c24-2/5:title": {
   "src": "c2e327a8ef56",
@@ -148,8 +148,8 @@
   "en": "The hash must be ready before the first probe"
  },
  "c24-2/9:html": {
-  "src": "0e989344f19a",
-  "en": "<p>Read it from the bottom up: the <code>Seq Scan on cli</code> finishes, the <code>Hash</code> node finishes (the build is complete), and only then does the <code>Hash Join</code> return its first row. The scan of <code>ped</code> (the probe side) starts and flows as a pipeline to the end.</p>"
+  "src": "4bf437f52efa",
+  "en": "<p>Read it from the bottom up: the <code>Seq Scan on cust</code> finishes, the <code>Hash</code> node finishes (the build is complete), and only then does the <code>Hash Join</code> return its first row. The scan of <code>ord</code> (the probe side) starts and flows as a pipeline to the end.</p>"
  },
  "c24-2/10:text": {
   "src": "ae0f7716c196",
@@ -160,8 +160,8 @@
   "en": "Same join, in a hurry and not"
  },
  "c24-2/12:html": {
-  "src": "03fc2e2aca10",
-  "en": "<p>With just <code>LIMIT 5</code>, the planner picks a <code>Nested Loop</code> (with a <code>Memoize</code>, which we'll see later): with no startup, it returns the first row after reading one tuple from <code>ped</code> and doing one lookup in the <code>cli</code> index, and stops after 5. With <code>ORDER BY p.valor</code>, every row of the join must exist before sorting, and then the <code>Hash Join</code> (high startup, lower total cost) wins. The two plans touch very different numbers of pages.</p>"
+  "src": "1c7abfe69f74",
+  "en": "<p>With just <code>LIMIT 5</code>, the planner picks a <code>Nested Loop</code> (with a <code>Memoize</code>, which we'll see later): with no startup, it returns the first row after reading one tuple from <code>ord</code> and doing one lookup in the <code>cust</code> index, and stops after 5. With <code>ORDER BY p.value</code>, every row of the join must exist before sorting, and then the <code>Hash Join</code> (high startup, lower total cost) wins. The two plans touch very different numbers of pages.</p>"
  },
  "c24-2/13:text": {
   "src": "8e5c1300b294",
@@ -200,16 +200,16 @@
   "en": "The most recent orders without a Sort"
  },
  "c24-2/18:task": {
-  "src": "27213b2c7e78",
-  "en": "<p>The query <code>SELECT * FROM ped ORDER BY criado DESC LIMIT 10</code> sorts 200 thousand rows to return 10. Create an index that eliminates the <code>Sort</code> node.</p>"
+  "src": "737777706be9",
+  "en": "<p>The query <code>SELECT * FROM ord ORDER BY created DESC LIMIT 10</code> sorts 200 thousand rows to return 10. Create an index that eliminates the <code>Sort</code> node.</p>"
  },
  "c24-2/18:hints/0": {
-  "src": "d5e03c31cd5a",
-  "en": "A B-tree index on <code>criado</code> can be read backward (<code>Index Scan Backward</code>)."
+  "src": "a2dc5aecf272",
+  "en": "A B-tree index on <code>created</code> can be read backward (<code>Index Scan Backward</code>)."
  },
  "c24-2/18/x0:html": {
-  "src": "37be4b3a0f8a",
-  "en": "<p>With the index, the plan becomes <code>Limit → Index Scan Backward</code>: almost zero startup, and the executor stops after 10 index entries. Without it, even the top-N heapsort has to read all 200 thousand rows. One detail: since <code>criado</code> has many ties (365 days for 200 thousand orders), which of the tied rows get returned among the 10 is not deterministic; add <code>id</code> to the index and to the <code>ORDER BY</code> if the order needs to be stable.</p>"
+  "src": "459f3a9b4121",
+  "en": "<p>With the index, the plan becomes <code>Limit → Index Scan Backward</code>: almost zero startup, and the executor stops after 10 index entries. Without it, even the top-N heapsort has to read all 200 thousand rows. One detail: since <code>created</code> has many ties (365 days for 200 thousand orders), which of the tied rows get returned among the 10 is not deterministic; add <code>id</code> to the index and to the <code>ORDER BY</code> if the order needs to be stable.</p>"
  },
  "c24-2/19:label": {
   "src": "50c498779dda",
@@ -268,8 +268,8 @@
   "en": "Go"
  },
  "c24-3/7:text": {
-  "src": "1c4a1ec9f762",
-  "en": "// A batch of rows in columnar format, with a selection vector\ntype Batch struct {\n\tN     int\n\tValor []float64 // one column\n\tSel   []int32   // indexes of the rows that survived the filters\n}\n\n// Filter \"valor > x\" over the whole batch: a loop with no virtual calls.\nfunc FilterGreater(b *Batch, x float64) {\n\tk := 0\n\tfor i := 0; i < b.N; i++ {\n\t\tif b.Valor[i] > x {\n\t\t\tb.Sel[k] = int32(i)\n\t\t\tk++\n\t\t}\n\t}\n\tb.Sel = b.Sel[:k]\n}\n\n// Sum of the selected rows only: the next operator doesn't even copy data.\nfunc SumSelected(b *Batch) (s float64) {\n\tfor _, i := range b.Sel {\n\t\ts += b.Valor[i]\n\t}\n\treturn\n}"
+  "src": "0207a3938ffa",
+  "en": "// A batch of rows in columnar format, with a selection vector\ntype Batch struct {\n\tN     int\n\tValue []float64 // one column\n\tSel   []int32   // indexes of the rows that survived the filters\n}\n\n// Filter \"valor > x\" over the whole batch: a loop with no virtual calls.\nfunc FilterGreater(b *Batch, x float64) {\n\tk := 0\n\tfor i := 0; i < b.N; i++ {\n\t\tif b.Value[i] > x {\n\t\t\tb.Sel[k] = int32(i)\n\t\t\tk++\n\t\t}\n\t}\n\tb.Sel = b.Sel[:k]\n}\n\n// Sum of the selected rows only: the next operator doesn't even copy data.\nfunc SumSelected(b *Batch) (s float64) {\n\tfor _, i := range b.Sel {\n\t\ts += b.Value[i]\n\t}\n\treturn\n}"
  },
  "c24-3/8:html": {
   "src": "9f9ed3f2b058",
@@ -328,16 +328,16 @@
   "en": "The cost that turns JIT on"
  },
  "c24-3/17:task": {
-  "src": "a60cae7f6f07",
-  "en": "<p>Return the total estimated cost of the query <code>SELECT sum(valor) FROM ped p JOIN cli c ON c.id = p.cli_id</code> (column <code>custo</code>) and whether it would exceed the current <code>jit_above_cost</code> (boolean column <code>usaria_jit</code>), assuming LLVM is available.</p>\n<p>This chapter's <code>plano()</code> function uses <code>COSTS OFF</code>, so it doesn't return the cost. Run <code>EXPLAIN</code> on the query, read the total cost of the root node and write that number in your answer. If you already know PL/pgSQL (chapter 26), you can create a function that reads it.</p>"
+  "src": "f99a32219bb3",
+  "en": "<p>Return the total estimated cost of the query <code>SELECT sum(value) FROM ord p JOIN cust c ON c.id = p.cust_id</code> (column <code>cost</code>) and whether it would exceed the current <code>jit_above_cost</code> (boolean column <code>would_use_jit</code>), assuming LLVM is available.</p>\n<p>This chapter's <code>plan()</code> function uses <code>COSTS OFF</code>, so it doesn't return the cost. Run <code>EXPLAIN</code> on the query, read the total cost of the root node and write that number in your answer. If you already know PL/pgSQL (chapter 26), you can create a function that reads it.</p>"
  },
  "c24-3/17:hints/0": {
-  "src": "e13d15ec9d3a",
-  "en": "<code>EXPLAIN (FORMAT JSON)</code> without <code>ANALYZE</code> has <code>\"Total Cost\"</code> in the root node. The <code>plano()</code> function won't do, because it uses <code>COSTS OFF</code>: write a similar function, with costs."
+  "src": "f8c7c3234d49",
+  "en": "<code>EXPLAIN (FORMAT JSON)</code> without <code>ANALYZE</code> has <code>\"Total Cost\"</code> in the root node. The <code>plan()</code> function won't do, because it uses <code>COSTS OFF</code>: write a similar function, with costs."
  },
  "c24-3/17:hints/1": {
-  "src": "0cc540e66e0c",
-  "en": "One way: <code>CREATE FUNCTION custo(q text) RETURNS numeric ...</code> with <code>EXECUTE 'EXPLAIN (FORMAT JSON) ' || q INTO j</code> and <code>(j::jsonb -&gt; 0 -&gt; 'Plan' -&gt;&gt; 'Total Cost')::numeric</code>."
+  "src": "d0878c5e29f8",
+  "en": "One way: <code>CREATE FUNCTION cost(q text) RETURNS numeric ...</code> with <code>EXECUTE 'EXPLAIN (FORMAT JSON) ' || q INTO j</code> and <code>(j::jsonb -&gt; 0 -&gt; 'Plan' -&gt;&gt; 'Total Cost')::numeric</code>."
  },
  "c24-3/17/x0:html": {
   "src": "8f8479fd4d81",
@@ -392,8 +392,8 @@
   "en": "// Nested Loop Join: O(N × M) comparisons without an index\nfor outer.Next() {\n\tinner.ReScan()                  // ExecReScan: restarts the inner side\n\tfor inner.Next() {\n\t\tif joinQual(outerRow, innerRow) {\n\t\t\temit(outerRow, innerRow)\n\t\t}\n\t}\n}\n// With an index on the inner side, the \"walk\" becomes a lookup: O(N × log M)\nfor outer.Next() {\n\tfor _, innerRow := range index.Lookup(outerRow.Key) { emit(outerRow, innerRow) }\n}"
  },
  "c24-4/2:html": {
-  "src": "dbd4fb5d96b7",
-  "en": "<p>Without an index, that's <code>N × M</code> evaluations of the condition. With an index on the inner side, each outer row costs one B-tree descent (some 3 or 4 page accesses) plus the rows found: <code>O(N log M)</code>, and in practice <code>N × (height + rows per key)</code> pages. In PostgreSQL the inner side becomes a <em>parameterized scan</em>: the value from the outer row goes into the <code>Index Cond</code> as a parameter (note <code>Index Cond: (cli_id = c.id)</code>).</p>",
+  "src": "ff835972c52b",
+  "en": "<p>Without an index, that's <code>N × M</code> evaluations of the condition. With an index on the inner side, each outer row costs one B-tree descent (some 3 or 4 page accesses) plus the rows found: <code>O(N log M)</code>, and in practice <code>N × (height + rows per key)</code> pages. In PostgreSQL the inner side becomes a <em>parameterized scan</em>: the value from the outer row goes into the <code>Index Cond</code> as a parameter (note <code>Index Cond: (cust_id = c.id)</code>).</p>",
   "allow": "code"
  },
  "c24-4/3:title": {
@@ -425,8 +425,8 @@
   "en": "Memoize: 50 thousand lookups, 15 distinct"
  },
  "c24-4/10:html": {
-  "src": "699d19c43d70",
-  "en": "<p><code>prazo</code> has only 15 values. The Memoize did 15 real index lookups (<code>Misses: 15</code>, and the Index Scan below it has <code>loops=15</code>) and answered the other 49,985 from the cache. <code>Evictions</code> and <code>Overflows</code> show when the cache didn't fit in memory. The planner only chooses Memoize if the outer side's <code>n_distinct</code> statistic indicates enough repetition; a wrong <code>n_distinct</code> estimate can produce a Memoize with almost nothing but misses, which is pure overhead.</p>"
+  "src": "6202bd83430d",
+  "en": "<p><code>deadline</code> has only 15 values. The Memoize did 15 real index lookups (<code>Misses: 15</code>, and the Index Scan below it has <code>loops=15</code>) and answered the other 49,985 from the cache. <code>Evictions</code> and <code>Overflows</code> show when the cache didn't fit in memory. The planner only chooses Memoize if the outer side's <code>n_distinct</code> statistic indicates enough repetition; a wrong <code>n_distinct</code> estimate can produce a Memoize with almost nothing but misses, which is pure overhead.</p>"
  },
  "c24-4/11:text": {
   "src": "7709e33dcaa6",
@@ -445,16 +445,16 @@
   "en": "Orders by value range"
  },
  "c24-4/13:task": {
-  "src": "5c9cc926abd4",
-  "en": "<p>Count the orders in each range of the <code>faixas</code> table (an order belongs to a range if <code>lo &lt;= valor &lt; hi</code>). Columns: <code>nome</code> and <code>pedidos</code>.</p>"
+  "src": "0eeb680a388d",
+  "en": "<p>Count the orders in each range of the <code>ranges</code> table (an order belongs to a range if <code>lo &lt;= value &lt; hi</code>). Columns: <code>name</code> and <code>orders</code>.</p>"
  },
  "c24-4/13:hints/0": {
-  "src": "fff221b82347",
-  "en": "It's a join with an inequality condition: <code>JOIN faixas f ON p.valor &gt;= f.lo AND p.valor &lt; f.hi</code>."
+  "src": "1d193105eaa5",
+  "en": "It's a join with an inequality condition: <code>JOIN ranges f ON p.value &gt;= f.lo AND p.value &lt; f.hi</code>."
  },
  "c24-4/13/x0:html": {
-  "src": "d6a8fe378cc3",
-  "en": "<p>Run the <code>EXPLAIN</code>: the only possible algorithm is the nested loop, here with a <code>Materialize</code> over the 3 ranges. With many ranges, this would get expensive (<code>N × M</code>); the way out would be to turn the range into an equality key (for example, <code>width_bucket(valor, ARRAY[0, 100, 500])</code>) or to use a range type with a GiST index: <code>JOIN faixas f ON numrange(f.lo, f.hi) @&gt; p.valor</code>, which becomes a nested loop with an indexed lookup on the inner side.</p>"
+  "src": "bdf4db64526e",
+  "en": "<p>Run the <code>EXPLAIN</code>: the only possible algorithm is the nested loop, here with a <code>Materialize</code> over the 3 ranges. With many ranges, this would get expensive (<code>N × M</code>); the way out would be to turn the range into an equality key (for example, <code>width_bucket(value, ARRAY[0, 100, 500])</code>) or to use a range type with a GiST index: <code>JOIN ranges f ON numrange(f.lo, f.hi) @&gt; p.value</code>, which becomes a nested loop with an indexed lookup on the inner side.</p>"
  },
  "c24-4/14:num": {
   "src": "846513e669a2",
@@ -465,16 +465,16 @@
   "en": "Give the inner side an index"
  },
  "c24-4/14:task": {
-  "src": "71c4b8d70509",
-  "en": "<p>The query below uses a <code>Hash Join</code> that reads all of <code>entregas</code> to match about 25 rows. Create an index that lets the planner switch to a <code>Nested Loop</code> with an indexed lookup on <code>entregas</code>.</p>\n    <p><code>SELECT e.transportadora, p.valor FROM ped p JOIN entregas e ON e.ped_id = p.id WHERE p.id BETWEEN 1000 AND 1100</code></p>"
+  "src": "e1b40d007f01",
+  "en": "<p>The query below uses a <code>Hash Join</code> that reads all of <code>deliveries</code> to match about 25 rows. Create an index that lets the planner switch to a <code>Nested Loop</code> with an indexed lookup on <code>deliveries</code>.</p>\n    <p><code>SELECT e.carrier, p.value FROM ord p JOIN deliveries e ON e.ord_id = p.id WHERE p.id BETWEEN 1000 AND 1100</code></p>"
  },
  "c24-4/14:hints/0": {
   "src": "4e53a3985364",
   "en": "The inner side of the nested loop needs an index on its join column."
  },
  "c24-4/14/x0:html": {
-  "src": "204aeea1b254",
-  "en": "<p>Without an index on <code>entregas.ped_id</code>, the best option was to build a hash with the 101 orders and scan the 50 thousand deliveries. With the index, it's 101 B-tree lookups. This is the number one reason to index foreign keys: in PostgreSQL, an FK doesn't automatically create an index on the referencing side, and without it every “parent to children” join and every <code>DELETE</code> on the parent (which has to check the children) scans the child table.</p>"
+  "src": "943c172b7d23",
+  "en": "<p>Without an index on <code>deliveries.ord_id</code>, the best option was to build a hash with the 101 orders and scan the 50 thousand deliveries. With the index, it's 101 B-tree lookups. This is the number one reason to index foreign keys: in PostgreSQL, an FK doesn't automatically create an index on the referencing side, and without it every “parent to children” join and every <code>DELETE</code> on the parent (which has to check the children) scans the child table.</p>"
  },
  "c24-5:title": {
   "src": "ca9fbe2ef268",
@@ -489,8 +489,8 @@
   "en": "Hash Join: Buckets, Batches, Memory Usage"
  },
  "c24-5/2:html": {
-  "src": "56263fffd126",
-  "en": "<p>The <code>Hash</code> node (the build) shows three numbers. <code>Buckets: 32768</code>: PostgreSQL uses a power of 2 greater than or equal to the estimated number of rows, aiming for one tuple per bucket. That's an average, not a promise: the 20 thousand customers occupy 15,028 of the buckets, and the fullest one holds 5, which the probe compares one by one. <code>Batches: 1</code>: everything fit in memory. <code>Memory Usage</code>: the size of the hash table, including tuple headers (much more than 20 thousand integers). The <code>ped</code> side, 10 times larger, stayed on the probe side.</p>"
+  "src": "310f6f73f25c",
+  "en": "<p>The <code>Hash</code> node (the build) shows three numbers. <code>Buckets: 32768</code>: PostgreSQL uses a power of 2 greater than or equal to the estimated number of rows, aiming for one tuple per bucket. That's an average, not a promise: the 20 thousand customers occupy 15,028 of the buckets, and the fullest one holds 5, which the probe compares one by one. <code>Batches: 1</code>: everything fit in memory. <code>Memory Usage</code>: the size of the hash table, including tuple headers (much more than 20 thousand integers). The <code>ord</code> side, 10 times larger, stayed on the probe side.</p>"
  },
  "c24-5/3:text": {
   "src": "35076ed19252",
@@ -517,8 +517,8 @@
   "en": "<p>Now <code>Batches: 8</code>, a smaller <code>Buckets</code> (each batch's table is smaller) and a new line in the buffers: <code>temp read=… written=…</code>, the temporary file pages. The result is identical; the cost is reading and writing extra data, which on a real server becomes disk I/O. The peak memory used by the build was around 164 kB, a little above the 128 kB of <code>hash_mem</code>: the limit isn't strict, and the number includes the bucket array.</p>"
  },
  "c24-5/8:html": {
-  "src": "2abfdb64b045",
-  "en": "<p>The same numbers can be read as data, with the <code>plano()</code> function and a <code>jsonb_path_query</code> that looks for the node that has <code>\"Hash Batches\"</code>:</p>"
+  "src": "f2a1082fe0df",
+  "en": "<p>The same numbers can be read as data, with the <code>plan()</code> function and a <code>jsonb_path_query</code> that looks for the node that has <code>\"Hash Batches\"</code>:</p>"
  },
  "c24-5/9:title": {
   "src": "389d31bb883a",
@@ -537,8 +537,8 @@
   "en": "Hash Right Join and Hash Left Join"
  },
  "c24-5/13:html": {
-  "src": "d720833cb446",
-  "en": "<p>In both cases the hash is built on <code>cli</code>, the smaller table. In the first query, <code>cli</code> is the preserved side, hence the <code>Hash Right Join</code>: the executor marks each hash table entry that found a match and, at the end of the probe, emits the ones left unmarked (the 2000 customers without orders).</p>"
+  "src": "9d1d805a9cf1",
+  "en": "<p>In both cases the hash is built on <code>cust</code>, the smaller table. In the first query, <code>cust</code> is the preserved side, hence the <code>Hash Right Join</code>: the executor marks each hash table entry that found a match and, at the end of the probe, emits the ones left unmarked (the 2000 customers without orders).</p>"
  },
  "c24-5/14:label": {
   "src": "23ff506b610f",
@@ -561,12 +561,12 @@
   "en": "Buckets and batches with 64 kB"
  },
  "c24-5/15:task": {
-  "src": "3239adb657e8",
-  "en": "<p>With <code>work_mem = '64kB'</code>, return the <code>Hash Buckets</code> and <code>Hash Batches</code> values of the Hash node of the query <code>SELECT count(*) FROM ped p JOIN cli c ON c.id = p.cli_id</code>. Columns: <code>buckets</code> and <code>batches</code>, as integers.</p>"
+  "src": "096b14b5a27b",
+  "en": "<p>With <code>work_mem = '64kB'</code>, return the <code>Hash Buckets</code> and <code>Hash Batches</code> values of the Hash node of the query <code>SELECT count(*) FROM ord p JOIN cust c ON c.id = p.cust_id</code>. Columns: <code>buckets</code> and <code>batches</code>, as integers.</p>"
  },
  "c24-5/15:hints/0": {
-  "src": "cbfd61bda6ab",
-  "en": "Do the <code>SET</code> first, in the same script. Then use <code>plano()</code> with <code>jsonb_path_query(..., 'strict $.** ? (exists(@.\"Hash Batches\"))')</code>."
+  "src": "a52017a9ac7e",
+  "en": "Do the <code>SET</code> first, in the same script. Then use <code>plan()</code> with <code>jsonb_path_query(..., 'strict $.** ? (exists(@.\"Hash Batches\"))')</code>."
  },
  "c24-5/15/x0:html": {
   "src": "37ae3fb0b96a",
@@ -581,8 +581,8 @@
   "en": "Make the hash join fit in one batch"
  },
  "c24-5/16:task": {
-  "src": "fc9b5b8e6dad",
-  "en": "<p>The self-join <code>SELECT count(*) FROM ped a JOIN ped b ON b.valor = a.valor AND b.criado = a.criado</code> builds a hash with all 200 thousand rows and, with the default configuration, needs more than one batch. Adjust the session so the hash join uses <strong>a single batch</strong>. The checker reads <code>Hash Batches</code> with <code>plano()</code>.</p>"
+  "src": "8f5186c7b7b9",
+  "en": "<p>The self-join <code>SELECT count(*) FROM ord a JOIN ord b ON b.value = a.value AND b.created = a.created</code> builds a hash with all 200 thousand rows and, with the default configuration, needs more than one batch. Adjust the session so the hash join uses <strong>a single batch</strong>. The checker reads <code>Hash Batches</code> with <code>plan()</code>.</p>"
  },
  "c24-5/16:hints/0": {
   "src": "adce5ada4800",
@@ -613,7 +613,7 @@
   "en": "type HashJoin struct {\n\touter, inner     Iterator\n\touterKey, innerKey func(Row) int64\n\ttable            map[int64][]Row // build: key -> inner rows\n\tcur              Row             // current outer row\n\tmatches          []Row           // pending matches of the current row\n\tpos              int\n}\n\nfunc (h *HashJoin) Open() error {\n\tif err := h.inner.Open(); err != nil { return err }\n\th.table = make(map[int64][]Row)\n\tfor r, ok, err := h.inner.Next(); ok || err != nil; r, ok, err = h.inner.Next() {\n\t\tif err != nil { return err }\n\t\tk := h.innerKey(r)\n\t\th.table[k] = append(h.table[k], r) // the build consumes the whole inner side\n\t}\n\th.inner.Close()\n\treturn h.outer.Open()\n}\n\nfunc (h *HashJoin) Next() (Row, bool, error) {\n\tfor {\n\t\tif h.pos < len(h.matches) { // the current outer row still has matches\n\t\t\tm := h.matches[h.pos]\n\t\t\th.pos++\n\t\t\treturn concat(h.cur, m), true, nil\n\t\t}\n\t\tr, ok, err := h.outer.Next() // probe: one outer row at a time\n\t\tif !ok || err != nil { return nil, false, err }\n\t\th.cur, h.matches, h.pos = r, h.table[h.outerKey(r)], 0\n\t\t// LEFT JOIN: if len(h.matches) == 0, return concat(r, nulls) here\n\t}\n}"
  },
  "c24-5/17/x0:html": {
-  "src": "5a42138db579",
+  "src": "5ef5043e3396",
   "en": "<p>The points the sketch needs to have: the build in <code>Open</code> (that's why the Hash Join has a high startup), and the state between <code>Next</code> calls (the current outer row and the position in the list of matches), because Volcano returns one row at a time. <strong>LEFT JOIN</strong> (outer side preserved): when the list of matches is empty, emit the outer row with nulls. <strong>RIGHT JOIN</strong> (build side preserved): mark each inner entry that matched and, when the outer side runs out, scan the table emitting the unmarked ones. <strong>Doesn't fit in memory</strong>: choose <code>nbatch</code>, partition both sides by <code>hash(key) % nbatch</code> into files, keep batch 0 in memory and, at the end of the probe, load each build batch and probe it with the matching outer-side file. A Go <code>map</code> hides details that PostgreSQL controls by hand: buckets as an array of pointers, tuples in a memory arena (<code>HashMemoryChunk</code>) so everything can be freed at once, and the hash computed once and stored in the tuple.</p>",
   "allow": "code"
  },
@@ -634,16 +634,16 @@
   "en": "Merge Join with indexes on both sides"
  },
  "c24-6/3:html": {
-  "src": "e7258b562e86",
-  "en": "<p>Without hash join, the planner chooses a Merge Join with two Index Scans, which already deliver the rows sorted by <code>cli_id</code> and by <code>id</code>. Now look at the buffers on the <code>ped</code> side: close to 200 thousand page accesses, against 1,274 pages for the whole table. The <code>ped_cli</code> index delivers the rows in <code>cli_id</code> order, but they're scattered across the heap (correlation near zero): each row is a jump to a different page. The order came for free; the random heap access didn't. Now without an index on one side:</p>"
+  "src": "6b03545f48a7",
+  "en": "<p>Without hash join, the planner chooses a Merge Join with two Index Scans, which already deliver the rows sorted by <code>cust_id</code> and by <code>id</code>. Now look at the buffers on the <code>ord</code> side: close to 200 thousand page accesses, against 1,274 pages for the whole table. The <code>ord_cust</code> index delivers the rows in <code>cust_id</code> order, but they're scattered across the heap (correlation near zero): each row is a jump to a different page. The order came for free; the random heap access didn't. Now without an index on one side:</p>"
  },
  "c24-6/4:title": {
   "src": "ba55642c8960",
   "en": "Merge Join with an explicit Sort"
  },
  "c24-6/5:html": {
-  "src": "bc26acd3b6fc",
-  "en": "<p><code>entregas</code> has no index on <code>ped_id</code>, so the planner sorts it (<code>Sort</code>, in-memory quicksort) and reads <code>ped</code> through the PK, which has a correlation of 1 with the heap (here the Index Scan is almost sequential). The Index Scan on <code>ped</code> gets to 200 thousand rows because the deliveries go up to order 200000; if one side ran out earlier, the merge would stop there, without reading the rest of the other.</p>"
+  "src": "9ee0fbb7ea48",
+  "en": "<p><code>deliveries</code> has no index on <code>ord_id</code>, so the planner sorts it (<code>Sort</code>, in-memory quicksort) and reads <code>ord</code> through the PK, which has a correlation of 1 with the heap (here the Index Scan is almost sequential). The Index Scan on <code>ord</code> gets to 200 thousand rows because the deliveries go up to order 200000; if one side ran out earlier, the merge would stop there, without reading the rest of the other.</p>"
  },
  "c24-6/6:text": {
   "src": "e5abe5782154",
@@ -670,20 +670,20 @@
   "en": "Merge Join without a Sort"
  },
  "c24-6/10:task": {
-  "src": "568a937daa68",
-  "en": "<p>With hash join and nested loop turned off, the join of <code>entregas</code> and <code>ped</code> from the example above has to sort <code>entregas</code>. Write a script that starts with <code>SET enable_hashjoin = off;</code> and <code>SET enable_nestloop = off;</code> and then creates an index that eliminates the <code>Sort</code>.</p>"
+  "src": "1f60e881fcc8",
+  "en": "<p>With hash join and nested loop turned off, the join of <code>deliveries</code> and <code>ord</code> from the example above has to sort <code>deliveries</code>. Write a script that starts with <code>SET enable_hashjoin = off;</code> and <code>SET enable_nestloop = off;</code> and then creates an index that eliminates the <code>Sort</code>.</p>"
  },
  "c24-6/10:hints/0": {
-  "src": "7320911ce5ee",
-  "en": "The merge needs the rows of <code>entregas</code> in <code>ped_id</code> order."
+  "src": "7352d3ac311c",
+  "en": "The merge needs the rows of <code>deliveries</code> in <code>ord_id</code> order."
  },
  "c24-6/10:starter": {
   "src": "53f1088e8049",
   "en": "SET enable_hashjoin = off;\nSET enable_nestloop = off;\n-- create the index here"
  },
  "c24-6/10/x0:html": {
-  "src": "270ea547273a",
-  "en": "<p>With the index, both sides come from already-sorted Index Scans and the plan becomes <code>Merge Join → Index Scan (entregas) + Index Scan (ped_pkey)</code>. The <code>enable_*</code> settings don't forbid an algorithm. Up to PG 17 they added a huge cost (<code>disable_cost</code>) to disabled paths; in PG 18 the planner counts how many disabled nodes each path has and prefers the one with the fewest, comparing cost only among ties. In both cases it still uses the algorithm if there's no alternative (and PG 18's <code>EXPLAIN</code> marks those nodes with <code>Disabled: true</code>). They're diagnostic tools; in production, the real fix is to give the planner statistics and indexes that lead it to the right plan on its own.</p>"
+  "src": "48785966fd91",
+  "en": "<p>With the index, both sides come from already-sorted Index Scans and the plan becomes <code>Merge Join → Index Scan (deliveries) + Index Scan (ord_pkey)</code>. The <code>enable_*</code> settings don't forbid an algorithm. Up to PG 17 they added a huge cost (<code>disable_cost</code>) to disabled paths; in PG 18 the planner counts how many disabled nodes each path has and prefers the one with the fewest, comparing cost only among ties. In both cases it still uses the algorithm if there's no alternative (and PG 18's <code>EXPLAIN</code> marks those nodes with <code>Disabled: true</code>). They're diagnostic tools; in production, the real fix is to give the planner statistics and indexes that lead it to the right plan on its own.</p>"
  },
  "c24-6/11:num": {
   "src": "92ca2f1402eb",
@@ -694,16 +694,16 @@
   "en": "How many pairs, without doing the join"
  },
  "c24-6/11:task": {
-  "src": "06cf680878c5",
-  "en": "<p>The join <code>entregas a JOIN entregas b ON b.prazo = a.prazo</code> repeats the key on both sides: <code>prazo</code> has only 15 values, in 50 thousand rows. Return how many pairs it would produce (column <code>pares</code>) <strong>without running the join</strong>, from how many times each value of prazo appears.</p>"
+  "src": "f9c80859d495",
+  "en": "<p>The join <code>deliveries a JOIN deliveries b ON b.deadline = a.deadline</code> repeats the key on both sides: <code>deadline</code> has only 15 values, in 50 thousand rows. Return how many pairs it would produce (column <code>pairs</code>) <strong>without running the join</strong>, from how many times each value of deadline appears.</p>"
  },
  "c24-6/11:hints/0": {
   "src": "03ac0ee9f9a3",
   "en": "A key that appears 3 times on one side and 5 on the other gives 15 pairs. What about one that appears <code>n</code> times on both sides?"
  },
  "c24-6/11:hints/1": {
-  "src": "61dc92195590",
-  "en": "Count the rows of each <code>prazo</code> in a subquery and add up <code>n * n</code> outside it."
+  "src": "b6fa47f1a98c",
+  "en": "Count the rows of each <code>deadline</code> in a subquery and add up <code>n * n</code> outside it."
  },
  "c24-6/11/x0:html": {
   "src": "545ca885831d",
@@ -742,7 +742,7 @@
   "en": "Semi joins and anti joins"
  },
  "c24-7/0:html": {
-  "src": "f6846443936b",
+  "src": "6039810716e0",
   "en": "<p><code>EXISTS</code> and <code>IN (subquery)</code> call for a <strong>semi join</strong>: each outer row comes out at most once, if it has at least one match. <code>NOT EXISTS</code> calls for an <strong>anti join</strong>: the row comes out if it has no match at all. All three algorithms have semi and anti variants, and they can stop searching at the first match found.</p>",
   "allow": "code"
  },
@@ -751,16 +751,16 @@
   "en": "Semi joins: Nested Loop Semi Join and the “unique + join” version"
  },
  "c24-7/2:html": {
-  "src": "168890b762f9",
-  "en": "<p>In the first, a <code>Nested Loop Semi Join</code>: for each customer in SP, a lookup in the <code>ped_cli</code> index, which stops at the first entry (note <code>rows=0.90</code> on the inner side: on average, less than one row per loop, because the lookup stops at the first match, and 10% of customers have no orders). In the second, the planner did something else: orders with <code>valor &gt; 999</code> are few, so it grouped them by <code>cli_id</code> (<code>HashAggregate</code>, removing duplicates) and did an ordinary inner join with <code>cli</code>. A semi join can become “make the inner side unique and do an inner join”, and that opens up the possibility of putting the small side on the outside.</p>"
+  "src": "adca20b8d0b3",
+  "en": "<p>In the first, a <code>Nested Loop Semi Join</code>: for each customer in SP, a lookup in the <code>ord_cust</code> index, which stops at the first entry (note <code>rows=0.90</code> on the inner side: on average, less than one row per loop, because the lookup stops at the first match, and 10% of customers have no orders). In the second, the planner did something else: orders with <code>value &gt; 999</code> are few, so it grouped them by <code>cust_id</code> (<code>HashAggregate</code>, removing duplicates) and did an ordinary inner join with <code>cust</code>. A semi join can become “make the inner side unique and do an inner join”, and that opens up the possibility of putting the small side on the outside.</p>"
  },
  "c24-7/3:title": {
   "src": "eb501adf60f3",
   "en": "Anti joins: hash and nested loop"
  },
  "c24-7/4:html": {
-  "src": "ac295133ba09",
-  "en": "<p><code>Hash Right Anti Join</code> (PG 16+): the hash is built on <code>cli</code>, the smaller table and the preserved side; the probe runs the 200 thousand orders through it, marking the customers found, and at the end the unmarked ones come out: the 2000 without orders. With only 199 customers, a <code>Nested Loop Anti Join</code> with one index lookup per customer wins.</p>"
+  "src": "d391b4bf9eb8",
+  "en": "<p><code>Hash Right Anti Join</code> (PG 16+): the hash is built on <code>cust</code>, the smaller table and the preserved side; the probe runs the 200 thousand orders through it, marking the customers found, and at the end the unmarked ones come out: the 2000 without orders. With only 199 customers, a <code>Nested Loop Anti Join</code> with one index lookup per customer wins.</p>"
  },
  "c24-7/5:text": {
   "src": "b8ac002e3777",
@@ -783,16 +783,16 @@
   "en": "Customers who never bought, by segment"
  },
  "c24-7/8:task": {
-  "src": "5830ccaf57f8",
-  "en": "<p>For each <code>segmento</code> of <code>cli</code>, count the customers that have no orders at all. Columns: <code>segmento</code> and <code>sem_pedido</code>.</p>"
+  "src": "b5e9197c4035",
+  "en": "<p>For each <code>segment</code> of <code>cust</code>, count the customers that have no orders at all. Columns: <code>segment</code> and <code>without_order</code>.</p>"
  },
  "c24-7/8:hints/0": {
-  "src": "ac38c8b982c1",
-  "en": "<code>WHERE NOT EXISTS (SELECT 1 FROM ped p WHERE p.cli_id = c.id)</code> and <code>GROUP BY segmento</code>."
+  "src": "e900d979a9a5",
+  "en": "<code>WHERE NOT EXISTS (SELECT 1 FROM ord p WHERE p.cust_id = c.id)</code> and <code>GROUP BY segment</code>."
  },
  "c24-7/8/x0:html": {
-  "src": "fad10446b7ae",
-  "en": "<p>Run <code>EXPLAIN ANALYZE</code>: a <code>Hash Right Anti Join</code> under a <code>HashAggregate</code>. An equivalent alternative is <code>LEFT JOIN ped p ON p.cli_id = c.id WHERE p.cli_id IS NULL</code>, which the planner also turns into an anti-join, because it tests the column of the <code>ON</code>. With <code>WHERE p.id IS NULL</code> the result is the same, but the plan does the whole join and filters afterwards. The form with <code>NOT IN (SELECT cli_id FROM ped)</code> gives the same result here only because <code>cli_id</code> is <code>NOT NULL</code>; with a nullable column, it can silently return zero.</p>"
+  "src": "a89c41962ad3",
+  "en": "<p>Run <code>EXPLAIN ANALYZE</code>: a <code>Hash Right Anti Join</code> under a <code>HashAggregate</code>. An equivalent alternative is <code>LEFT JOIN ord p ON p.cust_id = c.id WHERE p.cust_id IS NULL</code>, which the planner also turns into an anti-join, because it tests the column of the <code>ON</code>. With <code>WHERE p.id IS NULL</code> the result is the same, but the plan does the whole join and filters afterwards. The form with <code>NOT IN (SELECT cust_id FROM ord)</code> gives the same result here only because <code>cust_id</code> is <code>NOT NULL</code>; with a nullable column, it can silently return zero.</p>"
  },
  "c24-7/9:num": {
   "src": "2d52d196a987",
@@ -803,16 +803,16 @@
   "en": "The NULL trap in NOT IN"
  },
  "c24-7/9:task": {
-  "src": "3ef68b90eb08",
-  "en": "<p>A subquery “cleans” the expensive orders by replacing their <code>cli_id</code> with <code>NULL</code>: <code>SELECT CASE WHEN valor &gt; 999 THEN NULL ELSE cli_id END FROM ped</code>. Count the customers that don't appear in that list in two ways: with <code>NOT IN</code> (column <code>com_not_in</code>) and with <code>NOT EXISTS</code> over the orders with <code>valor &lt;= 999</code> (column <code>com_not_exists</code>). One row.</p>"
+  "src": "ec5bcb8c5e00",
+  "en": "<p>A subquery “cleans” the expensive orders by replacing their <code>cust_id</code> with <code>NULL</code>: <code>SELECT CASE WHEN value &gt; 999 THEN NULL ELSE cust_id END FROM ord</code>. Count the customers that don't appear in that list in two ways: with <code>NOT IN</code> (column <code>with_not_in</code>) and with <code>NOT EXISTS</code> over the orders with <code>value &lt;= 999</code> (column <code>with_not_exists</code>). One row.</p>"
  },
  "c24-7/9:hints/0": {
   "src": "97dce1959ed5",
   "en": "Two scalar subqueries in the same <code>SELECT</code>."
  },
  "c24-7/9/x0:html": {
-  "src": "966e351d8544",
-  "en": "<p><code>com_not_in</code> gives zero: a single <code>NULL</code> in the list is enough for <code>id NOT IN (...)</code> to be <code>NULL</code> for every customer outside it, and the <code>WHERE</code> discards <code>NULL</code>. <code>NOT EXISTS</code> answers the question you meant to ask. That's why the planner can't turn this <code>NOT IN</code> into an anti join, and why the rule of thumb is: use <code>NOT EXISTS</code>, always.</p>"
+  "src": "90137d152c35",
+  "en": "<p><code>with_not_in</code> gives zero: a single <code>NULL</code> in the list is enough for <code>id NOT IN (...)</code> to be <code>NULL</code> for every customer outside it, and the <code>WHERE</code> discards <code>NULL</code>. <code>NOT EXISTS</code> answers the question you meant to ask. That's why the planner can't turn this <code>NOT IN</code> into an anti join, and why the rule of thumb is: use <code>NOT EXISTS</code>, always.</p>"
  },
  "c24-7/10:label": {
   "src": "50c498779dda",
@@ -991,20 +991,20 @@
   "en": "Wrong estimate, wrong plan"
  },
  "c24-8/8:html": {
-  "src": "c57c4743df74",
-  "en": "<p>In the <code>Seq Scan on cli</code>, compare <code>rows=100</code> (estimated) with <code>rows=10000</code> (actual). With 100 customers, a nested loop with 100 lookups was the right choice. With 10 thousand, it's 10 thousand index descents and, for each one, some ten pages of <code>ped</code>: the <code>Buffers</code> of the top node add up to almost 120 thousand accesses, for a table with 1,274 pages. An index on the expression makes <code>ANALYZE</code> collect statistics for it:</p>"
+  "src": "0da0d38a2268",
+  "en": "<p>In the <code>Seq Scan on cust</code>, compare <code>rows=100</code> (estimated) with <code>rows=10000</code> (actual). With 100 customers, a nested loop with 100 lookups was the right choice. With 10 thousand, it's 10 thousand index descents and, for each one, some ten pages of <code>ord</code>: the <code>Buffers</code> of the top node add up to almost 120 thousand accesses, for a table with 1,274 pages. An index on the expression makes <code>ANALYZE</code> collect statistics for it:</p>"
  },
  "c24-8/9:title": {
   "src": "9c9cf461ec64",
   "en": "Statistics on the expression: the plan changes"
  },
  "c24-8/10:html": {
-  "src": "f703fb131043",
-  "en": "<p>Now the estimate is 10000, the plan is a <code>Hash Join</code>, and the same answer comes out of 1,432 pages. (Since PG 14, <code>CREATE STATISTICS ... ON (id % 2) FROM cli</code> collects the same statistics without creating an index.) With a bad plan, the first step is always to compare estimated <code>rows</code> with <code>actual rows</code> node by node, from the bottom up: the first node where the difference explodes is where the plan started going wrong.</p>"
+  "src": "0cce87df7831",
+  "en": "<p>Now the estimate is 10000, the plan is a <code>Hash Join</code>, and the same answer comes out of 1,432 pages. (Since PG 14, <code>CREATE STATISTICS ... ON (id % 2) FROM cust</code> collects the same statistics without creating an index.) With a bad plan, the first step is always to compare estimated <code>rows</code> with <code>actual rows</code> node by node, from the bottom up: the first node where the difference explodes is where the plan started going wrong.</p>"
  },
  "c24-8/11:html": {
-  "src": "0a0b177721dc",
-  "en": "<p>A correct estimate doesn't promise the fastest plan every time. Replace <code>sum(p.valor)</code> with <code>count(*)</code> and the nested loop from the wrong estimate wins on the clock, in about half the time: the index is enough, nobody visits the table, and everything is already in memory. What the estimate promises is that the planner knows the size of what it is about to do. The cost it compares assumes pages to fetch, and that is what protects you on the day they aren't in memory.</p>"
+  "src": "d9e9a8d7dd61",
+  "en": "<p>A correct estimate doesn't promise the fastest plan every time. Replace <code>sum(p.value)</code> with <code>count(*)</code> and the nested loop from the wrong estimate wins on the clock, in about half the time: the index is enough, nobody visits the table, and everything is already in memory. What the estimate promises is that the planner knows the size of what it is about to do. The cost it compares assumes pages to fetch, and that is what protects you on the day they aren't in memory.</p>"
  },
  "c24-8/12:num": {
   "src": "644f4852b1bb",
@@ -1015,20 +1015,20 @@
   "en": "Fix the estimate"
  },
  "c24-8/12:task": {
-  "src": "ba0537ec1a57",
-  "en": "<p>The query below becomes a <code>Nested Loop</code> because the planner thinks <code>c.id % 3 = 0</code> returns 100 customers (there are about 6,666). Without using <code>enable_*</code>, make the planner see the real selectivity and choose a <code>Hash Join</code>.</p>\n    <p><code>SELECT sum(p.valor) FROM cli c JOIN ped p ON p.cli_id = c.id WHERE c.id % 3 = 0</code></p>"
+  "src": "032e3865009c",
+  "en": "<p>The query below becomes a <code>Nested Loop</code> because the planner thinks <code>c.id % 3 = 0</code> returns 100 customers (there are about 6,666). Without using <code>enable_*</code>, make the planner see the real selectivity and choose a <code>Hash Join</code>.</p>\n    <p><code>SELECT sum(p.value) FROM cust c JOIN ord p ON p.cust_id = c.id WHERE c.id % 3 = 0</code></p>"
  },
  "c24-8/12:hints/0": {
   "src": "6077883e98b3",
   "en": "The planner needs statistics for the expression <code>id % 3</code>."
  },
  "c24-8/12:hints/1": {
-  "src": "38708e6fea56",
-  "en": "An expression index (or <code>CREATE STATISTICS</code> on the expression), followed by <code>ANALYZE cli</code>."
+  "src": "f65b5e47b82e",
+  "en": "An expression index (or <code>CREATE STATISTICS</code> on the expression), followed by <code>ANALYZE cust</code>."
  },
  "c24-8/12/x0:html": {
-  "src": "f3d9c4d0c8c0",
-  "en": "<p>Both <code>CREATE INDEX ON cli ((id % 3))</code> and <code>CREATE STATISTICS ... ON (id % 3)</code> make <code>ANALYZE</code> sample the expression; the second option has no index maintenance cost on writes. The query goes from 80 thousand page accesses to 1,422. Forgetting the <code>ANALYZE</code> is the trap: a statistics object without data changes nothing until the next collection (autovacuum would do it at some point, which makes the problem intermittent in production). Rewriting the condition as <code>c.id IN (SELECT ...)</code> or with a CTE doesn't help: the estimate is still a guess.</p>"
+  "src": "14df89dcd667",
+  "en": "<p>Both <code>CREATE INDEX ON cust ((id % 3))</code> and <code>CREATE STATISTICS ... ON (id % 3)</code> make <code>ANALYZE</code> sample the expression; the second option has no index maintenance cost on writes. The query goes from 80 thousand page accesses to 1,422. Forgetting the <code>ANALYZE</code> is the trap: a statistics object without data changes nothing until the next collection (autovacuum would do it at some point, which makes the problem intermittent in production). Rewriting the condition as <code>c.id IN (SELECT ...)</code> or with a CTE doesn't help: the estimate is still a guess.</p>"
  },
  "c24-8/13:num": {
   "src": "9de7c5678468",
@@ -1039,8 +1039,8 @@
   "en": "How many pages, before running"
  },
  "c24-8/13:task": {
-  "src": "09ef82f61aa4",
-  "en": "<p>Three plans for the same query, which adds up the orders of 500 customers:</p>\n    <pre>SELECT sum(p.valor) FROM cli c JOIN ped p ON p.cli_id = c.id WHERE c.id % 40 = 0\n\nA  Hash Join\n     -&gt;  Seq Scan on ped p\n     -&gt;  Hash\n           -&gt;  Seq Scan on cli c   (500 rows pass the filter)\n\nB  Nested Loop\n     -&gt;  Seq Scan on cli c         (500 rows pass the filter)\n     -&gt;  Index Scan using ped_cli on ped p   (10 rows, loops=500)\n\nC  Nested Loop\n     -&gt;  Seq Scan on cli c         (500 rows pass the filter)\n     -&gt;  Seq Scan on ped p         (200000 rows, loops=500)</pre>\n    <p>Without running the query, work out how many pages each plan touches. Count 2 pages per index descent (the root and the leaf) and one page of <code>ped</code> for each row it finds. Columns <code>plano</code> (<code>'A'</code>, <code>'B'</code>, <code>'C'</code>) and <code>paginas</code>, from the cheapest plan to the most expensive.</p>"
+  "src": "3e4f17491b38",
+  "en": "<p>Three plans for the same query, which adds up the orders of 500 customers:</p>\n    <pre>SELECT sum(p.valor) FROM cust c JOIN ped p ON p.cust_id = c.id WHERE c.id % 40 = 0\n\nA  Hash Join\n     -&gt;  Seq Scan on ped p\n     -&gt;  Hash\n           -&gt;  Seq Scan on cust c   (500 rows pass the filter)\n\nB  Nested Loop\n     -&gt;  Seq Scan on cust c         (500 rows pass the filter)\n     -&gt;  Index Scan using ord_cust on ped p   (10 rows, loops=500)\n\nC  Nested Loop\n     -&gt;  Seq Scan on cust c         (500 rows pass the filter)\n     -&gt;  Seq Scan on ped p         (200000 rows, loops=500)</pre>\n    <p>Without running the query, work out how many pages each plan touches. Count 2 pages per index descent (the root and the leaf) and one page of <code>ord</code> for each row it finds. Columns <code>plan</code> (<code>'A'</code>, <code>'B'</code>, <code>'C'</code>) and <code>pages</code>, from the cheapest plan to the most expensive.</p>"
  },
  "c24-8/13:hints/0": {
   "src": "7db0643a5938",
@@ -1051,16 +1051,16 @@
   "en": "<code>loops=500</code> means the whole node runs 500 times. In the hash join, each table is read only once."
  },
  "c24-8/13:hints/2": {
-  "src": "f042ba3aefb7",
-  "en": "For B: the pages of <code>cli</code>, plus 500 × (2 + 10)."
+  "src": "75ccd76cb41c",
+  "en": "For B: the pages of <code>cust</code>, plus 500 × (2 + 10)."
  },
  "c24-8/13/x0:html": {
   "src": "25b4ab2a03f5",
   "en": "<p>It comes to 1,422, 6,148 and 637,148. When you actually run them, the <code>Buffers</code> at the top shows 1,422, 6,064 and 637,148: B comes out a little lower because some customers have fewer than 10 orders.</p>"
  },
  "c24-8/13/x1:html": {
-  "src": "be3b6f103af1",
-  "en": "<p>The number that decides is <code>loops</code>. In C, the whole table is reread for each customer, and that is the plan left when the index is missing and the hash won't do, as with a condition using <code>&lt;</code> or <code>OR</code>, or when the planner thinks only one customer will come. B depends on how many customers come: with 100, the arithmetic gives 1,348 pages and it gets ahead of the hash; with 10 thousand, it goes past 120 thousand. A doesn't change. Pages aren't time either: with everything in memory, B usually beats A on this query, because A still has to run the 200 thousand rows of <code>ped</code> through the hash.</p>"
+  "src": "0f97ba640aa3",
+  "en": "<p>The number that decides is <code>loops</code>. In C, the whole table is reread for each customer, and that is the plan left when the index is missing and the hash won't do, as with a condition using <code>&lt;</code> or <code>OR</code>, or when the planner thinks only one customer will come. B depends on how many customers come: with 100, the arithmetic gives 1,348 pages and it gets ahead of the hash; with 10 thousand, it goes past 120 thousand. A doesn't change. Pages aren't time either: with everything in memory, B usually beats A on this query, because A still has to run the 200 thousand rows of <code>ord</code> through the hash.</p>"
  },
  "c24-8/14:label": {
   "src": "50c498779dda",
@@ -1131,8 +1131,8 @@
   "en": "Incremental Sort"
  },
  "c24-9/8:html": {
-  "src": "5e225f79859c",
-  "en": "<p><code>Presorted Key: cli_id</code>: the <code>ped_cli</code> index delivers the order by <code>cli_id</code>, and the node only sorts by <code>valor</code> within each customer. With the <code>LIMIT</code>, it read only the first groups.</p>"
+  "src": "0441df384133",
+  "en": "<p><code>Presorted Key: cust_id</code>: the <code>ord_cust</code> index delivers the order by <code>cust_id</code>, and the node only sorts by <code>value</code> within each customer. With the <code>LIMIT</code>, it read only the first groups.</p>"
  },
  "c24-9/9:text": {
   "src": "926dd47b44e6",
@@ -1155,8 +1155,8 @@
   "en": "GroupAggregate reading a sorted index"
  },
  "c24-9/14:html": {
-  "src": "ed94b5c94820",
-  "en": "<p>The <code>GroupAggregate</code> reads <code>ped_cli</code> in order with an <code>Index Only Scan</code> (the index has everything the query needs) and emits each group when the key changes. No hash table, no sorting. Both algorithms walk over the same rows in the <a href=\"#c06-12\">figure in chapter 6</a>.</p>"
+  "src": "b39cdfcab935",
+  "en": "<p>The <code>GroupAggregate</code> reads <code>ord_cust</code> in order with an <code>Index Only Scan</code> (the index has everything the query needs) and emits each group when the key changes. No hash table, no sorting. Both algorithms walk over the same rows in the <a href=\"#c06-12\">figure in chapter 6</a>.</p>"
  },
  "c24-9/15:text": {
   "src": "45b1a3f093ba",
@@ -1183,7 +1183,7 @@
   "en": "work_mem is per node, per query, per connection"
  },
  "c24-9/19/0:html": {
-  "src": "c78d8599f0c7",
+  "src": "e7d2d079a6c2",
   "en": "<p>A plan with two hash joins, a HashAggregate and a Sort can use <code>4 × work_mem</code>, and in fact more: each of the three hashes can go up to <code>work_mem × hash_mem_multiplier</code>, so with the default multiplier (2) the ceiling is <code>7 × work_mem</code>. With 200 connections, the “harmless 4 MB” becomes gigabytes in the worst case. That's why the default is low, and why <code>Sort Method: external merge</code> and <code>Batches</code> greater than 1 show up so often in production. Tune it per role, per reporting session or per function (<code>ALTER ROLE reports SET work_mem = '256MB'</code>), and monitor <code>temp_files</code> and <code>temp_bytes</code> in <code>pg_stat_database</code> (and <code>log_temp_files</code>) to find out who is spilling to disk.</p>",
   "allow": "code"
  },
@@ -1196,8 +1196,8 @@
   "en": "Sort in memory"
  },
  "c24-9/20:task": {
-  "src": "1bba33754345",
-  "en": "<p><code>SELECT * FROM ped ORDER BY valor</code> uses <code>external merge</code> with the default configuration. Adjust the session so the Sort node uses <code>quicksort</code>. The checker reads <code>Sort Method</code> with <code>plano()</code>.</p>"
+  "src": "eaab02d77eda",
+  "en": "<p><code>SELECT * FROM ord ORDER BY value</code> uses <code>external merge</code> with the default configuration. Adjust the session so the Sort node uses <code>quicksort</code>. The checker reads <code>Sort Method</code> with <code>plan()</code>.</p>"
  },
  "c24-9/20:hints/0": {
   "src": "16edefd985eb",
@@ -1216,16 +1216,16 @@
   "en": "The smallest work_mem that avoids the disk"
  },
  "c24-9/21:task": {
-  "src": "d6e4b8c55acc",
-  "en": "<p>Write a function <code>menor_work_mem()</code> that tests, in order, the values <code>'1MB', '2MB', '4MB', '8MB', '16MB', '32MB', '64MB'</code> and returns (as <code>text</code>) the first one for which <code>SELECT * FROM ped ORDER BY valor</code> sorts with <code>quicksort</code>. Then call the function. One column, one row.</p>"
+  "src": "23163905426f",
+  "en": "<p>Write a function <code>lowest_work_mem()</code> that tests, in order, the values <code>'1MB', '2MB', '4MB', '8MB', '16MB', '32MB', '64MB'</code> and returns (as <code>text</code>) the first one for which <code>SELECT * FROM ord ORDER BY value</code> sorts with <code>quicksort</code>. Then call the function. One column, one row.</p>"
  },
  "c24-9/21:hints/0": {
   "src": "dd4768bddc54",
   "en": "Inside the function, <code>PERFORM set_config('work_mem', w, true)</code> changes the parameter only for the current transaction."
  },
  "c24-9/21:hints/1": {
-  "src": "24f3a9aca400",
-  "en": "<code>plano('SELECT * FROM ped ORDER BY valor') -&gt;&gt; 'Sort Method'</code> returns <code>'quicksort'</code> or <code>'external merge'</code>. Use <code>FOREACH w IN ARRAY ARRAY[...] LOOP</code>."
+  "src": "7c7c1f13bca4",
+  "en": "<code>plan('SELECT * FROM ord ORDER BY value') -&gt;&gt; 'Sort Method'</code> returns <code>'quicksort'</code> or <code>'external merge'</code>. Use <code>FOREACH w IN ARRAY ARRAY[...] LOOP</code>."
  },
  "c24-9/21/x0:html": {
   "src": "9aec9099c6c7",
@@ -1240,24 +1240,24 @@
   "en": "DISTINCT ON without sorting"
  },
  "c24-9/22:task": {
-  "src": "fa64b853db3a",
-  "en": "<p><code>SELECT DISTINCT ON (cli_id) cli_id, valor FROM ped ORDER BY cli_id, valor DESC</code> returns each customer's largest value. Right now the plan reads the <code>ped_cli</code> index, goes to the heap 200 thousand times and does an <code>Incremental Sort</code>. Create an index that delivers the rows in the exact order, without going to the heap and without any sort node.</p>"
+  "src": "c89e2f12246f",
+  "en": "<p><code>SELECT DISTINCT ON (cust_id) cust_id, value FROM ord ORDER BY cust_id, value DESC</code> returns each customer's largest value. Right now the plan reads the <code>ord_cust</code> index, goes to the heap 200 thousand times and does an <code>Incremental Sort</code>. Create an index that delivers the rows in the exact order, without going to the heap and without any sort node.</p>"
  },
  "c24-9/22:hints/0": {
-  "src": "a592158b3387",
-  "en": "The index must have <code>cli_id</code> and <code>valor</code>, in the order of the <code>ORDER BY</code>, including the <code>DESC</code>."
+  "src": "100b34228a34",
+  "en": "The index must have <code>cust_id</code> and <code>value</code>, in the order of the <code>ORDER BY</code>, including the <code>DESC</code>."
  },
  "c24-9/22/x0:html": {
-  "src": "4a795fe051f1",
-  "en": "<p>With <code>(cli_id, valor DESC)</code>, the plan is <code>Unique → Index Only Scan</code>: the first entry for each <code>cli_id</code> is the one with the largest value, and the <code>Unique</code> discards the following ones. <code>(cli_id, valor)</code> without <code>DESC</code> doesn't work directly: read backward, it would deliver <code>cli_id</code> in descending order. For “top 1 per group” with few groups and many rows per group, an even better alternative is a <code>LATERAL (... ORDER BY valor DESC LIMIT 1)</code> per customer, which does one index lookup per group instead of reading the whole index (the <em>loose index scan</em> that PostgreSQL doesn't yet do on its own).</p>"
+  "src": "68005292e80b",
+  "en": "<p>With <code>(cust_id, value DESC)</code>, the plan is <code>Unique → Index Only Scan</code>: the first entry for each <code>cust_id</code> is the one with the largest value, and the <code>Unique</code> discards the following ones. <code>(cust_id, value)</code> without <code>DESC</code> doesn't work directly: read backward, it would deliver <code>cust_id</code> in descending order. For “top 1 per group” with few groups and many rows per group, an even better alternative is a <code>LATERAL (... ORDER BY value DESC LIMIT 1)</code> per customer, which does one index lookup per group instead of reading the whole index (the <em>loose index scan</em> that PostgreSQL doesn't yet do on its own).</p>"
  },
  "c24-9/23:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
  "c24-9/23:question": {
-  "src": "55bc4f514124",
-  "en": "<code>SELECT status, count(*) FROM pedidos GROUP BY status</code> on a table of 500 million rows with 5 statuses, without an index on <code>status</code>. Which aggregation should the planner choose?"
+  "src": "53c5c38249b9",
+  "en": "<code>SELECT status, count(*) FROM orders GROUP BY status</code> on a table of 500 million rows with 5 statuses, without an index on <code>status</code>. Which aggregation should the planner choose?"
  },
  "c24-9/23:why": {
   "src": "958ddd947d5f",

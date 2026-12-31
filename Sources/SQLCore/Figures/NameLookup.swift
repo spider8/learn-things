@@ -6,8 +6,8 @@ package struct NameLookup: Hashable, Sendable {
         package var path: [String] {
             switch self {
             case .usual: ["c27"]
-            case .trapFirst: ["armadilha", "pg_catalog", "c27"]
-            case .trapOnly: ["armadilha", "c27"]
+            case .trapFirst: ["trap", "pg_catalog", "c27"]
+            case .trapOnly: ["trap", "c27"]
             }
         }
     }
@@ -42,9 +42,9 @@ package struct NameLookup: Hashable, Sendable {
     package func skips(_ schema: String) -> Bool { target == .function && schema == "pg_temp" }
 
     package func holds(_ schema: String) -> Bool {
-        target == .function ? ["pg_temp", "armadilha", "pg_catalog"].contains(schema) : ["pg_temp", "armadilha", "c27"].contains(schema)
+        target == .function ? ["pg_temp", "trap", "pg_catalog"].contains(schema) : ["pg_temp", "trap", "c27"].contains(schema)
     }
-    package static func planted(_ schema: String) -> Bool { schema == "armadilha" || schema == "pg_temp" }
+    package static func planted(_ schema: String) -> Bool { schema == "trap" || schema == "pg_temp" }
 
     package var foundAt: Int? { order.firstIndex { holds($0) && !skips($0) } }
     package var found: String? { foundAt.map { order[$0] } }

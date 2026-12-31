@@ -56,9 +56,9 @@ package struct AggregateSketch: Sendable {
 /// Três meses por três métodos, com as margens que cada forma de agrupar calcula.
 package struct RollupSketch: Sendable {
     package enum Form: String, CaseIterable, Sendable {
-        case plain = "mes, metodo", rollup = "ROLLUP (mes, metodo)", reversed = "ROLLUP (metodo, mes)", cube = "CUBE (mes, metodo)", sets = "GROUPING SETS ((mes), (metodo))"
+        case plain = "month, method", rollup = "ROLLUP (month, method)", reversed = "ROLLUP (method, month)", cube = "CUBE (month, method)", sets = "GROUPING SETS ((month), (method))"
     }
-    /// Um conjunto de agrupamento. O número é o que `GROUPING(mes, metodo)` devolve nele.
+    /// Um conjunto de agrupamento. O número é o que `GROUPING(month, method)` devolve nele.
     package enum Level: Int, CaseIterable, Sendable { case cell = 0, month, method, total }
 
     package static let months = ["2025-10-01", "2025-11-01", "2025-12-01"]

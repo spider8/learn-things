@@ -22,7 +22,7 @@ struct ClockSweepFigure: View {
             })
             circle
             FlowLayout(spacing: 8) {
-                Button(lang.t("Read page \(pool.scanned) of grande", "Ler a página \(pool.scanned) de grande")) { read(1) }
+                Button(lang.t("Read page \(pool.scanned) of big", "Ler a página \(pool.scanned) de big")) { read(1) }
                 Button(lang.t("Read 8 more", "Ler mais 8")) { read(8) }
                 Button(lang.t("Start over", "Recomeçar")) { change { restart() } }.disabled(pool == ClockSweep())
             }
@@ -104,12 +104,12 @@ struct ClockSweepFigure: View {
     // MARK: textos
 
     private var opening: String {
-        lang.t("The dots are the `usage_count`, and the pencil marks a dirty page. Read a page of `grande` and say who leaves. Tapping a page asks for it again.",
-               "Os pontos são o `usage_count`, e o lápis marca uma página suja. Leia uma página de `grande` e diga quem sai. Tocar numa página é pedi-la de novo.")
+        lang.t("The dots are the `usage_count`, and the pencil marks a dirty page. Read a page of `big` and say who leaves. Tapping a page asks for it again.",
+               "Os pontos são o `usage_count`, e o lápis marca uma página suja. Leia uma página de `big` e diga quem sai. Tocar numa página é pedi-la de novo.")
     }
 
     private var longest: [String] {
-        [opening, replaced("contas_pkey 3", passed: 6, wrote: false), replaced("pedidos 3", passed: 5, wrote: true), recycled("grande 21")]
+        [opening, replaced("accounts_pkey 3", passed: 6, wrote: false), replaced("orders 3", passed: 5, wrote: true), recycled("big 21")]
     }
 
     private func replaced(_ page: String, passed: Int, wrote: Bool) -> String {

@@ -4,23 +4,23 @@ package struct StarQuestion: Hashable, Sendable {
         case date, product, customer
         package var table: String {
             switch self {
-            case .date: "dim_data"
-            case .product: "dim_produto"
-            case .customer: "dim_cliente"
+            case .date: "dim_date"
+            case .product: "dim_product"
+            case .customer: "dim_customer"
             }
         }
         package var attribute: String {
             switch self {
-            case .date: "trimestre"
-            case .product: "categoria_raiz"
-            case .customer: "regiao"
+            case .date: "quarter"
+            case .product: "root_category"
+            case .customer: "region"
             }
         }
         package var key: String {
             switch self {
-            case .date: "data_key"
-            case .product: "produto_key"
-            case .customer: "cliente_key"
+            case .date: "date_key"
+            case .product: "product_key"
+            case .customer: "customer_key"
             }
         }
     }
@@ -29,8 +29,8 @@ package struct StarQuestion: Hashable, Sendable {
         package var sql: String {
             switch self {
             case .items: "count(*)"
-            case .orders: "count(DISTINCT pedido_id)"
-            case .revenue: "sum(receita)"
+            case .orders: "count(DISTINCT order_id)"
+            case .revenue: "sum(revenue)"
             }
         }
     }
@@ -46,7 +46,7 @@ package struct StarQuestion: Hashable, Sendable {
 
     package var sql: String {
         let columns = dimensions.map(\.attribute)
-        return (["SELECT \((columns + [measure.sql]).joined(separator: ", "))", "FROM fato_vendas"]
+        return (["SELECT \((columns + [measure.sql]).joined(separator: ", "))", "FROM fact_sales"]
             + dimensions.map { "JOIN \($0.table) USING (\($0.key))" }
             + (columns.isEmpty ? [] : ["GROUP BY \(columns.joined(separator: ", "))"])).joined(separator: "\n")
     }

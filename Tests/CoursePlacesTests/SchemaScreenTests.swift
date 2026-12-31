@@ -40,10 +40,10 @@ import Testing
                 app.schemaBrowser.show(schema)
                 let reading = try SchemaBrowser.Reading(connection, schema: schema)
                 app.schemaBrowser.take(reading)
-                let names = schema == "public" ? ["clientes", "itens_pedido", "minha", "pedidos", "produtos"] : ["contas_g", "eventos_g"]
+                let names = schema == "public" ? ["customers", "minha", "order_items", "orders", "products"] : ["accounts_g", "events_g"]
                 #expect(reading.tables.map(\.name).sorted() == names)
                 #expect(reading.diagram.tables.filter { $0.rows != nil }.map(\.name).sorted() == names)
-                app.schemaBrowser.selection = schema == "public" ? "minha" : "eventos_g"
+                app.schemaBrowser.selection = schema == "public" ? "minha" : "events_g"
                 for tab in SchemaBrowser.Tab.allCases {
                     app.schemaBrowser.tab = tab
                     for (width, scale) in [(460, 1), (460, 1.5), (460, 2), (900, 1)] as [(CGFloat, CGFloat)] {

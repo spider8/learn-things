@@ -32,7 +32,7 @@ private struct SargableFigure: View {
 
     private func name(_ item: SargableCase) -> String {
         switch item.id {
-        case "cast": "criado_em::date"
+        case "cast": "created_at::date"
         case "range": lang.t("range", "intervalo")
         case "lower": "lower(email)"
         case "expression": lang.t("index on lower(email)", "índice em lower(email)")
@@ -63,7 +63,7 @@ private struct SargableFigure: View {
                         : lang.t("From there the keys are in order: the scan walks to the first one that no longer fits, and stops. ", "Dali em diante as chaves estão em ordem: a leitura anda até a primeira que não serve mais, e para. ") + done]
         }
         let question = switch item.id {
-        case "cast": lang.t("The index has the instants in order. The question is about the **day** of each one, `criado_em::date`, and that value is not stored anywhere.", "O índice tem os instantes em ordem. A pergunta é sobre o **dia** de cada um, `criado_em::date`, e esse valor não está guardado em lugar nenhum.")
+        case "cast": lang.t("The index has the instants in order. The question is about the **day** of each one, `created_at::date`, and that value is not stored anywhere.", "O índice tem os instantes em ordem. A pergunta é sobre o **dia** de cada um, `created_at::date`, e esse valor não está guardado em lugar nenhum.")
         case "lower": lang.t("The index has the emails as they were written. The question is about `lower(email)`, another text, and the database does not know in which order it would come out.", "O índice tem os emails como foram gravados. A pergunta é sobre `lower(email)`, outro texto, e o banco não sabe em que ordem ele sairia.")
         case "arithmetic": lang.t("The index has the totals in order. The question is about `total * 1.1`. You know the order does not change; the planner does not do algebra.", "O índice tem os totais em ordem. A pergunta é sobre `total * 1.1`. Você sabe que a ordem não muda; o planner não faz álgebra.")
         default: lang.t("`1234.0` is a `numeric`, and there is no operator between `int` and `numeric` in the index. PostgreSQL converts the **column**: `id::numeric`.", "`1234.0` é um `numeric`, e o índice não tem operador entre `int` e `numeric`. O PostgreSQL converte a **coluna**: `id::numeric`.")

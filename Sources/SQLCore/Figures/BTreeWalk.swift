@@ -1,4 +1,4 @@
-/// Uma busca na chave primária de `eventos`, página a página, do jeito que o `CREATE INDEX` a deixou: 547 folhas de 366
+/// Uma busca na chave primária de `events`, página a página, do jeito que o `CREATE INDEX` a deixou: 547 folhas de 366
 /// chaves, duas páginas internas e uma raiz. `BTreeWalkTests` compara a árvore com o `pageinspect` e as contagens
 /// com os `Buffers` do servidor.
 public struct BTreeWalk: Sendable {

@@ -66,7 +66,7 @@ extension DatabaseTests {
         let c = try Self.grader(fresh: false), forgotten = try Self.shared.connect("teste", database: StoreDatabase.gradingName)
         _ = try await c.exec("""
             CREATE SCHEMA figura; SET search_path = figura, public;
-            CREATE TABLE auditoria (x int); CREATE TABLE contador (id int PRIMARY KEY, n int); INSERT INTO contador VALUES (1, 0)
+            CREATE TABLE audit_log (x int); CREATE TABLE counter (id int PRIMARY KEY, n int); INSERT INTO counter VALUES (1, 0)
             """)
         _ = try await forgotten.exec("SET search_path = figura, public")
         let story = HorizonStory(session)
@@ -74,15 +74,15 @@ extension DatabaseTests {
             switch act {
             case .opens:
                 _ = try await forgotten.exec(session == .repeatableRead || session == .repeatableReadLate ? "BEGIN ISOLATION LEVEL REPEATABLE READ" : "BEGIN")
-                if session == .wroteElsewhere { _ = try await forgotten.exec("INSERT INTO auditoria VALUES (1)") }
-                if session == .readCommitted || session == .repeatableRead { _ = try await forgotten.exec("SELECT n FROM contador") }
+                if session == .wroteElsewhere { _ = try await forgotten.exec("INSERT INTO audit_log VALUES (1)") }
+                if session == .readCommitted || session == .repeatableRead { _ = try await forgotten.exec("SELECT n FROM counter") }
             case .tenUpdates, .tenMore:
-                for _ in 0..<10 { _ = try await c.exec("UPDATE contador SET n = n + 1") }
-                if act == .tenUpdates, session == .repeatableReadLate { _ = try await forgotten.exec("SELECT n FROM contador") }
-            case .vacuum, .vacuumAgain: _ = try await c.exec("VACUUM contador")
+                for _ in 0..<10 { _ = try await c.exec("UPDATE counter SET n = n + 1") }
+                if act == .tenUpdates, session == .repeatableReadLate { _ = try await forgotten.exec("SELECT n FROM counter") }
+            case .vacuum, .vacuumAgain: _ = try await c.exec("VACUUM counter")
             case .commits: _ = try await forgotten.exec("COMMIT")
             }
-            let found = try await c.exec("SELECT count(*) FROM heap_page_items(get_raw_page('contador', 0)) WHERE lp_flags = 1").rows
+            let found = try await c.exec("SELECT count(*) FROM heap_page_items(get_raw_page('counter', 0)) WHERE lp_flags = 1").rows
             #expect(found == [["\(moment.versions.count)"]], "\(act)")
         }
         _ = try await c.exec("DROP SCHEMA figura CASCADE; RESET search_path")

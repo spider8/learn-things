@@ -87,8 +87,8 @@ struct CatalogRowsFigure: View {
     private static func notes(_ lang: AppLanguage) -> [String] {
         [lang.t("The rows were written by the same transaction. When it's undone, all of them stop being valid at once, with no cleanup command.",
                 "As linhas foram escritas pela mesma transação. Quando ela é desfeita, todas deixam de valer de uma vez, sem nenhum comando de limpeza."),
-         lang.t("The foreign key wrote 12 rows. The two dashed triggers belong to `loja_cliente`, and that's why the command needs a lock **on the other table**.",
-                "A chave estrangeira escreveu 12 linhas. As duas triggers tracejadas são da `loja_cliente`, e por isso o comando precisa de um lock **na outra tabela**."),
+         lang.t("The foreign key wrote 12 rows. The two dashed triggers belong to `store_customer`, and that's why the command needs a lock **on the other table**.",
+                "A chave estrangeira escreveu 12 linhas. As duas triggers tracejadas são da `store_customer`, e por isso o comando precisa de um lock **na outra tabela**."),
          lang.t("A single `text` column cost 18 rows, more than twice the primary key. With it comes the TOAST table, with its columns and its index.",
                 "Uma única coluna `text` custou 18 linhas, mais que o dobro da chave primária. Com ela vem a tabela TOAST, com colunas e índice próprios."),
          lang.t("A table with three plain columns already takes 15 rows: 12 of fixed cost and one per column.",

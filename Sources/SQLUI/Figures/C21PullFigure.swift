@@ -17,7 +17,7 @@ struct PullFigure: View {
             VStack(spacing: 10) {
                 FigurePicker(label: lang.t("Plan", "Plano"), selection: $sorted, options: [(false, "Limit → Seq Scan"), (true, "Limit → Sort → Seq Scan")])
                 Stepper(value: $limit, in: 1...PullStory.stock.count) {
-                    FigureSQL("SELECT id, 100 / estoque FROM produtos\(sorted ? " ORDER BY preco" : "") LIMIT \(limit)")
+                    FigureSQL("SELECT id, 100 / stock FROM products\(sorted ? " ORDER BY price" : "") LIMIT \(limit)")
                 }
                 .figureControls()
                 .accessibilityLabel("LIMIT")
@@ -88,7 +88,7 @@ struct PullFigure: View {
     private func name(_ node: PullStory.Node, _ story: PullStory) -> String {
         switch node {
         case .limit: "Limit \(story.limit)"
-        case .sort: "Sort preco"
+        case .sort: "Sort price"
         case .scan: "Seq Scan"
         }
     }
@@ -97,7 +97,7 @@ struct PullFigure: View {
         switch node {
         case .limit: lang.t("passed on \(moment.sent) of \(story.limit)", "entregou \(moment.sent) de \(story.limit)")
         case .sort: lang.t("received \(moment.held) of \(PullStory.table)", "recebeu \(moment.held) de \(PullStory.table)")
-        case .scan: broken(moment) ? "100 / 0: `22012`" : lang.t("reads and calculates `100 / estoque`", "lê e calcula `100 / estoque`")
+        case .scan: broken(moment) ? "100 / 0: `22012`" : lang.t("reads and calculates `100 / stock`", "lê e calcula `100 / stock`")
         }
     }
 
@@ -122,10 +122,10 @@ struct PullFigure: View {
     private func rows(_ moment: PullStory.Moment) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
         return VStack(alignment: .leading, spacing: 5) {
-            FigureTitle("produtos", mono: true)
+            FigureTitle("products", mono: true)
             HStack(spacing: 6) {
                 cell("id", header: true).frame(width: 22 * scale.figureScale)
-                cell("estoque", header: true)
+                cell("stock", header: true)
             }
             ForEach(PullStory.stock.indices, id: \.self) { i in
                 let read = i < moment.read, now = i == moment.read - 1 && moment.phase != .satisfied, bad = read && PullStory.stock[i] == 0
@@ -134,7 +134,7 @@ struct PullFigure: View {
                     chip("\(PullStory.stock[i])", tint: bad ? Theme.fail : TokenPalette.identifier, strong: now, hollow: !read)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(lang.t("Row \(i + 1), estoque \(PullStory.stock[i])", "Linha \(i + 1), estoque \(PullStory.stock[i])"))
+                .accessibilityLabel(lang.t("Row \(i + 1), stock \(PullStory.stock[i])", "Linha \(i + 1), stock \(PullStory.stock[i])"))
                 .accessibilityValue(read ? lang.t("read", "lida") : lang.t("not read", "não lida"))
             }
             FigureNote(lang.t("and \(PullStory.table - PullStory.stock.count) more", "e mais \(PullStory.table - PullStory.stock.count)"))
@@ -186,11 +186,11 @@ struct PullFigure: View {
             lang.t("`Limit` has its \(story.limit == 1 ? "row" : "\(story.limit) rows") and says it is over, without asking anyone. Row \(story.limit + 1) stays unread.",
                    "O `Limit` já tem \(story.limit == 1 ? "a sua linha" : "as suas \(story.limit) linhas") e diz que acabou, sem pedir a ninguém. A linha \(story.limit + 1) fica sem ser lida.")
         case .failed(let row) where story.sorted:
-            lang.t("Row \(row) has `estoque` 0, and `Sort` had to go through it. The error comes with any `LIMIT`, even 1.",
-                   "A linha \(row) tem `estoque` 0, e o `Sort` tinha de passar por ela. O erro vem com qualquer `LIMIT`, até 1.")
+            lang.t("Row \(row) has `stock` 0, and `Sort` had to go through it. The error comes with any `LIMIT`, even 1.",
+                   "A linha \(row) tem `stock` 0, e o `Sort` tinha de passar por ela. O erro vem com qualquer `LIMIT`, até 1.")
         case .failed(let row):
-            lang.t("Row \(row) has `estoque` 0, and the division brings the command down. \(row == 2 ? "The row that had already come out doesn't" : "The \(row - 1) rows that had already come out don't") count: the client gets an error.",
-                   "A linha \(row) tem `estoque` 0, e a divisão derruba o comando. \(row == 2 ? "A linha que já tinha saído não vale" : "As \(row - 1) linhas que já tinham saído não valem"): o cliente fica com um erro.")
+            lang.t("Row \(row) has `stock` 0, and the division brings the command down. \(row == 2 ? "The row that had already come out doesn't" : "The \(row - 1) rows that had already come out don't") count: the client gets an error.",
+                   "A linha \(row) tem `stock` 0, e a divisão derruba o comando. \(row == 2 ? "A linha que já tinha saído não vale" : "As \(row - 1) linhas que já tinham saído não valem"): o cliente fica com um erro.")
         }
     }
 }

@@ -5,11 +5,11 @@ import Testing
 @testable import SQLUI
 
 /// O aluno é superusuário no servidor do curso. De qualquer estado em que ele o deixe, o curso abre outra vez e o
-/// "Restaurar o banco loja…" funciona. Num cluster à parte, com um banco pequeno: aqui ele é estragado de propósito.
+/// "Restaurar o banco store…" funciona. Num cluster à parte, com um banco pequeno: aqui ele é estragado de propósito.
 extension DatabaseTests {
     struct Damage: Sendable, CustomTestStringConvertible {
         let testDescription: String
-        /// O que o Editor roda, em "Gravar", na conexão do banco loja.
+        /// O que o Editor roda, em "Gravar", na conexão do banco store.
         var loja: [String] = []
         /// O que um cartão roda na cópia.
         var copy: [String] = []
@@ -17,7 +17,7 @@ extension DatabaseTests {
         var outside: (@Sendable (PostgresServer) throws -> Void)?
         /// O que o curso diz ter desfeito ao abrir.
         var rescue: StoreDatabase.Rescue?
-        /// Se o que o aluno gravou no banco loja continua lá depois de abrir.
+        /// Se o que o aluno gravou no banco store continua lá depois de abrir.
         var keeps = true
 
         init(_ name: String, loja: [String] = [], copy: [String] = [], outside: (@Sendable (PostgresServer) throws -> Void)? = nil,
@@ -42,13 +42,13 @@ extension DatabaseTests {
         Damage("sem template0", loja: ["ALTER DATABASE template0 IS_TEMPLATE false", "DROP DATABASE template0"]),
         Damage("sem nenhum dos três do initdb", loja: ["template0", "template1"].map { "ALTER DATABASE \($0) IS_TEMPLATE false" } + ["postgres", "template0", "template1"].map { "DROP DATABASE \($0)" }),
         Damage("template1 com sobras", outside: { try $0.connect(database: "template1").execNow("CREATE TABLE sobra (id int); DROP SCHEMA IF EXISTS outro") }),
-        Damage("sem o banco loja", copy: ["DROP DATABASE loja WITH (FORCE)"], keeps: false),
-        Damage("sem o modelo", loja: ["ALTER DATABASE loja_modelo IS_TEMPLATE false", "DROP DATABASE loja_modelo"], keeps: false),
-        Damage("sem o modelo nem a cópia", loja: ["ALTER DATABASE loja_modelo IS_TEMPLATE false", "DROP DATABASE loja_modelo", "DROP DATABASE loja_correcao"], keeps: false),
-        Damage("banco loja que não aceita conexões", copy: ["ALTER DATABASE loja ALLOW_CONNECTIONS false CONNECTION LIMIT 0"]),
-        Damage("modelo que não aceita conexões", loja: ["ALTER DATABASE loja_modelo ALLOW_CONNECTIONS false CONNECTION LIMIT 0"]),
+        Damage("sem o banco store", copy: ["DROP DATABASE store WITH (FORCE)"], keeps: false),
+        Damage("sem o modelo", loja: ["ALTER DATABASE store_template IS_TEMPLATE false", "DROP DATABASE store_template"], keeps: false),
+        Damage("sem o modelo nem a cópia", loja: ["ALTER DATABASE store_template IS_TEMPLATE false", "DROP DATABASE store_template", "DROP DATABASE store_grading"], keeps: false),
+        Damage("banco store que não aceita conexões", copy: ["ALTER DATABASE store ALLOW_CONNECTIONS false CONNECTION LIMIT 0"]),
+        Damage("modelo que não aceita conexões", loja: ["ALTER DATABASE store_template ALLOW_CONNECTIONS false CONNECTION LIMIT 0"]),
         Damage("nenhum banco aceita conexões", loja: ["UPDATE pg_database SET datallowconn = false, datconnlimit = 0"]),
-        Damage("banco loja pela metade, depois de um DROP interrompido", copy: ["UPDATE pg_database SET datconnlimit = -2 WHERE datname = 'loja'"], rescue: .store, keeps: false),
+        Damage("banco store pela metade, depois de um DROP interrompido", copy: ["UPDATE pg_database SET datconnlimit = -2 WHERE datname = 'store'"], rescue: .store, keeps: false),
         Damage("papel do app sem LOGIN", loja: ["ALTER ROLE postgres NOLOGIN"]),
         Damage("papel do app sem superusuário", loja: ["UPDATE pg_authid SET rolsuper = false WHERE oid = 10"]),
         Damage("papel do app sem nada, e nenhum banco postgres", loja: ["DROP DATABASE postgres", "UPDATE pg_authid SET rolsuper = false, rolcanlogin = false WHERE oid = 10"]),
@@ -58,7 +58,7 @@ extension DatabaseTests {
                                                             overwrite("hba_file", "local all all scram-sha-256"), "SELECT pg_reload_conf()"]),
         Damage("pg_hba.conf que recusa todo mundo", loja: [overwrite("hba_file", "local all all reject"), "SELECT pg_reload_conf()"]),
         Damage("pg_hba.conf que não se lê, com o servidor parado", loja: [overwrite("hba_file", "nada disso")]),
-        Damage("postgresql.conf que não se lê", loja: [overwrite("config_file", "nada disso = = 3")]),
+        Damage("postgresql.conf que não se lê", loja: [overwrite("config_file", "nothing disso = = 3")]),
         // Pouco acima do limite: com 7000GB o servidor sobe, e o Mac inteiro para.
         Damage("mais memória do que o Mac pode ceder", loja: ["ALTER SYSTEM SET shared_buffers = '\(PostgresServer.memoryLimit + 64)MB'"], rescue: .settings),
         Damage("mais memória, escrita no postgresql.conf", loja: [overwrite("config_file", "shared_buffers = \(PostgresServer.memoryLimit + 64)MB")]),
@@ -70,17 +70,17 @@ extension DatabaseTests {
         Damage("outro pg_hba.conf", loja: ["ALTER SYSTEM SET hba_file = '/nada'"], rescue: .settings),
         Damage("session_preload_libraries no servidor", loja: ["ALTER SYSTEM SET session_preload_libraries = 'nada'", "SELECT pg_reload_conf()"], rescue: .settings),
         Damage("session_preload_libraries no papel", loja: ["ALTER ROLE postgres SET session_preload_libraries = 'nada'"], rescue: .settings),
-        Damage("session_preload_libraries em todos", loja: ["ALTER ROLE ALL SET session_preload_libraries = 'nada'", "ALTER DATABASE loja SET local_preload_libraries = 'nada'"], rescue: .settings),
+        Damage("session_preload_libraries em todos", loja: ["ALTER ROLE ALL SET session_preload_libraries = 'nada'", "ALTER DATABASE store SET local_preload_libraries = 'nada'"], rescue: .settings),
         Damage("tudo só leitura", loja: ["ALTER SYSTEM SET default_transaction_read_only = on", "ALTER ROLE ALL SET default_transaction_read_only = on",
                                           "ALTER DATABASE postgres SET default_transaction_read_only = on", "SELECT pg_reload_conf()"]),
         Damage("prazo de um milissegundo", loja: ["ALTER ROLE ALL SET statement_timeout = 1", "ALTER ROLE postgres SET lock_timeout = 1", "ALTER ROLE postgres SET transaction_timeout = 1"]),
         Damage("mensagens em português e papel sem LOGIN", loja: ["ALTER SYSTEM SET lc_messages = 'pt_BR.UTF-8'", "SELECT pg_reload_conf()", "ALTER ROLE postgres NOLOGIN"]),
-        Damage("event trigger que recusa o login", loja: ["CREATE FUNCTION fora() RETURNS event_trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'fora'; END $$",
-                                                        "CREATE EVENT TRIGGER porta ON login EXECUTE FUNCTION fora()"], rescue: .loginTrigger),
+        Damage("event trigger que recusa o login", loja: ["CREATE FUNCTION outside() RETURNS event_trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'fora'; END $$",
+                                                        "CREATE EVENT TRIGGER porta ON login EXECUTE FUNCTION outside()"], rescue: .loginTrigger),
         Damage("sem o schema de um capítulo", loja: ["DROP SCHEMA c22 CASCADE"]),
-        Damage("transação preparada no banco loja", loja: ["ALTER SYSTEM SET max_prepared_transactions = 5"], outside: { server in
+        Damage("transação preparada no banco store", loja: ["ALTER SYSTEM SET max_prepared_transactions = 5"], outside: { server in
             try server.restart()
-            try server.connect(database: "loja").execNow("BEGIN; LOCK TABLE c22.faixa; PREPARE TRANSACTION 'presa'")
+            try server.connect(database: "store").execNow("BEGIN; LOCK TABLE c22.range; PREPARE TRANSACTION 'presa'")
         }),
         Damage("servidor parado por fora", outside: { $0.stop() }),
         Damage("servidor derrubado no meio", outside: { server in
@@ -92,8 +92,8 @@ extension DatabaseTests {
 
     /// Uma loja de três produtos, um papel e uma faixa de WAL, como a do capítulo 22.
     private static func small(_ folder: URL) throws -> StoreDatabase {
-        let info = DatabaseInfo(bootstrap: "", seed: "CREATE TABLE produtos (id int PRIMARY KEY, nome text); INSERT INTO produtos VALUES (1, 'a'), (2, 'b'), (3, 'c')", extensions: [],
-                                setups: ["c22": "CREATE TABLE faixa (lsn pg_lsn); SELECT pg_switch_wal(); INSERT INTO faixa SELECT pg_current_wal_lsn()", "c27": "DROP ROLE IF EXISTS c27_ana; CREATE ROLE c27_ana"],
+        let info = DatabaseInfo(bootstrap: "", seed: "CREATE TABLE products (id int PRIMARY KEY, name text); INSERT INTO products VALUES (1, 'a'), (2, 'b'), (3, 'c')", extensions: [],
+                                setups: ["c22": "CREATE TABLE range (lsn pg_lsn); SELECT pg_switch_wal(); INSERT INTO range SELECT pg_current_wal_lsn()", "c27": "DROP ROLE IF EXISTS c27_ana; CREATE ROLE c27_ana"],
                                 schema: [])
         return StoreDatabase(server: try PostgresServer(root: folder, port: 54320), info: info, language: .pt)
     }
@@ -109,11 +109,35 @@ extension DatabaseTests {
     }
 
     private static func products(_ store: StoreDatabase) throws -> String? {
-        try store.connect("teste").execNow("SELECT count(*) FROM produtos").result.rows.first?.first ?? nil
+        try store.connect("teste").execNow("SELECT count(*) FROM products").result.rows.first?.first ?? nil
     }
 
     private static func exists(_ table: String, _ store: StoreDatabase) throws -> Bool {
         try store.connect("teste").execNow("SELECT to_regclass('\(table)') IS NOT NULL").result.rows == [["t"]]
+    }
+
+    /// Quem usava a versão 0.7.0 tem os três bancos com os nomes de antes; um `loja` que o aluno criou depois fica.
+    @Test func theDatabasesOfTheOldNamesAreReplaced() throws {
+        _ = Self.shared
+        let store = try Self.small(Self.repairFolder)
+        defer { store.server.stop() }
+        try store.reset()
+        func names() throws -> [String] {
+            try store.server.administrator().execNow("SELECT datname FROM pg_database WHERE datname ~ '^(loja|store)' ORDER BY 1").result.rows.compactMap { $0[0] }
+        }
+        let current = ["store", "store_grading", "store_template"]
+        for (new, old) in [("store", "loja"), ("store_grading", "loja_correcao"), ("store_template", "loja_modelo")] {
+            try store.server.administrator().execNow("ALTER DATABASE \(new) RENAME TO \(old)")
+        }
+        try store.server.administrator().execNow("COMMENT ON DATABASE loja_modelo IS 'v8:antes|'")
+        try store.prepare()
+        #expect(try names() == current)
+
+        try store.server.administrator().execNow("CREATE DATABASE loja")
+        try store.server.administrator().execNow("COMMENT ON DATABASE store_template IS 'v8:antes|'")
+        try store.prepare()
+        #expect(try names() == ["loja"] + current)
+        try store.server.administrator().execNow("DROP DATABASE loja")
     }
 
     /// Cada estado duas vezes: fechar e abrir o curso, e restaurar com ele aberto.
@@ -124,7 +148,7 @@ extension DatabaseTests {
         defer { store.server.stop() }
         try store.reset()
         let course = try ServerState(store.server.administrator())
-        try store.connect("teste").execNow("CREATE TABLE do_aluno (id int)")
+        try store.connect("teste").execNow("CREATE TABLE from_student (id int)")
 
         try Self.damage(store, damage)
         // Fechar o app para o servidor.
@@ -133,21 +157,21 @@ extension DatabaseTests {
         #expect(opened.failures.isEmpty)
         #expect(opened.rescue == damage.rescue)
         #expect(try Self.products(store) == "3")
-        #expect(try Self.exists("do_aluno", store) == damage.keeps)
+        #expect(try Self.exists("from_student", store) == damage.keeps)
         try store.renewGradingCopy()
 
         try store.reset()
         try Self.damage(store, damage)
         try store.reset()
         #expect(try Self.products(store) == "3")
-        #expect(try !Self.exists("do_aluno", store))
+        #expect(try !Self.exists("from_student", store))
         let left = try ServerState(store.server.administrator())
         #expect(left == course, "\(Set(left.items).symmetricDifference(course.items).map { $0.undo ?? $0.redo ?? "" })")
         #expect(try store.connect("teste").execNow("SHOW shared_buffers").result.rows == [["128MB"]])
-        #expect(try store.connectToGrade("teste").execNow("SELECT count(*) FROM produtos").result.rows == [["3"]])
+        #expect(try store.connectToGrade("teste").execNow("SELECT count(*) FROM products").result.rows == [["3"]])
         // O CREATE DATABASE do aluno também volta a ser o do começo.
-        try store.connect("teste").execNow("CREATE DATABASE nova")
-        #expect(try store.connect("teste", database: "nova").execNow("SELECT to_regclass('sobra') IS NULL, to_regnamespace('public') IS NOT NULL").result.rows == [["t", "t"]])
+        try store.connect("teste").execNow("CREATE DATABASE new_one")
+        #expect(try store.connect("teste", database: "new_one").execNow("SELECT to_regclass('leftover') IS NULL, to_regnamespace('public') IS NOT NULL").result.rows == [["t", "t"]])
     }
 
     /// O que nenhum comando conserta: abrir diz por quê e não apaga nada, e só o pedido do aluno refaz o cluster.
@@ -157,7 +181,7 @@ extension DatabaseTests {
         let small = try Self.small(folder)
         defer { small.server.stop() }
         try small.prepare()
-        try small.connect("teste").execNow("DROP TABLE IF EXISTS do_aluno; CREATE TABLE do_aluno (id int)")
+        try small.connect("teste").execNow("DROP TABLE IF EXISTS from_student; CREATE TABLE from_student (id int)")
         small.server.stop()
         let log = try String(contentsOf: small.server.logFile, encoding: .utf8)
         try (log + "2001-01-01 00:00:00 GMT [1] FATAL:  linha de outro dia\n").write(to: small.server.logFile, atomically: false, encoding: .utf8)
@@ -176,10 +200,10 @@ extension DatabaseTests {
         await db.resetStore()
         #expect(db.isReady, "\(db.status)")
         #expect(try Self.products(small) == "3")
-        #expect(try !Self.exists("do_aluno", small))
+        #expect(try !Self.exists("from_student", small))
         #expect(try String(contentsOf: neighbor, encoding: .utf8) == "progresso")
-        #expect(try await db.run { try $0.execNow("SELECT count(*) FROM produtos").result.rows } == [["3"]])
-        #expect(try await db.grade { try $0.execNow("SELECT count(*) FROM produtos").result.rows } == [["3"]])
+        #expect(try await db.run { try $0.execNow("SELECT count(*) FROM products").result.rows } == [["3"]])
+        #expect(try await db.grade { try $0.execNow("SELECT count(*) FROM products").result.rows } == [["3"]])
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasPrefix("pgdata") } == ["pgdata"])
         await db.gradingQueue?.value
         await db.shutdown()
@@ -199,9 +223,9 @@ extension DatabaseTests {
         try store.reset()
         let db = DatabaseService(ready: store, language: .pt)
         for _ in 1...2 {
-            #expect(try await db.grade { try ScriptRunner.run($0, "COMMIT; DROP DATABASE postgres; VACUUM produtos;").error } == nil)
+            #expect(try await db.grade { try ScriptRunner.run($0, "COMMIT; DROP DATABASE postgres; VACUUM products;").error } == nil)
         }
-        #expect(try await db.grade { try $0.execNow("SELECT count(*) FROM produtos").result.rows } == [["3"]])
+        #expect(try await db.grade { try $0.execNow("SELECT count(*) FROM products").result.rows } == [["3"]])
         // A troca da cópia segue em segundo plano, e derrubaria as conexões do próximo teste nesta mesma pasta.
         await db.gradingQueue?.value
     }

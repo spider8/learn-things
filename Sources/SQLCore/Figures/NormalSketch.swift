@@ -1,4 +1,4 @@
-/// Cinco linhas do `planilhao` do capítulo 11 e os três cortes que as levam à 3FN.
+/// Cinco linhas do `flat_sheet` do capítulo 11 e os três cortes que as levam à 3FN.
 package struct DecompositionSketch: Sendable {
     package struct Row: Sendable {
         package let order: Int, date: String, email: String, name: String, city: String
@@ -59,7 +59,7 @@ package struct DecompositionSketch: Sendable {
         (0..<row).contains { Self.key(Self.rows[$0], [fact]) == Self.key(Self.rows[row], [fact]) && slot($0, fact) != slot(row, fact) }
     }
 
-    /// `UPDATE … SET nome WHERE pedido_id = 1`, e `DELETE … WHERE pedido_id = 37`.
+    /// `UPDATE … SET name WHERE order_id = 1`, e `DELETE … WHERE order_id = 37`.
     package func effect(_ mishap: Mishap, row: Int, _ fact: Fact) -> Effect {
         let r = Self.rows[row], alone = table(of: fact) == [fact]
         // O join é uma consulta: a escrita é feita nas quatro tabelas, e ele mostra o que elas passaram a ter.
@@ -97,7 +97,7 @@ package struct DecompositionSketch: Sendable {
 
 /// Pedidos e clientes separados por uma coluna, e o join das duas partes.
 package struct SplitSketch: Sendable {
-    package enum Cut: String, CaseIterable, Sendable { case city = "cliente_cidade", email = "cliente_email" }
+    package enum Cut: String, CaseIterable, Sendable { case city = "customer_city", email = "customer_email" }
     package struct Row: Hashable, Sendable { package let order: Int, customer: String, city: String?, email: String }
     package struct Part: Hashable, Sendable { package let key: String?, name: String }
     package struct Joined: Hashable, Sendable { package let order: Int, key: String, customer: String, real: Bool }
@@ -167,16 +167,16 @@ package struct ClosureSketch: Sendable {
         return Set(from) == Set(key) ? .whole : from.allSatisfy(key.contains) ? .part : .through
     }
 
-    package static let key = ["pedido_id", "sku"]
+    package static let key = ["order_id", "sku"]
     package static let dependencies = [
-        Dependency(id: 0, left: ["pedido_id"], right: ["data_pedido", "cliente_email"]),
-        Dependency(id: 1, left: ["cliente_email"], right: ["cliente_nome", "cliente_cidade", "cliente_uf"]),
-        Dependency(id: 2, left: ["sku"], right: ["produto_nome", "categoria", "preco_tabela"]),
-        Dependency(id: 3, left: ["pedido_id", "sku"], right: ["quantidade", "preco_unitario"]),
+        Dependency(id: 0, left: ["order_id"], right: ["order_date", "customer_email"]),
+        Dependency(id: 1, left: ["customer_email"], right: ["customer_name", "customer_city", "customer_state"]),
+        Dependency(id: 2, left: ["sku"], right: ["product_name", "category", "list_price"]),
+        Dependency(id: 3, left: ["order_id", "sku"], right: ["quantity", "unit_price"]),
     ]
     package static let attributes = [
-        "pedido_id", "data_pedido", "cliente_email", "cliente_nome", "cliente_cidade", "cliente_uf",
-        "sku", "produto_nome", "categoria", "preco_tabela", "quantidade", "preco_unitario",
+        "order_id", "order_date", "customer_email", "customer_name", "customer_city", "customer_state",
+        "sku", "product_name", "category", "list_price", "quantity", "unit_price",
     ]
 }
 

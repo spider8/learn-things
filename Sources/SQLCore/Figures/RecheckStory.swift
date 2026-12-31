@@ -9,17 +9,17 @@ public struct RecheckStory: Sendable {
             case .equals: "DELETE FROM site WHERE hits = 10"
             case .atLeast: "DELETE FROM site WHERE hits >= 10"
             case .byID: "UPDATE site SET hits = hits + 1 WHERE id = 2"
-            case .withdraw: "UPDATE contas SET saldo = saldo - 80 WHERE id = 1 AND saldo >= 80"
+            case .withdraw: "UPDATE accounts SET balance = balance - 80 WHERE id = 1 AND balance >= 80"
             }
         }
 
         /// O comando de A, que chegou antes.
         public var other: String {
-            self == .withdraw ? "UPDATE contas SET saldo = saldo - 80 WHERE id = 1 AND saldo >= 80" : "UPDATE site SET hits = hits + 1"
+            self == .withdraw ? "UPDATE accounts SET balance = balance - 80 WHERE id = 1 AND balance >= 80" : "UPDATE site SET hits = hits + 1"
         }
 
-        public var table: String { self == .withdraw ? "contas" : "site" }
-        public var column: String { self == .withdraw ? "saldo" : "hits" }
+        public var table: String { self == .withdraw ? "accounts" : "site" }
+        public var column: String { self == .withdraw ? "balance" : "hits" }
         public var isDelete: Bool { self == .equals || self == .atLeast }
         public var start: [Int] { self == .withdraw ? [100] : [9, 10] }
 

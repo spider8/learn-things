@@ -96,8 +96,8 @@
   "en": "Internal structures (buffers, WAL, ProcArray)"
  },
  "c20-1/4:html": {
-  "src": "d0a4b0bfc462",
-  "en": "<p>Every query takes locks, even a simple <code>SELECT</code>. The <code>meus_locks()</code> function, created in this chapter's setup, lists your session's table locks on the guide's tables (filtering out the catalog ones):</p>"
+  "src": "09a04233af1b",
+  "en": "<p>Every query takes locks, even a simple <code>SELECT</code>. The <code>my_locks()</code> function, created in this chapter's setup, lists your session's table locks on the guide's tables (filtering out the catalog ones):</p>"
  },
  "c20-1/5:title": {
   "src": "0234b33cece1",
@@ -120,8 +120,8 @@
   "en": "Quick check"
  },
  "c20-1/9:question": {
-  "src": "2821f841dfed",
-  "en": "A session runs <code>BEGIN; SELECT * FROM pedidos LIMIT 1;</code> and sits idle. What lock does it keep holding on <code>pedidos</code>?"
+  "src": "e9fbe464094b",
+  "en": "A session runs <code>BEGIN; SELECT * FROM orders LIMIT 1;</code> and sits idle. What lock does it keep holding on <code>orders</code>?"
  },
  "c20-1/9:why": {
   "src": "87658f89888b",
@@ -284,15 +284,15 @@
   "en": "FK: a lock on both tables"
  },
  "c20-2/11:html": {
-  "src": "152dcfa96bb4",
-  "en": "<p>The FK takes <code>ShareRowExclusiveLock</code> on <code>filhos</code> <strong>and</strong> on <code>pais</code>, and also scans all of <code>filhos</code> to validate the existing rows. During validation, nobody writes to either table. (The <code>DROP CONSTRAINT</code> at the start also left an <code>AccessExclusiveLock</code> on <code>filhos</code> and on <code>pais</code>, which show up in the list because they were taken before the savepoint; the <code>RowShareLock</code> on <code>pais</code> is taken by the <code>ALTER TABLE</code> itself for the validation query, an anti-join that doesn't lock any row.) Section 8 shows the recipe to avoid this: <code>NOT VALID</code> and then <code>VALIDATE</code>.</p>"
+  "src": "1ba4918041c1",
+  "en": "<p>The FK takes <code>ShareRowExclusiveLock</code> on <code>children</code> <strong>and</strong> on <code>parents</code>, and also scans all of <code>children</code> to validate the existing rows. During validation, nobody writes to either table. (The <code>DROP CONSTRAINT</code> at the start also left an <code>AccessExclusiveLock</code> on <code>children</code> and on <code>parents</code>, which show up in the list because they were taken before the savepoint; the <code>RowShareLock</code> on <code>parents</code> is taken by the <code>ALTER TABLE</code> itself for the validation query, an anti-join that doesn't lock any row.) Section 8 shows the recipe to avoid this: <code>NOT VALID</code> and then <code>VALIDATE</code>.</p>"
  },
  "c20-2/12:text": {
   "src": "aeef2cfb0f64",
   "en": "LOCK TABLE"
  },
  "c20-2/13:html": {
-  "src": "6068301c90ab",
+  "src": "119f1dd7e977",
   "en": "<p><code>LOCK TABLE name IN mode MODE</code> takes an explicit lock until the end of the transaction. Without a mode, it's <code>ACCESS EXCLUSIVE</code>. It's rarely the right tool (a row lock or an advisory lock is almost always enough), but it's useful for “freezing” writes on a table while you carry out a multi-step operation.</p>",
   "allow": "code"
  },
@@ -301,16 +301,16 @@
   "en": "LOCK TABLE with an explicit mode"
  },
  "c20-2/14:sql": {
-  "src": "d1865b057aa2",
-  "en": "LOCK TABLE contas IN SHARE MODE;\nSELECT * FROM meus_locks();\nUPDATE contas SET saldo = saldo WHERE id = 1;   -- the transaction itself doesn't conflict with itself\nSELECT * FROM meus_locks();"
+  "src": "d5b0728d47cd",
+  "en": "LOCK TABLE accounts IN SHARE MODE;\nSELECT * FROM my_locks();\nUPDATE accounts SET balance = balance WHERE id = 1;   -- the transaction itself doesn't conflict with itself\nSELECT * FROM my_locks();"
  },
  "c20-2/15:title": {
   "src": "3a7c95d0928c",
   "en": "TRUNCATE: ACCESS EXCLUSIVE and a new file"
  },
  "c20-2/16:html": {
-  "src": "7a242234c53f",
-  "en": "<p><code>TRUNCATE</code> doesn't delete row by row: it swaps the table (and its indexes) for new, empty files, which is instantaneous and generates no dead tuples, but requires <code>AccessExclusiveLock</code>. Since the old files are only removed at commit, it's transactional: here, the example's <code>ROLLBACK</code> brings the child rows back. A <code>DELETE FROM filhos</code> without <code>WHERE</code> would take only <code>RowExclusiveLock</code>, would coexist with reads and writes, and would leave all the versions for <code>VACUUM</code>.</p>"
+  "src": "fbf9f2222ffe",
+  "en": "<p><code>TRUNCATE</code> doesn't delete row by row: it swaps the table (and its indexes) for new, empty files, which is instantaneous and generates no dead tuples, but requires <code>AccessExclusiveLock</code>. Since the old files are only removed at commit, it's transactional: here, the example's <code>ROLLBACK</code> brings the child rows back. A <code>DELETE FROM children</code> without <code>WHERE</code> would take only <code>RowExclusiveLock</code>, would coexist with reads and writes, and would leave all the versions for <code>VACUUM</code>.</p>"
  },
  "c20-2/17:num": {
   "src": "f5b9babc8778",
@@ -321,12 +321,12 @@
   "en": "TRUNCATE and foreign keys"
  },
  "c20-2/17:task": {
-  "src": "8e6c4300d12d",
-  "en": "<p>Try to empty the <code>pais</code> table with <code>TRUNCATE</code>, with no options. PostgreSQL refuses with <code>0A000</code> (<code>feature_not_supported</code>). Why?</p>"
+  "src": "60fa584d99cc",
+  "en": "<p>Try to empty the <code>parents</code> table with <code>TRUNCATE</code>, with no options. PostgreSQL refuses with <code>0A000</code> (<code>feature_not_supported</code>). Why?</p>"
  },
  "c20-2/17/x0:html": {
-  "src": "39d3da1f01a3",
-  "en": "<p><code>filhos</code> has an FK to <code>pais</code>, and <code>TRUNCATE</code> doesn't check row by row (that's precisely what makes it fast), so it can't guarantee referential integrity. The ways out: <code>TRUNCATE pais, filhos</code> (both together) or <code>TRUNCATE pais CASCADE</code>, which also truncates every table that references <code>pais</code>, recursively. Be careful with <code>CASCADE</code> in production: it doesn't ask which tables it's going to empty, and all of them get <code>ACCESS EXCLUSIVE</code>.</p>"
+  "src": "9d1975b891cf",
+  "en": "<p><code>children</code> has an FK to <code>parents</code>, and <code>TRUNCATE</code> doesn't check row by row (that's precisely what makes it fast), so it can't guarantee referential integrity. The ways out: <code>TRUNCATE parents, children</code> (both together) or <code>TRUNCATE parents CASCADE</code>, which also truncates every table that references <code>parents</code>, recursively. Be careful with <code>CASCADE</code> in production: it doesn't ask which tables it's going to empty, and all of them get <code>ACCESS EXCLUSIVE</code>.</p>"
  },
  "c20-2/18:num": {
   "src": "0d7c3f08e1f3",
@@ -337,8 +337,8 @@
   "en": "The weakest mode that blocks writes"
  },
  "c20-2/18:task": {
-  "src": "2130b763c05e",
-  "en": "<p>Write a <code>LOCK TABLE</code> on <code>contas</code> with the <strong>weakest</strong> mode that prevents other transactions from doing <code>INSERT</code>, <code>UPDATE</code> and <code>DELETE</code>, but still allows <code>SELECT</code> and also <code>SELECT … FOR SHARE</code>.</p>"
+  "src": "6aa20bb7192d",
+  "en": "<p>Write a <code>LOCK TABLE</code> on <code>accounts</code> with the <strong>weakest</strong> mode that prevents other transactions from doing <code>INSERT</code>, <code>UPDATE</code> and <code>DELETE</code>, but still allows <code>SELECT</code> and also <code>SELECT … FOR SHARE</code>.</p>"
  },
  "c20-2/18:hints/0": {
   "src": "b12663e75a9d",
@@ -453,8 +453,8 @@
   "en": "An index in use is a locked index"
  },
  "c20-3/5:html": {
-  "src": "f5b688108e59",
-  "en": "<p>The lookup used the partial index <code>jobs_pendentes</code> (or the PK's), and it shows up with <code>AccessShareLock</code> next to the table. In fact both show up: the planner opens (and locks) every index on the table to choose the plan, including the ones it ends up not using. Indexes are relations and have their own locks; a <code>DROP INDEX</code> (without <code>CONCURRENTLY</code>) takes <code>ACCESS EXCLUSIVE</code> on the <strong>table</strong> and on the index, and waits for any query that's using either of them.</p>"
+  "src": "41ecbcd1250b",
+  "en": "<p>The lookup used the partial index <code>pending_jobs</code> (or the PK's), and it shows up with <code>AccessShareLock</code> next to the table. In fact both show up: the planner opens (and locks) every index on the table to choose the plan, including the ones it ends up not using. Indexes are relations and have their own locks; a <code>DROP INDEX</code> (without <code>CONCURRENTLY</code>) takes <code>ACCESS EXCLUSIVE</code> on the <strong>table</strong> and on the index, and waits for any query that's using either of them.</p>"
  },
  "c20-3/6:num": {
   "src": "84b7cbb05181",
@@ -549,16 +549,16 @@
   "en": "Inserting a child locks the parent with FOR KEY SHARE"
  },
  "c20-4/10:html": {
-  "src": "6d84ab4368eb",
-  "en": "<p>The FK check ran <code>SELECT 1 FROM pais WHERE id = 2 FOR KEY SHARE</code> internally, and parent 2's tuple now has this transaction's <code>t_xmax</code> with <code>HEAP_XMAX_KEYSHR_LOCK</code> and <code>HEAP_XMAX_LOCK_ONLY</code>. Parent 1 also shows a lock of that kind, with another xid: it's left over from the child inserts done in the setup, by a transaction that has already finished. Locks from finished transactions are worthless and are ignored by whoever reads the header; <code>t_xmax</code> is only cleared when someone overwrites the tuple or <code>VACUUM</code> freezes it. Heavily referenced parent tables (the “customer” of a system with thousands of orders per second) receive these writes all the time.</p>"
+  "src": "76e3a76b61bd",
+  "en": "<p>The FK check ran <code>SELECT 1 FROM parents WHERE id = 2 FOR KEY SHARE</code> internally, and parent 2's tuple now has this transaction's <code>t_xmax</code> with <code>HEAP_XMAX_KEYSHR_LOCK</code> and <code>HEAP_XMAX_LOCK_ONLY</code>. Parent 1 also shows a lock of that kind, with another xid: it's left over from the child inserts done in the setup, by a transaction that has already finished. Locks from finished transactions are worthless and are ignored by whoever reads the header; <code>t_xmax</code> is only cleared when someone overwrites the tuple or <code>VACUUM</code> freezes it. Heavily referenced parent tables (the “customer” of a system with thousands of orders per second) receive these writes all the time.</p>"
  },
  "c20-4/11:title": {
   "src": "6c9a05dbdcb6",
   "en": "An UPDATE that changes the key: FOR UPDATE"
  },
  "c20-4/11:sql": {
-  "src": "81b8e6df4c31",
-  "en": "UPDATE pais SET nome = 'Parent 2 (name only)' WHERE id = 2;\nUPDATE contas SET id = 30 WHERE id = 3;\nSELECT lp, t_xmax, raw_flags\nFROM heap_page_items(get_raw_page('contas', 0)),\n     heap_tuple_infomask_flags(t_infomask, t_infomask2)\nWHERE lp = 3;\nSELECT lp, t_xmax, raw_flags\nFROM heap_page_items(get_raw_page('pais', 0)),\n     heap_tuple_infomask_flags(t_infomask, t_infomask2)\nWHERE lp = 2;",
+  "src": "f98f13fb7acc",
+  "en": "UPDATE parents SET name = 'Parent 2 (name only)' WHERE id = 2;\nUPDATE accounts SET id = 30 WHERE id = 3;\nSELECT lp, t_xmax, raw_flags\nFROM heap_page_items(get_raw_page('accounts', 0)),\n     heap_tuple_infomask_flags(t_infomask, t_infomask2)\nWHERE lp = 3;\nSELECT lp, t_xmax, raw_flags\nFROM heap_page_items(get_raw_page('parents', 0)),\n     heap_tuple_infomask_flags(t_infomask, t_infomask2)\nWHERE lp = 2;",
   "allow": "literals"
  },
  "c20-4/12:html": {
@@ -602,12 +602,12 @@
   "en": "Which mode did the FK take?"
  },
  "c20-4/18:task": {
-  "src": "07f312ce5f14",
-  "en": "<p>Insert the row <code>(20, 1, 'novo')</code> into <code>filhos</code> and then return the <code>lp</code> and the <code>combined_flags</code> and <code>raw_flags</code> columns of <code>heap_tuple_infomask_flags</code> for the tuple(s) of <code>pais</code> whose <code>t_xmax</code> is the current transaction's xid.</p>"
+  "src": "d6446d45ee61",
+  "en": "<p>Insert the row <code>(20, 1, 'novo')</code> into <code>children</code> and then return the <code>lp</code> and the <code>combined_flags</code> and <code>raw_flags</code> columns of <code>heap_tuple_infomask_flags</code> for the tuple(s) of <code>parents</code> whose <code>t_xmax</code> is the current transaction's xid.</p>"
  },
  "c20-4/18:hints/0": {
-  "src": "2e4d64959469",
-  "en": "Join <code>heap_page_items(get_raw_page('pais', 0))</code> with <code>heap_tuple_infomask_flags(t_infomask, t_infomask2)</code> and filter on <code>t_xmax = pg_current_xact_id()::xid</code>."
+  "src": "1de9be13aba7",
+  "en": "Join <code>heap_page_items(get_raw_page('parents', 0))</code> with <code>heap_tuple_infomask_flags(t_infomask, t_infomask2)</code> and filter on <code>t_xmax = pg_current_xact_id()::xid</code>."
  },
  "c20-4/18/x0:html": {
   "src": "8417f7addf8a",
@@ -642,8 +642,8 @@
   "en": "Quick check"
  },
  "c20-4/20:question": {
-  "src": "bebe9a3a9374",
-  "en": "Transaction T1 runs <code>UPDATE clientes SET email = … WHERE id = 7</code> (a column without a unique index) and stays open. T2 runs <code>INSERT INTO pedidos (cliente_id, …) VALUES (7, …)</code>, with an FK to <code>clientes</code>. What happens to T2?"
+  "src": "926ed316e696",
+  "en": "Transaction T1 runs <code>UPDATE customers SET email = … WHERE id = 7</code> (a column without a unique index) and stays open. T2 runs <code>INSERT INTO orders (customer_id, …) VALUES (7, …)</code>, with an FK to <code>customers</code>. What happens to T2?"
  },
  "c20-4/20:why": {
   "src": "f5ad632bbe95",
@@ -710,7 +710,7 @@
   "en": "Three workers with FOR UPDATE SKIP LOCKED"
  },
  "c20-5/9:html": {
-  "src": "220d8cf8504f",
+  "src": "ffed55debf02",
   "en": "<p>The most elegant point is in step 9: since the job was marked <code>rodando</code> <em>in the same transaction</em> that holds the lock, the worker's crash undoes both things. There's no job “stuck in rodando” because of a dead worker. The price: the transaction stays open while the job runs, so long jobs (minutes) hold an xid, a snapshot (if it isn't <code>READ COMMITTED</code>) and a connection per worker. For long jobs, the alternative pattern is to commit the marking with a deadline (<code>lease_until = now() + interval '5 min'</code>) and have a process that returns expired jobs.</p>",
   "allow": "code"
  },
@@ -731,8 +731,8 @@
   "en": "Why a table-based queue works (and where it struggles)"
  },
  "c20-5/12/0:html": {
-  "src": "fa53f5cd68ea",
-  "en": "<p><code>SKIP LOCKED</code> tests the lock on each candidate row without waiting; the cost is reading and discarding the locked ones. With a partial index like <code>jobs_pendentes</code> (<code>WHERE status = 'pendente'</code>), jobs that have already been processed don't even appear in the index. The weak spot is MVCC: every status change creates a new version, and a high-volume queue generates dead tuples at the same rate. A long transaction anywhere on the server (the xmin horizon, previous chapter) makes the queue bloat and the dequeue <code>SELECT</code> slow down, because the index starts pointing to thousands of dead versions. Tools like <code>pg-boss</code>, <code>graphile-worker</code>, <code>river</code> and <code>que</code> use exactly this pattern, plus partitioning or aggressive deletion to keep bloat in check.</p>"
+  "src": "ee96f9b6bde9",
+  "en": "<p><code>SKIP LOCKED</code> tests the lock on each candidate row without waiting; the cost is reading and discarding the locked ones. With a partial index like <code>pending_jobs</code> (<code>WHERE status = 'pendente'</code>), jobs that have already been processed don't even appear in the index. The weak spot is MVCC: every status change creates a new version, and a high-volume queue generates dead tuples at the same rate. A long transaction anywhere on the server (the xmin horizon, previous chapter) makes the queue bloat and the dequeue <code>SELECT</code> slow down, because the index starts pointing to thousands of dead versions. Tools like <code>pg-boss</code>, <code>graphile-worker</code>, <code>river</code> and <code>que</code> use exactly this pattern, plus partitioning or aggressive deletion to keep bloat in check.</p>"
  },
  "c20-5/13:title": {
   "src": "a936f6232965",
@@ -751,7 +751,7 @@
   "en": "<p>Write the dequeue statement a worker named <code>w7</code> would use: it marks the next pending job (the one with the smallest <code>id</code>) as <code>rodando</code> with <code>worker = 'w7'</code>, without waiting for jobs locked by other workers, and returns <code>id</code> and <code>worker</code>.</p>"
  },
  "c20-5/14/x0:html": {
-  "src": "eb758f1cd056",
+  "src": "b3b5bd572ac7",
   "en": "<p>Alone in the database, the result is job 1. With other workers, it would be the first unlocked one. Notice that <code>ORDER BY id</code> with <code>SKIP LOCKED</code> doesn't give strict FIFO: if job 1 is locked by a slow worker, job 2 goes out first. For priority queues, sort by <code>(priority, id)</code> and have an index that matches that order and the status filter, otherwise every dequeue sorts the whole table.</p>",
   "allow": "code"
  },
@@ -844,7 +844,7 @@
   "en": "Keys from text, and transaction locks"
  },
  "c20-6/6:html": {
-  "src": "4c874170fa5c",
+  "src": "fc18c803e8ff",
   "en": "<p><code>hashtextextended(text, seed)</code> turns a readable name into a 64-bit key (collisions are possible, but rare enough for coordination). Both attempts to take lock 7 in the same transaction return <code>true</code>: the session doesn't conflict with itself. Both locks disappear when the example ends, because they're transaction-level.</p>",
   "allow": "code"
  },
@@ -873,7 +873,7 @@
   "en": "TypeScript"
  },
  "c20-6/9:text": {
-  "src": "29c920c248e8",
+  "src": "72195fbd8166",
   "en": "// A cron that runs on several instances, but only one at a time executes\nasync function runExclusively(pool: Pool, name: string, fn: (c: PoolClient) => Promise<void>) {\n  const client = await pool.connect();\n  try {\n    await client.query('BEGIN');\n    const { rows } = await client.query(\n      'SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS ok', [name]);\n    if (!rows[0].ok) { await client.query('ROLLBACK'); return false; } // another instance is running\n    await fn(client);\n    await client.query('COMMIT');                                      // releases the lock\n    return true;\n  } catch (e) {\n    await client.query('ROLLBACK');\n    throw e;\n  } finally {\n    client.release();\n  }\n}",
   "allow": "code"
  },
@@ -974,12 +974,12 @@
   "en": "Lock in the right order"
  },
  "c20-7/9:task": {
-  "src": "7024a2211a76",
-  "en": "<p>A transfer involves accounts 3 and 1 (in that order in the user's request). Write the query that locks the two rows with <code>FOR NO KEY UPDATE</code> in ascending <code>id</code> order, regardless of the order in the request, and returns <code>id</code> and <code>saldo</code>, in ascending <code>id</code> order.</p>"
+  "src": "1b191741aaa1",
+  "en": "<p>A transfer involves accounts 3 and 1 (in that order in the user's request). Write the query that locks the two rows with <code>FOR NO KEY UPDATE</code> in ascending <code>id</code> order, regardless of the order in the request, and returns <code>id</code> and <code>balance</code>, in ascending <code>id</code> order.</p>"
  },
  "c20-7/9:solution": {
-  "src": "7eb792dfeca3",
-  "en": "SELECT id, saldo FROM contas WHERE id IN (3, 1) ORDER BY id FOR NO KEY UPDATE;"
+  "src": "14cb517e1c0f",
+  "en": "SELECT id, balance FROM accounts WHERE id IN (3, 1) ORDER BY id FOR NO KEY UPDATE;"
  },
  "c20-7/9/x0:html": {
   "src": "a7dc96997fc4",
@@ -1006,16 +1006,16 @@
   "en": "Find the deadlock"
  },
  "c20-7/11:task": {
-  "src": "1b9ff108a0ea",
-  "en": "<p>Two endpoints run in <code>READ COMMITTED</code>. The first does <code>UPDATE pedidos SET status = 'pago' WHERE id = $1</code> and then <code>UPDATE clientes SET total_gasto = total_gasto + $2 WHERE id = $3</code>. The second (account merging) does <code>UPDATE clientes SET … WHERE id = $3</code> and then <code>UPDATE pedidos SET cliente_id = $4 WHERE cliente_id = $3</code>. Describe the possible deadlock and two ways to avoid it.</p>"
+  "src": "5489cc22dbd8",
+  "en": "<p>Two endpoints run in <code>READ COMMITTED</code>. The first does <code>UPDATE orders SET status = 'pago' WHERE id = $1</code> and then <code>UPDATE customers SET total_spent = total_spent + $2 WHERE id = $3</code>. The second (account merging) does <code>UPDATE customers SET … WHERE id = $3</code> and then <code>UPDATE orders SET customer_id = $4 WHERE customer_id = $3</code>. Describe the possible deadlock and two ways to avoid it.</p>"
  },
  "c20-7/11:solution": {
-  "src": "f11d877cf8aa",
-  "en": "-- Endpoint 1 locks order P and then waits for customer C.\n-- Endpoint 2 locks customer C and then waits for order P (which belongs to C): a cycle.\n-- Fixes: (1) global ordering: both lock the customer first\n--     (endpoint 1: SELECT 1 FROM clientes WHERE id = $3 FOR NO KEY UPDATE; before touching the order);\n-- (2) take total_gasto off the hot path: compute it by aggregation/a view, or write to a ledger\n--     (INSERT, no lock on the customer's row) and consolidate later."
+  "src": "98b76ab55981",
+  "en": "-- Endpoint 1 locks order P and then waits for customer C.\n-- Endpoint 2 locks customer C and then waits for order P (which belongs to C): a cycle.\n-- Fixes: (1) global ordering: both lock the customer first\n--     (endpoint 1: SELECT 1 FROM clientes WHERE id = $3 FOR NO KEY UPDATE; before touching the order);\n-- (2) take total_spent off the hot path: compute it by aggregation/a view, or write to a ledger\n--     (INSERT, no lock on the customer's row) and consolidate later."
  },
  "c20-7/11/x0:html": {
-  "src": "71c9019c059e",
-  "en": "<p>The pattern “detail table, then aggregating table” versus “aggregating table, then detail” is the most common source of deadlocks in real systems. Denormalized counters (<code>total_spent</code>, <code>order_count</code>) also turn the customer's row into a contention point: every paid order of the same customer serializes on it. Also notice the FK on <code>pedidos.cliente_id</code>: updating <code>pedidos</code> takes <code>FOR KEY SHARE</code> on customer <code>$4</code>, a third resource in the potential cycle.</p>",
+  "src": "bc8c30ecaf2a",
+  "en": "<p>The pattern “detail table, then aggregating table” versus “aggregating table, then detail” is the most common source of deadlocks in real systems. Denormalized counters (<code>total_spent</code>, <code>order_count</code>) also turn the customer's row into a contention point: every paid order of the same customer serializes on it. Also notice the FK on <code>orders.customer_id</code>: updating <code>orders</code> takes <code>FOR KEY SHARE</code> on customer <code>$4</code>, a third resource in the potential cycle.</p>",
   "allow": "code"
  },
  "c20-7/12:label": {
@@ -1099,8 +1099,8 @@
   "en": "SQL"
  },
  "c20-8/9:text": {
-  "src": "93d0539a4599",
-  "en": "-- Recipe for migrations on hot tables\nSET lock_timeout = '2s';          -- give up quickly; the deploy tries again\nSET statement_timeout = '30s';    -- the statement itself can't take longer than this\n\n-- 1. Columns: ADD COLUMN with a constant default is metadata only (PG 11+).\nALTER TABLE pedidos ADD COLUMN canal text DEFAULT 'web';\n--    A volatile default (clock_timestamp(), gen_random_uuid()) rewrites the whole table under ACCESS EXCLUSIVE.\n\n-- 2. Indexes: always CONCURRENTLY (outside a transaction; if it fails, an INVALID index is left behind to drop).\nCREATE INDEX CONCURRENTLY pedidos_canal_idx ON pedidos (canal);\n\n-- 3. Constraints: NOT VALID takes the strong lock only for an instant; VALIDATE scans under SHARE UPDATE EXCLUSIVE.\nALTER TABLE pedidos ADD CONSTRAINT pedidos_canal_chk CHECK (canal IN ('web', 'app', 'loja')) NOT VALID;\nALTER TABLE pedidos VALIDATE CONSTRAINT pedidos_canal_chk;\n\n-- 4. NOT NULL: the same pair (PG 18+). The column already counts as NOT NULL for new rows.\nALTER TABLE pedidos ADD CONSTRAINT canal_nn NOT NULL canal NOT VALID;\nALTER TABLE pedidos VALIDATE CONSTRAINT canal_nn;\n--    Before 18: CHECK (canal IS NOT NULL) NOT VALID, VALIDATE, SET NOT NULL (which reuses the CHECK and doesn't scan) and DROP of the CHECK."
+  "src": "f6367e1e594e",
+  "en": "-- Recipe for migrations on hot tables\nSET lock_timeout = '2s';          -- give up quickly; the deploy tries again\nSET statement_timeout = '30s';    -- the statement itself can't take longer than this\n\n-- 1. Columns: ADD COLUMN with a constant default is metadata only (PG 11+).\nALTER TABLE orders ADD COLUMN channel text DEFAULT 'web';\n--    A volatile default (clock_timestamp(), gen_random_uuid()) rewrites the whole table under ACCESS EXCLUSIVE.\n\n-- 2. Indexes: always CONCURRENTLY (outside a transaction; if it fails, an INVALID index is left behind to drop).\nCREATE INDEX CONCURRENTLY orders_channel_idx ON orders (channel);\n\n-- 3. Constraints: NOT VALID takes the strong lock only for an instant; VALIDATE scans under SHARE UPDATE EXCLUSIVE.\nALTER TABLE orders ADD CONSTRAINT orders_channel_chk CHECK (channel IN ('web', 'app', 'loja')) NOT VALID;\nALTER TABLE orders VALIDATE CONSTRAINT orders_channel_chk;\n\n-- 4. NOT NULL: the same pair (PG 18+). The column already counts as NOT NULL for new rows.\nALTER TABLE orders ADD CONSTRAINT channel_nn NOT NULL channel NOT VALID;\nALTER TABLE orders VALIDATE CONSTRAINT channel_nn;\n--    Before 18: CHECK (canal IS NOT NULL) NOT VALID, VALIDATE, SET NOT NULL (which reuses the CHECK and doesn't scan) and DROP of the CHECK."
  },
  "c20-8/10:lang": {
   "src": "fb9da861bdb8",
@@ -1111,7 +1111,7 @@
   "en": "TypeScript"
  },
  "c20-8/10:text": {
-  "src": "9095c8d86d68",
+  "src": "7a0b2b792e38",
   "en": "// Migration runner with lock_timeout and retry\nasync function migrate(pool: Pool, ddl: string, maxAttempts = 20) {\n  for (let i = 1; i <= maxAttempts; i++) {\n    const c = await pool.connect();\n    try {\n      await c.query(\"SET lock_timeout = '2s'\");\n      await c.query(ddl);\n      return;\n    } catch (e: any) {\n      if (e.code !== '55P03' || i === maxAttempts) throw e;   // lock_not_available\n    } finally {\n      await c.query('RESET lock_timeout').catch(() => {});\n      c.release();\n    }\n    await new Promise((r) => setTimeout(r, 1000 + Math.random() * 2000));   // connection already released\n  }\n}",
   "allow": "code"
  },
@@ -1176,16 +1176,16 @@
   "en": "An FK without locking both tables"
  },
  "c20-8/24:task": {
-  "src": "80a399d03330",
-  "en": "<p>The FK on <code>filhos.pai_id</code> needs to be recreated under another name. Drop <code>filhos_pai_id_fkey</code> and create <code>filhos_pai_fk</code> (same definition) the way that, in production, would avoid blocking writes on both tables during validation: in two steps.</p>"
+  "src": "abcf1b94d44a",
+  "en": "<p>The FK on <code>children.parent_id</code> needs to be recreated under another name. Drop <code>children_parent_id_fkey</code> and create <code>children_parent_fk</code> (same definition) the way that, in production, would avoid blocking writes on both tables during validation: in two steps.</p>"
  },
  "c20-8/24:hints/0": {
   "src": "fdfac8df0684",
   "en": "<code>ADD CONSTRAINT … FOREIGN KEY … NOT VALID</code> and then <code>VALIDATE CONSTRAINT</code>."
  },
  "c20-8/24/x0:html": {
-  "src": "b6f3e0f30aaa",
-  "en": "<p>With <code>NOT VALID</code>, the FK takes effect immediately for new rows, but existing ones aren't checked; the strong lock (<code>SHARE ROW EXCLUSIVE</code> on both tables) lasts only as long as writing to the catalog. <code>VALIDATE</code>, afterward, scans <code>filhos</code> with <code>SHARE UPDATE EXCLUSIVE</code> on <code>filhos</code> and <code>ROW SHARE</code> on <code>pais</code>. In production, the two steps go in separate transactions (here the checker runs everything in one), each with <code>lock_timeout</code>.</p>"
+  "src": "bbb7f3676f43",
+  "en": "<p>With <code>NOT VALID</code>, the FK takes effect immediately for new rows, but existing ones aren't checked; the strong lock (<code>SHARE ROW EXCLUSIVE</code> on both tables) lasts only as long as writing to the catalog. <code>VALIDATE</code>, afterward, scans <code>children</code> with <code>SHARE UPDATE EXCLUSIVE</code> on <code>children</code> and <code>ROW SHARE</code> on <code>parents</code>. In production, the two steps go in separate transactions (here the checker runs everything in one), each with <code>lock_timeout</code>.</p>"
  },
  "c20-8/25:num": {
   "src": "644f4852b1bb",
@@ -1248,13 +1248,13 @@
   "en": "Promotion from tuple to page"
  },
  "c20-9/2:sql": {
-  "src": "42dba8b9309a",
-  "en": "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;\nSELECT v FROM registros WHERE id = 1;\nSELECT 'one row' AS etapa, locktype, relation::regclass, page, tuple\nFROM pg_locks WHERE pid = pg_backend_pid() AND mode = 'SIReadLock'\nORDER BY 2, 3;\nSELECT v FROM registros WHERE id IN (2, 3);\nSELECT 'three rows on the same page' AS etapa, locktype, relation::regclass, page, tuple\nFROM pg_locks WHERE pid = pg_backend_pid() AND mode = 'SIReadLock'\nORDER BY 2, 3;",
+  "src": "9a0beb046901",
+  "en": "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;\nSELECT v FROM records WHERE id = 1;\nSELECT 'one row' AS phase, locktype, relation::regclass, page, tuple\nFROM pg_locks WHERE pid = pg_backend_pid() AND mode = 'SIReadLock'\nORDER BY 2, 3;\nSELECT v FROM records WHERE id IN (2, 3);\nSELECT 'three rows on the same page' AS phase, locktype, relation::regclass, page, tuple\nFROM pg_locks WHERE pid = pg_backend_pid() AND mode = 'SIReadLock'\nORDER BY 2, 3;",
   "allow": "literals"
  },
  "c20-9/3:html": {
-  "src": "cb7d229391fb",
-  "en": "<p>The <code>registros</code> table (5 thousand rows, created in the setup) has enough rows for three neighboring ids to fall on the same heap page. After the first read: a tuple lock on <code>registros</code> and a page lock on <code>registros_pkey</code>. After reading two more rows from the same heap page, the tuple locks were replaced by a single page lock. For SSI, any write to any row on page 0 of <code>registros</code> is now a conflict with this transaction. When the plan is a Seq Scan (a filter with no index, such as <code>SELECT * FROM contas WHERE saldo &gt; 0</code>), the lock is born on the whole relation.</p>"
+  "src": "c0c185ca72fb",
+  "en": "<p>The <code>records</code> table (5 thousand rows, created in the setup) has enough rows for three neighboring ids to fall on the same heap page. After the first read: a tuple lock on <code>records</code> and a page lock on <code>records_pkey</code>. After reading two more rows from the same heap page, the tuple locks were replaced by a single page lock. For SSI, any write to any row on page 0 of <code>records</code> is now a conflict with this transaction. When the plan is a Seq Scan (a filter with no index, such as <code>SELECT * FROM accounts WHERE balance &gt; 0</code>), the lock is born on the whole relation.</p>"
  },
  "c20-9/4:title": {
   "src": "f85da1adc7db",
@@ -1269,16 +1269,16 @@
   "en": "Predicate locks of a range lookup"
  },
  "c20-9/5:task": {
-  "src": "df2428f56a7c",
-  "en": "<p>In <code>SERIALIZABLE</code>, read from <code>registros</code> the rows with <code>id</code> between 1000 and 1002 (<code>SELECT v FROM registros WHERE id BETWEEN 1000 AND 1002</code>) and return <code>locktype</code> and <code>relation</code> (as text) of your session's SIReadLocks.</p>"
+  "src": "885be94289d2",
+  "en": "<p>In <code>SERIALIZABLE</code>, read from <code>records</code> the rows with <code>id</code> between 1000 and 1002 (<code>SELECT v FROM records WHERE id BETWEEN 1000 AND 1002</code>) and return <code>locktype</code> and <code>relation</code> (as text) of your session's SIReadLocks.</p>"
  },
  "c20-9/5:hints/0": {
   "src": "d045657947d1",
   "en": "Set the level with <code>SET TRANSACTION</code> before the first query; filter <code>pg_locks</code> on <code>mode = 'SIReadLock'</code>."
  },
  "c20-9/5/x0:html": {
-  "src": "4f4e831a9fc6",
-  "en": "<p>Two page locks: one on <code>registros_pkey</code> (the stretch of the index traversed, which detects inserts into the range) and one on <code>registros</code> (the three tuples read are on the same heap page, and three exceeds the <code>max_pred_locks_per_page</code> limit). Now read <code>jobs</code> by a column with no index (<code>WHERE worker IS NULL</code>): the plan is a Seq Scan and you get a single <code>relation</code> lock, that is, for SSI the filter became a read of the whole table. In <code>SERIALIZABLE</code>, the plan changes the false-positive rate, and the right indexes reduce retries.</p>"
+  "src": "b36873f22145",
+  "en": "<p>Two page locks: one on <code>records_pkey</code> (the stretch of the index traversed, which detects inserts into the range) and one on <code>records</code> (the three tuples read are on the same heap page, and three exceeds the <code>max_pred_locks_per_page</code> limit). Now read <code>jobs</code> by a column with no index (<code>WHERE worker IS NULL</code>): the plan is a Seq Scan and you get a single <code>relation</code> lock, that is, for SSI the filter became a read of the whole table. In <code>SERIALIZABLE</code>, the plan changes the false-positive rate, and the right indexes reduce retries.</p>"
  },
  "c20-10:title": {
   "src": "8674bcf54497",
@@ -1293,8 +1293,8 @@
   "en": "The pieces, in a single session"
  },
  "c20-10/2:html": {
-  "src": "51bab1d3b2e3",
-  "en": "<p>Here there's no one to wait for, so <code>bloqueado_por</code> is empty. The queries below are for a real server.</p>"
+  "src": "47d6ee5c492a",
+  "en": "<p>Here there's no one to wait for, so <code>blocked_by</code> is empty. The queries below are for a real server.</p>"
  },
  "c20-10/3:title": {
   "src": "cd57d30164d9",
@@ -1313,7 +1313,7 @@
   "en": "SQL"
  },
  "c20-10/5:text": {
-  "src": "a172bcc4dd8f",
+  "src": "126582ddbfb4",
   "en": "-- 1. Who is waiting, for whom, for how long\nSELECT a.pid, a.usename, a.application_name, a.state,\n       a.wait_event_type, a.wait_event,\n       pg_blocking_pids(a.pid) AS blocked_by,\n       now() - a.query_start AS waiting_for,\n       left(a.query, 80) AS query\nFROM pg_stat_activity a\nWHERE cardinality(pg_blocking_pids(a.pid)) > 0\nORDER BY a.query_start;\n\n-- 2. The blocking tree: the roots (who blocks and isn't blocked) first\nWITH RECURSIVE tree AS (\n  SELECT a.pid, NULL::int AS blocker, 0 AS level, a.state, a.query, a.xact_start\n  FROM pg_stat_activity a\n  WHERE cardinality(pg_blocking_pids(a.pid)) = 0\n    AND EXISTS (SELECT 1 FROM pg_stat_activity b WHERE a.pid = ANY(pg_blocking_pids(b.pid)))\n  UNION ALL\n  SELECT b.pid, t.pid, t.level + 1, b.state, b.query, b.xact_start\n  FROM tree t\n  JOIN pg_stat_activity b ON t.pid = ANY(pg_blocking_pids(b.pid))\n  WHERE t.level < 10\n)\nSELECT repeat('  ', level) || pid AS pid, blocker, state,\n       now() - xact_start AS tx_age, left(query, 60) AS query\nFROM tree;\n\n-- 3. Locks not granted, with what each one wants\nSELECT l.pid, l.locktype, l.relation::regclass, l.mode, l.waitstart, now() - l.waitstart AS waiting\nFROM pg_locks l\nWHERE NOT l.granted\nORDER BY l.waitstart;\n\n-- 4. Actions\nSELECT pg_cancel_backend(12345);     -- cancels the current statement (the transaction aborts, the connection stays)\nSELECT pg_terminate_backend(12345);  -- terminates the connection (needed for idle in transaction)",
   "allow": "code"
  },
@@ -1338,16 +1338,16 @@
   "en": "Read the panel"
  },
  "c20-10/7:task": {
-  "src": "95b0e4aaf4d7",
-  "en": "<p>In the lab “The classic incident”, how many rows does the panel in step 4 show? Which modes and <code>granted</code> values appear for A, B and C at that moment, and what is each one's <code>bloqueado_por</code> value? Answer before looking, then check in the lab.</p>"
+  "src": "b0828f5ff830",
+  "en": "<p>In the lab “The classic incident”, how many rows does the panel in step 4 show? Which modes and <code>granted</code> values appear for A, B and C at that moment, and what is each one's <code>blocked_by</code> value? Answer before looking, then check in the lab.</p>"
  },
  "c20-10/7:solution": {
-  "src": "8fb0c4b95db0",
-  "en": "-- A: AccessShareLock, granted = true,  bloqueado_por = {}\n-- B: AccessExclusiveLock, granted = false, bloqueado_por = {session_A}\n-- C: AccessShareLock, granted = false, bloqueado_por = {session_B}"
+  "src": "3f6d590c0bc3",
+  "en": "-- A: AccessShareLock, granted = true,  blocked_by = {}\n-- B: AccessExclusiveLock, granted = false, blocked_by = {session_A}\n-- C: AccessShareLock, granted = false, blocked_by = {session_B}"
  },
  "c20-10/7/x0:html": {
-  "src": "258aec54238e",
-  "en": "<p>Each session has one row on <code>pedidos</code>. The detail that confuses people in real incidents is C: the lock it wants is compatible with A's, and even so <code>pg_blocking_pids</code> points to B, because B is at the front of the queue. Also notice that the indexes of <code>pedidos</code> don't show up for C: it hasn't gotten as far as opening any of them, it's stuck on the table lock.</p>"
+  "src": "369f4d24c71c",
+  "en": "<p>Each session has one row on <code>orders</code>. The detail that confuses people in real incidents is C: the lock it wants is compatible with A's, and even so <code>pg_blocking_pids</code> points to B, because B is at the front of the queue. Also notice that the indexes of <code>orders</code> don't show up for C: it hasn't gotten as far as opening any of them, it's stuck on the table lock.</p>"
  },
  "c20-11:title": {
   "src": "3c7fd301b5d3",

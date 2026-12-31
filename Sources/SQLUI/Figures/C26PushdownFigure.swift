@@ -28,13 +28,13 @@ struct PushdownFigure: View {
 
     private var decision: String {
         switch story {
-        case .join: lang.t("The filter only looks at a column of `vendas`. Removing the row before or after the join gives the same result, and it **goes down**.",
-                           "O filtro só olha uma coluna de `vendas`. Tirar a linha antes ou depois da junção dá no mesmo, e ele **desce**.")
+        case .join: lang.t("The filter only looks at a column of `sales`. Removing the row before or after the join gives the same result, and it **goes down**.",
+                           "O filtro só olha uma coluna de `sales`. Tirar a linha antes ou depois da junção dá no mesmo, e ele **desce**.")
         case .groupKey: lang.t("The filter removes **whole groups**. The sums of the other customers don't change, and it goes down.", "O filtro tira **grupos inteiros**. As somas dos outros clientes não mudam, e ele desce.")
         case .groupTotal: lang.t("The total doesn't exist before the sum. The filter **has to wait** for the aggregate.", "O total não existe antes da soma. O filtro **tem de esperar** o agregado.")
         case .windowKey: lang.t("The filter removes whole partitions. The numbering of the ones that stay is the same, and it goes down.", "O filtro tira partições inteiras. A numeração das que ficam é a mesma, e ele desce.")
-        case .windowDate: lang.t("With `vendido_em < '2025-12-01'`, customer 42 would lose their two most recent sales. The ones numbered 3, 4 and 5 would become 1, 2 and 3. As it would **change the numbering**, no filter by date goes down.",
-                                 "Com `vendido_em < '2025-12-01'`, o cliente 42 perderia as duas vendas mais recentes. As de número 3, 4 e 5 virariam 1, 2 e 3. Como **mudaria a numeração**, nenhum filtro por data desce.")
+        case .windowDate: lang.t("With `sold_at < '2025-12-01'`, customer 42 would lose their two most recent sales. The ones numbered 3, 4 and 5 would become 1, 2 and 3. As it would **change the numbering**, no filter by date goes down.",
+                                 "Com `sold_at < '2025-12-01'`, o cliente 42 perderia as duas vendas mais recentes. As de número 3, 4 e 5 virariam 1, 2 e 3. Como **mudaria a numeração**, nenhum filtro por data desce.")
         case .distinctOn: lang.t("The view keeps each customer's last sale. Filtering before would keep the last sale **in store 3**, and 4,015 customers have one. It's another question.",
                                  "A view guarda a última venda de cada cliente. Filtrar antes guardaria a última venda **na loja 3**, e 4.015 clientes têm uma. É outra pergunta.")
         case .limit: lang.t("Going down would give the 1,000 most recent sales **of customer 42**, and all 16 would come. The view asks for the 1,000 most recent of the store chain.",
@@ -76,7 +76,7 @@ private struct PushdownTower: View {
             .stroke(Theme.hairline, lineWidth: 2)
             floor(lang.t("result", "resultado"), step == 2 ? story.rowsOut : nil, Theme.pass).framed(CGRect(x: left, y: 0, width: wide, height: box))
             floor(story.operation, step == 2 ? story.rowsComputed : nil, TokenPalette.keyword).framed(CGRect(x: left, y: operation, width: wide, height: box))
-            floor("vendas", step == 2 ? story.rowsRead : nil, TokenPalette.type).framed(CGRect(x: left, y: table, width: wide, height: box))
+            floor("sales", step == 2 ? story.rowsRead : nil, TokenPalette.type).framed(CGRect(x: left, y: table, width: wide, height: box))
             filter(blocked: !story.goesDown && step >= 1).framed(CGRect(x: left + 16 * k, y: (down ? operation : 0) + box + (gap - chip) / 2 - (down ? 0 : 4 * k), width: wide - 32 * k, height: chip))
         }
         .frame(maxWidth: 520 * k)

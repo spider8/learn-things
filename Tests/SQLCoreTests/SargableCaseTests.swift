@@ -7,7 +7,7 @@ extension DatabaseTests {
     @Test(arguments: SargableCase.filters + SargableCase.rewrites) func theConditionReadsWhatTheFigureSays(_ item: SargableCase) async throws {
         let c = try Self.grader(fresh: false)
         _ = try await c.exec("BEGIN; SET LOCAL search_path = \(item.schema), public")
-        let table = item.schema == "c13" ? "acessos" : "vendas"
+        let table = item.schema == "c13" ? "access_log" : "sales"
         if let before = item.before { _ = try await c.exec("\(before); ANALYZE \(table)") }
         let plan = try await c.exec("EXPLAIN (ANALYZE, FORMAT JSON) \(item.sql)").rows[0][0] ?? ""
         var node = try #require(((try JSONSerialization.jsonObject(with: Data(plan.utf8)) as? [[String: Any]])?.first)?["Plan"] as? [String: Any])
@@ -34,7 +34,7 @@ extension DatabaseTests {
         #expect(abs(position[0] - item.match.lowerBound) < 1e-9 && abs(position[1] - item.match.upperBound) < 1e-9)
 
         // As chaves mostradas existem, em ordem, e só as que servem estão marcadas.
-        let shown = item.id == "cast" || item.id == "range" ? "to_char(criado_em, 'DD/MM HH24:MI')" : "(\(item.indexed))::text"
+        let shown = item.id == "cast" || item.id == "range" ? "to_char(created_at, 'DD/MM HH24:MI')" : "(\(item.indexed))::text"
         for key in item.keys {
             let row = try await c.exec("SELECT bool_and(\(item.condition)) FROM \(table) WHERE \(shown) = '\(key.key)'").rows[0][0]
             #expect(row == (key.matches ? "t" : "f"), "\(key.key)")

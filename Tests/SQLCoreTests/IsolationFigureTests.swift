@@ -38,8 +38,8 @@ extension DatabaseTests {
         let story = AnomalyStory(anomaly, at: level), duty = anomaly == .writeSkew
         let rows = story.start.enumerated().map { duty ? "('\($1.name)', \($1.value == 1))" : "(\($0 + 1), '\($1.name)', \($1.value))" }.joined(separator: ", ")
         let s = try await Sessions(["A", "B"], setup: duty
-            ? "CREATE TABLE plantao (medico text PRIMARY KEY, de_plantao bool); INSERT INTO plantao VALUES \(rows)"
-            : "CREATE TABLE contas (id int PRIMARY KEY, titular text, saldo int); INSERT INTO contas VALUES \(rows)")
+            ? "CREATE TABLE on_call_shifts (doctor text PRIMARY KEY, on_call bool); INSERT INTO on_call_shifts VALUES \(rows)"
+            : "CREATE TABLE accounts (id int PRIMARY KEY, holder text, balance int); INSERT INTO accounts VALUES \(rows)")
         for name in ["A", "B"] where !(anomaly == .phantom && name == "B") { _ = try await s.run(name, story.begin) }
         for (index, step) in story.steps.enumerated() {
             try await s.send(step.session, step.sql)
@@ -58,7 +58,7 @@ extension DatabaseTests {
                 default: #expect(throws: Never.self, "\(step.sql)") { try result.get() }
                 }
             }
-            let table = try await s.watcher.exec(duty ? "SELECT medico, de_plantao::int FROM plantao ORDER BY medico" : "SELECT titular, saldo FROM contas ORDER BY id").rows
+            let table = try await s.watcher.exec(duty ? "SELECT doctor, on_call::int FROM on_call_shifts ORDER BY doctor" : "SELECT holder, balance FROM accounts ORDER BY id").rows
             #expect(table.map { "\($0[0]!) \($0[1]!)" } == story.moments[index].table.map { "\($0.name) \($0.value)" }, "\(step.sql)")
         }
         try await s.close()
@@ -91,8 +91,8 @@ extension DatabaseTests {
     func theReadMarksAreTheServers(_ chosen: SerializationStory.Case, _ indexed: Bool) async throws {
         let story = SerializationStory(chosen, indexed: indexed), shifts = chosen == .otherShifts
         let s = try await Sessions(["A", "B"], setup: shifts
-            ? "CREATE TABLE turnos (turno int, medico text, de_plantao bool); INSERT INTO turnos SELECT t, m, true FROM generate_series(1, 500) t, unnest(ARRAY['Alice', 'Bob']) m; \(indexed ? "CREATE INDEX ON turnos (turno);" : "") ANALYZE turnos"
-            : "CREATE TABLE plantao (medico text PRIMARY KEY, de_plantao bool); INSERT INTO plantao VALUES ('Alice', true), ('Bob', true), ('Caio', false); ANALYZE plantao")
+            ? "CREATE TABLE turnos (turno int, doctor text, on_call bool); INSERT INTO turnos SELECT t, m, true FROM generate_series(1, 500) t, unnest(ARRAY['Alice', 'Bob']) m; \(indexed ? "CREATE INDEX ON turnos (turno);" : "") ANALYZE turnos"
+            : "CREATE TABLE on_call_shifts (doctor text PRIMARY KEY, on_call bool); INSERT INTO on_call_shifts VALUES ('Alice', true), ('Bob', true), ('Caio', false); ANALYZE on_call_shifts")
         for name in ["A", "B"] { _ = try await s.run(name, "BEGIN ISOLATION LEVEL SERIALIZABLE") }
         for (step, moment) in zip(story.steps, story.moments) {
             do {
@@ -129,12 +129,12 @@ extension DatabaseTests {
         let middle = stack
         stack.rollback(to: "s1")
         stack.insert("Júlio")
-        let s = try await Sessions(["A"], setup: "CREATE EXTENSION IF NOT EXISTS pageinspect SCHEMA public; CREATE TABLE pessoas (id int, nome text, conjuge int)")
+        let s = try await Sessions(["A"], setup: "CREATE EXTENSION IF NOT EXISTS pageinspect SCHEMA public; CREATE TABLE people (id int, name text, conjuge int)")
         _ = try await s.run("A", "BEGIN")
         func check(_ stack: SavepointStack) async throws {
-            let seen = try await s.run("A", "SELECT nome FROM pessoas ORDER BY id").map { $0[0]! }
+            let seen = try await s.run("A", "SELECT name FROM people ORDER BY id").map { $0[0]! }
             #expect(seen == stack.rows.filter { !$0.aborted }.map(\.name))
-            let xids = try await s.watcher.exec("SELECT t_xmin::text::int FROM heap_page_items(get_raw_page('pessoas', 0)) ORDER BY lp").rows.map { Int($0[0]!)! }
+            let xids = try await s.watcher.exec("SELECT t_xmin::text::int FROM heap_page_items(get_raw_page('people', 0)) ORDER BY lp").rows.map { Int($0[0]!)! }
             #expect(xids.map { $0 - xids[0] } == stack.rows.map { $0.xmin - stack.rows[0].xmin })
         }
         for (index, sql) in stack.log.enumerated() {
@@ -147,11 +147,11 @@ extension DatabaseTests {
 
     @Test(arguments: UniqueCheckStory.Check.allCases) func theUniqueCheckIsTheServers(_ check: UniqueCheckStory.Check) async throws {
         let names = UniqueCheckStory.names.enumerated().map { "(\($0 + 1), '\($1)')" }.joined(separator: ", ")
-        let s = try await Sessions(["A"], setup: "CREATE TABLE ranking (posicao int, jogador text, UNIQUE (posicao) \(check == .row ? "" : "DEFERRABLE")); INSERT INTO ranking VALUES \(names)")
+        let s = try await Sessions(["A"], setup: "CREATE TABLE ranking (position int, player text, UNIQUE (position) \(check == .row ? "" : "DEFERRABLE")); INSERT INTO ranking VALUES \(names)")
         _ = try await s.run("A", "BEGIN; \(check == .commit ? "SET CONSTRAINTS ALL DEFERRED" : "")")
         let fails = if case .failed = UniqueCheckStory(check).moments.last!.phase { true } else { false }
         do {
-            _ = try await s.run("A", "UPDATE ranking SET posicao = posicao + 1")
+            _ = try await s.run("A", "UPDATE ranking SET position = position + 1")
             #expect(!fails)
         } catch let error as PGError {
             #expect(fails && error.code == "23505")

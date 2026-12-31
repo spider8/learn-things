@@ -20,8 +20,8 @@
   "en": "Jaywalking: a comma-separated list"
  },
  "c13-1/2:html": {
-  "src": "3eb5d381f0eb",
-  "en": "<p>The name comes from crossing outside the crosswalk: instead of creating the association table, someone stores the product's tags in a string. The <code>produtos_csv</code> table was built that way, with two realistic bits of dirt: the Monitor has the tag <code>gamer-pro</code>, and the Cadeira (chair) was saved with a space after the comma.</p>"
+  "src": "87b7d2be1e60",
+  "en": "<p>The name comes from crossing outside the crosswalk: instead of creating the association table, someone stores the product's tags in a string. The <code>products_csv</code> table was built that way, with two realistic bits of dirt: the Monitor has the tag <code>gamer-pro</code>, and the Cadeira (chair) was saved with a space after the comma.</p>"
  },
  "c13-1/3:title": {
   "src": "6445757ef384",
@@ -32,8 +32,8 @@
   "en": "Searching by tag: false positives and false negatives"
  },
  "c13-1/4:sql": {
-  "src": "97b3c1d55cba",
-  "en": "-- \"gamer products\": the Monitor comes in because of 'gamer-pro'\nSELECT id, nome, tags FROM produtos_csv WHERE tags LIKE '%gamer%' ORDER BY id;\n\n-- \"premium products\" by exact element: the Cadeira disappears, because of the space\nSELECT id, nome FROM produtos_csv WHERE 'premium' = ANY (string_to_array(tags, ',')) ORDER BY id;"
+  "src": "04894ae70565",
+  "en": "-- \"gamer products\": the Monitor comes in because of 'gamer-pro'\nSELECT id, name, tags FROM products_csv WHERE tags LIKE '%gamer%' ORDER BY id;\n\n-- \"premium products\" by exact element: the Cadeira disappears, because of the space\nSELECT id, name FROM products_csv WHERE 'premium' = ANY (string_to_array(tags, ',')) ORDER BY id;"
  },
  "c13-1/5:html": {
   "src": "b5db6f0a8b71",
@@ -48,8 +48,8 @@
   "en": "The fix: one row per tag"
  },
  "c13-1/7:sql": {
-  "src": "e401b1f56465",
-  "en": "CREATE TABLE tags (nome text PRIMARY KEY);\nCREATE TABLE produto_tags (\n  produto_id int  NOT NULL REFERENCES produtos_csv (id),\n  tag        text NOT NULL REFERENCES tags (nome) ON UPDATE CASCADE,\n  PRIMARY KEY (produto_id, tag)\n);\nCREATE INDEX ON produto_tags (tag);\n\nINSERT INTO tags SELECT DISTINCT trim(t) FROM produtos_csv, unnest(string_to_array(tags, ',')) t WHERE trim(t) <> '';\nINSERT INTO produto_tags SELECT DISTINCT id, trim(t) FROM produtos_csv, unnest(string_to_array(tags, ',')) t WHERE trim(t) <> '';\n\nSELECT p.id, p.nome FROM produtos_csv p JOIN produto_tags pt ON pt.produto_id = p.id WHERE pt.tag = 'gamer' ORDER BY p.id;\nUPDATE tags SET nome = 'jogos' WHERE nome = 'gamer';   -- renames it on every product, via ON UPDATE CASCADE\nSELECT tag, count(*) FROM produto_tags WHERE tag IN ('jogos', 'gamer-pro') GROUP BY tag;"
+  "src": "d7f0a63cc6a5",
+  "en": "CREATE TABLE tags (name text PRIMARY KEY);\nCREATE TABLE product_tags (\n  product_id int  NOT NULL REFERENCES products_csv (id),\n  tag        text NOT NULL REFERENCES tags (name) ON UPDATE CASCADE,\n  PRIMARY KEY (product_id, tag)\n);\nCREATE INDEX ON product_tags (tag);\n\nINSERT INTO tags SELECT DISTINCT trim(t) FROM products_csv, unnest(string_to_array(tags, ',')) t WHERE trim(t) <> '';\nINSERT INTO product_tags SELECT DISTINCT id, trim(t) FROM products_csv, unnest(string_to_array(tags, ',')) t WHERE trim(t) <> '';\n\nSELECT p.id, p.name FROM products_csv p JOIN product_tags pt ON pt.product_id = p.id WHERE pt.tag = 'gamer' ORDER BY p.id;\nUPDATE tags SET name = 'jogos' WHERE name = 'gamer';   -- renames it on every product, via ON UPDATE CASCADE\nSELECT tag, count(*) FROM product_tags WHERE tag IN ('jogos', 'gamer-pro') GROUP BY tag;"
  },
  "c13-1/8:html": {
   "src": "833b490cc2ee",
@@ -76,8 +76,8 @@
   "en": "Really premium"
  },
  "c13-1/10:task": {
-  "src": "084486652321",
-  "en": "<p>In <code>produtos_csv</code>, list the <code>id</code> and <code>nome</code> of the products that have exactly the tag <code>premium</code>, tolerating spaces around the elements. The ergonomic chair (Cadeira, id 19) must show up.</p>"
+  "src": "0c9a08f198e6",
+  "en": "<p>In <code>products_csv</code>, list the <code>id</code> and <code>name</code> of the products that have exactly the tag <code>premium</code>, tolerating spaces around the elements. The ergonomic chair (Cadeira, id 19) must show up.</p>"
  },
  "c13-1/10:hints/0": {
   "src": "065a02a48405",
@@ -96,8 +96,8 @@
   "en": "Normalize the tags"
  },
  "c13-1/11:task": {
-  "src": "4c42d2aeee12",
-  "en": "<p>Create <code>produto_tag</code> with <code>produto_id int</code> (FK to <code>produtos_csv</code>) and <code>tag text</code>, both <code>NOT NULL</code>, PK <code>(produto_id, tag)</code>, and load it from <code>produtos_csv.tags</code>, with no surrounding spaces and no empty elements.</p>"
+  "src": "c86588a00c92",
+  "en": "<p>Create <code>product_tag</code> with <code>product_id int</code> (FK to <code>products_csv</code>) and <code>tag text</code>, both <code>NOT NULL</code>, PK <code>(product_id, tag)</code>, and load it from <code>products_csv.tags</code>, with no surrounding spaces and no empty elements.</p>"
  },
  "c13-1/11:hints/0": {
   "src": "7cc9d085d2fc",
@@ -120,11 +120,11 @@
   "en": "Three columns, one attribute"
  },
  "c13-1/14:sql": {
-  "src": "0ea3ffdb64fb",
-  "en": "-- search: one condition per column (and the next dev forgets tag3)\nSELECT id, nome FROM produtos_tagcols\nWHERE 'premium' IN (tag1, tag2, tag3)\nORDER BY id;\n\n-- the Notebook Gamer X has 'premium' in two columns\nSELECT id, tag1, tag2, tag3 FROM produtos_tagcols WHERE id = 3;\n\n-- counting by tag requires \"unpivoting\" with LATERAL VALUES\nSELECT t.tag, count(*) AS ocorrencias\nFROM produtos_tagcols p\nCROSS JOIN LATERAL (VALUES (p.tag1), (p.tag2), (p.tag3)) AS t(tag)\nWHERE t.tag IS NOT NULL\nGROUP BY t.tag\nORDER BY ocorrencias DESC, t.tag\nLIMIT 5;"
+  "src": "3bd8c7eec244",
+  "en": "-- search: one condition per column (and the next dev forgets tag3)\nSELECT id, name FROM products_tagcols\nWHERE 'premium' IN (tag1, tag2, tag3)\nORDER BY id;\n\n-- the Notebook Gamer X has 'premium' in two columns\nSELECT id, tag1, tag2, tag3 FROM products_tagcols WHERE id = 3;\n\n-- counting by tag requires \"unpivoting\" with LATERAL VALUES\nSELECT t.tag, count(*) AS occurrences\nFROM products_tagcols p\nCROSS JOIN LATERAL (VALUES (p.tag1), (p.tag2), (p.tag3)) AS t(tag)\nWHERE t.tag IS NOT NULL\nGROUP BY t.tag\nORDER BY occurrences DESC, t.tag\nLIMIT 5;"
  },
  "c13-1/15:html": {
-  "src": "c19f5b4c69b6",
+  "src": "c0d82800bced",
   "en": "<p><code>CROSS JOIN LATERAL (VALUES (a), (b), (c))</code> is the idiomatic way to turn columns into rows in PostgreSQL, and worth remembering: it comes in handy in every migration away from this antipattern. Notice that the count for <code>premium</code> includes the Notebook Gamer X twice; to count products, you would need <code>count(DISTINCT p.id)</code>. Variations of the same mistake: <code>phone1</code>/<code>phone2</code>, <code>shipping_address</code>/<code>billing_address</code>/<code>address_3</code>, columns <code>jan</code>, <code>feb</code>, …, <code>dec</code> in a targets table.</p>",
   "allow": "code"
  },
@@ -137,8 +137,8 @@
   "en": "Products per tag, without double counting"
  },
  "c13-1/16:task": {
-  "src": "bc7aeba384fe",
-  "en": "<p>Using <code>produtos_tagcols</code>, count how many <strong>distinct products</strong> have each tag (in any of the three columns). Columns: <code>tag</code> and <code>produtos</code>.</p>"
+  "src": "f2ec5dbfe5f4",
+  "en": "<p>Using <code>products_tagcols</code>, count how many <strong>distinct products</strong> have each tag (in any of the three columns). Columns: <code>tag</code> and <code>products</code>.</p>"
  },
  "c13-1/16:hints/0": {
   "src": "9d4a4e217e54",
@@ -153,16 +153,16 @@
   "en": "Metadata tribbles: one table per year"
  },
  "c13-1/18:html": {
-  "src": "32f8138b3425",
-  "en": "<p>Tribbles are the little Star Trek creatures that multiply nonstop. Here, they're tables: <code>vendas_2023</code>, <code>vendas_2024</code>, <code>vendas_2025</code>, and next year one more. Sometimes it's one table per customer, per store, per region. The data (the year) became part of the table name, that is, it became metadata, and SQL doesn't query metadata as naturally:</p>"
+  "src": "8a2f7a0ef26b",
+  "en": "<p>Tribbles are the little Star Trek creatures that multiply nonstop. Here, they're tables: <code>sales_2023</code>, <code>sales_2024</code>, <code>sales_2025</code>, and next year one more. Sometimes it's one table per customer, per store, per region. The data (the year) became part of the table name, that is, it became metadata, and SQL doesn't query metadata as naturally:</p>"
  },
  "c13-1/19:title": {
   "src": "4809d7ed8c65",
   "en": "Querying every year"
  },
  "c13-1/19:sql": {
-  "src": "96de2c2e08a6",
-  "en": "SELECT 2023 AS ano, count(*) AS vendas, sum(valor) AS total FROM vendas_2023\nUNION ALL SELECT 2024, count(*), sum(valor) FROM vendas_2024\nUNION ALL SELECT 2025, count(*), sum(valor) FROM vendas_2025\nORDER BY ano;\n\n-- nothing prevents a 2024 sale in the 2025 table\nINSERT INTO vendas_2025 VALUES (999, 1, 100.00, '2024-07-01');\nSELECT count(*) AS vendas_fora_do_ano FROM vendas_2025 WHERE vendido_em NOT BETWEEN '2025-01-01' AND '2025-12-31';"
+  "src": "1c0cf8347ba7",
+  "en": "SELECT 2023 AS year, count(*) AS sales, sum(value) AS total FROM sales_2023\nUNION ALL SELECT 2024, count(*), sum(value) FROM sales_2024\nUNION ALL SELECT 2025, count(*), sum(value) FROM sales_2025\nORDER BY year;\n\n-- nothing prevents a 2024 sale in the 2025 table\nINSERT INTO sales_2025 VALUES (999, 1, 100.00, '2024-07-01');\nSELECT count(*) AS sales_outside_year FROM sales_2025 WHERE sold_at NOT BETWEEN '2025-01-01' AND '2025-12-31';"
  },
  "c13-1/20:html": {
   "src": "0bdb0da735c6",
@@ -173,8 +173,8 @@
   "en": "The fix: a partitioned table"
  },
  "c13-1/22:html": {
-  "src": "a048dfd5db4d",
-  "en": "<p>The report never changes again. The plan shows only the 2025 partition: <em>partition pruning</em> discarded the others by their range. A sale outside every range is rejected (error <code>23514</code>, “no partition of relation found for row”), and ids no longer collide across years, because they come from a single identity (the PK only guarantees the pair <code>(id, vendido_em)</code>). Notice that the PK has to include the partition key (<code>vendido_em</code>): PostgreSQL only guarantees uniqueness within each partition, so the partition key has to be part of it.</p>"
+  "src": "8f0025d32fa8",
+  "en": "<p>The report never changes again. The plan shows only the 2025 partition: <em>partition pruning</em> discarded the others by their range. A sale outside every range is rejected (error <code>23514</code>, “no partition of relation found for row”), and ids no longer collide across years, because they come from a single identity (the PK only guarantees the pair <code>(id, sold_at)</code>). Notice that the PK has to include the partition key (<code>sold_at</code>): PostgreSQL only guarantees uniqueness within each partition, so the partition key has to be part of it.</p>"
  },
  "c13-1/23:num": {
   "src": "84b7cbb05181",
@@ -185,20 +185,20 @@
   "en": "Round up the tribbles"
  },
  "c13-1/23:task": {
-  "src": "64e849ba965a",
-  "en": "<p>Create the partitioned table <code>vendas_todas</code> (columns <code>ano int</code>, <code>id int</code>, <code>cliente_id int</code>, <code>valor numeric(10,2)</code>, <code>vendido_em date</code>, all <code>NOT NULL</code>), partitioned by <code>LIST (ano)</code>, with PK <code>(ano, id)</code> and the partitions <code>vendas_todas_2023</code>, <code>vendas_todas_2024</code> and <code>vendas_todas_2025</code>. Load the data from the three old tables, using the source table's year as <code>ano</code> (that way the old ids stay unique within each year).</p>"
+  "src": "90102bc4511d",
+  "en": "<p>Create the partitioned table <code>all_sales</code> (columns <code>year int</code>, <code>id int</code>, <code>customer_id int</code>, <code>value numeric(10,2)</code>, <code>sold_at date</code>, all <code>NOT NULL</code>), partitioned by <code>LIST (year)</code>, with PK <code>(year, id)</code> and the partitions <code>all_sales_2023</code>, <code>all_sales_2024</code> and <code>all_sales_2025</code>. Load the data from the three old tables, using the source table's year as <code>year</code> (that way the old ids stay unique within each year).</p>"
  },
  "c13-1/23:hints/0": {
-  "src": "78401cc6e826",
-  "en": "<code>CREATE TABLE … PARTITION BY LIST (ano)</code> and <code>CREATE TABLE vendas_todas_2023 PARTITION OF vendas_todas FOR VALUES IN (2023)</code>."
+  "src": "038e1a36f6eb",
+  "en": "<code>CREATE TABLE … PARTITION BY LIST (year)</code> and <code>CREATE TABLE all_sales_2023 PARTITION OF all_sales FOR VALUES IN (2023)</code>."
  },
  "c13-1/23:hints/1": {
-  "src": "e1f4a6cb4dc2",
-  "en": "Loading: <code>INSERT INTO vendas_todas SELECT 2023, * FROM vendas_2023 UNION ALL …</code>."
+  "src": "5a944d0e24ce",
+  "en": "Loading: <code>INSERT INTO all_sales SELECT 2023, * FROM sales_2023 UNION ALL …</code>."
  },
  "c13-1/23/x0:html": {
-  "src": "b5733d05531b",
-  "en": "<p>To check the load, the grader runs <code>SELECT tableoid::regclass, count(*), sum(valor) FROM vendas_todas GROUP BY 1</code>. <code>tableoid</code> is a system column that tells which physical table each row came from: with partitioning, it shows the partition. This version keeps the old ids (key <code>(ano, id)</code>), which eases the migration when other systems store those ids. Notice one risk: with <code>LIST (ano)</code> and <code>ano</code> supplied by the application, nothing guarantees that <code>vendido_em</code> falls in the right year; a <code>CHECK (extract(year FROM vendido_em) = ano)</code> closes that gap. Partitioning by <code>RANGE (vendido_em)</code>, as in the example, eliminates the redundant column.</p>"
+  "src": "e27eb8406f54",
+  "en": "<p>To check the load, the grader runs <code>SELECT tableoid::regclass, count(*), sum(value) FROM all_sales GROUP BY 1</code>. <code>tableoid</code> is a system column that tells which physical table each row came from: with partitioning, it shows the partition. This version keeps the old ids (key <code>(year, id)</code>), which eases the migration when other systems store those ids. Notice one risk: with <code>LIST (year)</code> and <code>year</code> supplied by the application, nothing guarantees that <code>sold_at</code> falls in the right year; a <code>CHECK (extract(year FROM sold_at) = year)</code> closes that gap. Partitioning by <code>RANGE (sold_at)</code>, as in the example, eliminates the redundant column.</p>"
  },
  "c13-2:title": {
   "src": "df1d2c1427de",
@@ -209,16 +209,16 @@
   "en": "Keyless entry: the FK nobody created"
  },
  "c13-2/1:html": {
-  "src": "9d8b094b2b39",
-  "en": "<p>“The application guarantees it.” “FKs make inserts slow.” “It gets in the way of the load.” The reasons vary; the result is always the same: after a few months, there are rows pointing at nothing. The store's legacy system has <code>itens_legado</code> with no FK at all:</p>"
+  "src": "a234e987f08e",
+  "en": "<p>“The application guarantees it.” “FKs make inserts slow.” “It gets in the way of the load.” The reasons vary; the result is always the same: after a few months, there are rows pointing at nothing. The store's legacy system has <code>legacy_items</code> with no FK at all:</p>"
  },
  "c13-2/2:title": {
   "src": "d8dbbd02f7cf",
   "en": "Orphans"
  },
  "c13-2/2:sql": {
-  "src": "f65484bd2457",
-  "en": "SELECT 'items without an order' AS problema, count(*) AS linhas\nFROM itens_legado i WHERE NOT EXISTS (SELECT 1 FROM pedidos_legado p WHERE p.id = i.pedido_id)\nUNION ALL\nSELECT 'items with a missing product', count(*)\nFROM itens_legado i WHERE NOT EXISTS (SELECT 1 FROM produtos p WHERE p.id = i.produto_id);",
+  "src": "6d5758badf46",
+  "en": "SELECT 'items without an order' AS problem, count(*) AS rows\nFROM legacy_items i WHERE NOT EXISTS (SELECT 1 FROM legacy_orders p WHERE p.id = i.order_id)\nUNION ALL\nSELECT 'items with a missing product', count(*)\nFROM legacy_items i WHERE NOT EXISTS (SELECT 1 FROM products p WHERE p.id = i.product_id);",
   "allow": "literals"
  },
  "c13-2/3:html": {
@@ -238,8 +238,8 @@
   "en": "FK in two steps"
  },
  "c13-2/6:sql": {
-  "src": "f235478379c5",
-  "en": "ALTER TABLE itens_legado ADD CONSTRAINT itens_legado_pedido_fk\n  FOREIGN KEY (pedido_id) REFERENCES pedidos_legado (id) NOT VALID;\n\nSELECT conname, convalidated FROM pg_constraint WHERE conname = 'itens_legado_pedido_fk';\n\n-- new writes are already checked...\nINSERT INTO itens_legado VALUES (777, 1, 1);"
+  "src": "186255a4a64d",
+  "en": "ALTER TABLE legacy_items ADD CONSTRAINT legacy_items_order_fk\n  FOREIGN KEY (order_id) REFERENCES legacy_orders (id) NOT VALID;\n\nSELECT conname, convalidated FROM pg_constraint WHERE conname = 'legacy_items_order_fk';\n\n-- new writes are already checked...\nINSERT INTO legacy_items VALUES (777, 1, 1);"
  },
  "c13-2/7:html": {
   "src": "9074586c50d5",
@@ -266,16 +266,16 @@
   "en": "List the orphans"
  },
  "c13-2/9:task": {
-  "src": "57a36b5b789f",
-  "en": "<p>List the rows of <code>itens_legado</code> whose order doesn't exist in <code>pedidos_legado</code>. Columns: <code>pedido_id</code>, <code>produto_id</code>, <code>quantidade</code>.</p>"
+  "src": "5bda539f450c",
+  "en": "<p>List the rows of <code>legacy_items</code> whose order doesn't exist in <code>legacy_orders</code>. Columns: <code>order_id</code>, <code>product_id</code>, <code>quantity</code>.</p>"
  },
  "c13-2/9:hints/0": {
   "src": "4ef122e1da65",
   "en": "Anti-join: <code>NOT EXISTS</code>."
  },
  "c13-2/9/x0:html": {
-  "src": "163f241ee6e5",
-  "en": "<p>A <code>LEFT JOIN pedidos_legado p ON … WHERE p.id IS NULL</code> is equivalent, and PostgreSQL plans both as an anti-join. Avoid <code>WHERE pedido_id NOT IN (SELECT id FROM pedidos_legado)</code>: it works here because <code>id</code> is a PK (no NULLs), but that form is a trap we'll see in the section on NULL.</p>"
+  "src": "16d563ab6c2e",
+  "en": "<p>A <code>LEFT JOIN legacy_orders p ON … WHERE p.id IS NULL</code> is equivalent, and PostgreSQL plans both as an anti-join. Avoid <code>WHERE order_id NOT IN (SELECT id FROM legacy_orders)</code>: it works here because <code>id</code> is a PK (no NULLs), but that form is a trap we'll see in the section on NULL.</p>"
  },
  "c13-2/10:num": {
   "src": "a986db88d593",
@@ -286,16 +286,16 @@
   "en": "Clean up and protect"
  },
  "c13-2/10:task": {
-  "src": "4b79859cf9cd",
-  "en": "<p>Delete the orphan rows from <code>itens_legado</code> (order missing from <code>pedidos_legado</code> <strong>or</strong> product missing from <code>produtos</code>) and create two FKs: <code>itens_legado_pedido_fk</code> to <code>pedidos_legado(id)</code> and <code>itens_legado_produto_fk</code> to <code>produtos(id)</code>.</p>"
+  "src": "f08af4691dd1",
+  "en": "<p>Delete the orphan rows from <code>legacy_items</code> (order missing from <code>legacy_orders</code> <strong>or</strong> product missing from <code>products</code>) and create two FKs: <code>legacy_items_order_fk</code> to <code>legacy_orders(id)</code> and <code>legacy_items_product_fk</code> to <code>products(id)</code>.</p>"
  },
  "c13-2/10:hints/0": {
   "src": "7fd74d1c4ef5",
   "en": "One <code>DELETE … WHERE NOT EXISTS (…) OR NOT EXISTS (…)</code> handles both cases."
  },
  "c13-2/10/x0:html": {
-  "src": "fcc342343d16",
-  "en": "<p>Deleting is the simplest solution and almost never the most correct one in production: an orphan item is a piece of a sale that actually happened. The common alternative is to move the orphans into a quarantine table (<code>WITH o AS (DELETE … RETURNING *) INSERT INTO quarantined_items SELECT * FROM o</code>) and investigate the cause. You still need the indexes on <code>itens_legado(pedido_id)</code> and on <code>(produto_id)</code> for <code>DELETE</code>s on the parents.</p>",
+  "src": "defe26c4c56c",
+  "en": "<p>Deleting is the simplest solution and almost never the most correct one in production: an orphan item is a piece of a sale that actually happened. The common alternative is to move the orphans into a quarantine table (<code>WITH o AS (DELETE … RETURNING *) INSERT INTO quarantined_items SELECT * FROM o</code>) and investigate the cause. You still need the indexes on <code>legacy_items(order_id)</code> and on <code>(product_id)</code> for <code>DELETE</code>s on the parents.</p>",
   "allow": "code"
  },
  "c13-2/11:text": {
@@ -303,8 +303,8 @@
   "en": "Naive trees"
  },
  "c13-2/12:html": {
-  "src": "160d0f22f5ba",
-  "en": "<p>A comments table with <code>pai_id</code> is fine (it's the adjacency list). The antipattern is in the query: fetching the thread with a fixed number of joins, “because nobody replies more than two levels deep”:</p>"
+  "src": "5a153574d436",
+  "en": "<p>A comments table with <code>parent_id</code> is fine (it's the adjacency list). The antipattern is in the query: fetching the thread with a fixed number of joins, “because nobody replies more than two levels deep”:</p>"
  },
  "c13-2/13:title": {
   "src": "ea83d444f3e2",
@@ -323,15 +323,15 @@
   "en": "The whole thread"
  },
  "c13-2/15:task": {
-  "src": "b1b3b7b46865",
-  "en": "<p>List every comment in the thread of comment 1, including it, with its depth (0 for the root). Columns: <code>id</code>, <code>autor</code>, <code>profundidade</code>.</p>"
+  "src": "48cd921e4618",
+  "en": "<p>List every comment in the thread of comment 1, including it, with its depth (0 for the root). Columns: <code>id</code>, <code>author</code>, <code>depth</code>.</p>"
  },
  "c13-2/15:hints/0": {
-  "src": "1f902b4e6e7c",
-  "en": "<code>WITH RECURSIVE</code> anchored on <code>id = 1</code> with the step <code>c.pai_id = t.id</code>."
+  "src": "d6f5cec68200",
+  "en": "<code>WITH RECURSIVE</code> anchored on <code>id = 1</code> with the step <code>c.parent_id = t.id</code>."
  },
  "c13-2/15/x0:html": {
-  "src": "a3b20f2cf47a",
+  "src": "1a92f7c1fb32",
   "en": "<p>Seven comments, down to depth 5. To display the thread in reading order (each reply right below what it replies to), accumulate the path (<code>ARRAY[id]</code> in the anchor, <code>t.path || c.id</code> in the step) and order by it, or use <code>SEARCH DEPTH FIRST BY id SET sort_key</code>.</p>",
   "allow": "code"
  },
@@ -340,7 +340,7 @@
   "en": "EAV and polymorphic associations"
  },
  "c13-2/17:html": {
-  "src": "ca325b663275",
+  "src": "4a45c741947f",
   "en": "<p>Both were dissected in the previous chapter. For the code review checklist: an <code>(entity, attribute, value text)</code> table loses types, required-ness and statistics (the classic is <code>value &gt; '8'</code> leaving out <code>'16'</code>); an <code>(target_type, target_id)</code> pair without an FK produces orphans that only an audit finds. The fixes: <code>jsonb</code> or columns for attributes; exclusive arcs or a supertable for polymorphic targets.</p>",
   "allow": "code"
  },
@@ -357,8 +357,8 @@
   "en": "The id doesn't prevent duplicates"
  },
  "c13-2/21:html": {
-  "src": "298b382fc1fa",
-  "en": "<p>Product 4 has <code>acessorio</code> three times, and product 1 has <code>premium</code> twice. Every “products per tag” count comes out wrong, and a “remove the tag” <code>DELETE</code> deletes one of the copies and leaves the others. Even if you keep the <code>id</code> (because the ORM requires it, or because another table references it), the rule needs a <code>UNIQUE (produto_id, tag)</code>, and then you have two indexes where one would do. Without those reasons, the composite PK is the right model.</p>"
+  "src": "d6716fc950da",
+  "en": "<p>Product 4 has <code>acessorio</code> three times, and product 1 has <code>premium</code> twice. Every “products per tag” count comes out wrong, and a “remove the tag” <code>DELETE</code> deletes one of the copies and leaves the others. Even if you keep the <code>id</code> (because the ORM requires it, or because another table references it), the rule needs a <code>UNIQUE (product_id, tag)</code>, and then you have two indexes where one would do. Without those reasons, the composite PK is the right model.</p>"
  },
  "c13-2/22:num": {
   "src": "31d774355b16",
@@ -369,12 +369,12 @@
   "en": "A real key"
  },
  "c13-2/22:task": {
-  "src": "8e0304ecdc32",
-  "en": "<p>In <code>produto_tag_id</code>, remove the duplicates, keeping the row with the lowest <code>id</code> for each <code>(produto_id, tag)</code> pair, drop the <code>id</code> column and create the PK <code>(produto_id, tag)</code>.</p>"
+  "src": "2a5024709152",
+  "en": "<p>In <code>product_tag_id</code>, remove the duplicates, keeping the row with the lowest <code>id</code> for each <code>(product_id, tag)</code> pair, drop the <code>id</code> column and create the PK <code>(product_id, tag)</code>.</p>"
  },
  "c13-2/22:hints/1": {
-  "src": "fa1e923e1abc",
-  "en": "When you drop the <code>id</code> column, the old PK goes with it. Then <code>ALTER TABLE … ADD PRIMARY KEY (produto_id, tag)</code>."
+  "src": "1252084fce5b",
+  "en": "When you drop the <code>id</code> column, the old PK goes with it. Then <code>ALTER TABLE … ADD PRIMARY KEY (product_id, tag)</code>."
  },
  "c13-2/22/x0:html": {
   "src": "be84d7125a4e",
@@ -389,16 +389,16 @@
   "en": "float for money"
  },
  "c13-3/1:html": {
-  "src": "c38fc4c63d89",
-  "en": "<p><code>real</code> and <code>double precision</code> are binary and approximate: 0.10 doesn't exist in base 2. In <code>lancamentos_float</code>, the values look exact, until you add them up:</p>"
+  "src": "53397bd61c4d",
+  "en": "<p><code>real</code> and <code>double precision</code> are binary and approximate: 0.10 doesn't exist in base 2. In <code>entries_float</code>, the values look exact, until you add them up:</p>"
  },
  "c13-3/2:title": {
   "src": "f1464475c674",
   "en": "The sum that doesn't add up"
  },
  "c13-3/3:html": {
-  "src": "c8631557fa17",
-  "en": "<p>The <code>float8</code> sums have residue past the tenth decimal place, and comparing them with the expected value gives false. Worse: the result can change with the order of the sum, that is, with the plan (a parallel aggregate sums in a different order). Notice that <code>valor::numeric</code> row by row fixes it: the cast from <code>float8</code> to <code>numeric</code> rounds to 15 significant digits (<code>0.30000000000000004</code>, which is what 0.1 + 0.2 gives in <code>float8</code>, becomes <code>0.3</code>), which discards the binary residue, and the sum in <code>numeric</code> is exact. The migration is that conversion, done once, on the column:</p>"
+  "src": "88d6be303b6d",
+  "en": "<p>The <code>float8</code> sums have residue past the tenth decimal place, and comparing them with the expected value gives false. Worse: the result can change with the order of the sum, that is, with the plan (a parallel aggregate sums in a different order). Notice that <code>value::numeric</code> row by row fixes it: the cast from <code>float8</code> to <code>numeric</code> rounds to 15 significant digits (<code>0.30000000000000004</code>, which is what 0.1 + 0.2 gives in <code>float8</code>, becomes <code>0.3</code>), which discards the binary residue, and the sum in <code>numeric</code> is exact. The migration is that conversion, done once, on the column:</p>"
  },
  "c13-3/4:title": {
   "src": "f549cbe6553c",
@@ -413,8 +413,8 @@
   "en": "Migrate the float"
  },
  "c13-3/5:task": {
-  "src": "734528caa005",
-  "en": "<p>Convert the <code>valor</code> column of <code>lancamentos_float</code> to <code>numeric(12,2)</code>, preserving the values rounded to cents.</p>"
+  "src": "07c446f38eab",
+  "en": "<p>Convert the <code>value</code> column of <code>entries_float</code> to <code>numeric(12,2)</code>, preserving the values rounded to cents.</p>"
  },
  "c13-3/5/x0:html": {
   "src": "68a2c79a8d6c",
@@ -433,8 +433,8 @@
   "en": "The invisible spaces"
  },
  "c13-3/9:html": {
-  "src": "8ec3b2efc89c",
-  "en": "<p>The same row is “equal to VIP” and “doesn't match LIKE VIP”. <code>length</code> says 3 and <code>octet_length</code> says 10. A text with a trailing space, coming from the application, stops being equal. There's no performance gain in exchange: in PostgreSQL, <code>char(n)</code> is stored as variable-length text and is slightly <em>slower</em>, because of the padding. The documentation itself recommends <code>text</code> or <code>varchar</code>. For fixed-length codes (state UF, ISO currency), use <code>text</code> with <code>CHECK (codigo ~ '^[A-Z]{2}$')</code>, which really guarantees the format.</p>"
+  "src": "5e61108ec9f0",
+  "en": "<p>The same row is “equal to VIP” and “doesn't match LIKE VIP”. <code>length</code> says 3 and <code>octet_length</code> says 10. A text with a trailing space, coming from the application, stops being equal. There's no performance gain in exchange: in PostgreSQL, <code>char(n)</code> is stored as variable-length text and is slightly <em>slower</em>, because of the padding. The documentation itself recommends <code>text</code> or <code>varchar</code>. For fixed-length codes (state UF, ISO currency), use <code>text</code> with <code>CHECK (code ~ '^[A-Z]{2}$')</code>, which really guarantees the format.</p>"
  },
  "c13-3/10:num": {
   "src": "92ca2f1402eb",
@@ -445,12 +445,12 @@
   "en": "Coupons in text"
  },
  "c13-3/10:task": {
-  "src": "ca9c757f13f2",
-  "en": "<p>Convert <code>cupons_char.codigo</code> to <code>text</code>, with no leftover spaces, and add the constraint <code>cupons_codigo_formato</code> requiring 3 to 10 characters, uppercase letters and digits only.</p>"
+  "src": "f3cdb67a6627",
+  "en": "<p>Convert <code>coupons_char.code</code> to <code>text</code>, with no leftover spaces, and add the constraint <code>coupons_code_format</code> requiring 3 to 10 characters, uppercase letters and digits only.</p>"
  },
  "c13-3/10:hints/0": {
-  "src": "27736e77bc9d",
-  "en": "The <code>char → text</code> conversion already strips the trailing spaces, but be explicit: <code>USING rtrim(codigo)</code>."
+  "src": "c357e7bb6766",
+  "en": "The <code>char → text</code> conversion already strips the trailing spaces, but be explicit: <code>USING rtrim(code)</code>."
  },
  "c13-3/10/x0:html": {
   "src": "01b258908e65",
@@ -469,8 +469,8 @@
   "en": "Same storage, arbitrary limit"
  },
  "c13-3/13:sql": {
-  "src": "6853c63fec47",
-  "en": "SELECT pg_column_size('ana@exemplo.com'::varchar(255)) AS varchar_255,\n       pg_column_size('ana@exemplo.com'::text)         AS texto;\n\nINSERT INTO contatos_vc VALUES (3, 'x@exemplo.com', repeat('a very long name ', 20));",
+  "src": "7af211af904f",
+  "en": "SELECT pg_column_size('ana@exemplo.com'::varchar(255)) AS varchar_255,\n       pg_column_size('ana@exemplo.com'::text)         AS content;\n\nINSERT INTO contacts_vc VALUES (3, 'x@exemplo.com', repeat('a very long name ', 20));",
   "allow": "literals"
  },
  "c13-3/14:html": {
@@ -486,7 +486,7 @@
   "en": "SQL"
  },
  "c13-3/15:text": {
-  "src": "201260961479",
+  "src": "9c86ff98304b",
   "en": "-- instead of varchar(255):\nemail text NOT NULL CONSTRAINT email_length CHECK (length(email) <= 254),\nname  text CONSTRAINT name_length CHECK (length(name) <= 500)",
   "allow": "code"
  },
@@ -511,12 +511,12 @@
   "en": "The arbitrary limit"
  },
  "c13-3/17:task": {
-  "src": "e17441d4166a",
-  "en": "<p>Insert into <code>contatos_vc</code> a contact (<code>id = 4</code>) with a valid email and a 256-character name (use <code>repeat('a', 256)</code>). It should fail with <code>22001</code>.</p>"
+  "src": "b592da2aa90f",
+  "en": "<p>Insert into <code>contacts_vc</code> a contact (<code>id = 4</code>) with a valid email and a 256-character name (use <code>repeat('a', 256)</code>). It should fail with <code>22001</code>.</p>"
  },
  "c13-3/17:hints/0": {
-  "src": "8eccaec62a40",
-  "en": "Columns: <code>(id, email, nome)</code>."
+  "src": "4ac37082a2ad",
+  "en": "Columns: <code>(id, email, name)</code>."
  },
  "c13-3/17/x0:html": {
   "src": "1af4a19e9dcc",
@@ -527,8 +527,8 @@
   "en": "timestamp without time zone"
  },
  "c13-3/19:html": {
-  "src": "429c56fb80d7",
-  "en": "<p>A <code>timestamp</code> without time zone is a wall-clock time that doesn't say where (<a href=\"#c02-4\">chapter 2</a>). The <code>eventos_utc</code> table was written by a server configured for UTC, into a <code>timestamp</code> column. Now a session in São Paulo reads it:</p>",
+  "src": "3c4498f29305",
+  "en": "<p>A <code>timestamp</code> without time zone is a wall-clock time that doesn't say where (<a href=\"#c02-4\">chapter 2</a>). The <code>events_utc</code> table was written by a server configured for UTC, into a <code>timestamp</code> column. Now a session in São Paulo reads it:</p>",
   "allow": "portuguese"
  },
  "c13-3/20:title": {
@@ -545,13 +545,13 @@
   "en": "Same value, different sessions"
  },
  "c13-3/22:sql": {
-  "src": "465f1c0cb8c8",
-  "en": "CREATE TABLE marca (rotulo text, sem_fuso timestamp, com_fuso timestamptz);\nSET LOCAL TimeZone TO 'America/Sao_Paulo';\nINSERT INTO marca VALUES ('written in SP', '2025-06-01 12:00', '2025-06-01 12:00');\nSET LOCAL TimeZone TO 'Asia/Tokyo';\nINSERT INTO marca VALUES ('written in Tokyo', '2025-06-01 12:00', '2025-06-01 12:00');\nSET LOCAL TimeZone TO 'America/Sao_Paulo';\nSELECT rotulo, sem_fuso, com_fuso, com_fuso - lag(com_fuso) OVER (ORDER BY rotulo DESC) AS diferenca_real FROM marca ORDER BY rotulo DESC;",
+  "src": "2b5e8968521f",
+  "en": "CREATE TABLE marks (label text, without_time_zone timestamp, with_time_zone timestamptz);\nSET LOCAL TimeZone TO 'America/Sao_Paulo';\nINSERT INTO marks VALUES ('written in SP', '2025-06-01 12:00', '2025-06-01 12:00');\nSET LOCAL TimeZone TO 'Asia/Tokyo';\nINSERT INTO marks VALUES ('written in Tokyo', '2025-06-01 12:00', '2025-06-01 12:00');\nSET LOCAL TimeZone TO 'America/Sao_Paulo';\nSELECT label, without_time_zone, with_time_zone, with_time_zone - lag(with_time_zone) OVER (ORDER BY label DESC) AS real_difference FROM marks ORDER BY label DESC;",
   "allow": "literals"
  },
  "c13-3/23:html": {
-  "src": "07b81f8571cc",
-  "en": "<p>The two <code>sem_fuso</code> rows are identical, and they represented instants 12 hours apart. In <code>com_fuso</code>, each session stored its own local noon, converted to an instant; read in São Paulo, they show the real difference. The rule: use <code>timestamptz</code> for anything that happened (events, logs, creation, payments). Use <code>timestamp</code> without time zone only for civil times with no defined place (“the store opens at 09:00”, at any branch) or for future scheduled date-times whose time zone rules may change.</p>",
+  "src": "6acfb6182a77",
+  "en": "<p>The two <code>without_time_zone</code> rows are identical, and they represented instants 12 hours apart. In <code>with_time_zone</code>, each session stored its own local noon, converted to an instant; read in São Paulo, they show the real difference. The rule: use <code>timestamptz</code> for anything that happened (events, logs, creation, payments). Use <code>timestamp</code> without time zone only for civil times with no defined place (“the store opens at 09:00”, at any branch) or for future scheduled date-times whose time zone rules may change.</p>",
   "allow": "portuguese"
  },
  "c13-3/24:num": {
@@ -564,8 +564,8 @@
   "allow": "portuguese"
  },
  "c13-3/24:task": {
-  "src": "d060ace74a24",
-  "en": "<p>The values in <code>eventos_utc.ocorrido</code> are in UTC. Show the <code>id</code> and the Brasília time (as a <code>timestamp</code> without time zone, column <code>brasilia</code>) of each event.</p>",
+  "src": "0305dfebc8c8",
+  "en": "<p>The values in <code>events_utc.occurred</code> are in UTC. Show the <code>id</code> and the Brasília time (as a <code>timestamp</code> without time zone, column <code>brasilia</code>) of each event.</p>",
   "allow": "portuguese"
  },
  "c13-3/24:hints/0": {
@@ -573,8 +573,8 @@
   "en": "Two applications of <code>AT TIME ZONE</code>: the first says where the value came from (produces <code>timestamptz</code>), the second converts the instant to another place's clock (produces <code>timestamp</code>)."
  },
  "c13-3/24/x0:html": {
-  "src": "13888d884190",
-  "en": "<p><code>AT TIME ZONE</code> performs opposite conversions depending on the input type: <code>timestamp AT TIME ZONE z</code> interprets the clock as being in <code>z</code> and returns an instant (<code>timestamptz</code>); <code>timestamptz AT TIME ZONE z</code> returns the clock in <code>z</code> at that instant (<code>timestamp</code>). It's easy to apply it only once and get the result “backwards”. With the column as <code>timestamptz</code>, <code>ocorrido AT TIME ZONE 'America/Sao_Paulo'</code> would be enough, or not even that, since the session is in that time zone.</p>"
+  "src": "797060a264ca",
+  "en": "<p><code>AT TIME ZONE</code> performs opposite conversions depending on the input type: <code>timestamp AT TIME ZONE z</code> interprets the clock as being in <code>z</code> and returns an instant (<code>timestamptz</code>); <code>timestamptz AT TIME ZONE z</code> returns the clock in <code>z</code> at that instant (<code>timestamp</code>). It's easy to apply it only once and get the result “backwards”. With the column as <code>timestamptz</code>, <code>occurred AT TIME ZONE 'America/Sao_Paulo'</code> would be enough, or not even that, since the session is in that time zone.</p>"
  },
  "c13-3/25:num": {
   "src": "644f4852b1bb",
@@ -585,12 +585,12 @@
   "en": "Migrate to timestamptz"
  },
  "c13-3/25:task": {
-  "src": "7851cf1bb8a1",
-  "en": "<p>Convert <code>eventos_utc.ocorrido</code> to <code>timestamptz</code>, interpreting the existing values as UTC.</p>"
+  "src": "39eb0668397e",
+  "en": "<p>Convert <code>events_utc.occurred</code> to <code>timestamptz</code>, interpreting the existing values as UTC.</p>"
  },
  "c13-3/25:hints/0": {
-  "src": "d235e63b4509",
-  "en": "<code>ALTER COLUMN ocorrido TYPE timestamptz USING …</code>. Without the <code>USING</code>, PostgreSQL would use the session's time zone."
+  "src": "16d8e104e187",
+  "en": "<code>ALTER COLUMN occurred TYPE timestamptz USING …</code>. Without the <code>USING</code>, PostgreSQL would use the session's time zone."
  },
  "c13-3/25/x0:html": {
   "src": "ba770f300724",
@@ -610,8 +610,8 @@
   "en": "The limits of enum"
  },
  "c13-3/28:sql": {
-  "src": "ba5337d5232b",
-  "en": "SELECT enumlabel, enumsortorder FROM pg_enum WHERE enumtypid = 'status_envio'::regtype ORDER BY enumsortorder;\n\n-- sorted by definition order, not alphabetically\nSELECT id, status FROM envios ORDER BY status DESC, id;\n\nALTER TYPE status_envio ADD VALUE 'devolvido';\nUPDATE envios SET status = 'devolvido' WHERE id = 4;   -- same transaction: 55P04"
+  "src": "6d1bc9f4c5dc",
+  "en": "SELECT enumlabel, enumsortorder FROM pg_enum WHERE enumtypid = 'shipping_status'::regtype ORDER BY enumsortorder;\n\n-- sorted by definition order, not alphabetically\nSELECT id, status FROM shipments ORDER BY status DESC, id;\n\nALTER TYPE shipping_status ADD VALUE 'devolvido';\nUPDATE shipments SET status = 'devolvido' WHERE id = 4;   -- same transaction: 55P04"
  },
  "c13-3/29:html": {
   "src": "06e45a1da3bf",
@@ -659,12 +659,12 @@
   "en": "New status, same transaction"
  },
  "c13-3/32:task": {
-  "src": "cbfaae650843",
-  "en": "<p>Add the value <code>'extraviado'</code> to the <code>status_envio</code> enum and, in the same script, insert a shipment (<code>id = 10</code>) with that status. The exercise runs in a transaction, so it should fail with <code>55P04</code>.</p>"
+  "src": "1844754de373",
+  "en": "<p>Add the value <code>'extraviado'</code> to the <code>shipping_status</code> enum and, in the same script, insert a shipment (<code>id = 10</code>) with that status. The exercise runs in a transaction, so it should fail with <code>55P04</code>.</p>"
  },
  "c13-3/32:hints/0": {
-  "src": "4258c30dc89d",
-  "en": "<code>ALTER TYPE status_envio ADD VALUE 'extraviado';</code> followed by the <code>INSERT</code>."
+  "src": "6c69b819fdc1",
+  "en": "<code>ALTER TYPE shipping_status ADD VALUE 'extraviado';</code> followed by the <code>INSERT</code>."
  },
  "c13-3/32/x0:html": {
   "src": "a95bea20c945",
@@ -707,8 +707,8 @@
   "en": "UNIQUE and the empty string"
  },
  "c13-4/5:sql": {
-  "src": "889d71b0f3a8",
-  "en": "CREATE TABLE contatos_medo (id int PRIMARY KEY, email text NOT NULL DEFAULT '' UNIQUE);\nINSERT INTO contatos_medo (id) VALUES (1);\nINSERT INTO contatos_medo (id) VALUES (2);   -- the second one without an email collides with the first"
+  "src": "48d886848a79",
+  "en": "CREATE TABLE contacts_fear (id int PRIMARY KEY, email text NOT NULL DEFAULT '' UNIQUE);\nINSERT INTO contacts_fear (id) VALUES (1);\nINSERT INTO contacts_fear (id) VALUES (2);   -- the second one without an email collides with the first"
  },
  "c13-4/6:html": {
   "src": "2d8e61f56347",
@@ -723,20 +723,20 @@
   "en": "Subscriptions active on April 30"
  },
  "c13-4/7:task": {
-  "src": "2c619de9d4c8",
-  "en": "<p>In <code>assinaturas</code>, compute two things about the subscriptions active on <code>2025-04-30</code> (started on or before that date, ending after it): how many there are (<code>ativas</code>) and the average discount among those that <strong>have</strong> a discount (<code>desconto_medio</code>, rounded to 2 places). One row, two columns.</p>"
+  "src": "f35b1bb5020c",
+  "en": "<p>In <code>subscriptions</code>, compute two things about the subscriptions active on <code>2025-04-30</code> (started on or before that date, ending after it): how many there are (<code>active_count</code>) and the average discount among those that <strong>have</strong> a discount (<code>avg_discount</code>, rounded to 2 places). One row, two columns.</p>"
  },
  "c13-4/7:hints/0": {
-  "src": "6e9a54aa1cf7",
-  "en": "Active: <code>inicio &lt;= '2025-04-30' AND fim &gt; '2025-04-30'</code>; here <code>9999-12-31</code> works as “no end”."
+  "src": "3c04caf8f5ec",
+  "en": "Active: <code>starts_at &lt;= '2025-04-30' AND ends_at &gt; '2025-04-30'</code>; here <code>9999-12-31</code> works as “no end”."
  },
  "c13-4/7:hints/1": {
-  "src": "296201fa7af4",
-  "en": "Discount: ignore the <code>-1</code>s with <code>nullif(desconto, -1)</code>."
+  "src": "4bb118a4c5c0",
+  "en": "Discount: ignore the <code>-1</code>s with <code>nullif(discount, -1)</code>."
  },
  "c13-4/7/x0:html": {
-  "src": "8d05e2963cbb",
-  "en": "<p>Notice that the magic value <code>9999-12-31</code> “works” in the active filter, and that's why it survives in so many systems: it breaks the <em>other</em> uses (length, “when does it end”, churn reports). The <code>-1</code> breaks even the simple case. If the column were <code>NULL</code> for “no discount”, <code>avg(desconto)</code> would already give the right result.</p>"
+  "src": "484a437dd615",
+  "en": "<p>Notice that the magic value <code>9999-12-31</code> “works” in the active filter, and that's why it survives in so many systems: it breaks the <em>other</em> uses (length, “when does it end”, churn reports). The <code>-1</code> breaks even the simple case. If the column were <code>NULL</code> for “no discount”, <code>avg(discount)</code> would already give the right result.</p>"
  },
  "c13-4/8:num": {
   "src": "97ca0730c880",
@@ -747,24 +747,24 @@
   "en": "Retire the magic values"
  },
  "c13-4/8:task": {
-  "src": "8d52b47ea523",
-  "en": "<p>In <code>assinaturas</code>: make <code>desconto</code> and <code>indicacao</code> nullable with no default, replace <code>-1</code> and <code>''</code> with <code>NULL</code>, and replace <code>fim = '9999-12-31'</code> with <code>'infinity'</code> (keeping <code>fim NOT NULL</code>, with default <code>'infinity'</code>).</p>"
+  "src": "8f68f31a7dca",
+  "en": "<p>In <code>subscriptions</code>: make <code>discount</code> and <code>referral</code> nullable with no default, replace <code>-1</code> and <code>''</code> with <code>NULL</code>, and replace <code>ends_at = '9999-12-31'</code> with <code>'infinity'</code> (keeping <code>ends_at NOT NULL</code>, with default <code>'infinity'</code>).</p>"
  },
  "c13-4/8:hints/1": {
-  "src": "5b6e4f210ef3",
-  "en": "The data: <code>UPDATE assinaturas SET desconto = nullif(desconto, -1), indicacao = nullif(indicacao, ''), fim = CASE WHEN fim = '9999-12-31' THEN 'infinity' ELSE fim END;</code>"
+  "src": "5b2dce624ce6",
+  "en": "The data: <code>UPDATE subscriptions SET discount = nullif(discount, -1), referral = nullif(referral, ''), ends_at = CASE WHEN ends_at = '9999-12-31' THEN 'infinity' ELSE ends_at END;</code>"
  },
  "c13-4/8/x0:html": {
-  "src": "bb117defe48c",
-  "en": "<p>With <code>'infinity'</code>, the active filter stays the same (<code>fim &gt; data</code>) and <code>fim - inicio</code> stops producing absurd numbers: subtracting with infinity raises an error, which is better than a wrong number, and forces the report to handle the case. In a real migration, the code that reads these columns changes too: every <code>WHERE desconto &lt;&gt; -1</code> scattered across the application becomes <code>WHERE desconto IS NOT NULL</code>.</p>"
+  "src": "809db0ec87d9",
+  "en": "<p>With <code>'infinity'</code>, the active filter stays the same (<code>ends_at &gt; date</code>) and <code>ends_at - starts_at</code> stops producing absurd numbers: subtracting with infinity raises an error, which is better than a wrong number, and forces the report to handle the case. In a real migration, the code that reads these columns changes too: every <code>WHERE discount &lt;&gt; -1</code> scattered across the application becomes <code>WHERE discount IS NOT NULL</code>.</p>"
  },
  "c13-4/9:text": {
   "src": "90dc8f661209",
   "en": "NOT IN with NULL"
  },
  "c13-4/10:html": {
-  "src": "55ac49546b5d",
-  "en": "<p>“Customers who never referred anyone”: the ones who don't appear in <code>indicado_por</code>. The literal translation has a serious problem:</p>"
+  "src": "4ae6f7606bab",
+  "en": "<p>“Customers who never referred anyone”: the ones who don't appear in <code>referred_by</code>. The literal translation has a serious problem:</p>"
  },
  "c13-4/11:title": {
   "src": "4e278459fc91",
@@ -779,37 +779,37 @@
   "en": "NOT EXISTS: the correct form"
  },
  "c13-4/14:html": {
-  "src": "d415db39f7af",
-  "en": "<p>Compare the plans: <code>NOT EXISTS</code> becomes an anti-join (here, <code>Hash Right Anti Join</code>: the hash table holds <code>clientes c</code>, the rows that may come out, and the subquery probes it, marking who referred someone; the rows left unmarked come out); <code>NOT IN</code> becomes a <code>Seq Scan</code> with <code>Filter: (NOT (ANY (... (hashed SubPlan ...))))</code>.</p>"
+  "src": "9b2bca2255a3",
+  "en": "<p>Compare the plans: <code>NOT EXISTS</code> becomes an anti-join (here, <code>Hash Right Anti Join</code>: the hash table holds <code>customers c</code>, the rows that may come out, and the subquery probes it, marking who referred someone; the rows left unmarked come out); <code>NOT IN</code> becomes a <code>Seq Scan</code> with <code>Filter: (NOT (ANY (... (hashed SubPlan ...))))</code>.</p>"
  },
  "c13-4/15:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
  "c13-4/15:question": {
-  "src": "97266f7337f7",
-  "en": "The query <code>SELECT * FROM produtos WHERE id NOT IN (SELECT produto_id FROM itens_pedido)</code> works today. What could make it start returning zero rows tomorrow, without anyone changing the query?"
+  "src": "3ed8aaa0948a",
+  "en": "The query <code>SELECT * FROM products WHERE id NOT IN (SELECT product_id FROM order_items)</code> works today. What could make it start returning zero rows tomorrow, without anyone changing the query?"
  },
  "c13-4/15:why": {
-  "src": "423e674d5bb9",
+  "src": "1635e2f01c71",
   "en": "<p>A single NULL in the subquery is enough for <code>NOT IN</code> to never be true. Indexes and plans don't change the result (the planner can only swap the plan for an equivalent one). That's why <code>NOT IN (subquery)</code> is dangerous even when the column is <code>NOT NULL</code> today: the query's correctness depends on a constraint that lives somewhere else.</p>",
   "allow": "code"
  },
  "c13-4/15:options/A": {
-  "src": "b414c1907ae1",
-  "en": "A new index on <code>itens_pedido(produto_id)</code>."
+  "src": "908f2ef3988e",
+  "en": "A new index on <code>order_items(product_id)</code>."
  },
  "c13-4/15:options/B": {
   "src": "b0cf45f27b50",
   "en": "An <code>ANALYZE</code> that changes the plan."
  },
  "c13-4/15:options/C": {
-  "src": "8229e911f78c",
-  "en": "A migration that makes <code>produto_id</code> nullable and a row with a NULL <code>produto_id</code>."
+  "src": "3a16cccfe05d",
+  "en": "A migration that makes <code>product_id</code> nullable and a row with a NULL <code>product_id</code>."
  },
  "c13-4/15:options/D": {
-  "src": "f87ed1ec118a",
-  "en": "More than 1000 rows in <code>itens_pedido</code>."
+  "src": "acdf015574f6",
+  "en": "More than 1000 rows in <code>order_items</code>."
  },
  "c13-4/16:num": {
   "src": "7b2ad5d56360",
@@ -820,16 +820,16 @@
   "en": "Who never referred anyone"
  },
  "c13-4/16:task": {
-  "src": "8e7bb13ba948",
-  "en": "<p>List the <code>id</code> and <code>nome</code> of the customers who didn't refer any other customer (nobody has an <code>indicado_por</code> equal to their <code>id</code>).</p>"
+  "src": "7c5f6cf2bca8",
+  "en": "<p>List the <code>id</code> and <code>name</code> of the customers who didn't refer any other customer (nobody has an <code>referred_by</code> equal to their <code>id</code>).</p>"
  },
  "c13-4/16:hints/0": {
-  "src": "fef4701f2f49",
-  "en": "The starting query returns zero rows because of the NULLs in <code>indicado_por</code>."
+  "src": "4a9a43fceb00",
+  "en": "The starting query returns zero rows because of the NULLs in <code>referred_by</code>."
  },
  "c13-4/16/x0:html": {
-  "src": "5584e27c5f88",
-  "en": "<p>Another fix that works is filtering out the NULLs: <code>NOT IN (SELECT indicado_por FROM clientes WHERE indicado_por IS NOT NULL)</code>. It gives the right result but still has the worse plan and depends on someone remembering the filter. A simple code review rule: <code>NOT IN</code> only with literal lists; with a subquery, <code>NOT EXISTS</code>.</p>"
+  "src": "3a13e6f459a8",
+  "en": "<p>Another fix that works is filtering out the NULLs: <code>NOT IN (SELECT referred_by FROM customers WHERE referred_by IS NOT NULL)</code>. It gives the right result but still has the worse plan and depends on someone remembering the filter. A simple code review rule: <code>NOT IN</code> only with literal lists; with a subquery, <code>NOT EXISTS</code>.</p>"
  },
  "c13-5:title": {
   "src": "657dd8c9699e",
@@ -860,7 +860,7 @@
   "en": "The end of March, written in four ways, and the April report, which starts at midnight on the 1st. The two orders without a number are imagined, to test the turn of the month."
  },
  "c13-5/5:html": {
-  "src": "0250f606eb15",
+  "src": "d39b3ba11cab",
   "en": "<p>The half-open interval (<code>&gt;= start AND &lt; end</code>) is the only form that partitions time with no gaps and no overlap, and it's the same convention as <code>[)</code> ranges.</p>",
   "allow": "code"
  },
@@ -886,8 +886,8 @@
   "en": "All of February"
  },
  "c13-5/7:task": {
-  "src": "3c9cfcc8f107",
-  "en": "<p>How many orders were placed in February 2025 (Brasília time)? One column, <code>pedidos</code>.</p>",
+  "src": "b1f1c2f7180c",
+  "en": "<p>How many orders were placed in February 2025 (Brasília time)? One column, <code>orders</code>.</p>",
   "allow": "portuguese"
  },
  "c13-5/7:hints/0": {
@@ -895,8 +895,8 @@
   "en": "The starting code misses February 28, except for midnight."
  },
  "c13-5/7/x0:html": {
-  "src": "ac3e9989c1a5",
-  "en": "<p>For recurring periods (months, quarters), compute the end from the start, <code>criado_em &lt; '2025-02-01'::timestamptz + interval '1 month'</code>, instead of writing out the last day: you don't need to remember how many days each month has. Or use a range: <code>criado_em &lt;@ tstzrange('2025-02-01', '2025-03-01')</code>.</p>"
+  "src": "b24d046b5603",
+  "en": "<p>For recurring periods (months, quarters), compute the end from the start, <code>created_at &lt; '2025-02-01'::timestamptz + interval '1 month'</code>, instead of writing out the last day: you don't need to remember how many days each month has. Or use a range: <code>created_at &lt;@ tstzrange('2025-02-01', '2025-03-01')</code>.</p>"
  },
  "c13-5/8:text": {
   "src": "b18e3dc738c6",
@@ -915,12 +915,12 @@
   "en": "MySQL"
  },
  "c13-5/10:text": {
-  "src": "0767ca76594f",
-  "en": "-- \"the most expensive product in each category\": the name comes from an arbitrary row\nSELECT categoria_id, nome, MAX(preco) FROM produtos GROUP BY categoria_id;"
+  "src": "f4e5fe04ce77",
+  "en": "-- \"the most expensive product in each category\": the name comes from an arbitrary row\nSELECT category_id, name, MAX(price) FROM products GROUP BY category_id;"
  },
  "c13-5/11:html": {
-  "src": "a55d7ee1ea4b",
-  "en": "<p>PostgreSQL rejects it with <code>42803</code>, as we saw in the chapter on logical order. But the version that compiles hides the same bug: replacing <code>nome</code> with <code>max(nome)</code> “to make it pass”:</p>"
+  "src": "049be716a7fd",
+  "en": "<p>PostgreSQL rejects it with <code>42803</code>, as we saw in the chapter on logical order. But the version that compiles hides the same bug: replacing <code>name</code> with <code>max(name)</code> “to make it pass”:</p>"
  },
  "c13-5/12:title": {
   "src": "31d3111675e6",
@@ -943,16 +943,16 @@
   "en": "The most expensive, for real"
  },
  "c13-5/15:task": {
-  "src": "589ecb487c80",
-  "en": "<p>For each category, show the most expensive <strong>active</strong> product, with <code>categoria_id</code>, <code>nome</code> and <code>preco</code> from the same row. Price tie: lowest <code>id</code>.</p>"
+  "src": "03da76d063dc",
+  "en": "<p>For each category, show the most expensive <strong>active</strong> product, with <code>category_id</code>, <code>name</code> and <code>price</code> from the same row. Price tie: lowest <code>id</code>.</p>"
  },
  "c13-5/15:hints/0": {
-  "src": "bb16b28ca490",
-  "en": "<code>DISTINCT ON (categoria_id)</code> with <code>ORDER BY categoria_id, preco DESC, id</code>."
+  "src": "d14523159b52",
+  "en": "<code>DISTINCT ON (category_id)</code> with <code>ORDER BY category_id, price DESC, id</code>."
  },
  "c13-5/15/x0:html": {
-  "src": "14c8bd6afa2b",
-  "en": "<p>The portable version: <code>SELECT categoria_id, nome, preco FROM (SELECT *, row_number() OVER (PARTITION BY categoria_id ORDER BY preco DESC, id) AS rn FROM produtos WHERE ativo) t WHERE rn = 1</code>. A third one that sometimes shows up: joining with <code>(SELECT categoria_id, max(preco) …)</code> on the (category, price) pair; it returns <em>all</em> the tied rows, which may or may not be what you want, and needs an explicit tie-breaker if it isn't.</p>"
+  "src": "a1e3620427f7",
+  "en": "<p>The portable version: <code>SELECT category_id, name, price FROM (SELECT *, row_number() OVER (PARTITION BY category_id ORDER BY price DESC, id) AS rn FROM products WHERE active) t WHERE rn = 1</code>. A third one that sometimes shows up: joining with <code>(SELECT category_id, max(price) …)</code> on the (category, price) pair; it returns <em>all</em> the tied rows, which may or may not be what you want, and needs an explicit tie-breaker if it isn't.</p>"
  },
  "c13-5/16:text": {
   "src": "5fba8780c49e",
@@ -979,16 +979,16 @@
   "en": "Customers with a canceled order"
  },
  "c13-5/20:task": {
-  "src": "74e2c7960e47",
-  "en": "<p>List the <code>id</code> and <code>nome</code> of the customers who have at least one order with status <code>'cancelado'</code>, using the form that stops at the first order found.</p>"
+  "src": "1cc190aef0de",
+  "en": "<p>List the <code>id</code> and <code>name</code> of the customers who have at least one order with status <code>'cancelado'</code>, using the form that stops at the first order found.</p>"
  },
  "c13-5/20:hints/0": {
-  "src": "4e79046b96b0",
-  "en": "Semi-join: <code>WHERE EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id AND p.status = 'cancelado')</code>."
+  "src": "1eb16f1036d4",
+  "en": "Semi-join: <code>WHERE EXISTS (SELECT 1 FROM orders p WHERE p.customer_id = c.id AND p.status = 'cancelado')</code>."
  },
  "c13-5/20/x0:html": {
-  "src": "9210bbf7115b",
-  "en": "<p>Run <code>EXPLAIN</code> on your version: with <code>EXISTS</code>, the plan shows a <code>Semi Join</code> (or a <code>Hash Join</code> over the distinct customers). A plain <code>JOIN</code> with <code>DISTINCT</code> also gives the right result, but produces one row per canceled order before deduplicating. <code>IN (SELECT cliente_id FROM pedidos WHERE status = 'cancelado')</code> is equivalent to <code>EXISTS</code> and also becomes a semi-join; the NULL problem only affects <code>NOT IN</code>.</p>"
+  "src": "b8bfdb303d61",
+  "en": "<p>Run <code>EXPLAIN</code> on your version: with <code>EXISTS</code>, the plan shows a <code>Semi Join</code> (or a <code>Hash Join</code> over the distinct customers). A plain <code>JOIN</code> with <code>DISTINCT</code> also gives the right result, but produces one row per canceled order before deduplicating. <code>IN (SELECT customer_id FROM orders WHERE status = 'cancelado')</code> is equivalent to <code>EXISTS</code> and also becomes a semi-join; the NULL problem only affects <code>NOT IN</code>.</p>"
  },
  "c13-5/21:text": {
   "src": "ee9898f98d94",
@@ -1003,8 +1003,8 @@
   "en": "One join, three aggregates, one of them inflated"
  },
  "c13-5/24:html": {
-  "src": "867166c90f54",
-  "en": "<p>The first query's <code>total_pago</code> is much larger than the real amount: each payment was repeated once per item in the order, because the join with <code>itens_pedido</code> multiplied the rows before the sum (the <em>fan-out</em>, which the <a href=\"#c05-5\">figure in chapter 5</a> lets you see row by row). The <code>count(DISTINCT p.id)</code> “worked”, which gives false confidence: someone saw that the order count matched and assumed the rest did too. The rule: <strong>aggregate each 1:N relation separately, at its own grain, and only then join</strong>. Each subquery (or CTE, or <code>LATERAL</code>) produces one row per customer, and the final join is 1:1:</p>"
+  "src": "a6aec716e749",
+  "en": "<p>The first query's <code>total_paid</code> is much larger than the real amount: each payment was repeated once per item in the order, because the join with <code>order_items</code> multiplied the rows before the sum (the <em>fan-out</em>, which the <a href=\"#c05-5\">figure in chapter 5</a> lets you see row by row). The <code>count(DISTINCT p.id)</code> “worked”, which gives false confidence: someone saw that the order count matched and assumed the rest did too. The rule: <strong>aggregate each 1:N relation separately, at its own grain, and only then join</strong>. Each subquery (or CTE, or <code>LATERAL</code>) produces one row per customer, and the final join is 1:1:</p>"
  },
  "c13-5/25:title": {
   "src": "e1ce03b57cb2",
@@ -1023,20 +1023,20 @@
   "en": "Undo the fan-out"
  },
  "c13-5/27:task": {
-  "src": "bab6a5915c5c",
-  "en": "<p>For each customer, <strong>including those who never bought anything</strong>, show the <code>id</code>, the number of orders (<code>pedidos</code>), the sum of payments with <code>pago_em</code> filled in (<code>total_pago</code>) and the number of reviews they wrote (<code>avaliacoes</code>), with 0 wherever there is nothing.</p>"
+  "src": "f429bfcc254d",
+  "en": "<p>For each customer, <strong>including those who never bought anything</strong>, show the <code>id</code>, the number of orders (<code>orders</code>), the sum of payments with <code>paid_at</code> filled in (<code>total_paid</code>) and the number of reviews they wrote (<code>reviews</code>), with 0 wherever there is nothing.</p>"
  },
  "c13-5/27:hints/0": {
-  "src": "8974328fdec7",
-  "en": "Three 1:N relations from the customer: orders, payments (via orders) and reviews. Aggregate each one by <code>cliente_id</code> before joining."
+  "src": "feec3f275ca2",
+  "en": "Three 1:N relations from the customer: orders, payments (via orders) and reviews. Aggregate each one by <code>customer_id</code> before joining."
  },
  "c13-5/27:hints/1": {
-  "src": "40ead9b63400",
-  "en": "Start from <code>clientes</code> and use <code>LEFT JOIN</code> and <code>coalesce(…, 0)</code> for all three."
+  "src": "6066fc4d6f75",
+  "en": "Start from <code>customers</code> and use <code>LEFT JOIN</code> and <code>coalesce(…, 0)</code> for all three."
  },
  "c13-5/27/x0:html": {
-  "src": "2f4f22cb336f",
-  "en": "<p>The version with everything in one join (<code>pedidos JOIN pagamentos LEFT JOIN avaliacoes</code>) would multiply each payment by the customer's number of reviews, and each review by the number of payments: a per-customer Cartesian product between two independent relations. A quick test to catch fan-out in code review: run the query with and without each join and see whether any aggregate changes when it shouldn't.</p>"
+  "src": "c42692e2efff",
+  "en": "<p>The version with everything in one join (<code>orders JOIN payments LEFT JOIN reviews</code>) would multiply each payment by the customer's number of reviews, and each review by the number of payments: a per-customer Cartesian product between two independent relations. A quick test to catch fan-out in code review: run the query with and without each join and see whether any aggregate changes when it shouldn't.</p>"
  },
  "c13-6:title": {
   "src": "70bf92835070",
@@ -1068,13 +1068,13 @@
   "en": "TABLESAMPLE"
  },
  "c13-6/6:html": {
-  "src": "b74790aa5a76",
+  "src": "534cce14f83b",
   "en": "<p>Both samples come close to 1% of the 120 thousand rows (the <code>SYSTEM</code> one varies more, because it picks whole pages), but the <code>SYSTEM</code> sample comes from a handful of pages, while the <code>BERNOULLI</code> one spreads its rows across hundreds of them. (<code>ctid</code> is the row's physical address, <code>(page, position)</code>; the <code>ctid::text::point</code> trick extracts the page.) Look at the <code>Buffers</code> in the <code>EXPLAIN</code>: <code>SYSTEM</code> reads eight pages.</p>",
   "allow": "code"
  },
  "c13-6/7:title": {
-  "src": "6a5dbed5ae16",
-  "en": "The 1,154 pages of acessos and the draw"
+  "src": "f05a2d2ce023",
+  "en": "The 1,154 pages of access_log and the draw"
  },
  "c13-6/7:caption": {
   "src": "325ed996e50b",
@@ -1093,8 +1093,8 @@
   "en": "You want to estimate the proportion of accesses with errors in a 2-billion-row table, where errors happen in bursts (several in a row, stored in neighboring pages). Which sampling gives a reliable estimate without having to sort the table?"
  },
  "c13-6/9:why": {
-  "src": "fc515ea11e8c",
-  "en": "<p><code>SYSTEM</code> picks pages: if a burst of errors occupies a few pages, the sample gets the whole burst or nothing, and the variance of the estimate explodes. <code>BERNOULLI</code> reads everything but picks row by row. <code>ORDER BY random()</code> would give an equally good sample, but it would have to assign a number to each of the 2 billion rows and sort them. <code>id % 1000</code> is systematic and may coincide with some periodic pattern in the data (as happens in the <code>acessos</code> table itself, whose status is a function of <code>id</code>).</p>"
+  "src": "dcb9823fd51e",
+  "en": "<p><code>SYSTEM</code> picks pages: if a burst of errors occupies a few pages, the sample gets the whole burst or nothing, and the variance of the estimate explodes. <code>BERNOULLI</code> reads everything but picks row by row. <code>ORDER BY random()</code> would give an equally good sample, but it would have to assign a number to each of the 2 billion rows and sort them. <code>id % 1000</code> is systematic and may coincide with some periodic pattern in the data (as happens in the <code>access_log</code> table itself, whose status is a function of <code>id</code>).</p>"
  },
  "c13-6/9:options/A": {
   "src": "7ea7bd9a339a",
@@ -1113,12 +1113,12 @@
   "en": "Estimating from a sample"
  },
  "c13-6/10:task": {
-  "src": "f4a23c77c7dd",
-  "en": "<p>Estimate the percentage of accesses with status 404 using a 5% <code>BERNOULLI</code> sample with <code>REPEATABLE (7)</code>. One row with two columns: <code>amostra</code> (rows in the sample) and <code>pct_404</code> (percentage in the sample, with 2 decimal places).</p>"
+  "src": "f55f6c91b414",
+  "en": "<p>Estimate the percentage of accesses with status 404 using a 5% <code>BERNOULLI</code> sample with <code>REPEATABLE (7)</code>. One row with two columns: <code>sample</code> (rows in the sample) and <code>pct_404</code> (percentage in the sample, with 2 decimal places).</p>"
  },
  "c13-6/10/x0:html": {
-  "src": "d8cf3bb7a3e9",
-  "en": "<p>Compare with the exact value (<code>SELECT round(100.0 * avg((status = 404)::int), 2) FROM acessos</code>): the estimate is off by a few tenths of a percentage point, while processing 5% of the rows. For large tables, the I/O gain comes from <code>SYSTEM</code>, which reads fewer pages; <code>BERNOULLI</code> still reads the whole table, but only the sampled rows move on to the expensive stages of the query (joins, aggregations, functions).</p>"
+  "src": "2d9069376361",
+  "en": "<p>Compare with the exact value (<code>SELECT round(100.0 * avg((status = 404)::int), 2) FROM access_log</code>): the estimate is off by a few tenths of a percentage point, while processing 5% of the rows. For large tables, the I/O gain comes from <code>SYSTEM</code>, which reads fewer pages; <code>BERNOULLI</code> still reads the whole table, but only the sampled rows move on to the expensive stages of the query (joins, aggregations, functions).</p>"
  },
  "c13-6/11:text": {
   "src": "fb2ed94e3bf5",
@@ -1141,8 +1141,8 @@
   "en": "Trigram index"
  },
  "c13-6/16:html": {
-  "src": "a3504d05186f",
-  "en": "<p>Now the plan is a <code>Bitmap Index Scan</code> on the trigram index. The trigrams with a space are for the start and the end of a word; on the side where the <code>%</code> touches the word, the database doesn't ask for its trigram (here, <code>17</code> followed by a space), because <code>/produtos/170</code> would match too. The same index serves <code>ILIKE</code>, regular expressions (<code>~</code>, <code>~*</code>) and similarity search (<code>%</code>, <code>similarity()</code>), which tolerates typos. It doesn't solve everything: patterns shorter than 3 characters don't produce useful trigrams, the index is large and expensive to maintain on heavily written columns, and “search” in the linguistic sense (plurals, accents, relevance, multiple words) is a job for full-text search (<code>tsvector</code>, <code>tsquery</code>), the subject of <a href=\"#c10-7\">chapter 10</a>.</p>"
+  "src": "d3d2c6bf4f1a",
+  "en": "<p>Now the plan is a <code>Bitmap Index Scan</code> on the trigram index. The trigrams with a space are for the start and the end of a word; on the side where the <code>%</code> touches the word, the database doesn't ask for its trigram (here, <code>17</code> followed by a space), because <code>/products/170</code> would match too. The same index serves <code>ILIKE</code>, regular expressions (<code>~</code>, <code>~*</code>) and similarity search (<code>%</code>, <code>similarity()</code>), which tolerates typos. It doesn't solve everything: patterns shorter than 3 characters don't produce useful trigrams, the index is large and expensive to maintain on heavily written columns, and “search” in the linguistic sense (plurals, accents, relevance, multiple words) is a job for full-text search (<code>tsvector</code>, <code>tsquery</code>), the subject of <a href=\"#c10-7\">chapter 10</a>.</p>"
  },
  "c13-6/17:label": {
   "src": "13919213daf3",
@@ -1165,15 +1165,15 @@
   "en": "Indexed substring search"
  },
  "c13-6/18:task": {
-  "src": "81f9e55fcfb5",
-  "en": "<p>The query below reads the whole <code>acessos</code> table. Create an index that lets PostgreSQL serve it without a seq scan.</p>\n    <p><code>SELECT id FROM acessos WHERE path LIKE '%/produtos/17%';</code></p>"
+  "src": "1ef22217edbb",
+  "en": "<p>The query below reads the whole <code>access_log</code> table. Create an index that lets PostgreSQL serve it without a seq scan.</p>\n    <p><code>SELECT id FROM access_log WHERE path LIKE '%/produtos/17%';</code></p>"
  },
  "c13-6/18:hints/0": {
   "src": "d2f2b510a156",
   "en": "A B-tree can't serve a leading wildcard. Which extension indexes pieces of text?"
  },
  "c13-6/18/x0:html": {
-  "src": "a978975ef886",
+  "src": "e2c7ccb63a82",
   "en": "<p>The operator class <code>gin_trgm_ops</code> is what connects the index to the <code>LIKE</code>/<code>ILIKE</code>/<code>~</code> operators. There's also <code>gist_trgm_ops</code>, smaller and slower to search, which supports ordering by distance (<code>ORDER BY path &lt;-&gt; 'text' LIMIT 10</code>, “the most similar”). Notice that <code>'/produtos/1%'</code> would also match 10 through 19: the index doesn't change the pattern's semantics.</p>",
   "allow": "code"
  },
@@ -1182,16 +1182,16 @@
   "en": "A function on the indexed column"
  },
  "c13-6/20:html": {
-  "src": "40f43cc93c7c",
-  "en": "<p>The index on <code>acessos(email)</code> stores the emails as they were written (with uppercase letters). A search that normalizes the column in the <code>WHERE</code> can't use it, because the index doesn't have <code>lower(email)</code>:</p>"
+  "src": "4671b384d470",
+  "en": "<p>The index on <code>access_log(email)</code> stores the emails as they were written (with uppercase letters). A search that normalizes the column in the <code>WHERE</code> can't use it, because the index doesn't have <code>lower(email)</code>:</p>"
  },
  "c13-6/21:title": {
   "src": "73e57fe36d55",
   "en": "lower() on the column: the index doesn't help"
  },
  "c13-6/22:html": {
-  "src": "2fb37b28a9a5",
-  "en": "<p>The first one uses the index; the second goes back to a seq scan. The general rule: the planner uses an index when the expression in the <code>WHERE</code> is the same as the index's. The ways out are creating an expression index (<code>CREATE INDEX ON acessos (lower(email))</code>), normalizing the data on write (always store lowercase, with <code>CHECK (email = lower(email))</code>), or using <code>citext</code>. The most common case with dates is even trickier:</p>"
+  "src": "e30e143b8373",
+  "en": "<p>The first one uses the index; the second goes back to a seq scan. The general rule: the planner uses an index when the expression in the <code>WHERE</code> is the same as the index's. The ways out are creating an expression index (<code>CREATE INDEX ON access_log (lower(email))</code>), normalizing the data on write (always store lowercase, with <code>CHECK (email = lower(email))</code>), or using <code>citext</code>. The most common case with dates is even trickier:</p>"
  },
  "c13-6/23:title": {
   "src": "44f5fb736a7e",
@@ -1206,16 +1206,16 @@
   "en": "The index stores the column, not a function of it. With the function, every row has to be computed; with the range, the two ends are enough."
  },
  "c13-6/25:html": {
-  "src": "f8b7be40560f",
-  "en": "<p>The version with the cast reads everything; the version with the range uses the index on <code>criado_em</code>. An index helps when the question becomes one continuous stretch of its order. When it does not, there are two ways out: change the question, as with the range, or create an index in the order of the question, as with <code>lower(email)</code>. With the date, the second way does not even exist:</p>"
+  "src": "5b36207a65d4",
+  "en": "<p>The version with the cast reads everything; the version with the range uses the index on <code>created_at</code>. An index helps when the question becomes one continuous stretch of its order. When it does not, there are two ways out: change the question, as with the range, or create an index in the order of the question, as with <code>lower(email)</code>. With the date, the second way does not even exist:</p>"
  },
  "c13-6/26:title": {
   "src": "fe4f39687be6",
   "en": "You can't index timestamptz::date"
  },
  "c13-6/27:html": {
-  "src": "2fcd2a6dec14",
-  "en": "<p><code>42P17</code>: converting <code>timestamptz</code> to <code>date</code> depends on the session's <code>TimeZone</code> (the same instant is the 10th in São Paulo and the 11th in Tokyo), so it isn't <code>IMMUTABLE</code>, and functions in indexes have to be. You can index <code>(criado_em AT TIME ZONE 'America/Sao_Paulo')::date</code>, which is immutable because it pins the time zone, but the query has to use exactly that expression. Rewriting it as a range is almost always better: a single index serves every granularity (day, hour, month).</p>",
+  "src": "b949eb876750",
+  "en": "<p><code>42P17</code>: converting <code>timestamptz</code> to <code>date</code> depends on the session's <code>TimeZone</code> (the same instant is the 10th in São Paulo and the 11th in Tokyo), so it isn't <code>IMMUTABLE</code>, and functions in indexes have to be. You can index <code>(created_at AT TIME ZONE 'America/Sao_Paulo')::date</code>, which is immutable because it pins the time zone, but the query has to use exactly that expression. Rewriting it as a range is almost always better: a single index serves every granularity (day, hour, month).</p>",
   "allow": "portuguese"
  },
  "c13-6/28:label": {
@@ -1239,8 +1239,8 @@
   "en": "Case-insensitive email"
  },
  "c13-6/29:task": {
-  "src": "6c37d9c05c69",
-  "en": "<p>The application looks up accesses by email ignoring case: <code>SELECT id FROM acessos WHERE lower(email) = 'u4321@exemplo.com';</code>. Create the index that lets this query run without a seq scan, without changing the query.</p>"
+  "src": "5e2408a1b15b",
+  "en": "<p>The application looks up accesses by email ignoring case: <code>SELECT id FROM access_log WHERE lower(email) = 'u4321@exemplo.com';</code>. Create the index that lets this query run without a seq scan, without changing the query.</p>"
  },
  "c13-6/29:hints/0": {
   "src": "12d1649aba85",
@@ -1259,8 +1259,8 @@
   "en": "One day's accesses, with an index"
  },
  "c13-6/30:task": {
-  "src": "e17087df0754",
-  "en": "<p>Count the accesses on March 10, 2025 (Brasília time) in a way that lets the index on <code>acessos(criado_em)</code> be used. One column, <code>acessos</code>. Check with <code>EXPLAIN</code> that there's no seq scan.</p>",
+  "src": "739bd2adcd7a",
+  "en": "<p>Count the accesses on March 10, 2025 (Brasília time) in a way that lets the index on <code>access_log(created_at)</code> be used. One column, <code>access_log</code>. Check with <code>EXPLAIN</code> that there's no seq scan.</p>",
   "allow": "portuguese"
  },
  "c13-6/30:hints/0": {
@@ -1289,24 +1289,24 @@
   "en": "The view freezes the asterisk"
  },
  "c13-7/2:sql": {
-  "src": "d724b11e9b5a",
-  "en": "CREATE TABLE clientes_v (id int PRIMARY KEY, nome text);\nINSERT INTO clientes_v VALUES (1, 'Ana');\nCREATE VIEW v_clientes AS SELECT * FROM clientes_v;\n\nALTER TABLE clientes_v ADD COLUMN email text;\nUPDATE clientes_v SET email = 'ana@exemplo.com';\n\nSELECT * FROM v_clientes;                 -- the new column doesn't show up\nSELECT pg_get_viewdef('v_clientes');      -- the * became a fixed list"
+  "src": "29ad5e026b49",
+  "en": "CREATE TABLE customers_v (id int PRIMARY KEY, name text);\nINSERT INTO customers_v VALUES (1, 'Ana');\nCREATE VIEW v_customers AS SELECT * FROM customers_v;\n\nALTER TABLE customers_v ADD COLUMN email text;\nUPDATE customers_v SET email = 'ana@exemplo.com';\n\nSELECT * FROM v_customers;                 -- the new column doesn't show up\nSELECT pg_get_viewdef('v_customers');      -- the * became a fixed list"
  },
  "c13-7/3:title": {
   "src": "59cdf82bb29c",
   "en": "And now the column can't be dropped"
  },
  "c13-7/4:html": {
-  "src": "c0f24e1e28a2",
-  "en": "<p>The view depends on <code>apelido</code>, even though nobody uses it, and <code>DROP COLUMN</code> fails with <code>2BP01</code> (<code>dependent_objects_still_exist</code>). In application code, the problems are different: large columns (<code>jsonb</code>, text, <code>bytea</code>) travel for no reason (and get pulled out of TOAST, which is expensive); the column order changes and breaks code that reads by position; a new column with sensitive data starts going to the log and the API; and the planner loses the <em>index-only scan</em>, which is only possible when the index contains every requested column:</p>"
+  "src": "35a7dcd7ec5a",
+  "en": "<p>The view depends on <code>nickname</code>, even though nobody uses it, and <code>DROP COLUMN</code> fails with <code>2BP01</code> (<code>dependent_objects_still_exist</code>). In application code, the problems are different: large columns (<code>jsonb</code>, text, <code>bytea</code>) travel for no reason (and get pulled out of TOAST, which is expensive); the column order changes and breaks code that reads by position; a new column with sensitive data starts going to the log and the API; and the planner loses the <em>index-only scan</em>, which is only possible when the index contains every requested column:</p>"
  },
  "c13-7/5:title": {
   "src": "696b803c8064",
   "en": "SELECT * prevents index-only scans"
  },
  "c13-7/6:html": {
-  "src": "f9925c7db4c4",
-  "en": "<p>Asking only for <code>criado_em</code>, the plan is an <code>Index Only Scan</code>: the index has everything the query needs, and the heap is visited only for pages the <a href=\"#c14-5\">visibility map</a> hasn't yet marked as all-visible (after a <code>VACUUM</code>, almost none). With <code>*</code>, it becomes an <code>Index Scan</code>, and every index entry requires a visit to the heap. List the columns the code uses.</p>"
+  "src": "278d19b107ce",
+  "en": "<p>Asking only for <code>created_at</code>, the plan is an <code>Index Only Scan</code>: the index has everything the query needs, and the heap is visited only for pages the <a href=\"#c14-5\">visibility map</a> hasn't yet marked as all-visible (after a <code>VACUUM</code>, almost none). With <code>*</code>, it becomes an <code>Index Scan</code>, and every index entry requires a visit to the heap. List the columns the code uses.</p>"
  },
  "c13-7/7:num": {
   "src": "8a0f7bbbeccf",
@@ -1317,16 +1317,16 @@
   "en": "The hidden dependency"
  },
  "c13-7/7:task": {
-  "src": "a521a36e3d80",
-  "en": "<p>Create a view <code>v_cupons</code> as <code>SELECT * FROM cupons_char</code> and then try to drop the <code>desconto</code> column from <code>cupons_char</code>. It should fail with <code>2BP01</code>.</p>"
+  "src": "940aea701f08",
+  "en": "<p>Create a view <code>v_coupons</code> as <code>SELECT * FROM coupons_char</code> and then try to drop the <code>discount</code> column from <code>coupons_char</code>. It should fail with <code>2BP01</code>.</p>"
  },
  "c13-7/7:hints/0": {
   "src": "24d79d5bd73c",
   "en": "Two statements: <code>CREATE VIEW</code> and <code>ALTER TABLE … DROP COLUMN</code>."
  },
  "c13-7/7/x0:html": {
-  "src": "24e151ae291e",
-  "en": "<p><code>DROP COLUMN … CASCADE</code> would drop the view along with it, which is rarely what you want in production (and it may take other views that depend on it). To see what depends on a column before touching it: <code>SELECT * FROM pg_depend WHERE refobjid = 'cupons_char'::regclass</code>, or the <code>information_schema.view_column_usage</code> view.</p>"
+  "src": "f430d93ddd69",
+  "en": "<p><code>DROP COLUMN … CASCADE</code> would drop the view along with it, which is rarely what you want in production (and it may take other views that depend on it). To see what depends on a column before touching it: <code>SELECT * FROM pg_depend WHERE refobjid = 'coupons_char'::regclass</code>, or the <code>information_schema.view_column_usage</code> view.</p>"
  },
  "c13-7/8:text": {
   "src": "0b806fffed72",
@@ -1341,8 +1341,8 @@
   "en": "A vulnerable function"
  },
  "c13-7/11:html": {
-  "src": "0fd8dadd6841",
-  "en": "<p>The term <code>x' OR '1'='1</code> closes the quote, adds an always-true condition and reopens the quote that the function closes: the query executed is <code>WHERE nome = 'x' OR '1'='1'</code>, and every customer comes back.</p>"
+  "src": "d0034a6a981f",
+  "en": "<p>The term <code>x' OR '1'='1</code> closes the quote, adds an always-true condition and reopens the quote that the function closes: the query executed is <code>WHERE name = 'x' OR '1'='1'</code>, and every customer comes back.</p>"
  },
  "c13-7/12:title": {
   "src": "9dc3281027d0",
@@ -1353,8 +1353,8 @@
   "en": "Type whatever you like in place of the name. In orange, what came from outside: glued in, it goes through the parser; as a parameter, it doesn't."
  },
  "c13-7/13:html": {
-  "src": "4a5355cc4c05",
-  "en": "<p>In this function the damage stays within reach of a <code>SELECT</code> (reading what it shouldn't, including from other tables with <code>UNION</code>), because <code>RETURN QUERY EXECUTE</code> refuses more than one statement. In an application that concatenates and sends the text straight through, a term like <code>x'; DROP TABLE clientes; --</code> executes, and the damage depends on the user's privileges. The fix inside the database: pass values as parameters (<code>EXECUTE … USING</code>) or quote them with <code>format('%L')</code>; dynamic identifiers (a column or table name) with <code>format('%I')</code>, which should never receive free text without an allowlist:</p>"
+  "src": "03d2af510763",
+  "en": "<p>In this function the damage stays within reach of a <code>SELECT</code> (reading what it shouldn't, including from other tables with <code>UNION</code>), because <code>RETURN QUERY EXECUTE</code> refuses more than one statement. In an application that concatenates and sends the text straight through, a term like <code>x'; DROP TABLE customers; --</code> executes, and the damage depends on the user's privileges. The fix inside the database: pass values as parameters (<code>EXECUTE … USING</code>) or quote them with <code>format('%L')</code>; dynamic identifiers (a column or table name) with <code>format('%I')</code>, which should never receive free text without an allowlist:</p>"
  },
  "c13-7/14:title": {
   "src": "97624f7e54ee",
@@ -1373,8 +1373,8 @@
   "en": "TypeScript"
  },
  "c13-7/16:text": {
-  "src": "8bda2e172a59",
-  "en": "// Vulnerable: the value becomes part of the SQL text\nawait db.query(`SELECT * FROM clientes WHERE nome = '${req.query.nome}'`);\n\n// Correct: the SQL text is fixed, the value goes separately (extended protocol, $1)\nawait db.query('SELECT id, nome FROM clientes WHERE nome = $1', [req.query.nome]);\n\n// Dynamic identifier (sort order chosen by the user): an allowlist, never the raw text\nconst colunas = { nome: 'nome', cidade: 'cidade', criado: 'criado_em' } as const;\nconst col = colunas[req.query.ordem as keyof typeof colunas] ?? 'nome';\nawait db.query(`SELECT id, nome FROM clientes ORDER BY ${col} LIMIT 50`);"
+  "src": "4bce979ec442",
+  "en": "// Vulnerable: the value becomes part of the SQL text\nawait db.query(`SELECT * FROM customers WHERE name = '${req.query.nome}'`);\n\n// Correct: the SQL text is fixed, the value goes separately (extended protocol, $1)\nawait db.query('SELECT id, nome FROM clientes WHERE nome = $1', [req.query.name]);\n\n// Dynamic identifier (sort order chosen by the user): an allowlist, never the raw text\nconst columns = { name: 'nome', city: 'cidade', created: 'created_at' } as const;\nconst col = columns[req.query.order as keyof typeof columns] ?? 'nome';\nawait db.query(`SELECT id, name FROM customers ORDER BY ${col} LIMIT 50`);"
  },
  "c13-7/17:label": {
   "src": "f270bd9cc0b8",
@@ -1397,16 +1397,16 @@
   "en": "Dynamic search without injection"
  },
  "c13-7/18:task": {
-  "src": "bdb3d3cf6474",
-  "en": "<p>Create the function <code>busca_por(coluna text, valor text) RETURNS SETOF clientes</code>, which returns the customers for whom the given column equals the value. The column is dynamic (it can be <code>'cidade'</code>, <code>'uf'</code>, <code>'nome'</code>…), and the function must not be vulnerable to injection through the value. The checker calls the function with a normal value and with a malicious value.</p>"
+  "src": "3394aaab3f7c",
+  "en": "<p>Create the function <code>find_by(column_name text, value text) RETURNS SETOF customers</code>, which returns the customers for whom the given column equals the value. The column is dynamic (it can be <code>'city'</code>, <code>'state'</code>, <code>'name'</code>…), and the function must not be vulnerable to injection through the value. The checker calls the function with a normal value and with a malicious value.</p>"
  },
  "c13-7/18:hints/0": {
-  "src": "d04ed31cdebf",
-  "en": "Identifier with <code>format('%I', coluna)</code>; value with <code>USING</code> (or <code>%L</code>)."
+  "src": "6d13a94c0b5a",
+  "en": "Identifier with <code>format('%I', column_name)</code>; value with <code>USING</code> (or <code>%L</code>)."
  },
  "c13-7/18/x0:html": {
-  "src": "2eaf57e15220",
-  "en": "<p><code>%I</code> quotes the identifier with double quotes when necessary, so <code>coluna = 'cidade = cidade OR true'</code> becomes a nonexistent column and raises an error, instead of becoming SQL. Even so, accepting any column name lets the caller search by columns you didn't intend to expose; in a public function, validate against a list (<code>IF coluna NOT IN ('cidade', 'uf') THEN RAISE …</code>). With <code>%I = $1</code> and <code>USING</code>, there's an extra advantage: the value goes as a typed parameter, without the cost of quoting and reparsing.</p>"
+  "src": "a5a558455624",
+  "en": "<p><code>%I</code> quotes the identifier with double quotes when necessary, so <code>column_name = 'city = city OR true'</code> becomes a nonexistent column and raises an error, instead of becoming SQL. Even so, accepting any column name lets the caller search by columns you didn't intend to expose; in a public function, validate against a list (<code>IF column_name NOT IN ('city', 'state') THEN RAISE …</code>). With <code>%I = $1</code> and <code>USING</code>, there's an extra advantage: the value goes as a typed parameter, without the cost of quoting and reparsing.</p>"
  },
  "c13-8:title": {
   "src": "cddd6507ebcd",
@@ -1425,8 +1425,8 @@
   "en": "The March report"
  },
  "c13-8/1:task": {
-  "src": "715b956805fb",
-  "en": "<p>For each category, show the item sold at the highest <code>preco_unitario</code> in March 2025 (Brasília time), considering only orders from customers who didn't refer anyone (no customer has an <code>indicado_por</code> equal to their <code>id</code>). Columns: <code>categoria_id</code>, <code>produto</code> (product name) and <code>maior_preco</code>, from the same row. Tie: lowest <code>produto_id</code>. The starting code has three problems.</p>",
+  "src": "0b521122fb82",
+  "en": "<p>For each category, show the item sold at the highest <code>unit_price</code> in March 2025 (Brasília time), considering only orders from customers who didn't refer anyone (no customer has an <code>referred_by</code> equal to their <code>id</code>). Columns: <code>category_id</code>, <code>product</code> (product name) and <code>highest_price</code>, from the same row. Tie: lowest <code>product_id</code>. The starting code has three problems.</p>",
   "allow": "portuguese"
  },
  "c13-8/1:hints/0": {
@@ -1446,27 +1446,27 @@
   "en": "Review this DDL"
  },
  "c13-8/2:task": {
-  "src": "4288f1a0db94",
-  "en": "<p>A colleague opened a pull request with the table below. List the antipatterns and write the corrected version (you may create auxiliary tables).</p>\n    <p><code>CREATE TABLE reservas (id serial PRIMARY KEY, cliente_email varchar(255), quartos varchar(255), check_in timestamp, check_out timestamp, valor_total float, status varchar(20) DEFAULT '', observacao char(200), cancelada_em timestamp DEFAULT '1900-01-01');</code></p>\n    <p>(<code>quartos</code> stores the room numbers separated by commas; <code>status</code> can be <code>'confirmada'</code>, <code>'em_andamento'</code>, <code>'encerrada'</code>; <code>cancelada_em = '1900-01-01'</code> means “not canceled”.)</p>"
+  "src": "41ccc8c9ca72",
+  "en": "<p>A colleague opened a pull request with the table below. List the antipatterns and write the corrected version (you may create auxiliary tables).</p>\n    <p><code>CREATE TABLE bookings (id serial PRIMARY KEY, customer_email varchar(255), hotel_rooms varchar(255), check_in timestamp, check_out timestamp, total_value float, status varchar(20) DEFAULT '', remark char(200), canceled_at timestamp DEFAULT '1900-01-01');</code></p>\n    <p>(<code>hotel_rooms</code> stores the room numbers separated by commas; <code>status</code> can be <code>'confirmada'</code>, <code>'in_progress'</code>, <code>'encerrada'</code>; <code>canceled_at = '1900-01-01'</code> means “not canceled”.)</p>"
  },
  "c13-8/2:solution": {
-  "src": "4f59d3171ba7",
-  "en": "CREATE TABLE reserva_status (status text PRIMARY KEY, terminal boolean NOT NULL);\nCREATE TABLE quartos (numero int PRIMARY KEY);\nCREATE TABLE reservas (\n  id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  cliente_id    bigint NOT NULL,               -- FK to clientes, instead of a loose email\n  periodo       tstzrange NOT NULL CHECK (NOT isempty(periodo)),\n  valor_total   numeric(12,2) NOT NULL CHECK (valor_total >= 0),\n  status        text NOT NULL DEFAULT 'confirmada' REFERENCES reserva_status,\n  observacao    text,\n  cancelada_em  timestamptz\n);\nCREATE TABLE reserva_quartos (\n  reserva_id bigint NOT NULL REFERENCES reservas,\n  quarto     int    NOT NULL REFERENCES quartos,\n  periodo    tstzrange NOT NULL,              -- copied from the reservation, for the exclusion below\n  ativa      boolean NOT NULL DEFAULT true,   -- becomes false when the reservation is cancelled\n  PRIMARY KEY (reserva_id, quarto),\n  EXCLUDE USING gist (quarto WITH =, periodo WITH &&) WHERE (ativa)   -- the same room can't have two overlapping active reservations\n);"
+  "src": "216d1e8bce75",
+  "en": "CREATE TABLE booking_status (status text PRIMARY KEY, terminal boolean NOT NULL);\nCREATE TABLE hotel_rooms (number int PRIMARY KEY);\nCREATE TABLE bookings (\n  id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  customer_id    bigint NOT NULL,               -- FK to clientes, instead of a loose email\n  period       tstzrange NOT NULL CHECK (NOT isempty(period)),\n  total_value   numeric(12,2) NOT NULL CHECK (total_value >= 0),\n  status        text NOT NULL DEFAULT 'confirmada' REFERENCES booking_status,\n  remark    text,\n  canceled_at  timestamptz\n);\nCREATE TABLE booking_rooms (\n  booking_id bigint NOT NULL REFERENCES bookings,\n  room_no     int    NOT NULL REFERENCES hotel_rooms,\n  period    tstzrange NOT NULL,              -- copied from the reservation, for the exclusion below\n  active      boolean NOT NULL DEFAULT true,   -- becomes false when the reservation is cancelled\n  PRIMARY KEY (booking_id, room_no),\n  EXCLUDE USING gist (room_no WITH =, period WITH &&) WHERE (active)   -- the same room can't have two overlapping active reservations\n);"
  },
  "c13-8/2/x0:html": {
-  "src": "5f728497faef",
-  "en": "<p>The problems: <code>serial</code> (replace with identity); <code>cliente_email varchar(255)</code> instead of an FK to the customer; <code>quartos</code> as a comma-separated list (jaywalking, no FK, no way to prevent two guests in the same room); <code>check_in</code>/<code>check_out</code> as <code>timestamp</code> without time zone and in two loose columns (a <code>tstzrange</code> allows the exclusion constraint against overbooking); <code>valor_total float</code>; <code>status</code> with a <code>''</code> default and no list of values (magic value + a list with no integrity); <code>observacao char(200)</code>, which pads everything with spaces; and <code>cancelada_em</code> with the magic value <code>1900-01-01</code>, without time zone. The corrected version also stores the period in <code>reserva_quartos</code> so the exclusion constraint can look at a single table; keeping the two copies consistent is a job for a trigger (or for a composite FK <code>(reserva_id, periodo)</code> with <code>UNIQUE (id, periodo)</code> on <code>reservas</code> and <code>ON UPDATE CASCADE</code>, the trick from <a href=\"#c11-6\">chapter 11</a>).</p>"
+  "src": "f2d5d83c6bc3",
+  "en": "<p>The problems: <code>serial</code> (replace with identity); <code>customer_email varchar(255)</code> instead of an FK to the customer; <code>hotel_rooms</code> as a comma-separated list (jaywalking, no FK, no way to prevent two guests in the same room); <code>check_in</code>/<code>check_out</code> as <code>timestamp</code> without time zone and in two loose columns (a <code>tstzrange</code> allows the exclusion constraint against overbooking); <code>total_value float</code>; <code>status</code> with a <code>''</code> default and no list of values (magic value + a list with no integrity); <code>remark char(200)</code>, which pads everything with spaces; and <code>canceled_at</code> with the magic value <code>1900-01-01</code>, without time zone. The corrected version also stores the period in <code>booking_rooms</code> so the exclusion constraint can look at a single table; keeping the two copies consistent is a job for a trigger (or for a composite FK <code>(booking_id, period)</code> with <code>UNIQUE (id, period)</code> on <code>bookings</code> and <code>ON UPDATE CASCADE</code>, the trick from <a href=\"#c11-6\">chapter 11</a>).</p>"
  },
  "c13-8/2/x1:html": {
-  "src": "5273da3832db",
-  "en": "<p>The cancellation also has to reach <code>reserva_quartos</code>, because the constraint can't see <code>reservas.cancelada_em</code>. When cancelling, the application (or the same trigger) sets <code>ativa = false</code> on the reservation's rooms, and <code>WHERE (ativa)</code> takes them out of the exclusion. Without that, a cancelled reservation would keep blocking another one for the same room and period.</p>"
+  "src": "eea1eac190b4",
+  "en": "<p>The cancellation also has to reach <code>booking_rooms</code>, because the constraint can't see <code>bookings.canceled_at</code>. When cancelling, the application (or the same trigger) sets <code>active = false</code> on the reservation's rooms, and <code>WHERE (active)</code> takes them out of the exclusion. Without that, a cancelled reservation would keep blocking another one for the same room and period.</p>"
  },
  "c13-9:title": {
   "src": "3c7fd301b5d3",
   "en": "Summary and pitfalls"
  },
  "c13-9/0:html": {
-  "src": "fe23cbd459f4",
+  "src": "b855bc8beb84",
   "en": "<ul>\n  <li><strong>Collections</strong>: a list in a string, <code>tag1..tagN</code> columns and a table per year/customer are the same mistake. One row per element, an association table with a composite PK, declarative partitioning when physical separation is the goal. <code>CROSS JOIN LATERAL (VALUES …)</code> undoes repeated columns.</li>\n  <li><strong>Integrity</strong>: a missing FK produces orphans that only show up as numbers that don't add up; create it with <code>NOT VALID</code> + <code>VALIDATE</code> and index the child side. An association table with an <code>id</code> and no <code>UNIQUE</code> on the pair accepts duplicates. Trees queried with a fixed number of joins lose levels.</li>\n  <li><strong>Types</strong>: money in <code>numeric</code> or <code>bigint</code>, never <code>float</code>. <code>char(n)</code> has spaces that vanish and reappear (<code>LIKE</code>, <code>octet_length</code>); use <code>text</code> + <code>CHECK</code>. <code>varchar(255)</code> is a meaningless limit; a real limit becomes a named <code>CHECK</code>. <code>timestamptz</code> for instants; <code>ALTER … TYPE timestamptz</code> without <code>USING … AT TIME ZONE</code> uses the time zone of whoever ran the migration.</li>\n  <li><strong>Lists of values</strong>: an <code>ENUM</code> can't remove values and can't use a new value in the same transaction (<code>55P04</code>); a list that changes with the business goes into a table + FK; a small fixed list, <code>CHECK</code> or <code>boolean</code>.</li>\n  <li><strong>NULL</strong>: magic values (<code>9999-12-31</code>, <code>-1</code>, <code>''</code>) corrupt aggregates; <code>NOT NULL DEFAULT ''</code> breaks <code>UNIQUE</code>. <code>NOT IN (subquery)</code> with a NULL returns nothing and doesn't become an anti-join; use <code>NOT EXISTS</code>.</li>\n  <li><strong>Queries that lie</strong>: <code>BETWEEN</code> with timestamps loses the last day; use <code>&gt;= start AND &lt; end</code> with an explicit time zone. <code>max(a), max(b)</code> don't come from the same row; use <code>DISTINCT ON</code>/<code>row_number()</code>, and <code>any_value()</code> when it's intentional. Joins with several 1:N relations multiply sums: aggregate each one at its own grain before joining.</li>\n  <li><strong>Performance</strong>: <code>EXISTS</code> stops at the first row, <code>count(*) &gt; 0</code> doesn't. <code>ORDER BY random()</code> reads and sorts everything; use <code>TABLESAMPLE SYSTEM/BERNOULLI … REPEATABLE</code>. <code>LIKE '%x%'</code> needs trigrams. A function or cast on the column turns the index off: use an expression index or rewrite as a range (<code>timestamptz::date</code> isn't even indexable).</li>\n  <li><strong>Code</strong>: <code>SELECT *</code> freezes views, blocks <code>DROP COLUMN</code> and prevents index-only scans. SQL built from strings is injection: values as parameters (<code>$1</code>, <code>USING</code>, <code>%L</code>), identifiers via an allowlist or <code>%I</code>.</li>\n</ul>",
   "allow": "code"
  },

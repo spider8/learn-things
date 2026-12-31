@@ -75,8 +75,8 @@ struct JoinPagesFigure: View {
     private func note(_ i: Int) -> String {
         let now = JoinPages.measured[i], clients = Numbers.integer(now.clients, language: lang)
         switch now.clients {
-        case 1: return lang.t("One customer: two searches down an index and a few pages. The Hash Join has to read all 1,274 pages of `ped` to find 12 orders.",
-                              "Um cliente: a descida do índice e algumas páginas. O Hash Join tem de ler as 1.274 páginas de `ped` para achar 12 pedidos.")
+        case 1: return lang.t("One customer: two searches down an index and a few pages. The Hash Join has to read all 1,274 pages of `ord` to find 12 orders.",
+                              "Um cliente: a descida do índice e algumas páginas. O Hash Join tem de ler as 1.274 páginas de `ord` para achar 12 pedidos.")
         case 11: return lang.t("120 orders in 116 different pages: nearly every order costs a page, on top of the way down the index.",
                                "120 pedidos em 116 páginas diferentes: quase cada pedido custa uma página, fora a descida do índice.")
         case 100: return lang.t("Here the three meet. The 1,096 orders are spread over 749 pages, and with the searches in the index the bill is the same as reading the whole table.",

@@ -64,7 +64,7 @@ struct StarFigure: View {
     private var factCard: some View {
         let shape = RoundedRectangle(cornerRadius: 7, style: .continuous), rows = [("Monitor 27\" 4K", "2255.06"), ("Caixa de som portátil", "505.08"), ("O Programador Pragmático", "146.02"), ("Tapete de yoga", "266.88")]
         return VStack(spacing: 3) {
-            Text(verbatim: "fato_vendas").font(.system(size: max(12 * k, 11), weight: .semibold, design: .monospaced)).foregroundStyle(TokenPalette.identifier)
+            Text(verbatim: "fact_sales").font(.system(size: max(12 * k, 11), weight: .semibold, design: .monospaced)).foregroundStyle(TokenPalette.identifier)
             ForEach(rows, id: \.0) { name, revenue in
                 HStack(spacing: 6) {
                     Text(verbatim: "171").foregroundStyle(question.measure == .orders ? TokenPalette.identifier : Theme.secondary).fontWeight(question.measure == .orders ? .bold : .regular)

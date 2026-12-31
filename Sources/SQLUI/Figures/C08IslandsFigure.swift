@@ -26,7 +26,7 @@ private struct DifferenceView: View {
     var body: some View {
         FigureSteps(notes: notes, pace: .milliseconds(2800)) { step in
             VStack(spacing: 14) {
-                LiveSQL("dia - (row_number() OVER (ORDER BY dia))::int AS ilha")
+                LiveSQL("day - (row_number() OVER (ORDER BY day))::int AS island")
                 calendar(step)
                 FlowLayout(spacing: 6) {
                     ForEach(IslandSketch.islands, id: \.key) { island in

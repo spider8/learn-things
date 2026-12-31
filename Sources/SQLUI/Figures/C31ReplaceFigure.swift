@@ -43,8 +43,8 @@ private struct ReplaceStage: View {
         let row = 28 * k, title = 18 * k, bottom = title + row + 62 * k, third = (width - 16 * k) / 3
         let parent = CGPoint(x: width / 2, y: title + row + 4)
         ZStack(alignment: .topLeading) {
-            label("estoque_loja", y: 0)
-            label("movimentos", y: bottom + row + 4)
+            label("store_stock", y: 0)
+            label("movements", y: bottom + row + 4)
             ForEach([0, 2], id: \.self) { i in
                 Tie(from: CGPoint(x: (CGFloat(i) + 0.5) * third + CGFloat(i) * 8 * k, y: bottom - 2), to: parent)
                     .stroke(gone ? Theme.fail : TokenPalette.keyword, style: StrokeStyle(lineWidth: 2, dash: gone ? [4, 4] : [])).opacity(gone ? 0.35 : 0.9)

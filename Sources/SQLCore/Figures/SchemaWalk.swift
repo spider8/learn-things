@@ -1,13 +1,13 @@
-/// A coluna `usuarios.nome_completo` virando `nome`, passo a passo, com quatro servidores da aplicação no ar.
+/// A coluna `users.full_name` virando `name`, passo a passo, com quatro servidores da aplicação no ar.
 /// Em cada passo todos gravam e leem, e o modelo responde o que o PostgreSQL responderia.
 package struct SchemaWalk: Sendable {
     package enum Path: CaseIterable, Sendable { case expandContract, rename, noTrigger, earlyDrop }
 
-    /// - v1: só conhece `nome_completo`. - v2: lê `nome` e grava as duas. - v3: só conhece `nome`.
+    /// - v1: só conhece `full_name`. - v2: lê `name` e grava as duas. - v3: só conhece `name`.
     package enum Version: Int, CaseIterable, Sendable {
         case v1 = 1, v2, v3
-        package var insert: [String] { self == .v1 ? ["nome_completo"] : self == .v2 ? ["nome_completo", "nome"] : ["nome"] }
-        package var select: String { self == .v1 ? "nome_completo" : "nome" }
+        package var insert: [String] { self == .v1 ? ["full_name"] : self == .v2 ? ["full_name", "name"] : ["name"] }
+        package var select: String { self == .v1 ? "full_name" : "name" }
         package var previous: Version { Version(rawValue: rawValue - 1) ?? .v1 }
     }
 
@@ -15,7 +15,7 @@ package struct SchemaWalk: Sendable {
         package let id: Int
         package var old: String?
         package var new: String?
-        package subscript(column: String) -> String? { column == "nome" ? new : old }
+        package subscript(column: String) -> String? { column == "name" ? new : old }
     }
 
     package struct Schema: Hashable, Sendable {
@@ -23,19 +23,19 @@ package struct SchemaWalk: Sendable {
         package var old = Column.required
         package var new = Column.none
         package var trigger = false
-        package subscript(column: String) -> Column { column == "nome" ? new : old }
+        package subscript(column: String) -> Column { column == "name" ? new : old }
     }
 
     package enum Change: Sendable {
         case add, trigger, backfill, contract, drop, rename
         package var sql: [String] {
             switch self {
-            case .add: ["ALTER TABLE usuarios ADD COLUMN nome text"]
-            case .trigger: ["CREATE TRIGGER usuarios_sync_nome BEFORE INSERT OR UPDATE ON usuarios FOR EACH ROW EXECUTE FUNCTION usuarios_sync_nome()"]
-            case .backfill: ["UPDATE usuarios SET nome = nome_completo WHERE nome IS DISTINCT FROM nome_completo"]
-            case .contract: ["ALTER TABLE usuarios ALTER COLUMN nome_completo DROP NOT NULL", "ALTER TABLE usuarios ALTER COLUMN nome SET NOT NULL", "DROP TRIGGER IF EXISTS usuarios_sync_nome ON usuarios"]
-            case .drop: ["DROP TRIGGER IF EXISTS usuarios_sync_nome ON usuarios", "ALTER TABLE usuarios DROP COLUMN nome_completo"]
-            case .rename: ["ALTER TABLE usuarios RENAME COLUMN nome_completo TO nome"]
+            case .add: ["ALTER TABLE users ADD COLUMN name text"]
+            case .trigger: ["CREATE TRIGGER users_sync_name BEFORE INSERT OR UPDATE ON users FOR EACH ROW EXECUTE FUNCTION users_sync_name()"]
+            case .backfill: ["UPDATE users SET name = full_name WHERE name IS DISTINCT FROM full_name"]
+            case .contract: ["ALTER TABLE users ALTER COLUMN full_name DROP NOT NULL", "ALTER TABLE users ALTER COLUMN name SET NOT NULL", "DROP TRIGGER IF EXISTS users_sync_name ON users"]
+            case .drop: ["DROP TRIGGER IF EXISTS users_sync_name ON users", "ALTER TABLE users DROP COLUMN full_name"]
+            case .rename: ["ALTER TABLE users RENAME COLUMN full_name TO name"]
             }
         }
     }
@@ -120,7 +120,7 @@ package struct SchemaWalk: Sendable {
     /// O erro que a gravação desta versão recebe neste esquema.
     package static func failure(_ version: Version, _ schema: Schema) -> String? {
         if version.insert.contains(where: { schema[$0] == .none }) { return "42703" }
-        let missing = ["nome_completo", "nome"].contains { schema[$0] == .required && !version.insert.contains($0) }
+        let missing = ["full_name", "name"].contains { schema[$0] == .required && !version.insert.contains($0) }
         return missing && !schema.trigger ? "23502" : nil
     }
 
@@ -128,7 +128,7 @@ package struct SchemaWalk: Sendable {
         guard failure(version, schema) == nil else { return nil }
         let text = "Escrito pela v\(version.rawValue)"
         func value(_ column: String) -> String? { schema[column] != .none && (version.insert.contains(column) || schema.trigger) ? text : nil }
-        return Row(id: id, old: value("nome_completo"), new: value("nome"))
+        return Row(id: id, old: value("full_name"), new: value("name"))
     }
 
     /// Se uma versão inteira do código funciona com o esquema, sem olhar as linhas que já estão lá.

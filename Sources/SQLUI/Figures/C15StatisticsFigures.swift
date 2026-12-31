@@ -22,7 +22,7 @@ private struct HistogramFigure: View {
     var body: some View {
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Condition", "Condição"), selection: Binding { column } set: { chosen = $0 }, options: [
-                (.value, "valor < …"), (.client, "cliente_id = …"),
+                (.value, "value < …"), (.client, "customer_id = …"),
             ])
             switch column {
             case .value: BucketStage()
@@ -32,7 +32,7 @@ private struct HistogramFigure: View {
     }
 }
 
-/// `valor < x`: os 100 baldes de 1% das linhas, cada um com a largura dos limites dele.
+/// `value < x`: os 100 baldes de 1% das linhas, cada um com a largura dos limites dele.
 private struct BucketStage: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -41,7 +41,7 @@ private struct BucketStage: View {
     var body: some View {
         let cut = OrderStatistics.below(value), s = scale.figureScale
         VStack(spacing: 14) {
-            LiveSQL("WHERE valor < \(Int(value))", reserving: ["WHERE valor < 1000"])
+            LiveSQL("WHERE value < \(Int(value))", reserving: ["WHERE value < 1000"])
             buckets(cut).frame(height: 74 * s)
             magnified(cut)
             HStack(spacing: 10) {
@@ -123,7 +123,7 @@ private struct BucketStage: View {
     }
 }
 
-/// `cliente_id = x`: a lista dos mais comuns e, para quem está fora dela, a média.
+/// `customer_id = x`: a lista dos mais comuns e, para quem está fora dela, a média.
 private struct CommonValuesStage: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -138,7 +138,7 @@ private struct CommonValuesStage: View {
         let id = Int(client), s = scale.figureScale
         let expected = OrderStatistics.expected(client: id, full: full), real = OrderStatistics.orders[id]
         VStack(spacing: 14) {
-            LiveSQL("WHERE cliente_id = \(id)", reserving: ["WHERE cliente_id = 600"])
+            LiveSQL("WHERE customer_id = \(id)", reserving: ["WHERE customer_id = 600"])
             FigurePicker(label: lang.t("Statistics target", "Alvo de estatística"), selection: Binding { full } set: { chosenFull = $0 }, options: [
                 (false, lang.t("STATISTICS 100, the default", "STATISTICS 100, o padrão")), (true, "STATISTICS 1000"),
             ])

@@ -4,7 +4,7 @@ public struct MonthEdge: Sendable {
 
     public struct Order: Identifiable, Sendable {
         public let id: Int
-        /// O número em `pedidos`, ou nulo num pedido imaginado para a figura.
+        /// O número em `orders`, ou nulo num pedido imaginado para a figura.
         public let number: Int?
         public let instant: String
     }
@@ -19,10 +19,10 @@ public struct MonthEdge: Sendable {
     public static func condition(_ form: Form, april: Bool = false) -> String {
         let (start, last, next) = april ? ("2025-04-01", "2025-04-30", "2025-05-01") : ("2025-03-01", "2025-03-31", "2025-04-01")
         return switch form {
-        case .lastDay: "criado_em BETWEEN '\(start)' AND '\(last)'"
-        case .lastSecond: "criado_em BETWEEN '\(start)'\n  AND '\(last) 23:59:59'"
-        case .nextMonth: "criado_em BETWEEN '\(start)' AND '\(next)'"
-        case .halfOpen: "criado_em >= '\(start)'\n  AND criado_em < '\(next)'"
+        case .lastDay: "created_at BETWEEN '\(start)' AND '\(last)'"
+        case .lastSecond: "created_at BETWEEN '\(start)'\n  AND '\(last) 23:59:59'"
+        case .nextMonth: "created_at BETWEEN '\(start)' AND '\(next)'"
+        case .halfOpen: "created_at >= '\(start)'\n  AND created_at < '\(next)'"
         }
     }
 

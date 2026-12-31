@@ -1,77 +1,77 @@
 {
  "c05-e9": {
-  "cases": [{"pt": "com um cliente e um indicador sem UF", "en": "with a customer and a referrer without a state", "setup": "UPDATE clientes SET uf = NULL WHERE id IN (1, 6);"}],
+  "cases": [{"pt": "com um cliente e um indicador sem UF", "en": "with a customer and a referrer without a state", "setup": "UPDATE customers SET state = NULL WHERE id IN (1, 6);"}],
   "rejects": [
-   "SELECT c.nome AS cliente, c.uf AS uf_cliente, i.nome AS indicador, i.uf AS uf_indicador FROM clientes c JOIN clientes i ON i.id = c.indicado_por WHERE c.uf IS DISTINCT FROM i.uf;",
-   "SELECT c.nome AS cliente, c.uf AS uf_cliente, i.nome AS indicador, i.uf AS uf_indicador FROM clientes c JOIN clientes i ON i.id = c.indicado_por WHERE c.uf IS DISTINCT FROM i.uf AND c.uf IS NOT NULL;",
-   "SELECT c.nome AS cliente, c.uf AS uf_cliente, i.nome AS indicador, i.uf AS uf_indicador FROM clientes c JOIN clientes i ON i.id = c.indicado_por WHERE coalesce(c.uf, '') <> coalesce(i.uf, '');"
+   "SELECT c.name AS customer, c.state AS customer_state, i.name AS referrer, i.state AS referrer_state FROM customers c JOIN customers i ON i.id = c.referred_by WHERE c.state IS DISTINCT FROM i.state;",
+   "SELECT c.name AS customer, c.state AS customer_state, i.name AS referrer, i.state AS referrer_state FROM customers c JOIN customers i ON i.id = c.referred_by WHERE c.state IS DISTINCT FROM i.state AND c.state IS NOT NULL;",
+   "SELECT c.name AS customer, c.state AS customer_state, i.name AS referrer, i.state AS referrer_state FROM customers c JOIN customers i ON i.id = c.referred_by WHERE coalesce(c.state, '') <> coalesce(i.state, '');"
   ],
-  "accepts": ["SELECT c.nome AS cliente, c.uf AS uf_cliente, i.nome AS indicador, i.uf AS uf_indicador FROM clientes i, clientes c WHERE c.indicado_por = i.id AND c.uf IS NOT NULL AND i.uf IS NOT NULL AND c.uf IS DISTINCT FROM i.uf;"]
+  "accepts": ["SELECT c.name AS customer, c.state AS customer_state, i.name AS referrer, i.state AS referrer_state FROM customers i, customers c WHERE c.referred_by = i.id AND c.state IS NOT NULL AND i.state IS NOT NULL AND c.state IS DISTINCT FROM i.state;"]
  },
  "c05-e15": {
   "cases": [
    {
-    "pt": "com um indicado cujo pagamento de dezembro não tem pago_em",
-    "en": "with a referred customer whose December payment has no pago_em",
-    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES (2001, 2, '2025-12-10 10:00-03', 'cancelado');\nINSERT INTO pagamentos (id, pedido_id, metodo, valor, pago_em) VALUES (2001, 2001, 'pix', 500.00, NULL);"
+    "pt": "com um indicado cujo pagamento de dezembro não tem paid_at",
+    "en": "with a referred customer whose December payment has no paid_at",
+    "setup": "INSERT INTO orders (id, customer_id, created_at, status) VALUES (2001, 2, '2025-12-10 10:00-03', 'cancelado');\nINSERT INTO payments (id, order_id, method, value, paid_at) VALUES (2001, 2001, 'pix', 500.00, NULL);"
    },
    {
     "pt": "com um pedido feito em dezembro de outro ano",
     "en": "with an order placed in December of another year",
-    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES (2001, 2, '2024-12-10 10:00-03', 'entregue');\nINSERT INTO pagamentos (id, pedido_id, metodo, valor, pago_em) VALUES (2001, 2001, 'pix', 500.00, '2024-12-10 11:00-03');"
+    "setup": "INSERT INTO orders (id, customer_id, created_at, status) VALUES (2001, 2, '2024-12-10 10:00-03', 'entregue');\nINSERT INTO payments (id, order_id, method, value, paid_at) VALUES (2001, 2001, 'pix', 500.00, '2024-12-10 11:00-03');"
    },
    {
     "pt": "com pedidos à meia-noite de 1º de dezembro de 2025 e de 1º de janeiro de 2026",
     "en": "with orders at midnight on December 1, 2025 and January 1, 2026",
-    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status)\nSELECT 90000 + 2 * id + d.n, id, d.dia, 'entregue' FROM clientes CROSS JOIN (VALUES (0, timestamptz '2025-12-01 00:00-03'), (1, timestamptz '2026-01-01 00:00-03')) AS d(n, dia)\nWHERE indicado_por IS NOT NULL AND id % 2 = d.n;\nINSERT INTO pagamentos (id, pedido_id, metodo, valor, pago_em)\nSELECT id, id, 'pix', 500.00, criado_em + interval '1 hour' FROM pedidos WHERE id >= 90000;"
+    "setup": "INSERT INTO orders (id, customer_id, created_at, status)\nSELECT 90000 + 2 * id + d.n, id, d.day, 'entregue' FROM customers CROSS JOIN (VALUES (0, timestamptz '2025-12-01 00:00-03'), (1, timestamptz '2026-01-01 00:00-03')) AS d(n, day)\nWHERE referred_by IS NOT NULL AND id % 2 = d.n;\nINSERT INTO payments (id, order_id, method, value, paid_at)\nSELECT id, id, 'pix', 500.00, created_at + interval '1 hour' FROM orders WHERE id >= 90000;"
    }
   ],
   "rejects": [
-   "SELECT i.nome AS indicador, count(*) AS indicados, count(r.cliente_id) AS indicados_compradores, coalesce(sum(r.v), 0) AS receita_indicados FROM clientes i JOIN clientes c ON c.indicado_por = i.id LEFT JOIN (SELECT p.cliente_id, sum(pg.valor)  AS v FROM pedidos p LEFT JOIN pagamentos pg ON pg.pedido_id = p.id WHERE p.criado_em >= '2025-12-01' AND p.criado_em < '2026-01-01' GROUP BY 1) r ON r.cliente_id = c.id GROUP BY i.id;",
-   "SELECT i.nome AS indicador, count(*) AS indicados, count(r.cliente_id) AS indicados_compradores, coalesce(sum(r.v), 0) AS receita_indicados FROM clientes i JOIN clientes c ON c.indicado_por = i.id LEFT JOIN (SELECT p.cliente_id, sum(pg.valor) FILTER (WHERE pg.pago_em IS NOT NULL) AS v FROM pedidos p LEFT JOIN pagamentos pg ON pg.pedido_id = p.id WHERE extract(month FROM p.criado_em) = 12 GROUP BY 1) r ON r.cliente_id = c.id GROUP BY i.id;",
-   "SELECT i.nome AS indicador, count(*) AS indicados, count(r.cliente_id) AS indicados_compradores, coalesce(sum(r.v), 0) AS receita_indicados FROM clientes i JOIN clientes c ON c.indicado_por = i.id LEFT JOIN (SELECT p.cliente_id, sum(pg.valor)  AS v FROM pedidos p  JOIN pagamentos pg ON pg.pedido_id = p.id WHERE pg.pago_em IS NOT NULL AND p.criado_em >= '2025-12-01' AND p.criado_em < '2026-01-01' GROUP BY 1) r ON r.cliente_id = c.id GROUP BY i.id;",
-   "WITH receita AS (\n  SELECT p.cliente_id, sum(pg.valor) AS valor\n  FROM pedidos p JOIN pagamentos pg ON pg.pedido_id = p.id\n  WHERE pg.pago_em IS NOT NULL\n    AND p.criado_em > '2025-12-01' AND p.criado_em < '2026-01-01'\n  GROUP BY p.cliente_id\n), compradores AS (\n  SELECT DISTINCT cliente_id FROM pedidos\n  WHERE criado_em >= '2025-12-01' AND criado_em < '2026-01-01'\n)\nSELECT ind.nome AS indicador,\n       count(*) AS indicados,\n       count(co.cliente_id) AS indicados_compradores,\n       COALESCE(sum(r.valor), 0) AS receita_indicados\nFROM clientes ind\nJOIN clientes c          ON c.indicado_por = ind.id\nLEFT JOIN compradores co ON co.cliente_id = c.id\nLEFT JOIN receita r      ON r.cliente_id = c.id\nGROUP BY ind.id, ind.nome;"
+   "SELECT i.name AS referrer, count(*) AS referred_customers, count(r.customer_id) AS buying_referrals, coalesce(sum(r.v), 0) AS referred_revenue FROM customers i JOIN customers c ON c.referred_by = i.id LEFT JOIN (SELECT p.customer_id, sum(pg.value)  AS v FROM orders p LEFT JOIN payments pg ON pg.order_id = p.id WHERE p.created_at >= '2025-12-01' AND p.created_at < '2026-01-01' GROUP BY 1) r ON r.customer_id = c.id GROUP BY i.id;",
+   "SELECT i.name AS referrer, count(*) AS referred_customers, count(r.customer_id) AS buying_referrals, coalesce(sum(r.v), 0) AS referred_revenue FROM customers i JOIN customers c ON c.referred_by = i.id LEFT JOIN (SELECT p.customer_id, sum(pg.value) FILTER (WHERE pg.paid_at IS NOT NULL) AS v FROM orders p LEFT JOIN payments pg ON pg.order_id = p.id WHERE extract(month FROM p.created_at) = 12 GROUP BY 1) r ON r.customer_id = c.id GROUP BY i.id;",
+   "SELECT i.name AS referrer, count(*) AS referred_customers, count(r.customer_id) AS buying_referrals, coalesce(sum(r.v), 0) AS referred_revenue FROM customers i JOIN customers c ON c.referred_by = i.id LEFT JOIN (SELECT p.customer_id, sum(pg.value)  AS v FROM orders p  JOIN payments pg ON pg.order_id = p.id WHERE pg.paid_at IS NOT NULL AND p.created_at >= '2025-12-01' AND p.created_at < '2026-01-01' GROUP BY 1) r ON r.customer_id = c.id GROUP BY i.id;",
+   "WITH revenue AS (\n  SELECT p.customer_id, sum(pg.value) AS value\n  FROM orders p JOIN payments pg ON pg.order_id = p.id\n  WHERE pg.paid_at IS NOT NULL\n    AND p.created_at > '2025-12-01' AND p.created_at < '2026-01-01'\n  GROUP BY p.customer_id\n), buyers AS (\n  SELECT DISTINCT customer_id FROM orders\n  WHERE created_at >= '2025-12-01' AND created_at < '2026-01-01'\n)\nSELECT ind.name AS referrer,\n       count(*) AS referred_customers,\n       count(co.customer_id) AS buying_referrals,\n       COALESCE(sum(r.value), 0) AS referred_revenue\nFROM customers ind\nJOIN customers c          ON c.referred_by = ind.id\nLEFT JOIN buyers co ON co.customer_id = c.id\nLEFT JOIN revenue r      ON r.customer_id = c.id\nGROUP BY ind.id, ind.name;"
   ],
   "accepts": [
-   "SELECT i.nome AS indicador, count(*) AS indicados, count(r.cliente_id) AS indicados_compradores, coalesce(sum(r.v), 0) AS receita_indicados FROM clientes i JOIN clientes c ON c.indicado_por = i.id LEFT JOIN (SELECT p.cliente_id, sum(pg.valor) FILTER (WHERE pg.pago_em IS NOT NULL) AS v FROM pedidos p LEFT JOIN pagamentos pg ON pg.pedido_id = p.id WHERE p.criado_em >= '2025-12-01' AND p.criado_em < '2026-01-01' GROUP BY 1) r ON r.cliente_id = c.id GROUP BY i.id;",
-   "SELECT i.nome AS indicador, count(*) AS indicados, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM pedidos x WHERE x.cliente_id = c.id AND to_char(x.criado_em, 'YYYY-MM') = '2025-12')) AS indicados_compradores, coalesce(sum(r.v), 0) AS receita_indicados FROM clientes i JOIN clientes c ON c.indicado_por = i.id LEFT JOIN (SELECT p.cliente_id, sum(pg.valor) FILTER (WHERE pg.pago_em IS NOT NULL) AS v FROM pedidos p LEFT JOIN pagamentos pg ON pg.pedido_id = p.id WHERE date_trunc('month', p.criado_em) = '2025-12-01' GROUP BY 1) r ON r.cliente_id = c.id GROUP BY i.id;"
+   "SELECT i.name AS referrer, count(*) AS referred_customers, count(r.customer_id) AS buying_referrals, coalesce(sum(r.v), 0) AS referred_revenue FROM customers i JOIN customers c ON c.referred_by = i.id LEFT JOIN (SELECT p.customer_id, sum(pg.value) FILTER (WHERE pg.paid_at IS NOT NULL) AS v FROM orders p LEFT JOIN payments pg ON pg.order_id = p.id WHERE p.created_at >= '2025-12-01' AND p.created_at < '2026-01-01' GROUP BY 1) r ON r.customer_id = c.id GROUP BY i.id;",
+   "SELECT i.name AS referrer, count(*) AS referred_customers, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM orders x WHERE x.customer_id = c.id AND to_char(x.created_at, 'YYYY-MM') = '2025-12')) AS buying_referrals, coalesce(sum(r.v), 0) AS referred_revenue FROM customers i JOIN customers c ON c.referred_by = i.id LEFT JOIN (SELECT p.customer_id, sum(pg.value) FILTER (WHERE pg.paid_at IS NOT NULL) AS v FROM orders p LEFT JOIN payments pg ON pg.order_id = p.id WHERE date_trunc('month', p.created_at) = '2025-12-01' GROUP BY 1) r ON r.customer_id = c.id GROUP BY i.id;"
   ]
  },
  "c05-e26": {
-  "cases": [{"pt": "com clientes que têm dois pedidos na mesma data e hora", "en": "with customers who have two orders at the same date and time", "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status)\nSELECT CASE WHEN (c <= 5) = (k = 1) THEN 1000 ELSE 2000 END + c, c, '2025-12-31 12:00-03',\n       CASE WHEN (c <= 5) = (k = 1) THEN 'pago' ELSE 'pago' END\nFROM generate_series(1, 2) AS k, generate_series(1, 10) AS c\nORDER BY k, c;\nINSERT INTO itens_pedido (pedido_id, produto_id, quantidade, preco_unitario)\nSELECT id, 27, CASE WHEN id > 2000 THEN 2 ELSE 1 END, 89.90 FROM pedidos WHERE id > 1000;"}],
+  "cases": [{"pt": "com clientes que têm dois pedidos na mesma data e hora", "en": "with customers who have two orders at the same date and time", "setup": "INSERT INTO orders (id, customer_id, created_at, status)\nSELECT CASE WHEN (c <= 5) = (k = 1) THEN 1000 ELSE 2000 END + c, c, '2025-12-31 12:00-03',\n       CASE WHEN (c <= 5) = (k = 1) THEN 'pago' ELSE 'pago' END\nFROM generate_series(1, 2) AS k, generate_series(1, 10) AS c\nORDER BY k, c;\nINSERT INTO order_items (order_id, product_id, quantity, unit_price)\nSELECT id, 27, CASE WHEN id > 2000 THEN 2 ELSE 1 END, 89.90 FROM orders WHERE id > 1000;"}],
   "rejects": [
-   "SELECT c.id, c.nome, u.id AS ultimo_pedido, v.valor FROM clientes c LEFT JOIN LATERAL (SELECT id FROM pedidos p WHERE p.cliente_id = c.id ORDER BY criado_em DESC, id LIMIT 1) u ON true LEFT JOIN LATERAL (SELECT sum(quantidade * preco_unitario) AS valor FROM itens_pedido WHERE pedido_id = u.id) v ON true;",
-   "SELECT c.id, c.nome, u.id AS ultimo_pedido, v.valor FROM clientes c LEFT JOIN LATERAL (SELECT id FROM pedidos p WHERE p.cliente_id = c.id ORDER BY criado_em DESC LIMIT 1) u ON true LEFT JOIN LATERAL (SELECT sum(quantidade * preco_unitario) AS valor FROM itens_pedido WHERE pedido_id = u.id) v ON true;"
+   "SELECT c.id, c.name, u.id AS last_order, v.value FROM customers c LEFT JOIN LATERAL (SELECT id FROM orders p WHERE p.customer_id = c.id ORDER BY created_at DESC, id LIMIT 1) u ON true LEFT JOIN LATERAL (SELECT sum(quantity * unit_price) AS value FROM order_items WHERE order_id = u.id) v ON true;",
+   "SELECT c.id, c.name, u.id AS last_order, v.value FROM customers c LEFT JOIN LATERAL (SELECT id FROM orders p WHERE p.customer_id = c.id ORDER BY created_at DESC LIMIT 1) u ON true LEFT JOIN LATERAL (SELECT sum(quantity * unit_price) AS value FROM order_items WHERE order_id = u.id) v ON true;"
   ],
-  "accepts": ["WITH u AS (SELECT DISTINCT ON (cliente_id) cliente_id, id FROM pedidos ORDER BY cliente_id, criado_em DESC, id DESC) SELECT c.id, c.nome, u.id AS ultimo_pedido, sum(i.quantidade * i.preco_unitario) AS valor FROM clientes c LEFT JOIN u ON u.cliente_id = c.id LEFT JOIN itens_pedido i ON i.pedido_id = u.id GROUP BY c.id, c.nome, u.id;"]
+  "accepts": ["WITH u AS (SELECT DISTINCT ON (customer_id) customer_id, id FROM orders ORDER BY customer_id, created_at DESC, id DESC) SELECT c.id, c.name, u.id AS last_order, sum(i.quantity * i.unit_price) AS value FROM customers c LEFT JOIN u ON u.customer_id = c.id LEFT JOIN order_items i ON i.order_id = u.id GROUP BY c.id, c.name, u.id;"]
  },
  "c05-e1": {
   "cases": [
    {
     "pt": "com um produto que ainda tem 1 em estoque",
     "en": "with a product that still has 1 in stock",
-    "setup": "UPDATE produtos SET estoque = 1 WHERE id = 22;"
+    "setup": "UPDATE products SET stock = 1 WHERE id = 22;"
    }
   ],
   "rejects": [
-   "SELECT p.nome AS produto, c.nome AS categoria FROM produtos p JOIN categorias c ON c.id = p.categoria_id WHERE p.estoque <= 2;"
+   "SELECT p.name AS product, c.name AS category FROM products p JOIN categories c ON c.id = p.category_id WHERE p.stock <= 2;"
   ],
   "accepts": [
-   "SELECT nome AS produto, (SELECT nome FROM categorias c WHERE c.id = p.categoria_id) AS categoria FROM produtos p WHERE NOT estoque > 0;"
+   "SELECT name AS product, (SELECT name FROM categories c WHERE c.id = p.category_id) AS category FROM products p WHERE NOT stock > 0;"
   ]
  },
  "c05-e23": {
-  "expectOn": "(?m)^conflicting key value[\\s\\S]*Key \\((?=[^=]*categoria_id)(?=[^=]*vigencia)",
+  "expectOn": "(?m)^conflicting key value[\\s\\S]*Key \\((?=[^=]*category_id)(?=[^=]*valid_period)",
   "expectIn": [
-   "\\bpromocoes\\b"
+   "\\bpromotions\\b"
   ],
   "rejects": [
-   "ALTER TABLE promocoes ADD EXCLUDE USING gist (vigencia WITH &&);\nINSERT INTO promocoes VALUES (9, 'Teste', 4, 15, '[2025-11-30,2025-12-03)');"
+   "ALTER TABLE promotions ADD EXCLUDE USING gist (valid_period WITH &&);\nINSERT INTO promotions VALUES (9, 'Teste', 4, 15, '[2025-11-30,2025-12-03)');"
   ],
   "accepts": [
-   "ALTER TABLE promocoes ADD EXCLUDE USING gist (vigencia WITH &&, categoria_id WITH =);\nINSERT INTO promocoes VALUES (9, 'Teste', 4, 15, '[2025-11-30,2025-12-03)');",
-   "ALTER TABLE promocoes ADD CONSTRAINT sem_sobreposicao EXCLUDE USING gist (int4range(categoria_id, categoria_id, '[]') WITH &&, vigencia WITH &&); INSERT INTO promocoes VALUES (9, 'x', 4, 15, '[2025-11-30,2025-12-03)');",
-   "ALTER TABLE promocoes ADD CONSTRAINT x EXCLUDE USING gist (categoria_id WITH =, daterange(lower(vigencia), upper(vigencia)) WITH &&); INSERT INTO promocoes VALUES (9, 'x', 4, 15, '[2025-11-30,2025-12-03)');"
+   "ALTER TABLE promotions ADD EXCLUDE USING gist (valid_period WITH &&, category_id WITH =);\nINSERT INTO promotions VALUES (9, 'Teste', 4, 15, '[2025-11-30,2025-12-03)');",
+   "ALTER TABLE promotions ADD CONSTRAINT without_overlap EXCLUDE USING gist (int4range(category_id, category_id, '[]') WITH &&, valid_period WITH &&); INSERT INTO promotions VALUES (9, 'x', 4, 15, '[2025-11-30,2025-12-03)');",
+   "ALTER TABLE promotions ADD CONSTRAINT x EXCLUDE USING gist (category_id WITH =, daterange(lower(valid_period), upper(valid_period)) WITH &&); INSERT INTO promotions VALUES (9, 'x', 4, 15, '[2025-11-30,2025-12-03)');"
   ]
  },
  "c05-e20": {
@@ -79,16 +79,16 @@
    {
     "pt": "com pagamentos de exatamente 500, 2.000 e 8.000 reais",
     "en": "with payments of exactly 500, 2,000 and 8,000 reais",
-    "setup": "UPDATE pagamentos p SET valor = b.valor, pago_em = '2025-06-01 12:00-03' FROM (VALUES (1, 500), (2, 2000), (3, 8000)) AS b(id, valor) WHERE p.id = b.id;"
+    "setup": "UPDATE payments p SET value = b.value, paid_at = '2025-06-01 12:00-03' FROM (VALUES (1, 500), (2, 2000), (3, 8000)) AS b(id, value) WHERE p.id = b.id;"
    }
   ],
   "rejects": [
-   "SELECT f.faixa, count(*) AS pagamentos FROM pagamentos pg JOIN faixas f ON pg.valor BETWEEN f.de AND f.ate WHERE pg.pago_em IS NOT NULL GROUP BY f.faixa;",
-   "SELECT f.faixa, count(*) AS pagamentos FROM pagamentos pg JOIN faixas f ON pg.valor > f.de AND pg.valor <= f.ate WHERE pg.pago_em IS NOT NULL GROUP BY f.faixa;",
-   "SELECT f.faixa, count(*) AS pagamentos FROM pagamentos pg JOIN faixas f ON pg.valor >= f.de AND pg.valor < f.ate GROUP BY f.faixa;"
+   "SELECT f.range, count(*) AS payments FROM payments pg JOIN ranges f ON pg.value BETWEEN f.lo AND f.hi WHERE pg.paid_at IS NOT NULL GROUP BY f.range;",
+   "SELECT f.range, count(*) AS payments FROM payments pg JOIN ranges f ON pg.value > f.lo AND pg.value <= f.hi WHERE pg.paid_at IS NOT NULL GROUP BY f.range;",
+   "SELECT f.range, count(*) AS payments FROM payments pg JOIN ranges f ON pg.value >= f.lo AND pg.value < f.hi GROUP BY f.range;"
   ],
   "accepts": [
-   "SELECT f.faixa, count(pg.id) AS pagamentos FROM faixas f JOIN pagamentos pg ON numrange(f.de, f.ate) @> pg.valor AND pg.pago_em IS NOT NULL GROUP BY f.faixa;"
+   "SELECT f.range, count(pg.id) AS payments FROM ranges f JOIN payments pg ON numrange(f.lo, f.hi) @> pg.value AND pg.paid_at IS NOT NULL GROUP BY f.range;"
   ]
  },
  "c05-e19": {
@@ -98,11 +98,11 @@
    ]
   },
   "rejects": [
-   "CREATE VIEW contas_sem_evento AS SELECT c.* FROM contas_g c LEFT JOIN eventos_g e ON e.conta_id = c.id WHERE e.id IS NULL;"
+   "CREATE VIEW accounts_without_event AS SELECT c.* FROM accounts_g c LEFT JOIN events_g e ON e.account_id = c.id WHERE e.id IS NULL;"
   ],
   "accepts": [
-   "CREATE VIEW contas_sem_evento AS SELECT c.* FROM contas_g c LEFT JOIN eventos_g e ON e.conta_id = c.id WHERE e.conta_id IS NULL;",
-   "CREATE VIEW contas_sem_evento AS SELECT c.* FROM eventos_g e RIGHT JOIN contas_g c ON e.conta_id = c.id WHERE e.conta_id IS NULL;"
+   "CREATE VIEW accounts_without_event AS SELECT c.* FROM accounts_g c LEFT JOIN events_g e ON e.account_id = c.id WHERE e.account_id IS NULL;",
+   "CREATE VIEW accounts_without_event AS SELECT c.* FROM events_g e RIGHT JOIN accounts_g c ON e.account_id = c.id WHERE e.account_id IS NULL;"
   ]
  },
  "c05-e5": {
@@ -110,11 +110,11 @@
    {
     "pt": "com vendas à meia-noite de 1º de outubro e de 1º de novembro, e uma sem pagamento confirmado",
     "en": "with sales at midnight on October 1 and November 1, and one whose payment was not confirmed",
-    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES\n  (2001, 1, '2025-10-01 00:00-03', 'entregue'),\n  (2002, 1, '2025-11-01 00:00-03', 'entregue'),\n  (2003, 1, '2025-10-05 10:00-03', 'pendente');\nINSERT INTO pagamentos (id, pedido_id, metodo, valor, pago_em) VALUES\n  (2001, 2001, 'pix', 700.00, '2025-10-02 09:00-03'),\n  (2002, 2002, 'pix', 300.00, '2025-11-02 09:00-03'),\n  (2003, 2003, 'boleto', 500.00, NULL);"
+    "setup": "INSERT INTO orders (id, customer_id, created_at, status) VALUES\n  (2001, 1, '2025-10-01 00:00-03', 'entregue'),\n  (2002, 1, '2025-11-01 00:00-03', 'entregue'),\n  (2003, 1, '2025-10-05 10:00-03', 'pendente');\nINSERT INTO payments (id, order_id, method, value, paid_at) VALUES\n  (2001, 2001, 'pix', 700.00, '2025-10-02 09:00-03'),\n  (2002, 2002, 'pix', 300.00, '2025-11-02 09:00-03'),\n  (2003, 2003, 'boleto', 500.00, NULL);"
    }
   ],
   "rejects": [
-   "WITH r AS (\n  SELECT c.uf, sum(pg.valor) AS valor\n  FROM pedidos p\n  JOIN clientes c    ON c.id = p.cliente_id\n  JOIN pagamentos pg ON pg.pedido_id = p.id\n  WHERE pg.pago_em IS NOT NULL\n    AND p.criado_em > '2025-10-01' AND p.criado_em < '2025-11-01'\n  GROUP BY c.uf\n), m AS (\n  SELECT uf, meta FROM metas WHERE mes = '2025-10-01'\n)\nSELECT COALESCE(m.uf, r.uf)       AS uf,\n       COALESCE(m.meta, 0)        AS meta,\n       COALESCE(r.valor, 0)       AS realizado,\n       COALESCE(r.valor, 0) - COALESCE(m.meta, 0) AS diferenca\nFROM m\nFULL JOIN r ON r.uf = m.uf;"
+   "WITH r AS (\n  SELECT c.state, sum(pg.value) AS value\n  FROM orders p\n  JOIN customers c    ON c.id = p.customer_id\n  JOIN payments pg ON pg.order_id = p.id\n  WHERE pg.paid_at IS NOT NULL\n    AND p.created_at > '2025-10-01' AND p.created_at < '2025-11-01'\n  GROUP BY c.state\n), m AS (\n  SELECT state, goal FROM goals WHERE month = '2025-10-01'\n)\nSELECT COALESCE(m.state, r.state)       AS state,\n       COALESCE(m.goal, 0)        AS goal,\n       COALESCE(r.value, 0)       AS actual,\n       COALESCE(r.value, 0) - COALESCE(m.goal, 0) AS difference\nFROM m\nFULL JOIN r ON r.state = m.state;"
   ]
  },
  "c05-e10": {
@@ -122,11 +122,11 @@
    {
     "pt": "com dois produtos cuja diferença é exatamente 100",
     "en": "with two products exactly 100 apart",
-    "setup": "UPDATE produtos SET preco = 299.00 WHERE id = 8;\nUPDATE produtos SET preco = 199.00 WHERE id = 4;"
+    "setup": "UPDATE products SET price = 299.00 WHERE id = 8;\nUPDATE products SET price = 199.00 WHERE id = 4;"
    }
   ],
   "rejects": [
-   "SELECT a.nome AS produto_a, b.nome AS produto_b, abs(a.preco - b.preco) AS diferenca\nFROM produtos a\nJOIN produtos b ON b.categoria_id = a.categoria_id AND a.id < b.id\nWHERE abs(a.preco - b.preco) <= 100;"
+   "SELECT a.name AS product_a, b.name AS product_b, abs(a.price - b.price) AS difference\nFROM products a\nJOIN products b ON b.category_id = a.category_id AND a.id < b.id\nWHERE abs(a.price - b.price) <= 100;"
   ]
  },
  "c05-e11": {
@@ -134,11 +134,11 @@
    {
     "pt": "com dois colegas admitidos no mesmo dia",
     "en": "with two colleagues hired on the same day",
-    "setup": "UPDATE funcionarios SET admitido_em = '2020-02-10' WHERE id = 5;"
+    "setup": "UPDATE employees SET hired_at = '2020-02-10' WHERE id = 5;"
    }
   ],
   "rejects": [
-   "SELECT f.nome, f.departamento, count(*) AS colegas\nFROM funcionarios f\nJOIN funcionarios o ON o.departamento = f.departamento\n                   AND o.admitido_em <= f.admitido_em\n                   AND o.salario < f.salario\nGROUP BY f.id, f.nome, f.departamento;"
+   "SELECT f.name, f.department, count(*) AS colleagues\nFROM employees f\nJOIN employees o ON o.department = f.department\n                   AND o.hired_at <= f.hired_at\n                   AND o.salary < f.salary\nGROUP BY f.id, f.name, f.department;"
   ]
  },
  "c05-e27": {
@@ -146,11 +146,11 @@
    {
     "pt": "com um pedido à meia-noite de um dia que não tinha pedido",
     "en": "with an order at midnight on a day that had none",
-    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES\n  (2001, 1, '2025-01-02 00:00-03', 'entregue');"
+    "setup": "INSERT INTO orders (id, customer_id, created_at, status) VALUES\n  (2001, 1, '2025-01-02 00:00-03', 'entregue');"
    }
   ],
   "rejects": [
-   "SELECT count(*) AS dias_sem_pedido\nFROM generate_series(date '2025-01-01', date '2025-12-31', interval '1 day') AS d\nWHERE NOT EXISTS (\n  SELECT 1 FROM pedidos p\n  WHERE p.criado_em > d AND p.criado_em < d + interval '1 day'\n);"
+   "SELECT count(*) AS days_without_order\nFROM generate_series(date '2025-01-01', date '2025-12-31', interval '1 day') AS d\nWHERE NOT EXISTS (\n  SELECT 1 FROM orders p\n  WHERE p.created_at > d AND p.created_at < d + interval '1 day'\n);"
   ]
  },
  "c05-e29": {
@@ -158,11 +158,11 @@
    {
     "pt": "com pedidos à meia-noite de 1º de novembro e de 1º de dezembro",
     "en": "with orders at midnight on November 1 and December 1",
-    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES\n  (2001, 1, '2025-11-01 00:00-03', 'cancelado'),\n  (2002, 1, '2025-12-01 00:00-03', 'cancelado');"
+    "setup": "INSERT INTO orders (id, customer_id, created_at, status) VALUES\n  (2001, 1, '2025-11-01 00:00-03', 'cancelado'),\n  (2002, 1, '2025-12-01 00:00-03', 'cancelado');"
    }
   ],
   "rejects": [
-   "WITH nov AS (\n  SELECT c.uf, p.status\n  FROM pedidos p JOIN clientes c ON c.id = p.cliente_id\n  WHERE p.criado_em > '2025-11-01' AND p.criado_em < '2025-12-01'\n), ufs AS (\n  SELECT DISTINCT uf FROM nov\n), st AS (\n  SELECT unnest(ARRAY['pendente', 'pago', 'enviado', 'entregue', 'cancelado']) AS status\n), fatos AS (\n  SELECT uf, status, count(*) AS n FROM nov GROUP BY uf, status\n)\nSELECT u.uf, s.status, COALESCE(f.n, 0) AS pedidos\nFROM ufs u\nCROSS JOIN st s\nLEFT JOIN fatos f ON f.uf IS NOT DISTINCT FROM u.uf AND f.status = s.status;"
+   "WITH nov AS (\n  SELECT c.state, p.status\n  FROM orders p JOIN customers c ON c.id = p.customer_id\n  WHERE p.created_at > '2025-11-01' AND p.created_at < '2025-12-01'\n), states AS (\n  SELECT DISTINCT state FROM nov\n), st AS (\n  SELECT unnest(ARRAY['pendente', 'pago', 'enviado', 'entregue', 'cancelado']) AS status\n), facts AS (\n  SELECT state, status, count(*) AS n FROM nov GROUP BY state, status\n)\nSELECT u.state, s.status, COALESCE(f.n, 0) AS orders\nFROM states u\nCROSS JOIN st s\nLEFT JOIN facts f ON f.state IS NOT DISTINCT FROM u.state AND f.status = s.status;"
   ]
  },
  "c05-e24": {
@@ -170,17 +170,17 @@
    {
     "pt": "com dois livros empatados no segundo lugar",
     "en": "with two books tied for second place",
-    "setup": "UPDATE produtos SET preco = 259.00 WHERE id = 25;\nUPDATE produtos SET preco = 259.00 WHERE id = 24;"
+    "setup": "UPDATE products SET price = 259.00 WHERE id = 25;\nUPDATE products SET price = 259.00 WHERE id = 24;"
    }
   ],
   "rejects": [
-   "SELECT ca.nome AS categoria, x.nome AS produto, x.preco\nFROM categorias ca\nCROSS JOIN LATERAL (\n  SELECT pr.nome, pr.preco\n  FROM produtos pr\n  WHERE pr.categoria_id = ca.id\n  ORDER BY pr.preco DESC\n  LIMIT 2\n) x;"
+   "SELECT ca.name AS category, x.name AS product, x.price\nFROM categories ca\nCROSS JOIN LATERAL (\n  SELECT pr.name, pr.price\n  FROM products pr\n  WHERE pr.category_id = ca.id\n  ORDER BY pr.price DESC\n  LIMIT 2\n) x;"
   ]
  },
  "c05-e30": {
   "accepts": [
-   "DROP INDEX IF EXISTS c05.eventos_g_conta_id_idx CASCADE;",
-   "DROP INDEX eventos_g_conta_id_idx; ANALYZE eventos_g;"
+   "DROP INDEX IF EXISTS c05.events_g_account_id_idx CASCADE;",
+   "DROP INDEX events_g_account_id_idx; ANALYZE events_g;"
   ]
  }
 }

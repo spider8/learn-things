@@ -1,4 +1,4 @@
-/// Os triggers de um `INSERT` de duas linhas em `contas`, na ordem em que o PostgreSQL os chama.
+/// Os triggers de um `INSERT` de duas linhas em `accounts`, na ordem em que o PostgreSQL os chama.
 package struct TriggerRun: Sendable {
     /// O que o primeiro trigger faz com o saldo negativo: conserta a linha ou a descarta com `RETURN NULL`.
     package enum Fix: CaseIterable, Sendable { case correct, discard }
@@ -52,12 +52,12 @@ package struct TriggerRun: Sendable {
     package init(fixer: String, fix: Fix, after: After) {
         // Entre triggers do mesmo tipo só o nome decide.
         let before = [fixer, "recusa"].sorted()
-        var slots = [Slot(stage: .start, trigger: "antes_cmd", row: nil)]
+        var slots = [Slot(stage: .start, trigger: "before_cmd", row: nil)]
         for (stage, row) in zip([Stage.first, .second], Self.rows) {
             slots += (before.map(Optional.some) + [nil]).map { Slot(stage: stage, trigger: $0, row: row.id) }
         }
-        let perRow = Self.rows.map { Slot(stage: after == .deferred ? .commit : .end, trigger: "depois_lin", row: $0.id) }
-        let perStatement = Slot(stage: .end, trigger: "depois_cmd", row: nil)
+        let perRow = Self.rows.map { Slot(stage: after == .deferred ? .commit : .end, trigger: "after_lin", row: $0.id) }
+        let perStatement = Slot(stage: .end, trigger: "after_cmd", row: nil)
         slots += after == .rows ? perRow + [perStatement] : after == .statement ? [perStatement] : [perStatement] + perRow
 
         var frame = Frame(), frames = [frame], returned = Dictionary(uniqueKeysWithValues: Self.rows.map { ($0.id, $0) })

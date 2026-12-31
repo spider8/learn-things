@@ -1,11 +1,11 @@
-/// O custo, para o planner, de cada caminho até uma fração de `eventos` (capítulo 14): `WHERE coluna BETWEEN 1 AND n`.
+/// O custo, para o planner, de cada caminho até uma fração de `events` (capítulo 14): `WHERE column_name BETWEEN 1 AND n`.
 /// Medido com um caminho ligado de cada vez; `AccessFigureTests` mede de novo.
 public struct AccessCosts: Sendable {
     public enum Column: String, CaseIterable, Sendable {
         /// A chave primária, na ordem do arquivo.
         case id
         /// Espalhada pela tabela inteira, com um índice só dela.
-        case user = "usuario_id"
+        case user = "user_id"
 
         public var distinct: Int { self == .id ? EventosTable.rows : EventosTable.users }
     }

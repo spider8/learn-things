@@ -44,40 +44,40 @@ public struct SargableCase: Identifiable, Sendable {
     private static let emails = (6_384 / rows)...(6_408 / rows)
     private static let emailPages = [1, 49, 97, 145, 193, 241, 289, 337, 385, 433, 481, 529, 577, 625, 673, 722, 770, 818, 866, 914, 962, 1010, 1058, 1106]
 
-    /// As quatro formas do capítulo 13, sobre `acessos`.
+    /// As quatro formas do capítulo 13, sobre `access_log`.
     public static let filters: [SargableCase] = [
-        SargableCase(id: "cast", schema: "c13", select: "count(*) FROM acessos", condition: "criado_em::date = '2025-03-10'", indexed: "criado_em", usesIndex: false, match: march,
+        SargableCase(id: "cast", schema: "c13", select: "count(*) FROM access_log", condition: "created_at::date = '2025-03-10'", indexed: "created_at", usesIndex: false, match: march,
                      keys: days(true), computed: 120_000, kept: 330, pages: 1_154, node: "Seq Scan", tablePages: 1_154, hits: [215, 216, 217, 218]),
-        SargableCase(id: "range", schema: "c13", select: "count(*) FROM acessos", condition: "criado_em >= '2025-03-10' AND criado_em < '2025-03-11'", indexed: "criado_em", usesIndex: true, match: march,
+        SargableCase(id: "range", schema: "c13", select: "count(*) FROM access_log", condition: "created_at >= '2025-03-10' AND created_at < '2025-03-11'", indexed: "created_at", usesIndex: true, match: march,
                      keys: days(false), computed: 0, kept: 330, pages: 8, node: "Index Only Scan", tablePages: 1_154, hits: [215, 216, 217, 218]),
-        SargableCase(id: "lower", schema: "c13", select: "id FROM acessos", condition: "lower(email) = 'u123@exemplo.com'", indexed: "email", usesIndex: false, match: emails,
+        SargableCase(id: "lower", schema: "c13", select: "id FROM access_log", condition: "lower(email) = 'u123@exemplo.com'", indexed: "email", usesIndex: false, match: emails,
                      keys: [Key(key: "U0@Exemplo.com", value: "u0@…", matches: false), Key(key: "U1239@Exemplo.com", value: "u1239@…", matches: false, gap: true),
                             Key(key: "U123@Exemplo.com", value: "u123@…", matches: true), Key(key: "U1240@Exemplo.com", value: "u1240@…", matches: false),
                             Key(key: "U9@Exemplo.com", value: "u9@…", matches: false, gap: true)],
                      computed: 120_000, kept: 24, pages: 1_154, node: "Seq Scan", tablePages: 1_154, hits: emailPages),
-        SargableCase(id: "expression", schema: "c13", before: "CREATE INDEX ON acessos (lower(email))", select: "id FROM acessos", condition: "lower(email) = 'u123@exemplo.com'", indexed: "lower(email)", usesIndex: true, match: emails,
+        SargableCase(id: "expression", schema: "c13", before: "CREATE INDEX ON access_log (lower(email))", select: "id FROM access_log", condition: "lower(email) = 'u123@exemplo.com'", indexed: "lower(email)", usesIndex: true, match: emails,
                      keys: [Key(key: "u0@exemplo.com", value: "", matches: false), Key(key: "u1239@exemplo.com", value: "", matches: false, gap: true),
                             Key(key: "u123@exemplo.com", value: "", matches: true), Key(key: "u1240@exemplo.com", value: "", matches: false),
                             Key(key: "u9@exemplo.com", value: "", matches: false, gap: true)],
                      computed: 0, kept: 24, pages: 26, node: "Bitmap Heap Scan", tablePages: 1_154, hits: emailPages),
     ]
 
-    /// As do capítulo 16, sobre `vendas`: a conta e o tipo do parâmetro.
+    /// As do capítulo 16, sobre `sales`: a conta e o tipo do parâmetro.
     public static let rewrites: [SargableCase] = [
-        SargableCase(id: "arithmetic", schema: "c16", before: "CREATE INDEX ON vendas (total)", select: "count(*) FROM vendas", condition: "total * 1.1 > 549", indexed: "total", usesIndex: false, match: (117_384 / rows)...1,
+        SargableCase(id: "arithmetic", schema: "c16", before: "CREATE INDEX ON sales (total)", select: "count(*) FROM sales", condition: "total * 1.1 > 549", indexed: "total", usesIndex: false, match: (117_384 / rows)...1,
                      keys: [Key(key: "10.00", value: "11.000", matches: false), Key(key: "499.09", value: "548.999", matches: false, gap: true),
                             Key(key: "499.10", value: "549.010", matches: true), Key(key: "509.99", value: "560.989", matches: true, gap: true)],
                      computed: 120_000, kept: 2_616, pages: 1_023, node: "Seq Scan", tablePages: 1_023, hits: []),
-        SargableCase(id: "constant", schema: "c16", before: "CREATE INDEX ON vendas (total)", select: "count(*) FROM vendas", condition: "total > 549 / 1.1", indexed: "total", usesIndex: true, match: (117_384 / rows)...1,
+        SargableCase(id: "constant", schema: "c16", before: "CREATE INDEX ON sales (total)", select: "count(*) FROM sales", condition: "total > 549 / 1.1", indexed: "total", usesIndex: true, match: (117_384 / rows)...1,
                      keys: [Key(key: "10.00", value: "", matches: false), Key(key: "499.09", value: "", matches: false, gap: true),
                             Key(key: "499.10", value: "", matches: true), Key(key: "509.99", value: "", matches: true, gap: true)],
                      computed: 0, kept: 2_616, pages: 11, node: "Index Only Scan", tablePages: 1_023, hits: []),
-        SargableCase(id: "numeric", schema: "c16", select: "* FROM vendas", condition: "id = 1234.0", indexed: "id", usesIndex: false, match: (1_233 / rows)...(1_234 / rows),
+        SargableCase(id: "numeric", schema: "c16", select: "* FROM sales", condition: "id = 1234.0", indexed: "id", usesIndex: false, match: (1_233 / rows)...(1_234 / rows),
                      keys: [Key(key: "1", value: "1::numeric", matches: false), Key(key: "1233", value: "1233::numeric", matches: false, gap: true),
                             Key(key: "1234", value: "1234::numeric", matches: true), Key(key: "1235", value: "1235::numeric", matches: false),
                             Key(key: "120000", value: "120000::numeric", matches: false, gap: true)],
                      computed: 120_000, kept: 1, pages: 1_023, node: "Seq Scan", tablePages: 1_023, hits: [10]),
-        SargableCase(id: "integer", schema: "c16", select: "* FROM vendas", condition: "id = 1234", indexed: "id", usesIndex: true, match: (1_233 / rows)...(1_234 / rows),
+        SargableCase(id: "integer", schema: "c16", select: "* FROM sales", condition: "id = 1234", indexed: "id", usesIndex: true, match: (1_233 / rows)...(1_234 / rows),
                      keys: [Key(key: "1", value: "", matches: false), Key(key: "1233", value: "", matches: false, gap: true),
                             Key(key: "1234", value: "", matches: true), Key(key: "1235", value: "", matches: false),
                             Key(key: "120000", value: "", matches: false, gap: true)],

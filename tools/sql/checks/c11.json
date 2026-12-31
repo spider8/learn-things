@@ -4,23 +4,23 @@
    {
     "pt": "com separadores seguidos e um separador no fim da lista",
     "en": "with separators in a row and one at the end of the list",
-    "setup": "UPDATE contatos_csv SET telefones = '(21) 97777-0002;; (21) 3333-0002,' WHERE cliente_id = 2;"
+    "setup": "UPDATE contacts_csv SET phones = '(21) 97777-0002;; (21) 3333-0002,' WHERE customer_id = 2;"
    },
    {
-    "pt": "conferindo a chave primária e a chave estrangeira de telefones",
-    "en": "checking the primary key and the foreign key of telefones",
-    "verify": "CREATE OR REPLACE FUNCTION pg_temp.tenta(comando text) RETURNS text LANGUAGE plpgsql AS $f$\nBEGIN\n  EXECUTE comando;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN integrity_constraint_violation THEN RETURN 'recusado';\nEND $f$;\nSELECT (SELECT string_agg(a.attname, ', ' ORDER BY a.attname) FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey) WHERE i.indrelid = 'telefones'::regclass AND i.indisprimary) AS chave_primaria,\n       pg_temp.tenta('INSERT INTO telefones (cliente_id, telefone) VALUES (999, ''(11) 90000-0000'')') AS cliente_inexistente;"
+    "pt": "conferindo a chave primária e a chave estrangeira de phones",
+    "en": "checking the primary key and the foreign key of phones",
+    "verify": "CREATE OR REPLACE FUNCTION pg_temp.try(command text) RETURNS text LANGUAGE plpgsql AS $f$\nBEGIN\n  EXECUTE command;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN integrity_constraint_violation THEN RETURN 'recusado';\nEND $f$;\nSELECT (SELECT string_agg(a.attname, ', ' ORDER BY a.attname) FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey) WHERE i.indrelid = 'phones'::regclass AND i.indisprimary) AS primary_key,\n       pg_temp.try('INSERT INTO phones (customer_id, phone) VALUES (999, ''(11) 90000-0000'')') AS missing_customer;"
    }
   ],
   "rejects": [
-   "CREATE TABLE telefones (cliente_id int REFERENCES contatos_csv (cliente_id), telefone text, CHECK (true)); INSERT INTO telefones (cliente_id, telefone) SELECT DISTINCT cliente_id, t FROM contatos_csv, regexp_split_to_table(telefones, '\\s*[,;]\\s*') AS t WHERE t <> '';",
-   "CREATE TABLE telefones (cliente_id int, telefone text, PRIMARY KEY (cliente_id, telefone)); INSERT INTO telefones (cliente_id, telefone) SELECT DISTINCT cliente_id, t FROM contatos_csv, regexp_split_to_table(telefones, '\\s*[,;]\\s*') AS t WHERE t <> '';",
-   "CREATE TABLE telefones (cliente_id int NOT NULL REFERENCES contatos_csv (cliente_id), telefone text PRIMARY KEY); INSERT INTO telefones (cliente_id, telefone) SELECT DISTINCT cliente_id, t FROM contatos_csv, regexp_split_to_table(telefones, '\\s*[,;]\\s*') AS t WHERE t <> '';",
-   "CREATE TABLE telefones (cliente_id int REFERENCES contatos_csv (cliente_id), telefone text, PRIMARY KEY (cliente_id, telefone)); INSERT INTO telefones (cliente_id, telefone) SELECT DISTINCT cliente_id, t FROM contatos_csv, regexp_split_to_table(telefones, '\\s*[,;]\\s*') AS t;"
+   "CREATE TABLE phones (customer_id int REFERENCES contacts_csv (customer_id), phone text, CHECK (true)); INSERT INTO phones (customer_id, phone) SELECT DISTINCT customer_id, t FROM contacts_csv, regexp_split_to_table(phones, '\\s*[,;]\\s*') AS t WHERE t <> '';",
+   "CREATE TABLE phones (customer_id int, phone text, PRIMARY KEY (customer_id, phone)); INSERT INTO phones (customer_id, phone) SELECT DISTINCT customer_id, t FROM contacts_csv, regexp_split_to_table(phones, '\\s*[,;]\\s*') AS t WHERE t <> '';",
+   "CREATE TABLE phones (customer_id int NOT NULL REFERENCES contacts_csv (customer_id), phone text PRIMARY KEY); INSERT INTO phones (customer_id, phone) SELECT DISTINCT customer_id, t FROM contacts_csv, regexp_split_to_table(phones, '\\s*[,;]\\s*') AS t WHERE t <> '';",
+   "CREATE TABLE phones (customer_id int REFERENCES contacts_csv (customer_id), phone text, PRIMARY KEY (customer_id, phone)); INSERT INTO phones (customer_id, phone) SELECT DISTINCT customer_id, t FROM contacts_csv, regexp_split_to_table(phones, '\\s*[,;]\\s*') AS t;"
   ],
   "accepts": [
-   "CREATE TABLE telefones (telefone text, cliente_id int, CONSTRAINT fk_contato FOREIGN KEY (cliente_id) REFERENCES contatos_csv ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED, CONSTRAINT pk_tel PRIMARY KEY (telefone, cliente_id)); INSERT INTO telefones (cliente_id, telefone) SELECT cliente_id, trim(t) FROM contatos_csv CROSS JOIN LATERAL unnest(string_to_array(replace(telefones, ';', ','), ',')) AS t WHERE trim(t) <> '' GROUP BY 1, 2;",
-   "CREATE TABLE telefones (cliente_id int REFERENCES contatos_csv, telefone text, PRIMARY KEY (cliente_id, telefone)); INSERT INTO telefones SELECT DISTINCT cliente_id, btrim(m) FROM contatos_csv, unnest(regexp_split_to_array(telefones, '[,;]')) m WHERE btrim(m) <> '';"
+   "CREATE TABLE phones (phone text, customer_id int, CONSTRAINT fk_contact FOREIGN KEY (customer_id) REFERENCES contacts_csv ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED, CONSTRAINT pk_tel PRIMARY KEY (phone, customer_id)); INSERT INTO phones (customer_id, phone) SELECT customer_id, trim(t) FROM contacts_csv CROSS JOIN LATERAL unnest(string_to_array(replace(phones, ';', ','), ',')) AS t WHERE trim(t) <> '' GROUP BY 1, 2;",
+   "CREATE TABLE phones (customer_id int REFERENCES contacts_csv, phone text, PRIMARY KEY (customer_id, phone)); INSERT INTO phones SELECT DISTINCT customer_id, btrim(m) FROM contacts_csv, unnest(regexp_split_to_array(phones, '[,;]')) m WHERE btrim(m) <> '';"
   ]
  },
  "c11-e15": {
@@ -28,54 +28,54 @@
    {
     "pt": "conferindo a chave primária das duas tabelas",
     "en": "checking the primary key of both tables",
-    "verify": "SELECT (SELECT string_agg(a.attname, ', ' ORDER BY a.attname) FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey) WHERE i.indrelid = 'ofertas_cor'::regclass AND i.indisprimary) AS chave_de_ofertas_cor,\n       (SELECT string_agg(a.attname, ', ' ORDER BY a.attname) FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey) WHERE i.indrelid = 'ofertas_voltagem'::regclass AND i.indisprimary) AS chave_de_ofertas_voltagem;"
+    "verify": "SELECT (SELECT string_agg(a.attname, ', ' ORDER BY a.attname) FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey) WHERE i.indrelid = 'offers_color'::regclass AND i.indisprimary) AS offers_color_key,\n       (SELECT string_agg(a.attname, ', ' ORDER BY a.attname) FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey) WHERE i.indrelid = 'offers_voltage'::regclass AND i.indisprimary) AS offers_voltage_key;"
    }
   ],
   "rejects": [
-   "CREATE TABLE ofertas_cor (produto text NOT NULL, cor text NOT NULL); CREATE TABLE ofertas_voltagem (produto text NOT NULL, voltagem text NOT NULL, PRIMARY KEY (produto, voltagem)); INSERT INTO ofertas_cor SELECT DISTINCT produto, cor FROM ofertas; INSERT INTO ofertas_voltagem SELECT DISTINCT produto, voltagem FROM ofertas; INSERT INTO ofertas_cor VALUES ('Air fryer 5L', 'inox');",
-   "CREATE TABLE ofertas_cor (produto text NOT NULL, cor text NOT NULL, PRIMARY KEY (produto, cor)); CREATE TABLE ofertas_voltagem (produto text NOT NULL, voltagem text NOT NULL); INSERT INTO ofertas_cor SELECT DISTINCT produto, cor FROM ofertas; INSERT INTO ofertas_voltagem SELECT DISTINCT produto, voltagem FROM ofertas; INSERT INTO ofertas_cor VALUES ('Air fryer 5L', 'inox');",
-   "CREATE TABLE ofertas_cor (produto text NOT NULL, cor text NOT NULL, UNIQUE (produto, cor)); CREATE TABLE ofertas_voltagem (produto text NOT NULL, voltagem text NOT NULL, UNIQUE (produto, voltagem)); INSERT INTO ofertas_cor SELECT DISTINCT produto, cor FROM ofertas; INSERT INTO ofertas_voltagem SELECT DISTINCT produto, voltagem FROM ofertas; INSERT INTO ofertas_cor VALUES ('Air fryer 5L', 'inox');"
+   "CREATE TABLE offers_color (product text NOT NULL, color text NOT NULL); CREATE TABLE offers_voltage (product text NOT NULL, voltage text NOT NULL, PRIMARY KEY (product, voltage)); INSERT INTO offers_color SELECT DISTINCT product, color FROM offers; INSERT INTO offers_voltage SELECT DISTINCT product, voltage FROM offers; INSERT INTO offers_color VALUES ('Air fryer 5L', 'inox');",
+   "CREATE TABLE offers_color (product text NOT NULL, color text NOT NULL, PRIMARY KEY (product, color)); CREATE TABLE offers_voltage (product text NOT NULL, voltage text NOT NULL); INSERT INTO offers_color SELECT DISTINCT product, color FROM offers; INSERT INTO offers_voltage SELECT DISTINCT product, voltage FROM offers; INSERT INTO offers_color VALUES ('Air fryer 5L', 'inox');",
+   "CREATE TABLE offers_color (product text NOT NULL, color text NOT NULL, UNIQUE (product, color)); CREATE TABLE offers_voltage (product text NOT NULL, voltage text NOT NULL, UNIQUE (product, voltage)); INSERT INTO offers_color SELECT DISTINCT product, color FROM offers; INSERT INTO offers_voltage SELECT DISTINCT product, voltage FROM offers; INSERT INTO offers_color VALUES ('Air fryer 5L', 'inox');"
   ],
   "accepts": [
-   "CREATE TABLE ofertas_cor AS SELECT produto, cor FROM ofertas GROUP BY 1, 2; ALTER TABLE ofertas_cor ADD CONSTRAINT cor_pk PRIMARY KEY (cor, produto); CREATE TABLE ofertas_voltagem AS SELECT DISTINCT produto, voltagem FROM ofertas; ALTER TABLE ofertas_voltagem ADD PRIMARY KEY (produto, voltagem); INSERT INTO ofertas_cor (cor, produto) VALUES ('inox', 'Air fryer 5L');",
-   "CREATE TABLE ofertas_cor (cor text NOT NULL, produto text NOT NULL, PRIMARY KEY (produto, cor)); CREATE TABLE ofertas_voltagem (voltagem text NOT NULL, produto text NOT NULL, PRIMARY KEY (voltagem, produto)); INSERT INTO ofertas_cor (produto, cor) SELECT produto, cor FROM ofertas ON CONFLICT DO NOTHING; INSERT INTO ofertas_voltagem (produto, voltagem) SELECT produto, voltagem FROM ofertas GROUP BY produto, voltagem; INSERT INTO ofertas_cor (produto, cor) VALUES ('Air fryer 5L', 'inox');"
+   "CREATE TABLE offers_color AS SELECT product, color FROM offers GROUP BY 1, 2; ALTER TABLE offers_color ADD CONSTRAINT color_pk PRIMARY KEY (color, product); CREATE TABLE offers_voltage AS SELECT DISTINCT product, voltage FROM offers; ALTER TABLE offers_voltage ADD PRIMARY KEY (product, voltage); INSERT INTO offers_color (color, product) VALUES ('inox', 'Air fryer 5L');",
+   "CREATE TABLE offers_color (color text NOT NULL, product text NOT NULL, PRIMARY KEY (product, color)); CREATE TABLE offers_voltage (voltage text NOT NULL, product text NOT NULL, PRIMARY KEY (voltage, product)); INSERT INTO offers_color (product, color) SELECT product, color FROM offers ON CONFLICT DO NOTHING; INSERT INTO offers_voltage (product, voltage) SELECT product, voltage FROM offers GROUP BY product, voltage; INSERT INTO offers_color (product, color) VALUES ('Air fryer 5L', 'inox');"
   ]
  },
  "c11-e10": {
   "expectOn": "Key \\(sku\\)=",
   "expectIn": [
-   "\\bplanilhao_sujo\\b"
+   "\\bdirty_flat_sheet\\b"
   ],
   "rejects": [
-   "INSERT INTO public.clientes (id, nome, email, criado_em) VALUES (1, 'X', 'x@x.com', '2025-01-01');"
+   "INSERT INTO public.customers (id, name, email, created_at) VALUES (1, 'X', 'x@x.com', '2025-01-01');"
   ],
   "accepts": [
-   "CREATE TABLE px (sku text, n text, c text, p numeric, PRIMARY KEY (sku)); INSERT INTO px SELECT sku, produto_nome, categoria, preco_tabela FROM planilhao_sujo GROUP BY 1, 2, 3, 4;",
-   "CREATE TABLE px (sku text PRIMARY KEY, preco_tabela numeric); INSERT INTO px SELECT DISTINCT sku, preco_tabela FROM c11.planilhao_sujo;"
+   "CREATE TABLE px (sku text, n text, c text, p numeric, PRIMARY KEY (sku)); INSERT INTO px SELECT sku, product_name, category, list_price FROM dirty_flat_sheet GROUP BY 1, 2, 3, 4;",
+   "CREATE TABLE px (sku text PRIMARY KEY, list_price numeric); INSERT INTO px SELECT DISTINCT sku, list_price FROM c11.dirty_flat_sheet;"
   ]
  },
  "c11-e13": {
   "expectOn": "\\(Igor, financeiro\\)|\\(financeiro, Igor\\)",
   "expectIn": [
    "\\binsert\\b",
-   "\\batendimentos\\b"
+   "\\bappointments\\b"
   ],
   "rejects": [
-   "INSERT INTO public.pedidos (id, cliente_id, criado_em, status) VALUES (5000, 9999, '2025-06-01 10:00-03', 'pendente');",
-   "INSERT INTO atendimentos (cliente, area, analista) VALUES ('Bruno', 'financeiro', 'Ninguém');"
+   "INSERT INTO public.orders (id, customer_id, created_at, status) VALUES (5000, 9999, '2025-06-01 10:00-03', 'pendente');",
+   "INSERT INTO appointments (customer, area, analyst) VALUES ('Bruno', 'financeiro', 'Ninguém');"
   ],
   "accepts": [
-   "INSERT INTO c11.atendimentos (cliente, area, analista) VALUES ('Bruno', 'financeiro', 'Igor') RETURNING *;",
-   "INSERT INTO c11.atendimentos (analista, area, cliente) SELECT 'Igor', 'financeiro', 'Bruno';"
+   "INSERT INTO c11.appointments (customer, area, analyst) VALUES ('Bruno', 'financeiro', 'Igor') RETURNING *;",
+   "INSERT INTO c11.appointments (analyst, area, customer) SELECT 'Igor', 'financeiro', 'Bruno';"
   ]
  },
  "c11-e8": {
   "rejects": [
-   "SELECT * FROM (VALUES ('data_pedido', 'parcial'), ('cliente_email', 'parcial'), ('cliente_nome', 'parcial'), ('cliente_cidade', 'parcial'), ('cliente_uf', 'parcial'), ('produto_nome', 'parcial'), ('categoria', 'parcial'), ('preco_tabela', 'parcial'), ('quantidade', 'total'), ('preco_unitario', 'total')) AS t(atributo, tipo);",
-   "SELECT * FROM (VALUES ('data_pedido', 'parcial'), ('cliente_email', 'parcial'), ('cliente_nome', 'transitiva'), ('cliente_cidade', 'transitiva'), ('cliente_uf', 'transitiva'), ('produto_nome', 'parcial'), ('categoria', 'parcial'), ('preco_tabela', 'parcial'), ('quantidade', 'total'), ('preco_unitario', 'parcial')) AS t(atributo, tipo);"
+   "SELECT * FROM (VALUES ('order_date', 'parcial'), ('customer_email', 'parcial'), ('customer_name', 'parcial'), ('customer_city', 'parcial'), ('customer_state', 'parcial'), ('product_name', 'parcial'), ('category', 'parcial'), ('list_price', 'parcial'), ('quantity', 'total'), ('unit_price', 'total')) AS t(attribute, type);",
+   "SELECT * FROM (VALUES ('order_date', 'parcial'), ('customer_email', 'parcial'), ('customer_name', 'transitiva'), ('customer_city', 'transitiva'), ('customer_state', 'transitiva'), ('product_name', 'parcial'), ('category', 'parcial'), ('list_price', 'parcial'), ('quantity', 'total'), ('unit_price', 'parcial')) AS t(attribute, type);"
   ],
   "accepts": [
-   "SELECT a.coluna, CASE WHEN a.coluna IN ('quantidade', 'preco_unitario') THEN 'total' WHEN a.coluna LIKE 'cliente\\_%' AND a.coluna <> 'cliente_email' THEN 'transitiva' ELSE 'parcial' END FROM (SELECT attname::text AS coluna FROM pg_attribute WHERE attrelid = 'planilhao'::regclass AND attnum > 0 AND attname NOT IN ('pedido_id', 'sku')) a;"
+   "SELECT a.column_name, CASE WHEN a.column_name IN ('quantity', 'unit_price') THEN 'total' WHEN a.column_name LIKE 'customer\\_%' AND a.column_name <> 'customer_email' THEN 'transitiva' ELSE 'parcial' END FROM (SELECT attname::text AS column_name FROM pg_attribute WHERE attrelid = 'flat_sheet'::regclass AND attnum > 0 AND attname NOT IN ('order_id', 'sku')) a;"
   ]
  },
  "c11-e21": {
@@ -83,22 +83,22 @@
    {
     "pt": "conferindo as colunas e a chave primária de cada tabela",
     "en": "checking the columns and the primary key of each table",
-    "verify": "SELECT t.tabela, (SELECT string_agg(a.attname, ', ' ORDER BY a.attname) FROM pg_attribute a WHERE a.attrelid = t.tabela::regclass AND a.attnum > 0 AND NOT a.attisdropped) AS colunas,\n       (SELECT string_agg(a.attname, ', ' ORDER BY a.attname) FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey) WHERE i.indrelid = t.tabela::regclass AND i.indisprimary) AS chave_primaria\nFROM (VALUES ('professores'), ('disciplinas'), ('notas')) AS t(tabela) ORDER BY 1;"
+    "verify": "SELECT t.table_name, (SELECT string_agg(a.attname, ', ' ORDER BY a.attname) FROM pg_attribute a WHERE a.attrelid = t.table_name::regclass AND a.attnum > 0 AND NOT a.attisdropped) AS columns,\n       (SELECT string_agg(a.attname, ', ' ORDER BY a.attname) FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey) WHERE i.indrelid = t.table_name::regclass AND i.indisprimary) AS primary_key\nFROM (VALUES ('teachers'), ('subjects'), ('grades')) AS t(table_name) ORDER BY 1;"
    },
    {
     "pt": "conferindo as chaves estrangeiras",
     "en": "checking the foreign keys",
-    "verify": "SELECT DISTINCT conrelid::regclass::text AS tabela, confrelid::regclass::text AS referencia FROM pg_constraint WHERE contype = 'f' AND conrelid IN ('professores'::regclass, 'disciplinas'::regclass, 'notas'::regclass) ORDER BY 1, 2;"
+    "verify": "SELECT DISTINCT conrelid::regclass::text AS table_name, confrelid::regclass::text AS reference FROM pg_constraint WHERE contype = 'f' AND conrelid IN ('teachers'::regclass, 'subjects'::regclass, 'grades'::regclass) ORDER BY 1, 2;"
    }
   ],
   "rejects": [
-   "CREATE TABLE matriculas (aluno text, disciplina text, professor text NOT NULL, sala text NOT NULL, nota numeric(3,1) NOT NULL, PRIMARY KEY (aluno, disciplina)); INSERT INTO matriculas VALUES ('Ana', 'Banco de dados', 'Olga', 'B12', 9.0), ('Ana', 'Redes', 'Paulo', 'A03', 7.5), ('Bruno', 'Banco de dados', 'Olga', 'B12', 6.0), ('Bruno', 'Compiladores', 'Olga', 'B12', 8.0), ('Carla', 'Redes', 'Paulo', 'A03', 9.5); CREATE TABLE professores (professor text PRIMARY KEY, sala text NOT NULL); CREATE TABLE disciplinas (disciplina text PRIMARY KEY, professor text NOT NULL REFERENCES professores, sala text); CREATE TABLE notas (aluno text, disciplina text REFERENCES disciplinas, nota numeric(3,1), PRIMARY KEY (aluno, disciplina)); INSERT INTO professores SELECT DISTINCT professor, sala FROM matriculas; INSERT INTO disciplinas (disciplina, professor) SELECT DISTINCT disciplina, professor FROM matriculas; INSERT INTO notas (aluno, disciplina, nota) SELECT aluno, disciplina, nota FROM matriculas;",
-   "CREATE TABLE matriculas (aluno text, disciplina text, professor text NOT NULL, sala text NOT NULL, nota numeric(3,1) NOT NULL, PRIMARY KEY (aluno, disciplina)); INSERT INTO matriculas VALUES ('Ana', 'Banco de dados', 'Olga', 'B12', 9.0), ('Ana', 'Redes', 'Paulo', 'A03', 7.5), ('Bruno', 'Banco de dados', 'Olga', 'B12', 6.0), ('Bruno', 'Compiladores', 'Olga', 'B12', 8.0), ('Carla', 'Redes', 'Paulo', 'A03', 9.5); CREATE TABLE professores (professor text PRIMARY KEY, sala text NOT NULL); CREATE TABLE disciplinas (disciplina text PRIMARY KEY, professor text NOT NULL); CREATE TABLE notas (aluno text, disciplina text, nota numeric(3,1), PRIMARY KEY (aluno, disciplina)); INSERT INTO professores SELECT DISTINCT professor, sala FROM matriculas; INSERT INTO disciplinas (disciplina, professor) SELECT DISTINCT disciplina, professor FROM matriculas; INSERT INTO notas (aluno, disciplina, nota) SELECT aluno, disciplina, nota FROM matriculas;",
-   "CREATE TABLE matriculas (aluno text, disciplina text, professor text NOT NULL, sala text NOT NULL, nota numeric(3,1) NOT NULL, PRIMARY KEY (aluno, disciplina)); INSERT INTO matriculas VALUES ('Ana', 'Banco de dados', 'Olga', 'B12', 9.0), ('Ana', 'Redes', 'Paulo', 'A03', 7.5), ('Bruno', 'Banco de dados', 'Olga', 'B12', 6.0), ('Bruno', 'Compiladores', 'Olga', 'B12', 8.0), ('Carla', 'Redes', 'Paulo', 'A03', 9.5); CREATE TABLE professores (professor text PRIMARY KEY, sala text NOT NULL); CREATE TABLE disciplinas (disciplina text PRIMARY KEY, professor text NOT NULL REFERENCES professores); CREATE TABLE notas (aluno text, disciplina text REFERENCES disciplinas, nota numeric(3,1)); INSERT INTO professores SELECT DISTINCT professor, sala FROM matriculas; INSERT INTO disciplinas (disciplina, professor) SELECT DISTINCT disciplina, professor FROM matriculas; INSERT INTO notas (aluno, disciplina, nota) SELECT aluno, disciplina, nota FROM matriculas;"
+   "CREATE TABLE enrollments (student text, subject text, teacher text NOT NULL, room text NOT NULL, rating numeric(3,1) NOT NULL, PRIMARY KEY (student, subject)); INSERT INTO enrollments VALUES ('Ana', 'Banco de dados', 'Olga', 'B12', 9.0), ('Ana', 'Redes', 'Paulo', 'A03', 7.5), ('Bruno', 'Banco de dados', 'Olga', 'B12', 6.0), ('Bruno', 'Compiladores', 'Olga', 'B12', 8.0), ('Carla', 'Redes', 'Paulo', 'A03', 9.5); CREATE TABLE teachers (teacher text PRIMARY KEY, room text NOT NULL); CREATE TABLE subjects (subject text PRIMARY KEY, teacher text NOT NULL REFERENCES teachers, room text); CREATE TABLE grades (student text, subject text REFERENCES subjects, rating numeric(3,1), PRIMARY KEY (student, subject)); INSERT INTO teachers SELECT DISTINCT teacher, room FROM enrollments; INSERT INTO subjects (subject, teacher) SELECT DISTINCT subject, teacher FROM enrollments; INSERT INTO grades (student, subject, rating) SELECT student, subject, rating FROM enrollments;",
+   "CREATE TABLE enrollments (student text, subject text, teacher text NOT NULL, room text NOT NULL, rating numeric(3,1) NOT NULL, PRIMARY KEY (student, subject)); INSERT INTO enrollments VALUES ('Ana', 'Banco de dados', 'Olga', 'B12', 9.0), ('Ana', 'Redes', 'Paulo', 'A03', 7.5), ('Bruno', 'Banco de dados', 'Olga', 'B12', 6.0), ('Bruno', 'Compiladores', 'Olga', 'B12', 8.0), ('Carla', 'Redes', 'Paulo', 'A03', 9.5); CREATE TABLE teachers (teacher text PRIMARY KEY, room text NOT NULL); CREATE TABLE subjects (subject text PRIMARY KEY, teacher text NOT NULL); CREATE TABLE grades (student text, subject text, rating numeric(3,1), PRIMARY KEY (student, subject)); INSERT INTO teachers SELECT DISTINCT teacher, room FROM enrollments; INSERT INTO subjects (subject, teacher) SELECT DISTINCT subject, teacher FROM enrollments; INSERT INTO grades (student, subject, rating) SELECT student, subject, rating FROM enrollments;",
+   "CREATE TABLE enrollments (student text, subject text, teacher text NOT NULL, room text NOT NULL, rating numeric(3,1) NOT NULL, PRIMARY KEY (student, subject)); INSERT INTO enrollments VALUES ('Ana', 'Banco de dados', 'Olga', 'B12', 9.0), ('Ana', 'Redes', 'Paulo', 'A03', 7.5), ('Bruno', 'Banco de dados', 'Olga', 'B12', 6.0), ('Bruno', 'Compiladores', 'Olga', 'B12', 8.0), ('Carla', 'Redes', 'Paulo', 'A03', 9.5); CREATE TABLE teachers (teacher text PRIMARY KEY, room text NOT NULL); CREATE TABLE subjects (subject text PRIMARY KEY, teacher text NOT NULL REFERENCES teachers); CREATE TABLE grades (student text, subject text REFERENCES subjects, rating numeric(3,1)); INSERT INTO teachers SELECT DISTINCT teacher, room FROM enrollments; INSERT INTO subjects (subject, teacher) SELECT DISTINCT subject, teacher FROM enrollments; INSERT INTO grades (student, subject, rating) SELECT student, subject, rating FROM enrollments;"
   ],
   "accepts": [
-   "CREATE TABLE matriculas (aluno text, disciplina text, professor text NOT NULL, sala text NOT NULL, nota numeric(3,1) NOT NULL, PRIMARY KEY (aluno, disciplina)); INSERT INTO matriculas VALUES ('Ana', 'Banco de dados', 'Olga', 'B12', 9.0), ('Ana', 'Redes', 'Paulo', 'A03', 7.5), ('Bruno', 'Banco de dados', 'Olga', 'B12', 6.0), ('Bruno', 'Compiladores', 'Olga', 'B12', 8.0), ('Carla', 'Redes', 'Paulo', 'A03', 9.5); CREATE TABLE professores AS SELECT DISTINCT professor, sala FROM matriculas; ALTER TABLE professores ADD PRIMARY KEY (professor); CREATE TABLE disciplinas AS SELECT DISTINCT professor, disciplina FROM matriculas; ALTER TABLE disciplinas ADD PRIMARY KEY (disciplina), ADD FOREIGN KEY (professor) REFERENCES professores; CREATE TABLE notas AS SELECT disciplina, aluno, nota FROM matriculas; ALTER TABLE notas ADD PRIMARY KEY (disciplina, aluno), ADD FOREIGN KEY (disciplina) REFERENCES disciplinas;",
-   "CREATE TABLE matriculas (aluno text, disciplina text, professor text NOT NULL, sala text NOT NULL, nota numeric(3,1) NOT NULL, PRIMARY KEY (aluno, disciplina)); INSERT INTO matriculas VALUES ('Ana', 'Banco de dados', 'Olga', 'B12', 9.0), ('Ana', 'Redes', 'Paulo', 'A03', 7.5), ('Bruno', 'Banco de dados', 'Olga', 'B12', 6.0), ('Bruno', 'Compiladores', 'Olga', 'B12', 8.0), ('Carla', 'Redes', 'Paulo', 'A03', 9.5); CREATE TABLE professores (sala text NOT NULL, professor text, CONSTRAINT professores_pk PRIMARY KEY (professor)); CREATE TABLE disciplinas (professor text NOT NULL, disciplina text, PRIMARY KEY (disciplina), CONSTRAINT do_professor FOREIGN KEY (professor) REFERENCES professores (professor)); CREATE TABLE notas (disciplina text, aluno text, nota numeric(3,1) NOT NULL, PRIMARY KEY (disciplina, aluno), FOREIGN KEY (disciplina) REFERENCES disciplinas (disciplina)); INSERT INTO professores (professor, sala) SELECT professor, sala FROM matriculas GROUP BY 1, 2; INSERT INTO disciplinas (disciplina, professor) SELECT disciplina, professor FROM matriculas ON CONFLICT DO NOTHING; INSERT INTO notas (aluno, disciplina, nota) SELECT aluno, disciplina, nota FROM matriculas;"
+   "CREATE TABLE enrollments (student text, subject text, teacher text NOT NULL, room text NOT NULL, rating numeric(3,1) NOT NULL, PRIMARY KEY (student, subject)); INSERT INTO enrollments VALUES ('Ana', 'Banco de dados', 'Olga', 'B12', 9.0), ('Ana', 'Redes', 'Paulo', 'A03', 7.5), ('Bruno', 'Banco de dados', 'Olga', 'B12', 6.0), ('Bruno', 'Compiladores', 'Olga', 'B12', 8.0), ('Carla', 'Redes', 'Paulo', 'A03', 9.5); CREATE TABLE teachers AS SELECT DISTINCT teacher, room FROM enrollments; ALTER TABLE teachers ADD PRIMARY KEY (teacher); CREATE TABLE subjects AS SELECT DISTINCT teacher, subject FROM enrollments; ALTER TABLE subjects ADD PRIMARY KEY (subject), ADD FOREIGN KEY (teacher) REFERENCES teachers; CREATE TABLE grades AS SELECT subject, student, rating FROM enrollments; ALTER TABLE grades ADD PRIMARY KEY (subject, student), ADD FOREIGN KEY (subject) REFERENCES subjects;",
+   "CREATE TABLE enrollments (student text, subject text, teacher text NOT NULL, room text NOT NULL, rating numeric(3,1) NOT NULL, PRIMARY KEY (student, subject)); INSERT INTO enrollments VALUES ('Ana', 'Banco de dados', 'Olga', 'B12', 9.0), ('Ana', 'Redes', 'Paulo', 'A03', 7.5), ('Bruno', 'Banco de dados', 'Olga', 'B12', 6.0), ('Bruno', 'Compiladores', 'Olga', 'B12', 8.0), ('Carla', 'Redes', 'Paulo', 'A03', 9.5); CREATE TABLE teachers (room text NOT NULL, teacher text, CONSTRAINT teachers_pk PRIMARY KEY (teacher)); CREATE TABLE subjects (teacher text NOT NULL, subject text, PRIMARY KEY (subject), CONSTRAINT do_teacher FOREIGN KEY (teacher) REFERENCES teachers (teacher)); CREATE TABLE grades (subject text, student text, rating numeric(3,1) NOT NULL, PRIMARY KEY (subject, student), FOREIGN KEY (subject) REFERENCES subjects (subject)); INSERT INTO teachers (teacher, room) SELECT teacher, room FROM enrollments GROUP BY 1, 2; INSERT INTO subjects (subject, teacher) SELECT subject, teacher FROM enrollments ON CONFLICT DO NOTHING; INSERT INTO grades (student, subject, rating) SELECT student, subject, rating FROM enrollments;"
   ]
  },
  "c11-e2": {
@@ -106,11 +106,11 @@
    {
     "pt": "com um cliente cujo último pedido é de 1º de julho",
     "en": "with a customer whose last order is from July 1",
-    "setup": "UPDATE planilhao SET data_pedido = '2025-07-01' WHERE cliente_email = 'joao.pereira@email.com';"
+    "setup": "UPDATE flat_sheet SET order_date = '2025-07-01' WHERE customer_email = 'joao.pereira@email.com';"
    }
   ],
   "rejects": [
-   "SELECT cliente_email\nFROM planilhao\nGROUP BY cliente_email\nHAVING max(data_pedido) <= '2025-07-01';"
+   "SELECT customer_email\nFROM flat_sheet\nGROUP BY customer_email\nHAVING max(order_date) <= '2025-07-01';"
   ]
  },
  "c11-e7": {
@@ -118,11 +118,11 @@
    {
     "pt": "com um par de tags que aparece em exatamente dois produtos",
     "en": "with a pair of tags that appears in exactly two products",
-    "setup": "UPDATE produtos SET tags = '{esporte,viagem}' WHERE id = 33;"
+    "setup": "UPDATE products SET tags = '{esporte,viagem}' WHERE id = 33;"
    }
   ],
   "rejects": [
-   "SELECT a AS tag_a, b AS tag_b, count(*) AS produtos\nFROM produtos p, unnest(p.tags) AS a, unnest(p.tags) AS b\nWHERE a < b\nGROUP BY a, b\nHAVING count(*) > 2;"
+   "SELECT a AS tag_a, b AS tag_b, count(*) AS products\nFROM products p, unnest(p.tags) AS a, unnest(p.tags) AS b\nWHERE a < b\nGROUP BY a, b\nHAVING count(*) > 2;"
   ]
  },
  "c11-e18": {
@@ -130,54 +130,54 @@
    {
     "pt": "com itens de várias unidades cujo preço de tabela subiu",
     "en": "with multi-unit items whose list price went up",
-    "setup": "UPDATE itens_pedido SET quantidade = 3 WHERE pedido_id % 2 = 0;\nUPDATE produtos SET preco = preco + 700 WHERE id IN (4, 11, 14, 29);"
+    "setup": "UPDATE order_items SET quantity = 3 WHERE order_id % 2 = 0;\nUPDATE products SET price = price + 700 WHERE id IN (4, 11, 14, 29);"
    }
   ],
   "rejects": [
-   "SELECT i.produto_id,\n       sum(pr.preco) - sum(i.quantidade * i.preco_unitario) AS diferenca\nFROM itens_pedido i\nJOIN produtos pr ON pr.id = i.produto_id\nJOIN pedidos p   ON p.id = i.pedido_id\nWHERE p.status <> 'cancelado'\nGROUP BY i.produto_id\nHAVING sum(i.quantidade * pr.preco) - sum(i.quantidade * i.preco_unitario) > 5000;"
+   "SELECT i.product_id,\n       sum(pr.price) - sum(i.quantity * i.unit_price) AS difference\nFROM order_items i\nJOIN products pr ON pr.id = i.product_id\nJOIN orders p   ON p.id = i.order_id\nWHERE p.status <> 'cancelado'\nGROUP BY i.product_id\nHAVING sum(i.quantity * pr.price) - sum(i.quantity * i.unit_price) > 5000;"
   ]
  },
  "c11-e19": {
   "cases": [
    {
-    "pt": "conferindo o NOT NULL de unidades_vendidas",
-    "en": "checking the NOT NULL on unidades_vendidas",
-    "verify": "SELECT attname, attnotnull FROM pg_attribute WHERE attrelid = 'produtos_n'::regclass AND attname = 'unidades_vendidas';"
+    "pt": "conferindo o NOT NULL de sold_units",
+    "en": "checking the NOT NULL on sold_units",
+    "verify": "SELECT attname, attnotnull FROM pg_attribute WHERE attrelid = 'products_n'::regclass AND attname = 'sold_units';"
    }
   ],
   "rejects": [
-   "ALTER TABLE produtos_n ADD COLUMN unidades_vendidas int DEFAULT 0;\nUPDATE produtos_n p SET unidades_vendidas = coalesce((SELECT sum(quantidade) FROM itens_n i WHERE i.sku = p.sku), 0);\n\nCREATE FUNCTION trg_unidades() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF TG_OP IN ('DELETE', 'UPDATE') THEN\n    UPDATE produtos_n SET unidades_vendidas = unidades_vendidas - OLD.quantidade WHERE sku = OLD.sku;\n  END IF;\n  IF TG_OP IN ('INSERT', 'UPDATE') THEN\n    UPDATE produtos_n SET unidades_vendidas = unidades_vendidas + NEW.quantidade WHERE sku = NEW.sku;\n  END IF;\n  RETURN NULL;\nEND $$;\n\nCREATE TRIGGER unidades AFTER INSERT OR UPDATE OR DELETE ON itens_n\nFOR EACH ROW EXECUTE FUNCTION trg_unidades();"
+   "ALTER TABLE products_n ADD COLUMN sold_units int DEFAULT 0;\nUPDATE products_n p SET sold_units = coalesce((SELECT sum(quantity) FROM items_n i WHERE i.sku = p.sku), 0);\n\nCREATE FUNCTION trg_units() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF TG_OP IN ('DELETE', 'UPDATE') THEN\n    UPDATE products_n SET sold_units = sold_units - OLD.quantity WHERE sku = OLD.sku;\n  END IF;\n  IF TG_OP IN ('INSERT', 'UPDATE') THEN\n    UPDATE products_n SET sold_units = sold_units + NEW.quantity WHERE sku = NEW.sku;\n  END IF;\n  RETURN NULL;\nEND $$;\n\nCREATE TRIGGER units AFTER INSERT OR UPDATE OR DELETE ON items_n\nFOR EACH ROW EXECUTE FUNCTION trg_units();"
   ],
   "accepts": [
-   "ALTER TABLE produtos_n ADD COLUMN unidades_vendidas int NOT NULL DEFAULT 0; UPDATE produtos_n p SET unidades_vendidas = s.q FROM (SELECT sku, sum(quantidade) AS q FROM itens_n GROUP BY sku) s WHERE s.sku = p.sku; CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE produtos_n p SET unidades_vendidas = coalesce((SELECT sum(quantidade) FROM itens_n i WHERE i.sku = p.sku), 0) WHERE p.sku IN (OLD.sku, NEW.sku); RETURN NULL; END $$; CREATE TRIGGER t AFTER INSERT OR UPDATE OR DELETE ON itens_n FOR EACH ROW EXECUTE FUNCTION f();",
-   "ALTER TABLE produtos_n ADD COLUMN unidades_vendidas int DEFAULT 0 NOT NULL; UPDATE produtos_n p SET unidades_vendidas = coalesce((SELECT sum(quantidade) FROM itens_n i WHERE i.sku = p.sku), 0); CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE produtos_n p SET unidades_vendidas = coalesce((SELECT sum(quantidade) FROM itens_n i WHERE i.sku = p.sku), 0); RETURN NULL; END $$; CREATE TRIGGER t AFTER INSERT OR UPDATE OR DELETE ON itens_n FOR EACH STATEMENT EXECUTE FUNCTION f();"
+   "ALTER TABLE products_n ADD COLUMN sold_units int NOT NULL DEFAULT 0; UPDATE products_n p SET sold_units = s.q FROM (SELECT sku, sum(quantity) AS q FROM items_n GROUP BY sku) s WHERE s.sku = p.sku; CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE products_n p SET sold_units = coalesce((SELECT sum(quantity) FROM items_n i WHERE i.sku = p.sku), 0) WHERE p.sku IN (OLD.sku, NEW.sku); RETURN NULL; END $$; CREATE TRIGGER t AFTER INSERT OR UPDATE OR DELETE ON items_n FOR EACH ROW EXECUTE FUNCTION f();",
+   "ALTER TABLE products_n ADD COLUMN sold_units int DEFAULT 0 NOT NULL; UPDATE products_n p SET sold_units = coalesce((SELECT sum(quantity) FROM items_n i WHERE i.sku = p.sku), 0); CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE products_n p SET sold_units = coalesce((SELECT sum(quantity) FROM items_n i WHERE i.sku = p.sku), 0); RETURN NULL; END $$; CREATE TRIGGER t AFTER INSERT OR UPDATE OR DELETE ON items_n FOR EACH STATEMENT EXECUTE FUNCTION f();"
   ]
  },
  "c11-e9": {
   "set": {
-   "verify": "CREATE OR REPLACE FUNCTION pg_temp.tenta(comando text) RETURNS text LANGUAGE plpgsql AS $f$\nBEGIN\n  EXECUTE comando;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN check_violation THEN RETURN 'recusado pelo CHECK';\n  WHEN foreign_key_violation THEN RETURN 'recusado pela FK';\n  WHEN integrity_constraint_violation THEN RETURN 'recusado';\nEND $f$;\nSELECT caso, pg_temp.tenta('INSERT INTO produtos_2fn (sku, nome, categoria, preco_tabela) ' || linhas) AS resultado\nFROM (VALUES\n  (1, 'um sku novo', 'VALUES (''novo'', ''n'', ''c'', 1)'),\n  (2, 'um sku repetido', 'SELECT sku, nome, categoria, preco_tabela FROM produtos_2fn LIMIT 1'),\n  (3, 'sku NULL', 'VALUES (NULL, ''n'', ''c'', 1)'),\n  (4, 'nome NULL', 'VALUES (''novo'', NULL, ''c'', 1)'),\n  (5, 'categoria NULL', 'VALUES (''novo'', ''n'', NULL, 1)'),\n  (6, 'preco_tabela NULL', 'VALUES (''novo'', ''n'', ''c'', NULL)')\n) AS t(ordem, caso, linhas)\nUNION ALL\nSELECT 'linhas e skus', count(*) || ', ' || count(DISTINCT sku) FROM produtos_2fn\nUNION ALL\nSELECT 'colunas da chave primária', string_agg(a.attname, ', ' ORDER BY a.attname)\nFROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)\nWHERE i.indrelid = 'produtos_2fn'::regclass AND i.indisprimary;"
+   "verify": "CREATE OR REPLACE FUNCTION pg_temp.try(command text) RETURNS text LANGUAGE plpgsql AS $f$\nBEGIN\n  EXECUTE command;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN check_violation THEN RETURN 'recusado pelo CHECK';\n  WHEN foreign_key_violation THEN RETURN 'recusado pela FK';\n  WHEN integrity_constraint_violation THEN RETURN 'recusado';\nEND $f$;\nSELECT scenario, pg_temp.try('INSERT INTO products_2fn (sku, name, category, list_price) ' || rows) AS result\nFROM (VALUES\n  (1, 'um sku novo', 'VALUES (''novo'', ''n'', ''c'', 1)'),\n  (2, 'um sku repetido', 'SELECT sku, name, category, list_price FROM products_2fn LIMIT 1'),\n  (3, 'sku NULL', 'VALUES (NULL, ''n'', ''c'', 1)'),\n  (4, 'nome NULL', 'VALUES (''novo'', NULL, ''c'', 1)'),\n  (5, 'categoria NULL', 'VALUES (''novo'', ''n'', NULL, 1)'),\n  (6, 'list_price NULL', 'VALUES (''novo'', ''n'', ''c'', NULL)')\n) AS t(sort_order, scenario, rows)\nUNION ALL\nSELECT 'linhas e skus', count(*) || ', ' || count(DISTINCT sku) FROM products_2fn\nUNION ALL\nSELECT 'colunas da chave primária', string_agg(a.attname, ', ' ORDER BY a.attname)\nFROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)\nWHERE i.indrelid = 'products_2fn'::regclass AND i.indisprimary;"
   },
   "rejects": [
-   "CREATE TABLE produtos_2fn (sku text PRIMARY KEY, nome text NOT NULL, categoria text, preco_tabela numeric(10,2) NOT NULL); INSERT INTO produtos_2fn SELECT DISTINCT sku, produto_nome, categoria, preco_tabela FROM planilhao;"
+   "CREATE TABLE products_2fn (sku text PRIMARY KEY, name text NOT NULL, category text, list_price numeric(10,2) NOT NULL); INSERT INTO products_2fn SELECT DISTINCT sku, product_name, category, list_price FROM flat_sheet;"
   ],
   "accepts": [
-   "CREATE TABLE produtos_2fn (sku text, nome text NOT NULL, categoria text NOT NULL, preco_tabela numeric(10,2) NOT NULL, CONSTRAINT produtos_2fn_pk PRIMARY KEY (sku)); INSERT INTO produtos_2fn SELECT DISTINCT sku, produto_nome, categoria, preco_tabela FROM planilhao;",
-   "CREATE TABLE produtos_2fn (sku text PRIMARY KEY, nome text NOT NULL, categoria text NOT NULL, preco_tabela numeric(10,2) NOT NULL CHECK (preco_tabela >= 0)); INSERT INTO produtos_2fn SELECT DISTINCT sku, produto_nome, categoria, preco_tabela FROM planilhao;"
+   "CREATE TABLE products_2fn (sku text, name text NOT NULL, category text NOT NULL, list_price numeric(10,2) NOT NULL, CONSTRAINT products_2fn_pk PRIMARY KEY (sku)); INSERT INTO products_2fn SELECT DISTINCT sku, product_name, category, list_price FROM flat_sheet;",
+   "CREATE TABLE products_2fn (sku text PRIMARY KEY, name text NOT NULL, category text NOT NULL, list_price numeric(10,2) NOT NULL CHECK (list_price >= 0)); INSERT INTO products_2fn SELECT DISTINCT sku, product_name, category, list_price FROM flat_sheet;"
   ]
  },
  "c11-e17": {
   "set": {
-   "verify": "CREATE OR REPLACE FUNCTION pg_temp.tenta(comando text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE regra text;\nBEGIN\n  EXECUTE comando;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN integrity_constraint_violation THEN\n    GET STACKED DIAGNOSTICS regra = CONSTRAINT_NAME;\n    RETURN 'recusado por ' || regra;\nEND $f$;\nSELECT 'categorias' AS caso, count(*)::text AS resultado FROM categorias_n\nUNION ALL\nSELECT 'colunas da chave primária de categorias_n', string_agg(a.attname, ', ' ORDER BY a.attname)\nFROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)\nWHERE i.indrelid = 'categorias_n'::regclass AND i.indisprimary\nUNION ALL\nSELECT 'produto com uma categoria que não existe', pg_temp.tenta('UPDATE produtos_n SET categoria = ''Inexistente''')\nUNION ALL\nSELECT 'produto com uma categoria nova, já em categorias_n', pg_temp.tenta('WITH c AS (INSERT INTO categorias_n (nome) VALUES (''Nova'') RETURNING nome) UPDATE produtos_n SET categoria = c.nome FROM c')\nUNION ALL\nSELECT 'tabela apontada pela FK', confrelid::regclass::text FROM pg_constraint\nWHERE conrelid = 'produtos_n'::regclass AND conname = 'produtos_n_categoria_fk';"
+   "verify": "CREATE OR REPLACE FUNCTION pg_temp.try(command text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE rule text;\nBEGIN\n  EXECUTE command;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN integrity_constraint_violation THEN\n    GET STACKED DIAGNOSTICS rule = CONSTRAINT_NAME;\n    RETURN 'recusado por ' || rule;\nEND $f$;\nSELECT 'categories' AS scenario, count(*)::text AS result FROM categories_n\nUNION ALL\nSELECT 'colunas da chave primária de categories_n', string_agg(a.attname, ', ' ORDER BY a.attname)\nFROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)\nWHERE i.indrelid = 'categories_n'::regclass AND i.indisprimary\nUNION ALL\nSELECT 'produto com uma categoria que não existe', pg_temp.try('UPDATE products_n SET category = ''Inexistente''')\nUNION ALL\nSELECT 'produto com uma categoria nova, já em categories_n', pg_temp.try('WITH c AS (INSERT INTO categories_n (name) VALUES (''Nova'') RETURNING name) UPDATE products_n SET category = c.name FROM c')\nUNION ALL\nSELECT 'tabela apontada pela FK', confrelid::regclass::text FROM pg_constraint\nWHERE conrelid = 'products_n'::regclass AND conname = 'products_n_category_fk';"
   },
   "accepts": [
-   "CREATE TABLE categorias_n (nome text PRIMARY KEY); INSERT INTO categorias_n SELECT DISTINCT categoria FROM produtos_n; ALTER TABLE produtos_n ADD CONSTRAINT produtos_n_categoria_fk FOREIGN KEY (categoria) REFERENCES categorias_n ON UPDATE CASCADE;",
-   "CREATE TABLE categorias_n AS SELECT DISTINCT categoria AS nome FROM produtos_n; ALTER TABLE categorias_n ADD PRIMARY KEY (nome); ALTER TABLE produtos_n ADD CONSTRAINT produtos_n_categoria_fk FOREIGN KEY (categoria) REFERENCES categorias_n;"
+   "CREATE TABLE categories_n (name text PRIMARY KEY); INSERT INTO categories_n SELECT DISTINCT category FROM products_n; ALTER TABLE products_n ADD CONSTRAINT products_n_category_fk FOREIGN KEY (category) REFERENCES categories_n ON UPDATE CASCADE;",
+   "CREATE TABLE categories_n AS SELECT DISTINCT category AS name FROM products_n; ALTER TABLE categories_n ADD PRIMARY KEY (name); ALTER TABLE products_n ADD CONSTRAINT products_n_category_fk FOREIGN KEY (category) REFERENCES categories_n;"
   ]
  },
  "c11-e20": {
   "accepts": [
-   "ALTER TABLE itens_n ADD COLUMN total numeric GENERATED ALWAYS AS (preco_unitario * quantidade) STORED; CREATE INDEX itens_n_total_idx ON itens_n (total DESC);",
-   "ALTER TABLE itens_n ADD total numeric GENERATED ALWAYS AS (quantidade * preco_unitario) STORED; CREATE INDEX itens_n_total_idx ON itens_n USING btree (total) INCLUDE (pedido_id);"
+   "ALTER TABLE items_n ADD COLUMN total numeric GENERATED ALWAYS AS (unit_price * quantity) STORED; CREATE INDEX items_n_total_idx ON items_n (total DESC);",
+   "ALTER TABLE items_n ADD total numeric GENERATED ALWAYS AS (quantity * unit_price) STORED; CREATE INDEX items_n_total_idx ON items_n USING btree (total) INCLUDE (order_id);"
   ]
  }
 }

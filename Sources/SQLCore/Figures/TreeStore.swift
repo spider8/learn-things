@@ -40,7 +40,7 @@ public struct TreeStore: Sendable {
     public let stages: [Stage]
 
     /// Quantas buscas no índice (nas leituras) ou linhas gravadas (nas escritas). O segundo número, na closure table, é o
-    /// da tabela `categorias`, onde estão os nomes.
+    /// da tabela `categories`, onde estão os nomes.
     public var cost: (main: Int, names: Int) {
         switch (operation, shape) {
         case (.subtree, .adjacency): (7, 0)
@@ -96,36 +96,36 @@ public struct TreeStore: Sendable {
         let work: [Stage] = switch (operation, shape) {
         case (.subtree, .adjacency): [
             Stage(rows: before, read: nodes([1]), sql: "WHERE id = 1"),
-            Stage(rows: before, read: nodes([1, 2, 5, 6]), sql: "WHERE pai_id = 1"),
-            Stage(rows: before, read: nodes(below), sql: "WHERE pai_id IN (2, 5, 6)"),
-            Stage(rows: before, read: nodes(below), sql: "WHERE pai_id IN (3, 4)"),
+            Stage(rows: before, read: nodes([1, 2, 5, 6]), sql: "WHERE parent_id = 1"),
+            Stage(rows: before, read: nodes(below), sql: "WHERE parent_id IN (2, 5, 6)"),
+            Stage(rows: before, read: nodes(below), sql: "WHERE parent_id IN (3, 4)"),
         ]
-        case (.subtree, .path): [Stage(rows: before, read: nodes(below), sql: "WHERE caminho <@ '1'")]
+        case (.subtree, .path): [Stage(rows: before, read: nodes(below), sql: "WHERE path <@ '1'")]
         case (.subtree, .nested): [
             Stage(rows: before, read: nodes([1]), sql: "WHERE id = 1"),
             Stage(rows: before, read: nodes(below), band: 1...12, sql: "WHERE lft BETWEEN 1 AND 12"),
         ]
         case (.subtree, .closure): [
-            Stage(rows: before, read: pairs(before) { ancestor, _ in ancestor == 1 }, sql: "WHERE ancestral_id = 1"),
-            Stage(rows: before, read: pairs(before) { ancestor, _ in ancestor == 1 }.union(nodes(below)), sql: "JOIN categorias c\n  ON c.id = descendente_id"),
+            Stage(rows: before, read: pairs(before) { ancestor, _ in ancestor == 1 }, sql: "WHERE ancestor_id = 1"),
+            Stage(rows: before, read: pairs(before) { ancestor, _ in ancestor == 1 }.union(nodes(below)), sql: "JOIN categories c\n  ON c.id = descendant_id"),
         ]
         case (.ancestors, .adjacency): [
             Stage(rows: before, read: nodes([10]), sql: "WHERE id = 10"),
             Stage(rows: before, read: nodes([10, 9]), sql: "WHERE id = 9"),
             Stage(rows: before, read: nodes(above), sql: "WHERE id = 7"),
         ]
-        case (.ancestors, .path): [Stage(rows: before, read: nodes(above), sql: "WHERE caminho @> '7.9.10'")]
+        case (.ancestors, .path): [Stage(rows: before, read: nodes(above), sql: "WHERE path @> '7.9.10'")]
         case (.ancestors, .nested): [
             Stage(rows: before, read: nodes([10]), sql: "WHERE id = 10"),
             Stage(rows: before, read: nodes(above), discarded: nodes(before.filter { $0.right >= 17 && $0.left > 17 }.map(\.id)), band: 17...17, sql: "WHERE 17 BETWEEN lft AND rgt"),
         ]
         case (.ancestors, .closure): [
-            Stage(rows: before, read: pairs(before) { $1 == 10 }, sql: "WHERE descendente_id = 10"),
-            Stage(rows: before, read: pairs(before) { $1 == 10 }.union(nodes(above)), sql: "JOIN categorias c\n  ON c.id = ancestral_id"),
+            Stage(rows: before, read: pairs(before) { $1 == 10 }, sql: "WHERE descendant_id = 10"),
+            Stage(rows: before, read: pairs(before) { $1 == 10 }.union(nodes(above)), sql: "JOIN categories c\n  ON c.id = ancestor_id"),
         ]
-        case (.insert, .adjacency): [Stage(rows: Self.inserted, written: nodes([16]), sql: "INSERT INTO categorias\nVALUES (16, 'Tablets', 2)")]
+        case (.insert, .adjacency): [Stage(rows: Self.inserted, written: nodes([16]), sql: "INSERT INTO categories\nVALUES (16, 'Tablets', 2)")]
         case (.insert, .path): [
-            Stage(rows: before, read: nodes([2]), sql: "SELECT caminho FROM cat_path\nWHERE id = 2"),
+            Stage(rows: before, read: nodes([2]), sql: "SELECT path FROM cat_path\nWHERE id = 2"),
             Stage(rows: Self.inserted, written: nodes([16]), sql: "INSERT INTO cat_path\nVALUES (16, 'Tablets', '1.2.16')"),
         ]
         case (.insert, .nested): [
@@ -133,11 +133,11 @@ public struct TreeStore: Sendable {
             Stage(rows: Self.inserted, written: nodes(renumbered(Self.inserted) + [16]), sql: "INSERT INTO cat_nested\nVALUES (16, 'Tablets', 7, 8)"),
         ]
         case (.insert, .closure): [
-            Stage(rows: before, read: pairs(before) { $1 == 2 }, sql: "SELECT ancestral_id FROM cat_closure\nWHERE descendente_id = 2"),
+            Stage(rows: before, read: pairs(before) { $1 == 2 }, sql: "SELECT ancestor_id FROM cat_closure\nWHERE descendant_id = 2"),
             Stage(rows: Self.inserted, written: pairs(Self.inserted) { $1 == 16 }.union(nodes([16])), sql: "INSERT INTO cat_closure\nVALUES (1, 16, 2), (2, 16, 1), (16, 16, 0)"),
         ]
-        case (.move, .adjacency): [Stage(rows: Self.moved, written: nodes([2]), sql: "UPDATE categorias SET pai_id = 7\nWHERE id = 2")]
-        case (.move, .path): [Stage(rows: Self.moved, written: nodes([2, 3, 4]), sql: "UPDATE cat_path SET caminho = …\nWHERE caminho <@ '1.2'")]
+        case (.move, .adjacency): [Stage(rows: Self.moved, written: nodes([2]), sql: "UPDATE categories SET parent_id = 7\nWHERE id = 2")]
+        case (.move, .path): [Stage(rows: Self.moved, written: nodes([2, 3, 4]), sql: "UPDATE cat_path SET path = …\nWHERE path <@ '1.2'")]
         case (.move, .nested): [Stage(rows: Self.moved, written: nodes(renumbered(Self.moved)), sql: "UPDATE cat_nested SET lft = …, rgt = …\nWHERE rgt >= 2 AND lft < 20")]
         case (.move, .closure): [
             Stage(rows: before, erased: pairs(before) { $0 == 1 && [2, 3, 4].contains($1) }, sql: "DELETE FROM cat_closure …"),

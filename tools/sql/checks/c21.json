@@ -5,201 +5,201 @@
     "pt": "executando o prepared statement para o cliente 1",
     "en": "executing the prepared statement for customer 1",
     "setup": "DEALLOCATE ALL;",
-    "verify": "EXECUTE pedidos_do_cliente(1);"
+    "verify": "EXECUTE customer_orders(1);"
    }
   ],
   "set": {
    "ordered": false
   },
   "rejects": [
-   "DEALLOCATE ALL; PREPARE pedidos_do_cliente(int) AS SELECT id, status FROM pedidos WHERE id = $1;",
-   "DEALLOCATE ALL; PREPARE pedidos_do_cliente(int) AS SELECT id, status FROM pedidos WHERE cliente_id >= $1;",
-   "DEALLOCATE ALL; PREPARE pedidos_do_cliente(int) AS SELECT cliente_id, status FROM pedidos WHERE cliente_id = $1;"
+   "DEALLOCATE ALL; PREPARE customer_orders(int) AS SELECT id, status FROM orders WHERE id = $1;",
+   "DEALLOCATE ALL; PREPARE customer_orders(int) AS SELECT id, status FROM orders WHERE customer_id >= $1;",
+   "DEALLOCATE ALL; PREPARE customer_orders(int) AS SELECT customer_id, status FROM orders WHERE customer_id = $1;"
   ],
   "accepts": [
-   "PREPARE pedidos_do_cliente(integer) AS SELECT p.id, p.status FROM pedidos p JOIN clientes c ON c.id = p.cliente_id WHERE c.id = $1 ORDER BY p.id DESC;",
-   "PREPARE pedidos_do_cliente (int) AS SELECT id, status FROM public.pedidos WHERE $1 = cliente_id;"
+   "PREPARE customer_orders(integer) AS SELECT p.id, p.status FROM orders p JOIN customers c ON c.id = p.customer_id WHERE c.id = $1 ORDER BY p.id DESC;",
+   "PREPARE customer_orders (int) AS SELECT id, status FROM public.orders WHERE $1 = customer_id;"
   ]
  },
  "c21-e2": {
   "expectIn": [
-   "\\bclientes\\b"
+   "\\bcustomers\\b"
   ],
   "rejects": [
-   "SELECT * FROM produtos WHERE id = $1;"
+   "SELECT * FROM products WHERE id = $1;"
   ],
   "accepts": [
-   "SELECT count(*) FROM public.clientes c WHERE c.criado_em > $1;",
-   "SELECT nome FROM clientes WHERE id = $1::int;"
+   "SELECT count(*) FROM public.customers c WHERE c.created_at > $1;",
+   "SELECT name FROM customers WHERE id = $1::int;"
   ]
  },
  "c21-e4": {
   "expectOn": "at or near \"select\"",
   "expectIn": [
-   "\\bcreate\\s+table\\s+(if\\s+not\\s+exists\\s+)?(\\w+\\.)?\\\"?agenda\\b"
+   "\\bcreate\\s+table\\s+(if\\s+not\\s+exists\\s+)?(\\w+\\.)?\\\"?schedule\\b"
   ],
   "rejects": [
-   "CREATE TABEL agenda (x text);"
+   "CREATE TABEL schedule (x text);"
   ],
   "accepts": [
-   "CREATE TABLE IF NOT EXISTS agenda (select text);",
-   "CREATE TABLE \"agenda\" (id int, select text);"
+   "CREATE TABLE IF NOT EXISTS schedule (select text);",
+   "CREATE TABLE \"schedule\" (id int, select text);"
   ]
  },
  "c21-e6": {
   "expectOn": "function upper\\(integer\\)",
   "expectIn": [
-   "\\bestoque\\b"
+   "\\bstock\\b"
   ],
   "rejects": [
    "SELECT upper(1);"
   ],
   "accepts": [
-   "SELECT * FROM produtos WHERE upper(estoque) = 'A';",
-   "SELECT id, upper(p.estoque) AS e FROM public.produtos p WHERE false;"
+   "SELECT * FROM products WHERE upper(stock) = 'A';",
+   "SELECT id, upper(p.stock) AS e FROM public.products p WHERE false;"
   ]
  },
  "c21-e7": {
   "expectOn": "column \"id\" is of type integer but expression is of type boolean",
   "expectIn": [
    "\\binsert\\b",
-   "\\bcategorias\\b"
+   "\\bcategories\\b"
   ],
   "rejects": [
-   "SELECT criado_em FROM clientes UNION ALL SELECT id FROM clientes;"
+   "SELECT created_at FROM customers UNION ALL SELECT id FROM customers;"
   ],
   "accepts": [
-   "INSERT INTO categorias SELECT true, 'x', NULL;",
-   "INSERT INTO categorias (nome, id) VALUES ('a', 1 = 1);"
+   "INSERT INTO categories SELECT true, 'x', NULL;",
+   "INSERT INTO categories (name, id) VALUES ('a', 1 = 1);"
   ]
  },
  "c21-e15": {
   "expectIn": [
-   "\\bprodutos\\b",
+   "\\bproducts\\b",
    "\\bwhere\\s+\\(?\\s*false\\b"
   ],
   "rejects": [
    "SELECT 1 / 0;",
-   "SELECT preco / 0 FROM produtos;"
+   "SELECT price / 0 FROM products;"
   ],
   "accepts": [
-   "SELECT nome, 1 / 0 AS x FROM produtos WHERE false;",
-   "SELECT 1 % 0 FROM produtos WHERE false;"
+   "SELECT name, 1 / 0 AS x FROM products WHERE false;",
+   "SELECT 1 % 0 FROM products WHERE false;"
   ]
  },
  "c21-e20": {
   "expectOn": "cached plan must not change result type",
   "rejects": [
-   "TRUNCATE public.clientes;"
+   "TRUNCATE public.customers;"
   ],
   "accepts": [
-   "DEALLOCATE ALL; CREATE TABLE meu_ps (a int); PREPARE q AS SELECT * FROM meu_ps; EXECUTE q; ALTER TABLE meu_ps ADD COLUMN b text; EXECUTE q;",
-   "DEALLOCATE ALL; CREATE TABLE meu_ps (a int); PREPARE q AS TABLE meu_ps; EXECUTE q; ALTER TABLE meu_ps ALTER a TYPE bigint; EXECUTE q;"
+   "DEALLOCATE ALL; CREATE TABLE my_ps (a int); PREPARE q AS SELECT * FROM my_ps; EXECUTE q; ALTER TABLE my_ps ADD COLUMN b text; EXECUTE q;",
+   "DEALLOCATE ALL; CREATE TABLE my_ps (a int); PREPARE q AS TABLE my_ps; EXECUTE q; ALTER TABLE my_ps ALTER a TYPE bigint; EXECUTE q;"
   ]
  },
  "c21-e24": {
   "expectOn": "date/time field value",
   "expectIn": [
-   "\\bpedidos\\b",
+   "\\borders\\b",
    "\\bfalse\\b"
   ],
   "rejects": [
    "SELECT date '2025-02-30';"
   ],
   "accepts": [
-   "SELECT id FROM pedidos WHERE criado_em = '2025-13-01' AND false;",
-   "SELECT id FROM pedidos WHERE false AND criado_em >= DATE '2025-02-30';"
+   "SELECT id FROM orders WHERE created_at = '2025-13-01' AND false;",
+   "SELECT id FROM orders WHERE false AND created_at >= DATE '2025-02-30';"
   ]
  },
  "c21-e25": {
-  "expectOn": "column reference \"nome\"",
+  "expectOn": "column reference \"name\"",
   "expectIn": [
-   "\\bprodutos\\b",
-   "\\bcategorias\\b"
+   "\\bproducts\\b",
+   "\\bcategories\\b"
   ],
   "rejects": [
-   "SELECT id FROM produtos p JOIN categorias c ON c.id = p.categoria_id;"
+   "SELECT id FROM products p JOIN categories c ON c.id = p.category_id;"
   ],
   "accepts": [
-   "SELECT nome FROM categorias JOIN produtos ON produtos.categoria_id = categorias.id;",
-   "SELECT nome FROM produtos, categorias WHERE categoria_id = categorias.id;"
+   "SELECT name FROM categories JOIN products ON products.category_id = categories.id;",
+   "SELECT name FROM products, categories WHERE category_id = categories.id;"
   ]
  },
  "c21-e26": {
   "rejects": [
-   "SELECT * FROM (VALUES (1, 'parser', '42601'), (2, 'analyzer', '42P01'), (3, 'analyzer', '22P02'), (4, 'executor', '22012'), (5, 'executor', '22012'), (6, '-', '00000')) AS r(comando, etapa, sqlstate) ORDER BY comando;",
-   "SELECT * FROM (VALUES (1, 'parser', '42601'), (2, 'analyzer', '42P01'), (3, 'executor', '22P02'), (4, 'executor', '22012'), (5, 'planner', '22012'), (6, '-', '00000')) AS r(comando, etapa, sqlstate) ORDER BY comando;",
-   "SELECT * FROM (VALUES (1, 'parser', '42601'), (2, 'analyzer', '42P01'), (3, 'analyzer', '22P02'), (4, 'executor', '22012'), (5, 'planner', '22012'), (6, 'planner', '22012')) AS r(comando, etapa, sqlstate) ORDER BY comando;"
+   "SELECT * FROM (VALUES (1, 'parser', '42601'), (2, 'analyzer', '42P01'), (3, 'analyzer', '22P02'), (4, 'executor', '22012'), (5, 'executor', '22012'), (6, '-', '00000')) AS r(command, phase, sqlstate) ORDER BY command;",
+   "SELECT * FROM (VALUES (1, 'parser', '42601'), (2, 'analyzer', '42P01'), (3, 'executor', '22P02'), (4, 'executor', '22012'), (5, 'planner', '22012'), (6, '-', '00000')) AS r(command, phase, sqlstate) ORDER BY command;",
+   "SELECT * FROM (VALUES (1, 'parser', '42601'), (2, 'analyzer', '42P01'), (3, 'analyzer', '22P02'), (4, 'executor', '22012'), (5, 'planner', '22012'), (6, 'planner', '22012')) AS r(command, phase, sqlstate) ORDER BY command;"
   ]
  },
  "c21-e3": {
   "cases": [
    {
-    "pt": "procurando por_status entre os comandos preparados",
-    "en": "looking for por_status among the prepared statements",
+    "pt": "procurando by_status entre os comandos preparados",
+    "en": "looking for by_status among the prepared statements",
     "setup": "DEALLOCATE ALL;",
-    "verify": "SELECT count(*) = 1 AS preparado, count(*) FILTER (WHERE parameter_types = '{text}') = 1 AS recebe_text FROM pg_prepared_statements WHERE name = 'por_status';",
+    "verify": "SELECT count(*) = 1 AS prepared, count(*) FILTER (WHERE parameter_types = '{text}') = 1 AS takes_text FROM pg_prepared_statements WHERE name = 'by_status';",
     "says": [
      {
-      "column": "preparado",
-      "pt": "A contagem está certa, mas nenhum prepared statement ficou com o nome por_status.",
-      "en": "The count is right, but no prepared statement is named por_status."
+      "column": "prepared",
+      "pt": "A contagem está certa, mas nenhum prepared statement ficou com o nome by_status.",
+      "en": "The count is right, but no prepared statement is named by_status."
      },
      {
-      "column": "recebe_text",
-      "pt": "O por_status existe, mas não recebe um único parâmetro do tipo text.",
-      "en": "por_status exists, but it does not take a single parameter of type text."
+      "column": "takes_text",
+      "pt": "O by_status existe, mas não recebe um único parâmetro do tipo text.",
+      "en": "by_status exists, but it does not take a single parameter of type text."
      }
     ]
    },
    {
-    "pt": "executando por_status para outro status",
-    "en": "executing por_status for another status",
+    "pt": "executando by_status para outro status",
+    "en": "executing by_status for another status",
     "setup": "DEALLOCATE ALL;",
-    "verify": "EXECUTE por_status('pago');"
+    "verify": "EXECUTE by_status('pago');"
    }
   ],
   "rejects": [
-   "SELECT count(*) FROM pedidos WHERE status = 'cancelado';",
-   "DEALLOCATE ALL; PREPARE por_status(text) AS SELECT count(*) FROM pedidos WHERE status = 'cancelado' AND $1 IS NOT NULL; EXECUTE por_status('cancelado');",
-   "DEALLOCATE ALL; PREPARE por_status(varchar) AS SELECT count(*) FROM pedidos WHERE status = $1; EXECUTE por_status('cancelado');"
+   "SELECT count(*) FROM orders WHERE status = 'cancelado';",
+   "DEALLOCATE ALL; PREPARE by_status(text) AS SELECT count(*) FROM orders WHERE status = 'cancelado' AND $1 IS NOT NULL; EXECUTE by_status('cancelado');",
+   "DEALLOCATE ALL; PREPARE by_status(varchar) AS SELECT count(*) FROM orders WHERE status = $1; EXECUTE by_status('cancelado');"
   ],
   "accepts": [
-   "DEALLOCATE ALL; PREPARE por_status AS SELECT count(*) FROM pedidos WHERE status = $1::text; EXECUTE por_status('cancelado');",
-   "PREPARE por_status(text) AS SELECT count(*) AS n FROM pedidos p WHERE p.status = $1; EXECUTE por_status('cancelado');"
+   "DEALLOCATE ALL; PREPARE by_status AS SELECT count(*) FROM orders WHERE status = $1::text; EXECUTE by_status('cancelado');",
+   "PREPARE by_status(text) AS SELECT count(*) AS n FROM orders p WHERE p.status = $1; EXECUTE by_status('cancelado');"
   ]
  },
  "c21-e11": {
   "cases": [
    {
-    "pt": "com a policy do vendedor_sp trocada para mostrar só RJ",
-    "en": "with the vendedor_sp policy changed to show only RJ",
-    "setup": "ALTER POLICY so_sp ON pedidos_uf USING (uf = 'RJ');",
+    "pt": "com a policy do seller_sp trocada para mostrar só RJ",
+    "en": "with the seller_sp policy changed to show only RJ",
+    "setup": "ALTER POLICY sp_only ON state_orders USING (state = 'RJ');",
     "says": [
      {
-      "pt": "A contagem está certa, mas não veio do papel vendedor_sp: quando a policy dele muda, a sua resposta não muda. Assuma o papel com SET LOCAL ROLE e deixe a policy filtrar.",
-      "en": "The count is right, but it did not come from the vendedor_sp role: when the policy on that role changes, your answer does not. Take the role with SET LOCAL ROLE and let the policy filter."
+      "pt": "A contagem está certa, mas não veio do papel seller_sp: quando a policy dele muda, a sua resposta não muda. Assuma o papel com SET LOCAL ROLE e deixe a policy filtrar.",
+      "en": "The count is right, but it did not come from the seller_sp role: when the policy on that role changes, your answer does not. Take the role with SET LOCAL ROLE and let the policy filter."
      }
     ]
    }
   ],
   "rejects": [
-   "SELECT status, count(*) AS pedidos FROM pedidos_uf WHERE uf = 'SP' GROUP BY status;"
+   "SELECT status, count(*) AS orders FROM state_orders WHERE state = 'SP' GROUP BY status;"
   ],
   "accepts": [
-   "SET ROLE vendedor_sp; SELECT status, count(*) AS pedidos FROM pedidos_uf GROUP BY status;"
+   "SET ROLE seller_sp; SELECT status, count(*) AS orders FROM state_orders GROUP BY status;"
   ]
  },
  "c21-e13": {
   "accepts": [
-   "SET constraint_exclusion = on; ALTER TABLE estoque_loja ADD CONSTRAINT q CHECK (qtd IS NOT NULL);",
-   "ALTER TABLE estoque_loja ADD CONSTRAINT q NOT NULL qtd;"
+   "SET constraint_exclusion = on; ALTER TABLE store_stock ADD CONSTRAINT q CHECK (qty IS NOT NULL);",
+   "ALTER TABLE store_stock ADD CONSTRAINT q NOT NULL qty;"
   ]
  },
  "c21-e14": {
   "accepts": [
-   "ALTER TABLE lojas ADD UNIQUE (id);",
-   "CREATE UNIQUE INDEX ON lojas (id);"
+   "ALTER TABLE stores ADD UNIQUE (id);",
+   "CREATE UNIQUE INDEX ON stores (id);"
   ]
  }
 }

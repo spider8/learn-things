@@ -64,7 +64,7 @@ private struct BitemporalFigure: View {
             SideBySide(minimum: 640, spacing: 22, alignment: .center) {
                 plane(found)
                 VStack(spacing: 12) {
-                    LiveSQL(query, reserving: ["WHERE valido @> date '2025-02-15'\n  AND registrado @>\n      timestamptz '2025-02-20 12:00-03'"])
+                    LiveSQL(query, reserving: ["WHERE valid @> date '2025-02-15'\n  AND recorded @>\n      timestamptz '2025-02-20 12:00-03'"])
                     ScoreTile(found.map { lang.number($0.salary) } ?? "—", found == nil ? lang.t("no row: nothing was known yet", "nenhuma linha: nada se sabia ainda") : lang.t("the salary in the answer", "o salário da resposta"),
                               tint: found.map(tint) ?? Theme.secondary, minimum: 200)
                         .fixedSize(horizontal: false, vertical: true)
@@ -80,9 +80,9 @@ private struct BitemporalFigure: View {
     private func tint(_ row: SalaryVersion) -> Color { row.salary == 12_500 ? AccessInk.index : AccessInk.bitmapScan }
 
     private var query: String {
-        let valid = "WHERE valido @> date '\(CourseDay.iso(Int(asked.x)))'"
+        let valid = "WHERE valid @> date '\(CourseDay.iso(Int(asked.x)))'"
         if moment == .single { return valid }
-        return valid + (today ? "\n  AND upper_inf(registrado)" : "\n  AND registrado @>\n      timestamptz '\(CourseDay.iso(Int(asked.y))) 12:00-03'")
+        return valid + (today ? "\n  AND upper_inf(recorded)" : "\n  AND recorded @>\n      timestamptz '\(CourseDay.iso(Int(asked.y))) 12:00-03'")
     }
 
     private func note(_ moment: Moment) -> String {
@@ -217,7 +217,7 @@ private struct PriceTimelineFigure: View {
                 FigurePicker(label: lang.t("Request", "Pedido"), selection: $chosen, options: Request.allCases.map { ($0, name($0)) })
                 NamedPicker(label: lang.t("Product", "Produto"), selection: $product, options: PriceHistory.all.indices.map { ($0, "\(PriceHistory.all[$0].product)") })
             }
-            LiveSQL(command(history), reserving: ["INSERT INTO precos_hist VALUES (1, 8499.00,\n  '[2025-05-01 00:00-03, 2025-06-01 00:00-03)')"])
+            LiveSQL(command(history), reserving: ["INSERT INTO price_hist VALUES (1, 8499.00,\n  '[2025-05-01 00:00-03, 2025-06-01 00:00-03)')"])
             strips(history, price, good: good, bad: request == .price ? conflicts : request == .shelf ? [hole].compactMap { $0 } : [])
             ValueSlider(label: request == .day ? lang.t("day", "dia") : lang.t("starts on", "começa em"), value: Binding { start } set: { starts[request] = $0 }, range: Self.axis.lowerBound...(request == .shelf ? 180 : 330), text: lang.shortDay(Int(start)))
             HStack(alignment: .firstTextBaseline, spacing: 7) {
@@ -244,9 +244,9 @@ private struct PriceTimelineFigure: View {
     private func command(_ history: PriceHistory) -> String {
         let range = "'[\(CourseDay.iso(Int(asked.start))) 00:00-03, \(CourseDay.iso(Int(asked.end!))) 00:00-03)'"
         return switch request {
-        case .day: "SELECT preco FROM precos_hist WHERE produto_id = \(history.product)\n  AND vigencia @> timestamptz '\(CourseDay.iso(Int(start))) 12:00-03'"
-        case .price: "INSERT INTO precos_hist VALUES (\(history.product), \(history.product == 1 ? "8499.00" : "99.90"),\n  \(range))"
-        case .shelf: "INSERT INTO vitrine VALUES (\(history.product),\n  \(range))"
+        case .day: "SELECT price FROM price_hist WHERE product_id = \(history.product)\n  AND valid_period @> timestamptz '\(CourseDay.iso(Int(start))) 12:00-03'"
+        case .price: "INSERT INTO price_hist VALUES (\(history.product), \(history.product == 1 ? "8499.00" : "99.90"),\n  \(range))"
+        case .shelf: "INSERT INTO showcase VALUES (\(history.product),\n  \(range))"
         }
     }
 

@@ -82,9 +82,9 @@ package struct OverSketch: Sendable {
 
     package var sql: String {
         switch mode {
-        case .group: "SELECT categoria_id, round(avg(preco), 2) AS media\nFROM produtos\nWHERE categoria_id IN (3, 5)\nGROUP BY categoria_id"
-        case .partition: "SELECT nome, preco, round(avg(preco)\n  OVER (PARTITION BY categoria_id), 2) AS media\nFROM produtos\nWHERE categoria_id IN (3, 5)"
-        case .ordered: "SELECT nome, preco, round(avg(preco)\n  OVER (PARTITION BY categoria_id ORDER BY preco DESC), 2) AS media\nFROM produtos\nWHERE categoria_id IN (3, 5)"
+        case .group: "SELECT category_id, round(avg(price), 2) AS average\nFROM products\nWHERE category_id IN (3, 5)\nGROUP BY category_id"
+        case .partition: "SELECT name, price, round(avg(price)\n  OVER (PARTITION BY category_id), 2) AS average\nFROM products\nWHERE category_id IN (3, 5)"
+        case .ordered: "SELECT name, price, round(avg(price)\n  OVER (PARTITION BY category_id ORDER BY price DESC), 2) AS average\nFROM products\nWHERE category_id IN (3, 5)"
         }
     }
 }

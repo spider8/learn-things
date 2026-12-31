@@ -72,9 +72,9 @@ package struct CorrelatedSketch: Sendable {
 
     package var sql: String {
         switch mode {
-        case .correlated: "SELECT p.id FROM produtos p WHERE p.preco > (SELECT avg(q.preco) FROM produtos q WHERE q.categoria_id = p.categoria_id)"
-        case .once: "SELECT p.id FROM produtos p WHERE p.preco > (SELECT avg(q.preco) FROM produtos q)"
-        case .grouped: "SELECT p.id FROM produtos p JOIN (SELECT categoria_id, avg(preco) AS media FROM produtos GROUP BY categoria_id) m ON m.categoria_id = p.categoria_id WHERE p.preco > m.media"
+        case .correlated: "SELECT p.id FROM products p WHERE p.price > (SELECT avg(q.price) FROM products q WHERE q.category_id = p.category_id)"
+        case .once: "SELECT p.id FROM products p WHERE p.price > (SELECT avg(q.price) FROM products q)"
+        case .grouped: "SELECT p.id FROM products p JOIN (SELECT category_id, avg(price) AS average FROM products GROUP BY category_id) m ON m.category_id = p.category_id WHERE p.price > m.average"
         }
     }
 }
@@ -110,10 +110,10 @@ package struct FenceSketch: Sendable {
     package var stored: Int? { fenced ? volatile ? 3580 : 3246 : nil }
     package var kept: [Int] { twice ? Self.matches : [Self.matches[0]] }
 
-    package var cte: String { "WITH e AS \(keyword == .none ? "" : keyword.rawValue + " ")(SELECT *\(volatile ? ", random() AS r" : "") FROM eventos)" }
+    package var cte: String { "WITH e AS \(keyword == .none ? "" : keyword.rawValue + " ")(SELECT *\(volatile ? ", random() AS r" : "") FROM events)" }
     package var main: String {
         twice
-            ? "SELECT a.id, b.id FROM e a JOIN e b ON b.criado_em::date = a.criado_em::date WHERE a.usuario_id = 42 AND b.usuario_id = 7"
-            : "SELECT * FROM e WHERE usuario_id = 42"
+            ? "SELECT a.id, b.id FROM e a JOIN e b ON b.created_at::date = a.created_at::date WHERE a.user_id = 42 AND b.user_id = 7"
+            : "SELECT * FROM e WHERE user_id = 42"
     }
 }

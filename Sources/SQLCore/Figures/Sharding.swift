@@ -97,7 +97,7 @@ public enum MonthRetention {
     /// O maior WAL medido no `DETACH` com `DROP`: só mexe no catálogo, e a primeira escrita de cada página dele depois de
     /// um checkpoint grava a página inteira.
     public static let dropWAL = 131_072
-    /// As páginas de `eventos_plana` e as de janeiro, que vêm primeiro.
+    /// As páginas de `events_flat` e as de janeiro, que vêm primeiro.
     public static let pages = 768, januaryPages = 64
 
     public static func deleteWAL(rows: Int) -> Int { Int((Double(rows) * walPerRow).rounded()) }

@@ -214,11 +214,11 @@ private struct AbsenceFigure: View {
     private var query: [(part: Int?, text: String)] {
         var lines: [(part: Int?, text: String)]
         if way == .notIn {
-            lines = [(1, "SELECT id FROM clientes"), (1, "WHERE id NOT IN ("), (2, "      SELECT indicado_por"), (2, "      FROM clientes")]
-            if withoutNull { lines.append((2, "      WHERE indicado_por IS NOT NULL")) }
+            lines = [(1, "SELECT id FROM customers"), (1, "WHERE id NOT IN ("), (2, "      SELECT referred_by"), (2, "      FROM customers")]
+            if withoutNull { lines.append((2, "      WHERE referred_by IS NOT NULL")) }
         } else {
-            lines = [(1, "SELECT c.id FROM clientes c"), (1, "WHERE NOT EXISTS ("), (2, "      SELECT 1 FROM clientes x"), (2, "      WHERE x.indicado_por = c.id")]
-            if withoutNull { lines.append((2, "        AND x.indicado_por IS NOT NULL")) }
+            lines = [(1, "SELECT c.id FROM customers c"), (1, "WHERE NOT EXISTS ("), (2, "      SELECT 1 FROM customers x"), (2, "      WHERE x.referred_by = c.id")]
+            if withoutNull { lines.append((2, "        AND x.referred_by IS NOT NULL")) }
         }
         return lines + [(1, ")")]
     }
@@ -228,7 +228,7 @@ private struct AbsenceFigure: View {
         return VStack(spacing: 8) {
             Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 5) {
                 GridRow {
-                    FigureNote("indicado_por").gridCellColumns(1).fixedSize()
+                    FigureNote("referred_by").gridCellColumns(1).fixedSize()
                     FigureNote(lang.t("the test", "o teste")).fixedSize()
                     FigureNote(lang.t("gives", "dá")).fixedSize()
                 }
@@ -262,7 +262,7 @@ private struct AbsenceFigure: View {
         .accessibilityLabel(zip(people, tests).map { "\(id) \(way == .notIn ? "<>" : "=") \($0.referredBy.map { "\($0)" } ?? "NULL"): \($1.rawValue)" }.joined(separator: "; "))
     }
 
-    /// As cinco linhas de `clientes`: as que o `WHERE` deixou passar ficam verdes.
+    /// As cinco linhas de `customers`: as que o `WHERE` deixou passar ficam verdes.
     private func score(_ sketch: AbsenceSketch, _ step: Int) -> some View {
         let done = step == steps - 1
         let passed = AbsenceSketch.customers.filter { sketch.result($0.id).isAdmittedByWhere }
@@ -274,7 +274,7 @@ private struct AbsenceFigure: View {
                             look: done ? (passes ? .lit : .gone) : person.id == id ? .lit : .idle)
                 }
             }
-            FigureNote(done ? lang.t("rows returned: **\(passed.count) of 5**", "linhas devolvidas: **\(passed.count) de 5**") : lang.t("the rows of `clientes`, tested one by one", "as linhas de `clientes`, testadas uma a uma"))
+            FigureNote(done ? lang.t("rows returned: **\(passed.count) of 5**", "linhas devolvidas: **\(passed.count) de 5**") : lang.t("the rows of `customers`, tested one by one", "as linhas de `customers`, testadas uma a uma"))
         }
         .accessibilityElement(children: .combine)
     }
@@ -286,7 +286,7 @@ private struct AbsenceFigure: View {
         case (0, .notIn): return lang.t("The subquery becomes a list of \(lang.many(sketch.list.count, "value", "values", "valor", "valores")).", "A subconsulta vira uma lista de \(lang.many(sketch.list.count, "value", "values", "valor", "valores")).")
         case (0, .notExists): return lang.t("The subquery has \(lang.many(sketch.list.count, "row", "rows", "linha", "linhas")) to try.", "A subconsulta tem \(lang.many(sketch.list.count, "row", "rows", "linha", "linhas")) para tentar.")
         case (1, .notIn): return lang.t("`\(id) NOT IN (…)` is one `<>` per value of the list.", "`\(id) NOT IN (…)` é um `<>` para cada valor da lista.")
-        case (1, .notExists): return lang.t("`EXISTS` looks for a row whose `indicado_por` is \(id).", "O `EXISTS` procura uma linha com `indicado_por` igual a \(id).")
+        case (1, .notExists): return lang.t("`EXISTS` looks for a row whose `referred_by` is \(id).", "O `EXISTS` procura uma linha com `referred_by` igual a \(id).")
         case (2, .notIn): return nulls == 0 ? lang.t("With no NULL in the list, each test gives TRUE or FALSE.", "Sem NULL na lista, cada teste dá TRUE ou FALSE.")
             : lang.t("Comparing with NULL gives NULL: is \(id) different from something nobody knows?", "Comparar com NULL dá NULL: o \(id) é diferente de algo que ninguém sabe?")
         case (2, .notExists): return tests.contains(.yes) ? lang.t("It stops at the first TRUE and doesn't read the rest.", "Ele para no primeiro TRUE e não lê o resto.")
@@ -424,7 +424,7 @@ private struct RelationAnatomyFigure: View {
     private enum Change { case none, insert, delete, addColumn, dropColumn, shuffle }
 
     private static let attributes: [(name: String, domain: String, width: CGFloat)] = [
-        ("id", "int", 34), ("nome", "text", 92), ("uf", "char(2)", 50), ("criado_em", "date", 80), ("cidade", "text", 72),
+        ("id", "int", 34), ("name", "text", 92), ("state", "char(2)", 50), ("created_at", "date", 80), ("city", "text", 72),
     ]
     private static let tuples: [Int: [String]] = [
         1: ["1", "Ana Souza", "SP", "2024-01-15", "São Paulo"], 2: ["2", "Bruno Lima", "RJ", "2024-02-03", "Rio"],
@@ -453,9 +453,9 @@ private struct RelationAnatomyFigure: View {
             Button("INSERT") { change(.insert) { rows.append(30) } }.disabled(rows.contains(30))
             Button("DELETE") { change(.delete) { rows.removeAll { $0 == (rows.contains(30) ? 30 : rows.last) } } }.disabled(rows.count == 1)
             if columns.contains(4) {
-                Button("DROP COLUMN cidade") { change(.dropColumn) { columns.removeAll { $0 == 4 } } }
+                Button("DROP COLUMN city") { change(.dropColumn) { columns.removeAll { $0 == 4 } } }
             } else {
-                Button("ADD COLUMN cidade") { change(.addColumn) { columns.append(4) } }
+                Button("ADD COLUMN city") { change(.addColumn) { columns.append(4) } }
             }
         }
         Button(lang.t("Shuffle", "Embaralhar"), systemImage: "shuffle") { change(.shuffle) { columns = moved(columns); rows = moved(rows) } }
@@ -539,9 +539,9 @@ private struct FirstPlanFigure: View {
         FigureSteps(notes: notes, pace: .milliseconds(3000)) { step in
             OutlineTree([
                 OutlineNode(0, depth: 0, "Hash Anti Join", note: lang.t("3 rows out", "saem 3 linhas"), tint: RowInk.work),
-                OutlineNode(1, depth: 1, "Seq Scan on clientes", note: lang.t("30 rows", "30 linhas"), tint: RowInk.left),
+                OutlineNode(1, depth: 1, "Seq Scan on customers", note: lang.t("30 rows", "30 linhas"), tint: RowInk.left),
                 OutlineNode(2, depth: 1, "Hash", note: lang.t("a hash table in memory", "uma tabela hash na memória"), tint: RowInk.right),
-                OutlineNode(3, depth: 2, "Seq Scan on pedidos", note: lang.t("240 rows", "240 linhas"), tint: RowInk.right),
+                OutlineNode(3, depth: 2, "Seq Scan on orders", note: lang.t("240 rows", "240 linhas"), tint: RowInk.right),
             ], selected: [[0, 1, 2, 3], [3], [2, 3], [1], [0]][step])
         }
     }
@@ -550,7 +550,7 @@ private struct FirstPlanFigure: View {
         [lang.t("Each box is a step of the plan. It takes rows from the boxes indented below it and hands rows to the one above.",
                 "Cada caixa é uma etapa do plano. Ela recebe linhas das caixas recuadas embaixo dela e entrega linhas à de cima."),
          lang.t("Start at the most indented one. `Seq Scan` reads the whole table, page by page.", "Comece pela mais recuada. `Seq Scan` lê a tabela inteira, página por página."),
-         lang.t("`Hash` stores the 240 orders by `cliente_id`, so that a lookup by customer is direct.", "`Hash` guarda os 240 pedidos pelo `cliente_id`, para que a procura por cliente seja direta."),
+         lang.t("`Hash` stores the 240 orders by `customer_id`, so that a lookup by customer is direct.", "`Hash` guarda os 240 pedidos pelo `customer_id`, para que a procura por cliente seja direta."),
          lang.t("With the hash table ready, the 30 customers go past it, one by one.", "Com a tabela hash pronta, os 30 clientes passam por ela, um a um."),
          lang.t("Each customer is looked up in the hash table. Being an `Anti Join`, it lets through those **without** a match: 3.", "Cada cliente é procurado na tabela hash. Por ser `Anti Join`, passam os que **não** têm par: 3.")]
     }

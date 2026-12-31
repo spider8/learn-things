@@ -4,7 +4,7 @@ import LearnUI
 import Observation
 import SQLCore
 
-/// Um pedido ao banco loja, que roda uma coisa de cada vez: o pedido
+/// Um pedido ao banco store, que roda uma coisa de cada vez: o pedido
 /// diz se já é a vez dele, e o Interromper de um cartão cancela só o dele.
 @MainActor
 @Observable
@@ -17,7 +17,7 @@ final class QueryTicket {
 }
 
 /// O PostgreSQL do app visto pelas telas: sobe o servidor, guarda as conexões e separa o banco
-/// de uso (`loja`) do banco dos corretores (`loja_correcao`).
+/// de uso (`store`) do banco dos corretores (`store_grading`).
 @MainActor
 @Observable
 final class DatabaseService {
@@ -35,7 +35,7 @@ final class DatabaseService {
     private(set) var setupFailures: [String: String] = [:]
     /// Quantas execuções estão em andamento no banco de uso, para o indicador da barra.
     private(set) var busy = 0
-    /// Sobe a cada restauração do banco loja: telas com dados lidos dele recarregam.
+    /// Sobe a cada restauração do banco store: telas com dados lidos dele recarregam.
     private(set) var generation = 0
     /// Da última falha, quando falta instalar algo: o que colar no Terminal.
     private(set) var failureCommand: String?
@@ -50,13 +50,13 @@ final class DatabaseService {
     enum Session { case guide, editor }
 
     private var sandboxes: [Session: PGConnection] = [:]
-    /// Quem usa o banco loja (o primeiro) e quem espera por ele.
+    /// Quem usa o banco store (o primeiro) e quem espera por ele.
     private var line: [QueryTicket] = []
     private var grader: PGConnection?
     /// Correções em fila: cada uma espera a anterior e a troca do banco que veio depois dela.
     private(set) var gradingQueue: Task<Void, Never>?
     private var startEpoch = 0
-    /// A restauração em andamento: até ela acabar, o banco loja não existe.
+    /// A restauração em andamento: até ela acabar, o banco store não existe.
     private var resetting: Task<StoreDatabase.Preparation, any Error>?
 
     init(info: DatabaseInfo, language: AppLanguage = .en, server: @escaping @Sendable () throws -> PostgresServer = { try PostgresServer() }) {
@@ -191,7 +191,7 @@ final class DatabaseService {
         await Task.detached { server.stop() }.value
     }
 
-    /// Roda no banco loja, na conexão que as telas de leitura dividem.
+    /// Roda no banco store, na conexão que as telas de leitura dividem.
     func run<T: Sendable>(_ body: @escaping @Sendable (PGConnection) throws -> T) async throws -> T {
         try await run(QueryTicket(), body)
     }
@@ -213,7 +213,7 @@ final class DatabaseService {
         try? await Task.detached { try store.renewWALRanges(in: database) }.value
     }
 
-    /// Interrompe o que estiver rodando no banco loja.
+    /// Interrompe o que estiver rodando no banco store.
     func cancelRunning() {
         for connection in sandboxes.values { connection.cancel() }
     }
@@ -252,10 +252,10 @@ final class DatabaseService {
         next.turn = nil
     }
 
-    /// Roda um corretor em `loja_correcao`. Depois de cada correção o banco é trocado por uma
+    /// Roda um corretor em `store_grading`. Depois de cada correção o banco é trocado por uma
     /// cópia nova do modelo, em segundo plano: a próxima correção vê o estado original, com as
-    /// mesmas estimativas do guia. Corretores com vários testes devem rodá-los num só `grade`.
-    /// É também onde roda, a pedido do aluno, um script que grava de verdade: o banco loja não muda.
+    /// mesmas estimativas do guia. Corretores com vários testes devem rodá-los num só `variants`.
+    /// É também onde roda, a pedido do aluno, um script que grava de verdade: o banco store não muda.
     func grade<T: Sendable>(_ ticket: QueryTicket? = nil, _ body: @escaping @Sendable (PGConnection) throws -> T) async throws -> T {
         let previous = gradingQueue
         let work = Task { @MainActor () async throws -> (Result<T, any Error>, ServerState) in
@@ -287,7 +287,7 @@ final class DatabaseService {
         return copy.missesWhatExists(in: run) ? run : copy
     }
 
-    /// Volta o banco loja e o servidor ao estado original. Serve também depois de uma falha ao abrir. Se nem isso
+    /// Volta o banco store e o servidor ao estado original. Serve também depois de uma falha ao abrir. Se nem isso
     /// der certo, o curso fica sem servidor, e o estado diz por quê.
     func resetStore() async {
         guard let store else { return }
@@ -301,7 +301,7 @@ final class DatabaseService {
         rescue = nil
         busy += 1
         defer { busy -= 1 }
-        if !isReady { status = .starting(step: language.t("Resetting the loja database", "Restaurando o banco loja"), fraction: 0) }
+        if !isReady { status = .starting(step: language.t("Resetting the store database", "Restaurando o banco store"), fraction: 0) }
         let report = report(epoch)
         // Uma correção em andamento ainda vai trocar a cópia dela, e o servidor pode ser refeito.
         let grading = gradingQueue

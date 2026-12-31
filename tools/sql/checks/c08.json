@@ -4,16 +4,16 @@
    {
     "pt": "com dois notebooks empatados no maior preço",
     "en": "with two notebooks tied at the highest price",
-    "setup": "UPDATE produtos SET preco = 10999 WHERE id = 1;"
+    "setup": "UPDATE products SET price = 10999 WHERE id = 1;"
    }
   ],
   "rejects": [
-   "SELECT nome, categoria_id, first_value(nome) OVER (PARTITION BY categoria_id ORDER BY preco DESC, id DESC) AS mais_caro FROM produtos;",
-   "SELECT nome, categoria_id, first_value(nome) OVER (PARTITION BY categoria_id ORDER BY preco DESC, nome) AS mais_caro FROM produtos;",
-   "SELECT nome, categoria_id, last_value(nome) OVER (PARTITION BY categoria_id ORDER BY preco, id ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS mais_caro FROM produtos;"
+   "SELECT name, category_id, first_value(name) OVER (PARTITION BY category_id ORDER BY price DESC, id DESC) AS most_expensive FROM products;",
+   "SELECT name, category_id, first_value(name) OVER (PARTITION BY category_id ORDER BY price DESC, name) AS most_expensive FROM products;",
+   "SELECT name, category_id, last_value(name) OVER (PARTITION BY category_id ORDER BY price, id ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS most_expensive FROM products;"
   ],
   "accepts": [
-   "SELECT nome, categoria_id, last_value(nome) OVER (PARTITION BY categoria_id ORDER BY preco, id DESC ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS mais_caro FROM produtos;"
+   "SELECT name, category_id, last_value(name) OVER (PARTITION BY category_id ORDER BY price, id DESC ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS most_expensive FROM products;"
   ]
  },
  "c08-e19": {
@@ -21,15 +21,15 @@
    {
     "pt": "com um mês em que o acumulado para exatamente em 50.000 antes de seguir",
     "en": "with a month whose running total lands exactly on 50,000 before going on",
-    "setup": "DELETE FROM vendas_diarias WHERE dia BETWEEN '2025-01-01' AND '2025-01-31';\nINSERT INTO vendas_diarias (dia, pedidos, receita) VALUES ('2025-01-10', 1, 20000), ('2025-01-20', 1, 30000), ('2025-01-25', 1, 500);"
+    "setup": "DELETE FROM daily_sales WHERE day BETWEEN '2025-01-01' AND '2025-01-31';\nINSERT INTO daily_sales (day, orders, revenue) VALUES ('2025-01-10', 1, 20000), ('2025-01-20', 1, 30000), ('2025-01-25', 1, 500);"
    }
   ],
   "rejects": [
-   "SELECT DISTINCT ON (mes) mes, dia, acumulado FROM (SELECT date_trunc('month', dia)::date AS mes, dia, sum(receita) OVER (PARTITION BY date_trunc('month', dia) ORDER BY dia) AS acumulado FROM vendas_diarias) t WHERE acumulado > 50000 ORDER BY mes, dia;",
-   "WITH a AS (SELECT date_trunc('month', dia)::date AS mes, dia, sum(receita) OVER (PARTITION BY date_trunc('month', dia) ORDER BY dia) AS acumulado FROM vendas_diarias) SELECT mes, min(dia) AS dia, min(acumulado) AS acumulado FROM a WHERE acumulado > 50000 GROUP BY mes;"
+   "SELECT DISTINCT ON (month) month, day, running FROM (SELECT date_trunc('month', day)::date AS month, day, sum(revenue) OVER (PARTITION BY date_trunc('month', day) ORDER BY day) AS running FROM daily_sales) t WHERE running > 50000 ORDER BY month, day;",
+   "WITH a AS (SELECT date_trunc('month', day)::date AS month, day, sum(revenue) OVER (PARTITION BY date_trunc('month', day) ORDER BY day) AS running FROM daily_sales) SELECT month, min(day) AS day, min(running) AS running FROM a WHERE running > 50000 GROUP BY month;"
   ],
   "accepts": [
-   "WITH a AS (SELECT date_trunc('month', dia)::date AS mes, dia, sum(receita) OVER (PARTITION BY date_trunc('month', dia) ORDER BY dia) AS acumulado FROM vendas_diarias), n AS (SELECT *, row_number() OVER (PARTITION BY mes ORDER BY dia) AS rn FROM a WHERE acumulado >= 50000) SELECT mes, dia, acumulado FROM n WHERE rn = 1;"
+   "WITH a AS (SELECT date_trunc('month', day)::date AS month, day, sum(revenue) OVER (PARTITION BY date_trunc('month', day) ORDER BY day) AS running FROM daily_sales), n AS (SELECT *, row_number() OVER (PARTITION BY month ORDER BY day) AS rn FROM a WHERE running >= 50000) SELECT month, day, running FROM n WHERE rn = 1;"
   ]
  },
  "c08-e22": {
@@ -37,40 +37,40 @@
    {
     "pt": "com um cliente que volta exatamente 30 dias depois",
     "en": "with a customer who comes back exactly 30 days later",
-    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES (9001, 23, '2025-01-01 10:00-03', 'entregue'), (9002, 23, '2025-01-31 10:00-03', 'entregue'), (9003, 23, '2025-04-10 10:00-03', 'entregue');"
+    "setup": "INSERT INTO orders (id, customer_id, created_at, status) VALUES (9001, 23, '2025-01-01 10:00-03', 'entregue'), (9002, 23, '2025-01-31 10:00-03', 'entregue'), (9003, 23, '2025-04-10 10:00-03', 'entregue');"
    }
   ],
   "rejects": [
-   "WITH f AS (SELECT cliente_id, id, criado_em, CASE WHEN criado_em - lag(criado_em) OVER w < interval '30 days' THEN 0 ELSE 1 END AS n FROM pedidos WINDOW w AS (PARTITION BY cliente_id ORDER BY criado_em, id)), s AS (SELECT cliente_id, sum(n) OVER (PARTITION BY cliente_id ORDER BY criado_em, id) AS sessao FROM f), t AS (SELECT cliente_id, sessao, count(*) AS tam FROM s GROUP BY 1, 2) SELECT cliente_id, count(*) AS sessoes, max(tam) AS maior_sessao FROM t GROUP BY 1;",
-   "WITH f AS (SELECT cliente_id, id, criado_em, CASE WHEN criado_em - lag(criado_em) OVER w >= interval '30 days' OR lag(criado_em) OVER w IS NULL THEN 1 ELSE 0 END AS n FROM pedidos WINDOW w AS (PARTITION BY cliente_id ORDER BY criado_em, id)), s AS (SELECT cliente_id, sum(n) OVER (PARTITION BY cliente_id ORDER BY criado_em, id) AS sessao FROM f), t AS (SELECT cliente_id, sessao, count(*) AS tam FROM s GROUP BY 1, 2) SELECT cliente_id, count(*) AS sessoes, max(tam) AS maior_sessao FROM t GROUP BY 1;"
+   "WITH f AS (SELECT customer_id, id, created_at, CASE WHEN created_at - lag(created_at) OVER w < interval '30 days' THEN 0 ELSE 1 END AS n FROM orders WINDOW w AS (PARTITION BY customer_id ORDER BY created_at, id)), s AS (SELECT customer_id, sum(n) OVER (PARTITION BY customer_id ORDER BY created_at, id) AS session FROM f), t AS (SELECT customer_id, session, count(*) AS tam FROM s GROUP BY 1, 2) SELECT customer_id, count(*) AS sessions, max(tam) AS longest_session FROM t GROUP BY 1;",
+   "WITH f AS (SELECT customer_id, id, created_at, CASE WHEN created_at - lag(created_at) OVER w >= interval '30 days' OR lag(created_at) OVER w IS NULL THEN 1 ELSE 0 END AS n FROM orders WINDOW w AS (PARTITION BY customer_id ORDER BY created_at, id)), s AS (SELECT customer_id, sum(n) OVER (PARTITION BY customer_id ORDER BY created_at, id) AS session FROM f), t AS (SELECT customer_id, session, count(*) AS tam FROM s GROUP BY 1, 2) SELECT customer_id, count(*) AS sessions, max(tam) AS longest_session FROM t GROUP BY 1;"
   ],
   "accepts": [
-   "WITH f AS (SELECT cliente_id, id, criado_em, CASE WHEN lag(criado_em) OVER w >= criado_em - interval '30 days' THEN 0 ELSE 1 END AS n FROM pedidos WINDOW w AS (PARTITION BY cliente_id ORDER BY criado_em, id)), s AS (SELECT cliente_id, sum(n) OVER (PARTITION BY cliente_id ORDER BY criado_em, id) AS sessao FROM f), t AS (SELECT cliente_id, sessao, count(*) AS tam FROM s GROUP BY 1, 2) SELECT cliente_id, count(*) AS sessoes, max(tam) AS maior_sessao FROM t GROUP BY 1;",
-   "WITH f AS (SELECT cliente_id, id, criado_em, CASE WHEN criado_em::date - (lag(criado_em) OVER w)::date <= 30 THEN 0 ELSE 1 END AS n FROM pedidos WINDOW w AS (PARTITION BY cliente_id ORDER BY criado_em, id)), s AS (SELECT cliente_id, sum(n) OVER (PARTITION BY cliente_id ORDER BY criado_em, id) AS sessao FROM f), t AS (SELECT cliente_id, sessao, count(*) AS tam FROM s GROUP BY 1, 2) SELECT cliente_id, count(*) AS sessoes, max(tam) AS maior_sessao FROM t GROUP BY 1;"
+   "WITH f AS (SELECT customer_id, id, created_at, CASE WHEN lag(created_at) OVER w >= created_at - interval '30 days' THEN 0 ELSE 1 END AS n FROM orders WINDOW w AS (PARTITION BY customer_id ORDER BY created_at, id)), s AS (SELECT customer_id, sum(n) OVER (PARTITION BY customer_id ORDER BY created_at, id) AS session FROM f), t AS (SELECT customer_id, session, count(*) AS tam FROM s GROUP BY 1, 2) SELECT customer_id, count(*) AS sessions, max(tam) AS longest_session FROM t GROUP BY 1;",
+   "WITH f AS (SELECT customer_id, id, created_at, CASE WHEN created_at::date - (lag(created_at) OVER w)::date <= 30 THEN 0 ELSE 1 END AS n FROM orders WINDOW w AS (PARTITION BY customer_id ORDER BY created_at, id)), s AS (SELECT customer_id, sum(n) OVER (PARTITION BY customer_id ORDER BY created_at, id) AS session FROM f), t AS (SELECT customer_id, session, count(*) AS tam FROM s GROUP BY 1, 2) SELECT customer_id, count(*) AS sessions, max(tam) AS longest_session FROM t GROUP BY 1;"
   ]
  },
  "c08-e3": {
   "expectOn": "not allowed in WHERE",
   "expectIn": [
-   "\\bpedidos\\b",
+   "\\borders\\b",
    "\\brow_number\\s*\\("
   ],
   "rejects": [
-   "SELECT id FROM pedidos GROUP BY id HAVING row_number() OVER () = 1;",
-   "SELECT id FROM pedidos WHERE rank() OVER (ORDER BY criado_em) = 1;"
+   "SELECT id FROM orders GROUP BY id HAVING row_number() OVER () = 1;",
+   "SELECT id FROM orders WHERE rank() OVER (ORDER BY created_at) = 1;"
   ],
   "accepts": [
-   "SELECT p.id FROM pedidos p WHERE row_number() OVER (PARTITION BY p.cliente_id ORDER BY p.criado_em DESC) = 1;",
-   "SELECT *, row_number() OVER w FROM pedidos WHERE row_number() OVER w = 1 WINDOW w AS (ORDER BY criado_em);"
+   "SELECT p.id FROM orders p WHERE row_number() OVER (PARTITION BY p.customer_id ORDER BY p.created_at DESC) = 1;",
+   "SELECT *, row_number() OVER w FROM orders WHERE row_number() OVER w = 1 WINDOW w AS (ORDER BY created_at);"
   ]
  },
  "c08-e24": {
   "rejects": [
-   "CREATE INDEX ON leituras (sensor_id, lido_em);"
+   "CREATE INDEX ON readings (sensor_id, read_at);"
   ],
   "accepts": [
-   "CREATE INDEX ON leituras (lido_em, sensor_id) INCLUDE (valor);",
-   "CREATE INDEX ON leituras (lido_em DESC, sensor_id DESC);"
+   "CREATE INDEX ON readings (read_at, sensor_id) INCLUDE (value);",
+   "CREATE INDEX ON readings (read_at DESC, sensor_id DESC);"
   ]
  },
  "c08-e14": {
@@ -78,14 +78,14 @@
    {
     "pt": "com quantidades diferentes de 1",
     "en": "with quantities other than 1",
-    "setup": "UPDATE itens_pedido SET quantidade = produto_id % 5 + 2 WHERE pedido_id = 18;"
+    "setup": "UPDATE order_items SET quantity = product_id % 5 + 2 WHERE order_id = 18;"
    }
   ],
   "rejects": [
-   "SELECT produto_id, preco_unitario AS valor, round(100 * preco_unitario / sum(preco_unitario) OVER (), 1) AS pct FROM itens_pedido WHERE pedido_id = 18;"
+   "SELECT product_id, unit_price AS value, round(100 * unit_price / sum(unit_price) OVER (), 1) AS pct FROM order_items WHERE order_id = 18;"
   ],
   "accepts": [
-   "WITH t AS (SELECT sum(quantidade * preco_unitario) AS total FROM itens_pedido WHERE pedido_id = 18) SELECT produto_id, quantidade * preco_unitario AS valor, round(quantidade * preco_unitario * 100 / total, 1) AS pct FROM itens_pedido, t WHERE pedido_id = 18;"
+   "WITH t AS (SELECT sum(quantity * unit_price) AS total FROM order_items WHERE order_id = 18) SELECT product_id, quantity * unit_price AS value, round(quantity * unit_price * 100 / total, 1) AS pct FROM order_items, t WHERE order_id = 18;"
   ]
  },
  "c08-e5": {
@@ -93,11 +93,11 @@
    {
     "pt": "com um primeiro, um segundo e dois terceiros lugares",
     "en": "with one first, one second and two third places",
-    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES\n  (2001, 19, '2025-12-28 10:00-03', 'pago'),\n  (2002, 19, '2025-12-29 10:00-03', 'pago'),\n  (2003, 8, '2025-12-28 10:00-03', 'pago');"
+    "setup": "INSERT INTO orders (id, customer_id, created_at, status) VALUES\n  (2001, 19, '2025-12-28 10:00-03', 'pago'),\n  (2002, 19, '2025-12-29 10:00-03', 'pago'),\n  (2003, 8, '2025-12-28 10:00-03', 'pago');"
    }
   ],
   "rejects": [
-   "SELECT posicao, cliente_id, pedidos\nFROM (\n  SELECT cliente_id, count(*) AS pedidos,\n         rank() OVER (ORDER BY count(*) DESC) AS posicao\n  FROM pedidos\n  GROUP BY cliente_id\n) t\nWHERE posicao < 3\nORDER BY posicao, cliente_id;"
+   "SELECT position, customer_id, orders\nFROM (\n  SELECT customer_id, count(*) AS orders,\n         rank() OVER (ORDER BY count(*) DESC) AS position\n  FROM orders\n  GROUP BY customer_id\n) t\nWHERE position < 3\nORDER BY position, customer_id;"
   ]
  },
  "c08-e6": {
@@ -105,11 +105,11 @@
    {
     "pt": "com todos os clientes empatados no total",
     "en": "with every customer tied on the total",
-    "setup": "UPDATE pagamentos SET valor = 0;"
+    "setup": "UPDATE payments SET value = 0;"
    }
   ],
   "rejects": [
-   "SELECT p.cliente_id, sum(g.valor) AS total,\n       ntile(4) OVER (ORDER BY sum(g.valor) DESC) AS quartil\nFROM pagamentos g\nJOIN pedidos p ON p.id = g.pedido_id\nWHERE g.pago_em IS NOT NULL\nGROUP BY p.cliente_id;"
+   "SELECT p.customer_id, sum(g.value) AS total,\n       ntile(4) OVER (ORDER BY sum(g.value) DESC) AS quartile\nFROM payments g\nJOIN orders p ON p.id = g.order_id\nWHERE g.paid_at IS NOT NULL\nGROUP BY p.customer_id;"
   ]
  },
  "c08-e7": {
@@ -117,11 +117,11 @@
    {
     "pt": "com dois pedidos na mesma data e hora",
     "en": "with two orders on the same date and time",
-    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES\n  (2002, 12, '2025-12-30 10:00-03', 'pago'), (2001, 12, '2025-12-30 10:00-03', 'pago');"
+    "setup": "INSERT INTO orders (id, customer_id, created_at, status) VALUES\n  (2002, 12, '2025-12-30 10:00-03', 'pago'), (2001, 12, '2025-12-30 10:00-03', 'pago');"
    }
   ],
   "rejects": [
-   "SELECT id, criado_em::date AS data,\n       criado_em::date - lag(criado_em::date) OVER (ORDER BY criado_em) AS intervalo\nFROM pedidos\nWHERE cliente_id = 12\nORDER BY criado_em, id;"
+   "SELECT id, created_at::date AS date,\n       created_at::date - lag(created_at::date) OVER (ORDER BY created_at) AS span\nFROM orders\nWHERE customer_id = 12\nORDER BY created_at, id;"
   ]
  },
  "c08-e17": {
@@ -129,11 +129,11 @@
    {
     "pt": "com uma UF em que quatro clientes empatam",
     "en": "with a state where four customers tie",
-    "setup": "UPDATE pagamentos SET valor = 0 WHERE pedido_id IN (SELECT id FROM pedidos WHERE cliente_id IN (3, 4, 5, 8));\nUPDATE clientes SET uf = 'AC' WHERE id IN (4, 5, 8);\nUPDATE clientes SET uf = 'AC' WHERE id = 3;"
+    "setup": "UPDATE payments SET value = 0 WHERE order_id IN (SELECT id FROM orders WHERE customer_id IN (3, 4, 5, 8));\nUPDATE customers SET state = 'AC' WHERE id IN (4, 5, 8);\nUPDATE customers SET state = 'AC' WHERE id = 3;"
    }
   ],
   "rejects": [
-   "WITH gasto AS (\n  SELECT c.id, c.nome, c.uf, sum(g.valor) AS total\n  FROM clientes c\n  JOIN pedidos p    ON p.cliente_id = c.id\n  JOIN pagamentos g ON g.pedido_id = p.id\n  WHERE g.pago_em IS NOT NULL AND c.uf IS NOT NULL\n  GROUP BY c.id, c.nome, c.uf\n)\nSELECT uf, nome, total\nFROM (SELECT *, row_number() OVER (PARTITION BY uf ORDER BY total DESC) AS rn FROM gasto) t\nWHERE rn = 1;"
+   "WITH spent AS (\n  SELECT c.id, c.name, c.state, sum(g.value) AS total\n  FROM customers c\n  JOIN orders p    ON p.customer_id = c.id\n  JOIN payments g ON g.order_id = p.id\n  WHERE g.paid_at IS NOT NULL AND c.state IS NOT NULL\n  GROUP BY c.id, c.name, c.state\n)\nSELECT state, name, total\nFROM (SELECT *, row_number() OVER (PARTITION BY state ORDER BY total DESC) AS rn FROM spent) t\nWHERE rn = 1;"
   ]
  },
  "c08-e9": {
@@ -141,17 +141,17 @@
    {
     "pt": "com todos os livros de tecnologia no mesmo preço",
     "en": "with every technology book at the same price",
-    "setup": "UPDATE produtos SET preco = 199.00 WHERE id = 26;\nUPDATE produtos SET preco = 199.00 WHERE id = 25;\nUPDATE produtos SET preco = 199.00 WHERE id = 24;\nUPDATE produtos SET preco = 199.00 WHERE id = 23;"
+    "setup": "UPDATE products SET price = 199.00 WHERE id = 26;\nUPDATE products SET price = 199.00 WHERE id = 25;\nUPDATE products SET price = 199.00 WHERE id = 24;\nUPDATE products SET price = 199.00 WHERE id = 23;"
    }
   ],
   "rejects": [
-   "SELECT DISTINCT categoria_id,\n       nth_value(nome, 2) OVER (PARTITION BY categoria_id ORDER BY preco DESC\n                                ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS segundo\nFROM produtos;"
+   "SELECT DISTINCT category_id,\n       nth_value(name, 2) OVER (PARTITION BY category_id ORDER BY price DESC\n                                ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS second\nFROM products;"
   ]
  },
  "c08-e18": {
   "accepts": [
-   "DELETE FROM importacao a USING importacao b WHERE a.email = b.email AND (a.importado_em, a.id) < (b.importado_em, b.id);",
-   "DELETE FROM importacao WHERE id NOT IN (SELECT DISTINCT ON (email) id FROM importacao ORDER BY email, importado_em DESC, id DESC);"
+   "DELETE FROM imports a USING imports b WHERE a.email = b.email AND (a.imported_at, a.id) < (b.imported_at, b.id);",
+   "DELETE FROM imports WHERE id NOT IN (SELECT DISTINCT ON (email) id FROM imports ORDER BY email, imported_at DESC, id DESC);"
   ]
  }
 }

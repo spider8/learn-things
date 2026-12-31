@@ -14,20 +14,20 @@ struct JoinOrderFigure: View {
         FigureSteps(notes: notes, pace: .milliseconds(2600)) { step in
             VStack(spacing: 0) {
                 level(1, lang.t("one table", "uma tabela"), shown: true) {
-                    box("itens_pedido", JoinSearch.items, lit: step == 0 || step == 3)
-                    box("pedidos", JoinSearch.orders, lit: step == 0 || step == 3)
-                    box("clientes", JoinSearch.customers, detail: "uf = 'AM'", lit: step == 0 || step == 3)
+                    box("order_items", JoinSearch.items, lit: step == 0 || step == 3)
+                    box("orders", JoinSearch.orders, lit: step == 0 || step == 3)
+                    box("customers", JoinSearch.customers, detail: "state = 'AM'", lit: step == 0 || step == 3)
                 }
                 wires([(1, 2), (2, 2), (0, 0), (1, 0)], chosen: step == 3 ? [(1, 2), (2, 2)] : [], shown: step >= 1)
                 level(2, lang.t("two tables", "duas tabelas"), shown: step >= 1) {
-                    box("itens_pedido\npedidos", JoinSearch.itemsOrders, lit: step == 1, faded: step == 3)
-                    box("itens_pedido\nclientes", nil, lit: false)
-                    box("pedidos\nclientes", JoinSearch.ordersCustomers, lit: step == 1 || step == 3)
+                    box("order_items\norders", JoinSearch.itemsOrders, lit: step == 1, faded: step == 3)
+                    box("order_items\ncustomers", nil, lit: false)
+                    box("orders\ncustomers", JoinSearch.ordersCustomers, lit: step == 1 || step == 3)
                 }
                 wires([(0, 0.25), (2, 1.75)], chosen: step == 3 ? [(2, 1.75)] : [], shown: step >= 2)
                 level(3, lang.t("all three", "as três"), shown: step >= 2) {
-                    offer("+ clientes", JoinSearch.fromItemsOrders, lit: step == 2, lost: step == 3)
-                    offer("+ itens_pedido", JoinSearch.fromOrdersCustomers, lit: step >= 2)
+                    offer("+ customers", JoinSearch.fromItemsOrders, lit: step == 2, lost: step == 3)
+                    offer("+ order_items", JoinSearch.fromOrdersCustomers, lit: step >= 2)
                 }
             }
             .frame(maxWidth: 520 * scale.figureScale)
@@ -103,8 +103,8 @@ struct JoinOrderFigure: View {
     }
 
     private var notes: [String] { [
-        lang.t("The cheapest way to read each table on its own. `clientes` already comes with its filter, down to one row.",
-               "O jeito mais barato de ler cada tabela sozinha. `clientes` já vem com o filtro dela, reduzida a uma linha."),
+        lang.t("The cheapest way to read each table on its own. `customers` already comes with its filter, down to one row.",
+               "O jeito mais barato de ler cada tabela sozinha. `customers` já vem com o filtro dela, reduzida a uma linha."),
         lang.t("Now the pairs with a condition between them. For each one the planner tries nested loop, hash and merge, and keeps only the best.",
                "Agora os pares com uma condição entre si. Em cada um o planner experimenta nested loop, hash e merge, e guarda só o melhor."),
         lang.t("The three together come from a pair plus the table that is missing. The cost of the pair is already in the total.",

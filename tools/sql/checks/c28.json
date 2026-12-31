@@ -1,48 +1,48 @@
 {
  "c28-e4": {
   "accepts": [
-   "SET lock_timeout = '2s'; ALTER TABLE perfis ALTER COLUMN apelido TYPE varchar(80) USING apelido;",
-   "ALTER TABLE c28.perfis ALTER apelido SET DATA TYPE character varying(80);"
+   "SET lock_timeout = '2s'; ALTER TABLE profiles ALTER COLUMN nickname TYPE varchar(80) USING nickname;",
+   "ALTER TABLE c28.profiles ALTER nickname SET DATA TYPE character varying(80);"
   ]
  },
  "c28-e5": {
-  "cases": [{"pt": "quando a coluna nota começa como numeric(4,2)", "en": "when the nota column starts out as numeric(4,2)", "setup": "ALTER TABLE perfis ALTER COLUMN nota TYPE numeric(4,2);\nUPDATE filenode_original SET filenode = pg_relation_filenode('perfis') WHERE tabela = 'perfis';"}],
+  "cases": [{"pt": "quando a coluna rating começa como numeric(4,2)", "en": "when the rating column starts out as numeric(4,2)", "setup": "ALTER TABLE profiles ALTER COLUMN rating TYPE numeric(4,2);\nUPDATE filenode_original SET filenode = pg_relation_filenode('profiles') WHERE table_name = 'profiles';"}],
   "rejects": [
-   "SELECT false AS reescreveu;",
-   "SELECT pg_relation_filenode('perfis') <> (SELECT filenode FROM filenode_original WHERE tabela = 'perfis') AS reescreveu;",
-   "ALTER TABLE perfis ALTER COLUMN nota TYPE numeric(6,1);\nCREATE TEMP TABLE antes AS SELECT pg_relation_filenode('perfis') AS f;\nSELECT pg_relation_filenode('perfis') <> (SELECT f FROM antes) AS reescreveu;",
-   "CREATE TEMP TABLE antes AS SELECT 'perfis'::regclass::oid AS f;\nALTER TABLE perfis ALTER COLUMN nota TYPE numeric(6,1);\nSELECT 'perfis'::regclass::oid <> (SELECT f FROM antes) AS reescreveu;"
+   "SELECT false AS rewrote;",
+   "SELECT pg_relation_filenode('profiles') <> (SELECT filenode FROM filenode_original WHERE table_name = 'profiles') AS rewrote;",
+   "ALTER TABLE profiles ALTER COLUMN rating TYPE numeric(6,1);\nCREATE TEMP TABLE before AS SELECT pg_relation_filenode('profiles') AS f;\nSELECT pg_relation_filenode('profiles') <> (SELECT f FROM before) AS rewrote;",
+   "CREATE TEMP TABLE before AS SELECT 'profiles'::regclass::oid AS f;\nALTER TABLE profiles ALTER COLUMN rating TYPE numeric(6,1);\nSELECT 'profiles'::regclass::oid <> (SELECT f FROM before) AS rewrote;"
   ],
   "accepts": [
-   "CREATE TEMP TABLE antes AS SELECT relfilenode AS f FROM pg_class WHERE oid = 'perfis'::regclass;\nALTER TABLE perfis ALTER COLUMN nota TYPE numeric(6,1);\nSELECT c.relfilenode IS DISTINCT FROM a.f AS reescreveu FROM pg_class c, antes a WHERE c.oid = 'perfis'::regclass;",
-   "ALTER TABLE perfis ALTER COLUMN nota TYPE numeric(6,1);\nSELECT pg_relation_filenode('perfis') <> filenode AS reescreveu FROM filenode_original WHERE tabela = 'perfis';"
+   "CREATE TEMP TABLE before AS SELECT relfilenode AS f FROM pg_class WHERE oid = 'profiles'::regclass;\nALTER TABLE profiles ALTER COLUMN rating TYPE numeric(6,1);\nSELECT c.relfilenode IS DISTINCT FROM a.f AS rewrote FROM pg_class c, before a WHERE c.oid = 'profiles'::regclass;",
+   "ALTER TABLE profiles ALTER COLUMN rating TYPE numeric(6,1);\nSELECT pg_relation_filenode('profiles') <> filenode AS rewrote FROM filenode_original WHERE table_name = 'profiles';"
   ]
  },
  "c28-e6": {
-  "set": {"verify": "DO $$ BEGIN\n  INSERT INTO perfis (id, apelido) VALUES (1000001, 'prova');\nEXCEPTION WHEN OTHERS THEN NULL;\nEND $$;\nSELECT format_type(a.atttypid, a.atttypmod) AS tipo, a.attnotnull AS obrigatoria, a.atthasmissing, a.attmissingval::text,\n       pg_relation_filenode('perfis') = (SELECT filenode FROM filenode_original WHERE tabela = 'perfis') AS mesmo_arquivo,\n       (SELECT moderado FROM perfis WHERE id = 1000001) AS valor_na_linha_nova,\n       (SELECT count(*) FROM perfis WHERE moderado) AS linhas_true\nFROM pg_attribute a\nWHERE a.attrelid = 'perfis'::regclass AND a.attname = 'moderado';"},
+  "set": {"verify": "DO $$ BEGIN\n  INSERT INTO profiles (id, nickname) VALUES (1000001, 'prova');\nEXCEPTION WHEN OTHERS THEN NULL;\nEND $$;\nSELECT format_type(a.atttypid, a.atttypmod) AS type, a.attnotnull AS required, a.atthasmissing, a.attmissingval::text,\n       pg_relation_filenode('profiles') = (SELECT filenode FROM filenode_original WHERE table_name = 'profiles') AS same_file,\n       (SELECT moderate FROM profiles WHERE id = 1000001) AS value_in_new_row,\n       (SELECT count(*) FROM profiles WHERE moderate) AS true_rows\nFROM pg_attribute a\nWHERE a.attrelid = 'profiles'::regclass AND a.attname = 'moderate';"},
   "rejects": [
-   "ALTER TABLE perfis ADD COLUMN moderado boolean DEFAULT false;",
-   "ALTER TABLE perfis ADD COLUMN moderado boolean NOT NULL DEFAULT false;\nALTER TABLE perfis ALTER COLUMN moderado DROP DEFAULT;",
-   "ALTER TABLE perfis ADD COLUMN moderado boolean NOT NULL DEFAULT false;\nUPDATE perfis SET moderado = true WHERE id = 1;",
-   "ALTER TABLE perfis ADD COLUMN moderado boolean;\nUPDATE perfis SET moderado = false;\nALTER TABLE perfis ALTER COLUMN moderado SET NOT NULL, ALTER COLUMN moderado SET DEFAULT false;"
+   "ALTER TABLE profiles ADD COLUMN moderate boolean DEFAULT false;",
+   "ALTER TABLE profiles ADD COLUMN moderate boolean NOT NULL DEFAULT false;\nALTER TABLE profiles ALTER COLUMN moderate DROP DEFAULT;",
+   "ALTER TABLE profiles ADD COLUMN moderate boolean NOT NULL DEFAULT false;\nUPDATE profiles SET moderate = true WHERE id = 1;",
+   "ALTER TABLE profiles ADD COLUMN moderate boolean;\nUPDATE profiles SET moderate = false;\nALTER TABLE profiles ALTER COLUMN moderate SET NOT NULL, ALTER COLUMN moderate SET DEFAULT false;"
   ],
   "accepts": [
-   "ALTER TABLE perfis ADD COLUMN moderado bool DEFAULT 'f' NOT NULL;",
-   "ALTER TABLE perfis ADD COLUMN moderado boolean DEFAULT false;\nALTER TABLE perfis ALTER COLUMN moderado SET NOT NULL;"
+   "ALTER TABLE profiles ADD COLUMN moderate bool DEFAULT 'f' NOT NULL;",
+   "ALTER TABLE profiles ADD COLUMN moderate boolean DEFAULT false;\nALTER TABLE profiles ALTER COLUMN moderate SET NOT NULL;"
   ]
  },
  "c28-e7": {
-  "cases": [{"pt": "olhando cada passo do script, e não só o estado final", "en": "looking at each step of the script, not just the final state", "setup": "CREATE TABLE c28.passos_ddl (passo int GENERATED ALWAYS AS IDENTITY, nome name, validada boolean, pontos_obrigatoria boolean, trava_do_validate boolean);\nCREATE FUNCTION c28.anota_ddl() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO c28.passos_ddl (nome, validada, pontos_obrigatoria, trava_do_validate)\n  SELECT c.conname, c.convalidated,\n         (SELECT a.attnotnull FROM pg_attribute a WHERE a.attrelid = c.conrelid AND a.attname = 'pontos'),\n         EXISTS (SELECT 1 FROM pg_locks l WHERE l.pid = pg_backend_pid() AND l.relation = c.conrelid AND l.mode = 'ShareUpdateExclusiveLock' AND l.granted)\n  FROM pg_constraint c WHERE c.conrelid = to_regclass('c28.perfis');\nEND $$;\nCREATE EVENT TRIGGER anota_ddl ON ddl_command_end EXECUTE FUNCTION c28.anota_ddl();", "verify": "SELECT conname, convalidated,\n       EXISTS (SELECT 1 FROM c28.passos_ddl WHERE nome = conname AND NOT validada) AS criada_sem_validar\nFROM pg_constraint WHERE conrelid = 'c28.perfis'::regclass AND conname = 'perfis_pontos_ck';"}],
-  "set": {"verify": "CREATE TEMP TABLE prova_pontos (caso text, aceito boolean);\nDO $$\nDECLARE p record;\nBEGIN\n  FOR p IN SELECT * FROM (VALUES ('negativo', -1), ('zero', 0), ('grande', 2000000000), ('nulo', NULL)) AS v(caso, valor) LOOP\n    BEGIN\n      INSERT INTO perfis (id, apelido, pontos) VALUES (1000001, 'prova', p.valor);\n      DELETE FROM perfis WHERE id = 1000001;\n      INSERT INTO prova_pontos VALUES (p.caso, true);\n    EXCEPTION WHEN check_violation THEN\n      INSERT INTO prova_pontos VALUES (p.caso, false);\n    END;\n  END LOOP;\nEND $$;\nSELECT conname, convalidated,\n       (SELECT aceito FROM prova_pontos WHERE caso = 'negativo') AS aceita_negativo,\n       (SELECT aceito FROM prova_pontos WHERE caso = 'zero') AS aceita_zero,\n       (SELECT aceito FROM prova_pontos WHERE caso = 'grande') AS aceita_grande,\n       (SELECT aceito FROM prova_pontos WHERE caso = 'nulo') AS aceita_nulo\nFROM pg_constraint\nWHERE conrelid = 'perfis'::regclass AND contype = 'c'\nORDER BY conname;"},
+  "cases": [{"pt": "olhando cada passo do script, e não só o estado final", "en": "looking at each step of the script, not just the final state", "setup": "CREATE TABLE c28.ddl_steps (step int GENERATED ALWAYS AS IDENTITY, name name, validated boolean, points_required boolean, validate_lock boolean);\nCREATE FUNCTION c28.log_ddl() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO c28.ddl_steps (name, validated, points_required, validate_lock)\n  SELECT c.conname, c.convalidated,\n         (SELECT a.attnotnull FROM pg_attribute a WHERE a.attrelid = c.conrelid AND a.attname = 'points'),\n         EXISTS (SELECT 1 FROM pg_locks l WHERE l.pid = pg_backend_pid() AND l.relation = c.conrelid AND l.mode = 'ShareUpdateExclusiveLock' AND l.granted)\n  FROM pg_constraint c WHERE c.conrelid = to_regclass('c28.profiles');\nEND $$;\nCREATE EVENT TRIGGER log_ddl ON ddl_command_end EXECUTE FUNCTION c28.log_ddl();", "verify": "SELECT conname, convalidated,\n       EXISTS (SELECT 1 FROM c28.ddl_steps WHERE name = conname AND NOT validated) AS created_unvalidated\nFROM pg_constraint WHERE conrelid = 'c28.profiles'::regclass AND conname = 'profiles_points_ck';"}],
+  "set": {"verify": "CREATE TEMP TABLE exam_points (scenario text, accepted boolean);\nDO $$\nDECLARE p record;\nBEGIN\n  FOR p IN SELECT * FROM (VALUES ('negativo', -1), ('zero', 0), ('grande', 2000000000), ('nulo', NULL)) AS v(scenario, value) LOOP\n    BEGIN\n      INSERT INTO profiles (id, nickname, points) VALUES (1000001, 'prova', p.value);\n      DELETE FROM profiles WHERE id = 1000001;\n      INSERT INTO exam_points VALUES (p.scenario, true);\n    EXCEPTION WHEN check_violation THEN\n      INSERT INTO exam_points VALUES (p.scenario, false);\n    END;\n  END LOOP;\nEND $$;\nSELECT conname, convalidated,\n       (SELECT accepted FROM exam_points WHERE scenario = 'negativo') AS accepts_negative,\n       (SELECT accepted FROM exam_points WHERE scenario = 'zero') AS accepts_zero,\n       (SELECT accepted FROM exam_points WHERE scenario = 'grande') AS accepts_big,\n       (SELECT accepted FROM exam_points WHERE scenario = 'nulo') AS accepts_null\nFROM pg_constraint\nWHERE conrelid = 'profiles'::regclass AND contype = 'c'\nORDER BY conname;"},
   "rejects": [
-   "ALTER TABLE perfis ADD CONSTRAINT perfis_pontos_ck CHECK (pontos >= 0);",
-   "ALTER TABLE perfis ADD CONSTRAINT perfis_pontos_ck CHECK (pontos >= 0) NOT VALID;",
-   "ALTER TABLE perfis ADD CONSTRAINT perfis_pontos_ck CHECK (pontos >= 0);\nALTER TABLE perfis VALIDATE CONSTRAINT perfis_pontos_ck;",
-   "ALTER TABLE perfis ADD CONSTRAINT perfis_pontos_ck CHECK (pontos > 0) NOT VALID;\nALTER TABLE perfis VALIDATE CONSTRAINT perfis_pontos_ck;"
+   "ALTER TABLE profiles ADD CONSTRAINT profiles_points_ck CHECK (points >= 0);",
+   "ALTER TABLE profiles ADD CONSTRAINT profiles_points_ck CHECK (points >= 0) NOT VALID;",
+   "ALTER TABLE profiles ADD CONSTRAINT profiles_points_ck CHECK (points >= 0);\nALTER TABLE profiles VALIDATE CONSTRAINT profiles_points_ck;",
+   "ALTER TABLE profiles ADD CONSTRAINT profiles_points_ck CHECK (points > 0) NOT VALID;\nALTER TABLE profiles VALIDATE CONSTRAINT profiles_points_ck;"
   ],
   "accepts": [
-   "ALTER TABLE perfis ADD CONSTRAINT perfis_pontos_ck CHECK (0 <= pontos) NOT VALID;\nALTER TABLE perfis VALIDATE CONSTRAINT perfis_pontos_ck;",
-   "BEGIN;\nALTER TABLE c28.perfis ADD CONSTRAINT perfis_pontos_ck CHECK (NOT pontos < 0) NOT VALID;\nCOMMIT;\nALTER TABLE c28.perfis VALIDATE CONSTRAINT perfis_pontos_ck;"
+   "ALTER TABLE profiles ADD CONSTRAINT profiles_points_ck CHECK (0 <= points) NOT VALID;\nALTER TABLE profiles VALIDATE CONSTRAINT profiles_points_ck;",
+   "BEGIN;\nALTER TABLE c28.profiles ADD CONSTRAINT profiles_points_ck CHECK (NOT points < 0) NOT VALID;\nCOMMIT;\nALTER TABLE c28.profiles VALIDATE CONSTRAINT profiles_points_ck;"
   ]
  },
  "c28-e10": {
@@ -50,20 +50,20 @@
    {
     "pt": "olhando cada passo do script, e não só o estado final",
     "en": "looking at each step of the script, not just the final state",
-    "setup": "CREATE TABLE c28.passos_ddl (passo int GENERATED ALWAYS AS IDENTITY, nome name, validada boolean, pontos_obrigatoria boolean, trava_do_validate boolean);\nCREATE FUNCTION c28.anota_ddl() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO c28.passos_ddl (nome, validada, pontos_obrigatoria, trava_do_validate)\n  SELECT c.conname, c.convalidated,\n         (SELECT a.attnotnull FROM pg_attribute a WHERE a.attrelid = c.conrelid AND a.attname = 'pontos'),\n         EXISTS (SELECT 1 FROM pg_locks l WHERE l.pid = pg_backend_pid() AND l.relation = c.conrelid AND l.mode = 'ShareUpdateExclusiveLock' AND l.granted)\n  FROM pg_constraint c WHERE c.conrelid = to_regclass('c28.perfis');\nEND $$;\nCREATE EVENT TRIGGER anota_ddl ON ddl_command_end EXECUTE FUNCTION c28.anota_ddl();",
-    "verify": "SELECT EXISTS (SELECT 1 FROM c28.passos_ddl WHERE nome = 'perfis_pontos_nn' AND NOT validada) AS check_criado_sem_validar,\n       EXISTS (SELECT 1 FROM c28.passos_ddl WHERE nome = 'perfis_pontos_nn' AND validada AND NOT pontos_obrigatoria) AS check_validado_antes_do_not_null,\n       EXISTS (SELECT 1 FROM c28.passos_ddl WHERE nome = 'perfis_pontos_nn' AND validada AND pontos_obrigatoria) AS not_null_antes_de_remover_o_check,\n       (SELECT count(*) FROM pg_constraint WHERE conrelid = 'c28.perfis'::regclass AND NOT convalidated) AS sem_validar_no_fim;"
+    "setup": "CREATE TABLE c28.ddl_steps (step int GENERATED ALWAYS AS IDENTITY, name name, validated boolean, points_required boolean, validate_lock boolean);\nCREATE FUNCTION c28.log_ddl() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO c28.ddl_steps (name, validated, points_required, validate_lock)\n  SELECT c.conname, c.convalidated,\n         (SELECT a.attnotnull FROM pg_attribute a WHERE a.attrelid = c.conrelid AND a.attname = 'points'),\n         EXISTS (SELECT 1 FROM pg_locks l WHERE l.pid = pg_backend_pid() AND l.relation = c.conrelid AND l.mode = 'ShareUpdateExclusiveLock' AND l.granted)\n  FROM pg_constraint c WHERE c.conrelid = to_regclass('c28.profiles');\nEND $$;\nCREATE EVENT TRIGGER log_ddl ON ddl_command_end EXECUTE FUNCTION c28.log_ddl();",
+    "verify": "SELECT EXISTS (SELECT 1 FROM c28.ddl_steps WHERE name = 'profiles_points_nn' AND NOT validated) AS check_created_unvalidated,\n       EXISTS (SELECT 1 FROM c28.ddl_steps WHERE name = 'profiles_points_nn' AND validated AND NOT points_required) AS check_validated_before_not_null,\n       EXISTS (SELECT 1 FROM c28.ddl_steps WHERE name = 'profiles_points_nn' AND validated AND points_required) AS not_null_before_dropping_check,\n       (SELECT count(*) FROM pg_constraint WHERE conrelid = 'c28.profiles'::regclass AND NOT convalidated) AS without_validate_at_end;"
    }
   ],
   "rejects": [
-   "UPDATE perfis SET pontos = 0 WHERE pontos IS NULL;\nALTER TABLE perfis ALTER COLUMN pontos SET NOT NULL;",
-   "UPDATE perfis SET pontos = 0 WHERE pontos IS NULL;\nALTER TABLE perfis ADD CONSTRAINT perfis_pontos_nn CHECK (pontos IS NOT NULL);\nALTER TABLE perfis ALTER COLUMN pontos SET NOT NULL;\nALTER TABLE perfis DROP CONSTRAINT perfis_pontos_nn;",
-   "UPDATE perfis SET pontos = 0 WHERE pontos IS NULL;\nALTER TABLE perfis ADD CONSTRAINT perfis_pontos_nn CHECK (pontos IS NOT NULL) NOT VALID;\nALTER TABLE perfis ALTER COLUMN pontos SET NOT NULL;\nALTER TABLE perfis DROP CONSTRAINT perfis_pontos_nn;",
-   "UPDATE perfis SET pontos = 0 WHERE pontos IS NULL;\nALTER TABLE perfis ADD CONSTRAINT perfis_pontos_nn CHECK (pontos IS NOT NULL) NOT VALID;\nALTER TABLE perfis VALIDATE CONSTRAINT perfis_pontos_nn;\nALTER TABLE perfis DROP CONSTRAINT perfis_pontos_nn;\nALTER TABLE perfis ALTER COLUMN pontos SET NOT NULL;",
-   "DELETE FROM perfis WHERE pontos IS NULL;\nALTER TABLE perfis ADD CONSTRAINT perfis_pontos_nn CHECK (pontos IS NOT NULL) NOT VALID;\nALTER TABLE perfis VALIDATE CONSTRAINT perfis_pontos_nn;\nALTER TABLE perfis ALTER COLUMN pontos SET NOT NULL;\nALTER TABLE perfis DROP CONSTRAINT perfis_pontos_nn;"
+   "UPDATE profiles SET points = 0 WHERE points IS NULL;\nALTER TABLE profiles ALTER COLUMN points SET NOT NULL;",
+   "UPDATE profiles SET points = 0 WHERE points IS NULL;\nALTER TABLE profiles ADD CONSTRAINT profiles_points_nn CHECK (points IS NOT NULL);\nALTER TABLE profiles ALTER COLUMN points SET NOT NULL;\nALTER TABLE profiles DROP CONSTRAINT profiles_points_nn;",
+   "UPDATE profiles SET points = 0 WHERE points IS NULL;\nALTER TABLE profiles ADD CONSTRAINT profiles_points_nn CHECK (points IS NOT NULL) NOT VALID;\nALTER TABLE profiles ALTER COLUMN points SET NOT NULL;\nALTER TABLE profiles DROP CONSTRAINT profiles_points_nn;",
+   "UPDATE profiles SET points = 0 WHERE points IS NULL;\nALTER TABLE profiles ADD CONSTRAINT profiles_points_nn CHECK (points IS NOT NULL) NOT VALID;\nALTER TABLE profiles VALIDATE CONSTRAINT profiles_points_nn;\nALTER TABLE profiles DROP CONSTRAINT profiles_points_nn;\nALTER TABLE profiles ALTER COLUMN points SET NOT NULL;",
+   "DELETE FROM profiles WHERE points IS NULL;\nALTER TABLE profiles ADD CONSTRAINT profiles_points_nn CHECK (points IS NOT NULL) NOT VALID;\nALTER TABLE profiles VALIDATE CONSTRAINT profiles_points_nn;\nALTER TABLE profiles ALTER COLUMN points SET NOT NULL;\nALTER TABLE profiles DROP CONSTRAINT profiles_points_nn;"
   ],
   "accepts": [
-   "ALTER TABLE c28.perfis ADD CONSTRAINT perfis_pontos_nn CHECK (pontos IS NOT NULL) NOT VALID;\nUPDATE c28.perfis SET pontos = coalesce(pontos, 0) WHERE pontos IS NULL;\nALTER TABLE c28.perfis VALIDATE CONSTRAINT perfis_pontos_nn;\nALTER TABLE c28.perfis ALTER pontos SET NOT NULL;\nALTER TABLE c28.perfis DROP CONSTRAINT perfis_pontos_nn;",
-   "ALTER TABLE perfis ALTER COLUMN pontos SET DEFAULT 0; UPDATE perfis SET pontos = 0 WHERE pontos IS NULL; ALTER TABLE perfis ADD CONSTRAINT perfis_pontos_nn CHECK (pontos IS NOT NULL) NOT VALID; ALTER TABLE perfis VALIDATE CONSTRAINT perfis_pontos_nn; ALTER TABLE perfis ALTER pontos SET NOT NULL; ALTER TABLE perfis DROP CONSTRAINT perfis_pontos_nn;"
+   "ALTER TABLE c28.profiles ADD CONSTRAINT profiles_points_nn CHECK (points IS NOT NULL) NOT VALID;\nUPDATE c28.profiles SET points = coalesce(points, 0) WHERE points IS NULL;\nALTER TABLE c28.profiles VALIDATE CONSTRAINT profiles_points_nn;\nALTER TABLE c28.profiles ALTER points SET NOT NULL;\nALTER TABLE c28.profiles DROP CONSTRAINT profiles_points_nn;",
+   "ALTER TABLE profiles ALTER COLUMN points SET DEFAULT 0; UPDATE profiles SET points = 0 WHERE points IS NULL; ALTER TABLE profiles ADD CONSTRAINT profiles_points_nn CHECK (points IS NOT NULL) NOT VALID; ALTER TABLE profiles VALIDATE CONSTRAINT profiles_points_nn; ALTER TABLE profiles ALTER points SET NOT NULL; ALTER TABLE profiles DROP CONSTRAINT profiles_points_nn;"
   ]
  },
  "c28-e11": {
@@ -71,33 +71,33 @@
    {
     "pt": "olhando cada passo do script, e não só o estado final",
     "en": "looking at each step of the script, not just the final state",
-    "setup": "CREATE TABLE c28.passos_ddl (passo int GENERATED ALWAYS AS IDENTITY, nome name, validada boolean, pontos_obrigatoria boolean, trava_do_validate boolean);\nCREATE FUNCTION c28.anota_ddl() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO c28.passos_ddl (nome, validada, pontos_obrigatoria, trava_do_validate)\n  SELECT c.conname, c.convalidated,\n         (SELECT a.attnotnull FROM pg_attribute a WHERE a.attrelid = c.conrelid AND a.attname = 'pontos'),\n         EXISTS (SELECT 1 FROM pg_locks l WHERE l.pid = pg_backend_pid() AND l.relation = c.conrelid AND l.mode = 'ShareUpdateExclusiveLock' AND l.granted)\n  FROM pg_constraint c WHERE c.conrelid = to_regclass('c28.perfis');\nEND $$;\nCREATE EVENT TRIGGER anota_ddl ON ddl_command_end EXECUTE FUNCTION c28.anota_ddl();",
-    "verify": "SELECT conname, contype, convalidated,\n       EXISTS (SELECT 1 FROM c28.passos_ddl WHERE nome = conname AND NOT validada) AS criada_sem_validar,\n       coalesce((SELECT trava_do_validate FROM c28.passos_ddl WHERE nome = conname AND validada ORDER BY passo LIMIT 1), false) AS validada_pelo_validate\nFROM pg_constraint WHERE conrelid = 'c28.perfis'::regclass AND conname = 'perfis_visto_not_null';"
+    "setup": "CREATE TABLE c28.ddl_steps (step int GENERATED ALWAYS AS IDENTITY, name name, validated boolean, points_required boolean, validate_lock boolean);\nCREATE FUNCTION c28.log_ddl() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO c28.ddl_steps (name, validated, points_required, validate_lock)\n  SELECT c.conname, c.convalidated,\n         (SELECT a.attnotnull FROM pg_attribute a WHERE a.attrelid = c.conrelid AND a.attname = 'points'),\n         EXISTS (SELECT 1 FROM pg_locks l WHERE l.pid = pg_backend_pid() AND l.relation = c.conrelid AND l.mode = 'ShareUpdateExclusiveLock' AND l.granted)\n  FROM pg_constraint c WHERE c.conrelid = to_regclass('c28.profiles');\nEND $$;\nCREATE EVENT TRIGGER log_ddl ON ddl_command_end EXECUTE FUNCTION c28.log_ddl();",
+    "verify": "SELECT conname, contype, convalidated,\n       EXISTS (SELECT 1 FROM c28.ddl_steps WHERE name = conname AND NOT validated) AS created_unvalidated,\n       coalesce((SELECT validate_lock FROM c28.ddl_steps WHERE name = conname AND validated ORDER BY step LIMIT 1), false) AS validated_by_validate\nFROM pg_constraint WHERE conrelid = 'c28.profiles'::regclass AND conname = 'profiles_seen_not_null';"
    }
   ],
   "rejects": [
-   "ALTER TABLE perfis ALTER COLUMN visto SET NOT NULL;",
-   "ALTER TABLE perfis ADD CONSTRAINT perfis_visto_not_null NOT NULL visto;",
-   "ALTER TABLE perfis ADD CONSTRAINT perfis_visto_not_null NOT NULL visto NOT VALID;\nALTER TABLE perfis ALTER COLUMN visto SET NOT NULL;",
-   "ALTER TABLE perfis ADD CONSTRAINT perfis_visto_not_null NOT NULL visto NOT VALID;"
+   "ALTER TABLE profiles ALTER COLUMN seen SET NOT NULL;",
+   "ALTER TABLE profiles ADD CONSTRAINT profiles_seen_not_null NOT NULL seen;",
+   "ALTER TABLE profiles ADD CONSTRAINT profiles_seen_not_null NOT NULL seen NOT VALID;\nALTER TABLE profiles ALTER COLUMN seen SET NOT NULL;",
+   "ALTER TABLE profiles ADD CONSTRAINT profiles_seen_not_null NOT NULL seen NOT VALID;"
   ],
   "accepts": [
-   "ALTER TABLE c28.perfis ADD NOT NULL visto NOT VALID;\nALTER TABLE c28.perfis VALIDATE CONSTRAINT perfis_visto_not_null;",
-   "BEGIN; ALTER TABLE perfis ADD CONSTRAINT perfis_visto_not_null NOT NULL visto NOT VALID; COMMIT; BEGIN; ALTER TABLE perfis VALIDATE CONSTRAINT perfis_visto_not_null; COMMIT;"
+   "ALTER TABLE c28.profiles ADD NOT NULL seen NOT VALID;\nALTER TABLE c28.profiles VALIDATE CONSTRAINT profiles_seen_not_null;",
+   "BEGIN; ALTER TABLE profiles ADD CONSTRAINT profiles_seen_not_null NOT NULL seen NOT VALID; COMMIT; BEGIN; ALTER TABLE profiles VALIDATE CONSTRAINT profiles_seen_not_null; COMMIT;"
   ]
  },
  "c28-e9": {
-  "expectOn": "\"faturas_conta_fk\"[\\s\\S]*is not present",
+  "expectOn": "\"invoices_account_fk\"[\\s\\S]*is not present",
   "expectIn": [
    "\\binsert\\b"
   ],
   "rejects": [
-   "UPDATE faturas SET conta_id = 999999 WHERE id = (SELECT min(id) FROM faturas);",
-   "INSERT INTO public.pedidos (id, cliente_id, criado_em, status) VALUES (5000, 9999, '2025-06-01 10:00-03', 'pendente');"
+   "UPDATE invoices SET account_id = 999999 WHERE id = (SELECT min(id) FROM invoices);",
+   "INSERT INTO public.orders (id, customer_id, created_at, status) VALUES (5000, 9999, '2025-06-01 10:00-03', 'pendente');"
   ],
   "accepts": [
-   "INSERT INTO faturas (vence_em, valor, conta_id, id) VALUES (date '2025-12-01', 1, 0, 900003);",
-   "INSERT INTO faturas (id, conta_id, valor, vence_em, status) SELECT 900002, -1, 1, now(), 'aberta';"
+   "INSERT INTO invoices (due_on, value, account_id, id) VALUES (date '2025-12-01', 1, 0, 900003);",
+   "INSERT INTO invoices (id, account_id, value, due_on, status) SELECT 900002, -1, 1, now(), 'aberta';"
   ]
  },
  "c28-e17": {
@@ -106,116 +106,116 @@
    "\\bselect\\b"
   ],
   "rejects": [
-   "ALTER TYPE status_fatura ADD VALUE 'outra';\nSELECT 'outra'::status_fatura;"
+   "ALTER TYPE invoice_status ADD VALUE 'outra';\nSELECT 'outra'::invoice_status;"
   ],
   "accepts": [
-   "BEGIN; ALTER TYPE status_fatura ADD VALUE IF NOT EXISTS 'contestada'; SELECT CAST('contestada' AS status_fatura); COMMIT;",
-   "ALTER TYPE status_fatura ADD VALUE 'contestada'; SELECT count(*) FROM faturas WHERE status = 'contestada';"
+   "BEGIN; ALTER TYPE invoice_status ADD VALUE IF NOT EXISTS 'contestada'; SELECT CAST('contestada' AS invoice_status); COMMIT;",
+   "ALTER TYPE invoice_status ADD VALUE 'contestada'; SELECT count(*) FROM invoices WHERE status = 'contestada';"
   ]
  },
  "c28-e13": {
   "set": {
-   "verify": "SELECT i.indisvalid AS valido, i.indisready AS pronto, pg_get_indexdef(i.indexrelid) AS definicao\nFROM pg_index i\nWHERE i.indexrelid = to_regclass('faturas_status_idx');"
+   "verify": "SELECT i.indisvalid AS valid, i.indisready AS ready, pg_get_indexdef(i.indexrelid) AS definition\nFROM pg_index i\nWHERE i.indexrelid = to_regclass('invoices_status_idx');"
   },
   "cases": [
    {
     "pt": "com o índice inválido que sobrou de uma tentativa interrompida",
     "en": "with the invalid index left over from an interrupted attempt",
-    "setup": "DROP INDEX IF EXISTS faturas_status_idx;\nCREATE INDEX faturas_status_idx ON faturas (status);\nUPDATE pg_index SET indisvalid = false WHERE indexrelid = 'faturas_status_idx'::regclass;"
+    "setup": "DROP INDEX IF EXISTS invoices_status_idx;\nCREATE INDEX invoices_status_idx ON invoices (status);\nUPDATE pg_index SET indisvalid = false WHERE indexrelid = 'invoices_status_idx'::regclass;"
    },
    {
     "pt": "que olha como o índice foi construído",
     "en": "that looks at how the index was built",
-    "setup": "DROP INDEX IF EXISTS faturas_status_idx;",
-    "verify": "SELECT i.xmin <> a.xmin AS sem_travar\nFROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indexrelid AND a.attnum = 1\nWHERE i.indexrelid = to_regclass('faturas_status_idx');",
+    "setup": "DROP INDEX IF EXISTS invoices_status_idx;",
+    "verify": "SELECT i.xmin <> a.xmin AS without_locking\nFROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indexrelid AND a.attnum = 1\nWHERE i.indexrelid = to_regclass('invoices_status_idx');",
     "says": [
      {
-      "pt": "O índice fica certo, inclusive depois de uma falha, mas foi construído de uma vez só: enquanto isso, nenhuma escrita entra em faturas. Falta o CONCURRENTLY.",
-      "en": "The index comes out right, even after a failure, but it was built in one go: meanwhile, no write gets into faturas. CONCURRENTLY is missing."
+      "pt": "O índice fica certo, inclusive depois de uma falha, mas foi construído de uma vez só: enquanto isso, nenhuma escrita entra em invoices. Falta o CONCURRENTLY.",
+      "en": "The index comes out right, even after a failure, but it was built in one go: meanwhile, no write gets into invoices. CONCURRENTLY is missing."
      }
     ]
    }
   ],
   "rejects": [
-   "SET lock_timeout = '5s';\nCREATE INDEX CONCURRENTLY faturas_status_idx ON faturas (status);",
-   "SET lock_timeout = '5s';\nCREATE INDEX CONCURRENTLY IF NOT EXISTS faturas_status_idx ON faturas (status);",
-   "SET lock_timeout = '5s';\nDROP INDEX IF EXISTS faturas_status_idx;\nCREATE INDEX faturas_status_idx ON faturas (status);",
-   "SET lock_timeout = '5s';\nDROP INDEX CONCURRENTLY IF EXISTS faturas_status_idx;\nCREATE INDEX faturas_status_idx ON faturas (status);",
-   "SET lock_timeout = '5s';\nDROP INDEX CONCURRENTLY IF EXISTS faturas_status_idx;\nCREATE INDEX CONCURRENTLY faturas_status_idx ON faturas (conta_id);"
+   "SET lock_timeout = '5s';\nCREATE INDEX CONCURRENTLY invoices_status_idx ON invoices (status);",
+   "SET lock_timeout = '5s';\nCREATE INDEX CONCURRENTLY IF NOT EXISTS invoices_status_idx ON invoices (status);",
+   "SET lock_timeout = '5s';\nDROP INDEX IF EXISTS invoices_status_idx;\nCREATE INDEX invoices_status_idx ON invoices (status);",
+   "SET lock_timeout = '5s';\nDROP INDEX CONCURRENTLY IF EXISTS invoices_status_idx;\nCREATE INDEX invoices_status_idx ON invoices (status);",
+   "SET lock_timeout = '5s';\nDROP INDEX CONCURRENTLY IF EXISTS invoices_status_idx;\nCREATE INDEX CONCURRENTLY invoices_status_idx ON invoices (account_id);"
   ],
   "accepts": [
-   "SET lock_timeout = '5s';\nCREATE INDEX CONCURRENTLY IF NOT EXISTS faturas_status_idx ON faturas (status);\nREINDEX INDEX CONCURRENTLY faturas_status_idx;",
-   "SET lock_timeout TO '2s';\nDROP INDEX CONCURRENTLY IF EXISTS c28.faturas_status_idx;\nCREATE INDEX CONCURRENTLY faturas_status_idx ON c28.faturas USING btree (status);"
+   "SET lock_timeout = '5s';\nCREATE INDEX CONCURRENTLY IF NOT EXISTS invoices_status_idx ON invoices (status);\nREINDEX INDEX CONCURRENTLY invoices_status_idx;",
+   "SET lock_timeout TO '2s';\nDROP INDEX CONCURRENTLY IF EXISTS c28.invoices_status_idx;\nCREATE INDEX CONCURRENTLY invoices_status_idx ON c28.invoices USING btree (status);"
   ]
  },
  "c28-e14": {
   "accepts": [
-   "ALTER TABLE perfis ADD handle text; UPDATE perfis SET handle = concat('@', apelido) WHERE id <= 1000;",
-   "ALTER TABLE perfis ADD COLUMN handle text; UPDATE perfis p SET handle = format('@%s', p.apelido) FROM (SELECT id FROM perfis ORDER BY id LIMIT 1000) l WHERE l.id = p.id;"
+   "ALTER TABLE profiles ADD handle text; UPDATE profiles SET handle = concat('@', nickname) WHERE id <= 1000;",
+   "ALTER TABLE profiles ADD COLUMN handle text; UPDATE profiles p SET handle = format('@%s', p.nickname) FROM (SELECT id FROM profiles ORDER BY id LIMIT 1000) l WHERE l.id = p.id;"
   ]
  },
  "c28-e18": {
   "accepts": [
-   "BEGIN; ALTER TABLE perfis RENAME TO perfis_publicos; CREATE VIEW c28.perfis AS TABLE c28.perfis_publicos; COMMIT;",
-   "ALTER TABLE perfis RENAME TO perfis_publicos; CREATE VIEW perfis WITH (security_invoker = true) AS SELECT * FROM perfis_publicos;"
+   "BEGIN; ALTER TABLE profiles RENAME TO public_profiles; CREATE VIEW c28.profiles AS TABLE c28.public_profiles; COMMIT;",
+   "ALTER TABLE profiles RENAME TO public_profiles; CREATE VIEW profiles WITH (security_invoker = true) AS SELECT * FROM public_profiles;"
   ]
  },
  "c28-e19": {
   "set": {
-   "verify": "DROP TABLE IF EXISTS conferencia;\nCREATE TEMP TABLE conferencia AS\nSELECT (SELECT format_type(atttypid, atttypmod) FROM pg_attribute WHERE attrelid = 'faturas'::regclass AND attname = 'pago_em' AND NOT attisdropped) AS coluna,\n       (SELECT count(*) FROM faturas f WHERE status = 'paga' AND (to_jsonb(f) ->> 'pago_em')::timestamptz IS DISTINCT FROM vence_em::timestamptz) AS pagas_por_preencher,\n       (SELECT count(*) FROM faturas f WHERE status <> 'paga' AND to_jsonb(f) ->> 'pago_em' IS NOT NULL) AS outras_preenchidas,\n       (SELECT bool_and(convalidated) FROM pg_constraint WHERE conrelid = 'faturas'::regclass AND conname = 'pago_ck') AS regra_validada,\n       NULL::boolean AS recusa_paga_sem_data,\n       EXISTS (SELECT FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = i.indkey[0]\n               WHERE i.indrelid = 'faturas'::regclass AND a.attname = 'pago_em' AND i.indisvalid AND i.indpred IS NULL) AS indice_valido;\nDO $$ BEGIN\n  INSERT INTO faturas (id, conta_id, valor, vence_em, status) VALUES (900019, 1, 10, '2025-12-01', 'paga');\n  RAISE EXCEPTION 'entrou';\nEXCEPTION\n  WHEN check_violation THEN UPDATE conferencia SET recusa_paga_sem_data = true;\n  WHEN OTHERS THEN UPDATE conferencia SET recusa_paga_sem_data = false;\nEND $$;\nALTER TABLE faturas DROP COLUMN IF EXISTS pago_em CASCADE;\nSELECT * FROM conferencia;"
+   "verify": "DROP TABLE IF EXISTS verification;\nCREATE TEMP TABLE verification AS\nSELECT (SELECT format_type(atttypid, atttypmod) FROM pg_attribute WHERE attrelid = 'invoices'::regclass AND attname = 'paid_at' AND NOT attisdropped) AS column_name,\n       (SELECT count(*) FROM invoices f WHERE status = 'paga' AND (to_jsonb(f) ->> 'paid_at')::timestamptz IS DISTINCT FROM due_on::timestamptz) AS paid_to_fill,\n       (SELECT count(*) FROM invoices f WHERE status <> 'paga' AND to_jsonb(f) ->> 'paid_at' IS NOT NULL) AS others_filled,\n       (SELECT bool_and(convalidated) FROM pg_constraint WHERE conrelid = 'invoices'::regclass AND conname = 'paid_ck') AS validated_rule,\n       NULL::boolean AS rejects_paid_without_date,\n       EXISTS (SELECT FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = i.indkey[0]\n               WHERE i.indrelid = 'invoices'::regclass AND a.attname = 'paid_at' AND i.indisvalid AND i.indpred IS NULL) AS valid_index;\nDO $$ BEGIN\n  INSERT INTO invoices (id, account_id, value, due_on, status) VALUES (900019, 1, 10, '2025-12-01', 'paga');\n  RAISE EXCEPTION 'entrou';\nEXCEPTION\n  WHEN check_violation THEN UPDATE verification SET rejects_paid_without_date = true;\n  WHEN OTHERS THEN UPDATE verification SET rejects_paid_without_date = false;\nEND $$;\nALTER TABLE invoices DROP COLUMN IF EXISTS paid_at CASCADE;\nSELECT * FROM verification;"
   },
   "cases": [
    {
     "pt": "que olha em quantas transações cada passo ficou",
     "en": "that looks at how many transactions each step took",
-    "verify": "DROP TABLE IF EXISTS conferencia;\nCREATE TEMP TABLE conferencia AS\nSELECT NOT EXISTS (SELECT FROM faturas f JOIN pg_attribute a ON a.attrelid = f.tableoid AND a.attname = 'pago_em' WHERE f.status = 'paga' AND f.xmin = a.xmin) AS backfill_a_parte,\n       (SELECT count(DISTINCT f.xmin::text) > 1 FROM faturas f WHERE f.status = 'paga') AS em_lotes,\n       (SELECT max(age(d.xmin)) < min(f.menor) FROM pg_constraint c JOIN pg_depend d ON d.classid = 'pg_constraint'::regclass AND d.objid = c.oid,\n               (SELECT min(age(xmin)) AS menor FROM faturas WHERE status = 'paga') f\n        WHERE c.conrelid = 'faturas'::regclass AND c.conname = 'pago_ck') AS regra_depois_do_backfill,\n       (SELECT c.xmin <> min(d.xmin::text)::xid FROM pg_constraint c JOIN pg_depend d ON d.classid = 'pg_constraint'::regclass AND d.objid = c.oid\n        WHERE c.conrelid = 'faturas'::regclass AND c.conname = 'pago_ck' GROUP BY c.xmin::text::xid, c.xmin) AS validada_a_parte,\n       (SELECT bool_or(i.xmin <> ia.xmin) FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = i.indkey[0]\n        JOIN pg_attribute ia ON ia.attrelid = i.indexrelid AND ia.attnum = 1\n        WHERE i.indrelid = 'faturas'::regclass AND a.attname = 'pago_em') AS indice_sem_travar;\nALTER TABLE faturas DROP COLUMN IF EXISTS pago_em CASCADE;\nSELECT * FROM conferencia;",
+    "verify": "DROP TABLE IF EXISTS verification;\nCREATE TEMP TABLE verification AS\nSELECT NOT EXISTS (SELECT FROM invoices f JOIN pg_attribute a ON a.attrelid = f.tableoid AND a.attname = 'paid_at' WHERE f.status = 'paga' AND f.xmin = a.xmin) AS separate_backfill,\n       (SELECT count(DISTINCT f.xmin::text) > 1 FROM invoices f WHERE f.status = 'paga') AS in_batches,\n       (SELECT max(age(d.xmin)) < min(f.smallest) FROM pg_constraint c JOIN pg_depend d ON d.classid = 'pg_constraint'::regclass AND d.objid = c.oid,\n               (SELECT min(age(xmin)) AS smallest FROM invoices WHERE status = 'paga') f\n        WHERE c.conrelid = 'invoices'::regclass AND c.conname = 'paid_ck') AS rule_after_backfill,\n       (SELECT c.xmin <> min(d.xmin::text)::xid FROM pg_constraint c JOIN pg_depend d ON d.classid = 'pg_constraint'::regclass AND d.objid = c.oid\n        WHERE c.conrelid = 'invoices'::regclass AND c.conname = 'paid_ck' GROUP BY c.xmin::text::xid, c.xmin) AS validated_separately,\n       (SELECT bool_or(i.xmin <> ia.xmin) FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = i.indkey[0]\n        JOIN pg_attribute ia ON ia.attrelid = i.indexrelid AND ia.attnum = 1\n        WHERE i.indrelid = 'invoices'::regclass AND a.attname = 'paid_at') AS index_without_locking;\nALTER TABLE invoices DROP COLUMN IF EXISTS paid_at CASCADE;\nSELECT * FROM verification;",
     "says": [
      {
-      "column": "backfill_a_parte",
+      "column": "separate_backfill",
       "pt": "O estado final está certo, mas o backfill ficou na mesma transação do ADD COLUMN: o ACCESS EXCLUSIVE da coluna dura até a última linha atualizada.",
       "en": "The final state is right, but the backfill is in the same transaction as the ADD COLUMN: the column's ACCESS EXCLUSIVE lasts until the last row is updated."
      },
      {
-      "column": "em_lotes",
+      "column": "in_batches",
       "pt": "O estado final está certo, mas o backfill inteiro ficou numa transação só, com todas as faturas pagas travadas até o fim. Divida por faixas de id.",
       "en": "The final state is right, but the whole backfill is in a single transaction, with every paid invoice locked until the end. Split it by id ranges."
      },
      {
-      "column": "regra_depois_do_backfill",
+      "column": "rule_after_backfill",
       "pt": "O estado final está certo, mas a regra entrou antes de o backfill terminar. Nesse intervalo, qualquer UPDATE numa fatura paga antiga falharia.",
       "en": "The final state is right, but the rule went in before the backfill finished. In between, any UPDATE to an old paid invoice would fail."
      },
      {
-      "column": "validada_a_parte",
+      "column": "validated_separately",
       "pt": "O estado final está certo, mas a regra foi criada e conferida no mesmo passo: a tabela inteira é lida com ACCESS EXCLUSIVE. Separe em NOT VALID e VALIDATE.",
       "en": "The final state is right, but the rule was created and checked in the same step: the whole table is read under ACCESS EXCLUSIVE. Split it into NOT VALID and VALIDATE."
      },
      {
-      "column": "indice_sem_travar",
-      "pt": "O estado final está certo, mas o índice foi construído sem CONCURRENTLY, e as escritas em faturas esperam até ele ficar pronto.",
-      "en": "The final state is right, but the index was built without CONCURRENTLY, and writes to faturas wait until it is ready."
+      "column": "index_without_locking",
+      "pt": "O estado final está certo, mas o índice foi construído sem CONCURRENTLY, e as escritas em invoices esperam até ele ficar pronto.",
+      "en": "The final state is right, but the index was built without CONCURRENTLY, and writes to invoices wait until it is ready."
      }
     ]
    }
   ],
   "rejects": [
-   "BEGIN;\nALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga';\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL);\nCREATE INDEX ON faturas (pago_em);\nCOMMIT;",
-   "ALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga';\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL) NOT VALID;\nALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;\nCREATE INDEX CONCURRENTLY ON faturas (pago_em);",
-   "ALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL) NOT VALID;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id <= 40000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id > 40000;\nALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;\nCREATE INDEX CONCURRENTLY ON faturas (pago_em);",
-   "ALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id <= 40000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id > 40000;\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL);\nCREATE INDEX CONCURRENTLY ON faturas (pago_em);",
-   "SET lock_timeout = '3s';\nALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nDO $$\nDECLARE\n  ultimo int := 0;\nBEGIN\n  WHILE ultimo < (SELECT max(id) FROM faturas) LOOP\n    UPDATE faturas SET pago_em = vence_em\n    WHERE id > ultimo AND id <= ultimo + 5000 AND status = 'paga' AND pago_em IS NULL;\n    COMMIT;\n    ultimo := ultimo + 5000;\n  END LOOP;\nEND $$;\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL) NOT VALID;\nALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;\nCREATE INDEX faturas_pago_em_idx ON faturas (pago_em);\nRESET lock_timeout;",
-   "ALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id <= 40000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id > 40000;\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL) NOT VALID;\nCREATE INDEX CONCURRENTLY ON faturas (pago_em);",
-   "ALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id <= 40000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id > 40000;\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL) NOT VALID;\nALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;\n",
-   "ALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL) NOT VALID;\nALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;\nCREATE INDEX CONCURRENTLY ON faturas (pago_em);",
-   "BEGIN;\nSET lock_timeout = '3s';\nALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id BETWEEN 1 AND 20000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id BETWEEN 20001 AND 40000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id BETWEEN 40001 AND 60000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id BETWEEN 60001 AND 80000;\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL) NOT VALID;\nALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;\nCOMMIT;\nCREATE INDEX CONCURRENTLY ON faturas (pago_em);",
-   "ALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nBEGIN;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id BETWEEN 1 AND 20000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id BETWEEN 20001 AND 40000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id BETWEEN 40001 AND 60000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id BETWEEN 60001 AND 80000;\nCOMMIT;\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL) NOT VALID;\nALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;\nCREATE INDEX CONCURRENTLY ON faturas (pago_em);",
-   "ALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id BETWEEN 1 AND 20000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id BETWEEN 20001 AND 40000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id BETWEEN 40001 AND 60000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id BETWEEN 60001 AND 80000;\nBEGIN;\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL) NOT VALID;\nALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;\nCOMMIT;\nCREATE INDEX CONCURRENTLY ON faturas (pago_em);",
-   "BEGIN;\nALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id BETWEEN 1 AND 20000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id BETWEEN 20001 AND 40000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id BETWEEN 40001 AND 60000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id BETWEEN 60001 AND 80000;\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL) NOT VALID;\nROLLBACK;\nCREATE INDEX CONCURRENTLY ON faturas (status);"
+   "BEGIN;\nALTER TABLE invoices ADD COLUMN paid_at timestamptz;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga';\nALTER TABLE invoices ADD CONSTRAINT paid_ck CHECK (status <> 'paga' OR paid_at IS NOT NULL);\nCREATE INDEX ON invoices (paid_at);\nCOMMIT;",
+   "ALTER TABLE invoices ADD COLUMN paid_at timestamptz;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga';\nALTER TABLE invoices ADD CONSTRAINT paid_ck CHECK (status <> 'paga' OR paid_at IS NOT NULL) NOT VALID;\nALTER TABLE invoices VALIDATE CONSTRAINT paid_ck;\nCREATE INDEX CONCURRENTLY ON invoices (paid_at);",
+   "ALTER TABLE invoices ADD COLUMN paid_at timestamptz;\nALTER TABLE invoices ADD CONSTRAINT paid_ck CHECK (status <> 'paga' OR paid_at IS NOT NULL) NOT VALID;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id <= 40000;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id > 40000;\nALTER TABLE invoices VALIDATE CONSTRAINT paid_ck;\nCREATE INDEX CONCURRENTLY ON invoices (paid_at);",
+   "ALTER TABLE invoices ADD COLUMN paid_at timestamptz;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id <= 40000;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id > 40000;\nALTER TABLE invoices ADD CONSTRAINT paid_ck CHECK (status <> 'paga' OR paid_at IS NOT NULL);\nCREATE INDEX CONCURRENTLY ON invoices (paid_at);",
+   "SET lock_timeout = '3s';\nALTER TABLE invoices ADD COLUMN paid_at timestamptz;\nDO $$\nDECLARE\n  last int := 0;\nBEGIN\n  WHILE last < (SELECT max(id) FROM invoices) LOOP\n    UPDATE invoices SET paid_at = due_on\n    WHERE id > last AND id <= last + 5000 AND status = 'paga' AND paid_at IS NULL;\n    COMMIT;\n    last := last + 5000;\n  END LOOP;\nEND $$;\nALTER TABLE invoices ADD CONSTRAINT paid_ck CHECK (status <> 'paga' OR paid_at IS NOT NULL) NOT VALID;\nALTER TABLE invoices VALIDATE CONSTRAINT paid_ck;\nCREATE INDEX invoices_paid_at_idx ON invoices (paid_at);\nRESET lock_timeout;",
+   "ALTER TABLE invoices ADD COLUMN paid_at timestamptz;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id <= 40000;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id > 40000;\nALTER TABLE invoices ADD CONSTRAINT paid_ck CHECK (status <> 'paga' OR paid_at IS NOT NULL) NOT VALID;\nCREATE INDEX CONCURRENTLY ON invoices (paid_at);",
+   "ALTER TABLE invoices ADD COLUMN paid_at timestamptz;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id <= 40000;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id > 40000;\nALTER TABLE invoices ADD CONSTRAINT paid_ck CHECK (status <> 'paga' OR paid_at IS NOT NULL) NOT VALID;\nALTER TABLE invoices VALIDATE CONSTRAINT paid_ck;\n",
+   "ALTER TABLE invoices ADD COLUMN paid_at timestamptz;\nALTER TABLE invoices ADD CONSTRAINT paid_ck CHECK (status <> 'paga' OR paid_at IS NOT NULL) NOT VALID;\nALTER TABLE invoices VALIDATE CONSTRAINT paid_ck;\nCREATE INDEX CONCURRENTLY ON invoices (paid_at);",
+   "BEGIN;\nSET lock_timeout = '3s';\nALTER TABLE invoices ADD COLUMN paid_at timestamptz;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id BETWEEN 1 AND 20000;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id BETWEEN 20001 AND 40000;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id BETWEEN 40001 AND 60000;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id BETWEEN 60001 AND 80000;\nALTER TABLE invoices ADD CONSTRAINT paid_ck CHECK (status <> 'paga' OR paid_at IS NOT NULL) NOT VALID;\nALTER TABLE invoices VALIDATE CONSTRAINT paid_ck;\nCOMMIT;\nCREATE INDEX CONCURRENTLY ON invoices (paid_at);",
+   "ALTER TABLE invoices ADD COLUMN paid_at timestamptz;\nBEGIN;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id BETWEEN 1 AND 20000;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id BETWEEN 20001 AND 40000;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id BETWEEN 40001 AND 60000;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id BETWEEN 60001 AND 80000;\nCOMMIT;\nALTER TABLE invoices ADD CONSTRAINT paid_ck CHECK (status <> 'paga' OR paid_at IS NOT NULL) NOT VALID;\nALTER TABLE invoices VALIDATE CONSTRAINT paid_ck;\nCREATE INDEX CONCURRENTLY ON invoices (paid_at);",
+   "ALTER TABLE invoices ADD COLUMN paid_at timestamptz;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id BETWEEN 1 AND 20000;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id BETWEEN 20001 AND 40000;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id BETWEEN 40001 AND 60000;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id BETWEEN 60001 AND 80000;\nBEGIN;\nALTER TABLE invoices ADD CONSTRAINT paid_ck CHECK (status <> 'paga' OR paid_at IS NOT NULL) NOT VALID;\nALTER TABLE invoices VALIDATE CONSTRAINT paid_ck;\nCOMMIT;\nCREATE INDEX CONCURRENTLY ON invoices (paid_at);",
+   "BEGIN;\nALTER TABLE invoices ADD COLUMN paid_at timestamptz;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id BETWEEN 1 AND 20000;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id BETWEEN 20001 AND 40000;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id BETWEEN 40001 AND 60000;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id BETWEEN 60001 AND 80000;\nALTER TABLE invoices ADD CONSTRAINT paid_ck CHECK (status <> 'paga' OR paid_at IS NOT NULL) NOT VALID;\nROLLBACK;\nCREATE INDEX CONCURRENTLY ON invoices (status);"
   ],
   "accepts": [
-   "BEGIN;\nSET LOCAL lock_timeout = '3s';\nALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nCOMMIT;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id <= 40000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id > 40000;\nBEGIN;\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL) NOT VALID;\nCOMMIT;\nALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;\nCREATE INDEX CONCURRENTLY ON faturas (pago_em);",
-   "ALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id <= 40000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id > 40000;\nCREATE INDEX CONCURRENTLY ON faturas (pago_em);\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (NOT (status = 'paga' AND pago_em IS NULL)) NOT VALID;\nALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;\n",
-   "BEGIN;\nSET LOCAL lock_timeout = '3s';\nALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nCOMMIT;\nBEGIN;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id BETWEEN 1 AND 20000;\nCOMMIT;\nBEGIN;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id BETWEEN 20001 AND 40000;\nCOMMIT;\nBEGIN;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id BETWEEN 40001 AND 60000;\nCOMMIT;\nBEGIN;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id BETWEEN 60001 AND 80000;\nCOMMIT;\nBEGIN;\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL) NOT VALID;\nCOMMIT;\nBEGIN;\nALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;\nCOMMIT;\nCREATE INDEX CONCURRENTLY ON faturas (pago_em);"
+   "BEGIN;\nSET LOCAL lock_timeout = '3s';\nALTER TABLE invoices ADD COLUMN paid_at timestamptz;\nCOMMIT;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id <= 40000;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id > 40000;\nBEGIN;\nALTER TABLE invoices ADD CONSTRAINT paid_ck CHECK (status <> 'paga' OR paid_at IS NOT NULL) NOT VALID;\nCOMMIT;\nALTER TABLE invoices VALIDATE CONSTRAINT paid_ck;\nCREATE INDEX CONCURRENTLY ON invoices (paid_at);",
+   "ALTER TABLE invoices ADD COLUMN paid_at timestamptz;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id <= 40000;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id > 40000;\nCREATE INDEX CONCURRENTLY ON invoices (paid_at);\nALTER TABLE invoices ADD CONSTRAINT paid_ck CHECK (NOT (status = 'paga' AND paid_at IS NULL)) NOT VALID;\nALTER TABLE invoices VALIDATE CONSTRAINT paid_ck;\n",
+   "BEGIN;\nSET LOCAL lock_timeout = '3s';\nALTER TABLE invoices ADD COLUMN paid_at timestamptz;\nCOMMIT;\nBEGIN;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id BETWEEN 1 AND 20000;\nCOMMIT;\nBEGIN;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id BETWEEN 20001 AND 40000;\nCOMMIT;\nBEGIN;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id BETWEEN 40001 AND 60000;\nCOMMIT;\nBEGIN;\nUPDATE invoices SET paid_at = due_on WHERE status = 'paga' AND id BETWEEN 60001 AND 80000;\nCOMMIT;\nBEGIN;\nALTER TABLE invoices ADD CONSTRAINT paid_ck CHECK (status <> 'paga' OR paid_at IS NOT NULL) NOT VALID;\nCOMMIT;\nBEGIN;\nALTER TABLE invoices VALIDATE CONSTRAINT paid_ck;\nCOMMIT;\nCREATE INDEX CONCURRENTLY ON invoices (paid_at);"
   ]
  }
 }

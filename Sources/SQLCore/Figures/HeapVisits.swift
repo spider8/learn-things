@@ -1,5 +1,5 @@
-/// Os caminhos até as 30.000 linhas de `usuario_id BETWEEN 1 AND 3000`, página a página, e o `BitmapAnd` do capítulo 14.
-/// Quais páginas têm o quê sai de `EventosTable`; `AccessFigureTests` confere os totais no servidor.
+/// Os caminhos até as 30.000 linhas de `user_id BETWEEN 1 AND 3000`, página a página, e o `BitmapAnd` do capítulo 14.
+/// Quais páginas têm o quê sai de `EventsTable`; `AccessFigureTests` confere os totais no servidor.
 public enum HeapVisits {
     public static let users = 1...3000
     /// Linhas pedidas, e quantas páginas da tabela cada caminho pede ao cache.
@@ -29,9 +29,9 @@ public enum HeapVisits {
     public static let vague: Set<Int> = Set((0..<lossy).map { $0 * EventosTable.shared.pageCount / lossy })
 }
 
-/// Os resumos de um BRIN de `eventos`: o menor e o maior valor de cada 128 páginas.
+/// Os resumos de um BRIN de `events`: o menor e o maior valor de cada 128 páginas.
 public struct BrinSummary: Sendable {
-    public enum Column: String, CaseIterable, Sendable { case created = "criado_em", user = "usuario_id" }
+    public enum Column: String, CaseIterable, Sendable { case created = "created_at", user = "user_id" }
 
     public struct Block: Sendable {
         public let pages: Range<Int>

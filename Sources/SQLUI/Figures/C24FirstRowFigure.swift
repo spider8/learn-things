@@ -14,7 +14,7 @@ struct FirstRowFigure: View {
     var body: some View {
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Plan", "Plano"), selection: $plan, options: [
-                (.index, "ORDER BY id"), (.incremental, "ORDER BY cli_id, valor"), (.loop, lang.t("JOIN with cli", "JOIN com cli")), (.aggregate, "GROUP BY criado"), (.sort, "ORDER BY valor"),
+                (.index, "ORDER BY id"), (.incremental, "ORDER BY cust_id, value"), (.loop, lang.t("JOIN with cust", "JOIN com cust")), (.aggregate, "GROUP BY created"), (.sort, "ORDER BY value"),
             ])
             VStack(spacing: 0) {
                 let nodes = Array(plan.nodes.enumerated())
@@ -69,11 +69,11 @@ struct FirstRowFigure: View {
     private static func note(_ plan: FirstRow, _ lang: AppLanguage) -> String {
         switch plan {
         case .index: lang.t("The index already delivers in order. The first row goes straight up, and reading stops there.", "O índice já entrega em ordem. A primeira linha sobe direto, e a leitura para ali.")
-        case .incremental: lang.t("The index gives the order of `cli_id`. Only the rows of the first customer have to be **held** to sort by `valor`: 12, plus one to see that the group ended.",
-                                  "O índice dá a ordem de `cli_id`. Só as linhas do primeiro cliente precisam ser **juntadas** para ordenar por `valor`: 12, mais uma para ver que o grupo acabou.")
+        case .incremental: lang.t("The index gives the order of `cust_id`. Only the rows of the first customer have to be **held** to sort by `value`: 12, plus one to see that the group ended.",
+                                  "O índice dá a ordem de `cust_id`. Só as linhas do primeiro cliente precisam ser **juntadas** para ordenar por `value`: 12, mais uma para ver que o grupo acabou.")
         case .loop: lang.t("It looked at 10 customers until the first premium one, and at one order of theirs. No node holds anything.", "Ele olhou 10 clientes até o primeiro premium, e um pedido dele. Nenhum nó junta nada.")
         case .aggregate: lang.t("The last row of the table may belong to the first group. The `HashAggregate` can only release anything **at the end**, even with `LIMIT 1`.", "A última linha da tabela pode ser do primeiro grupo. O `HashAggregate` só pode soltar alguma coisa **no fim**, mesmo com `LIMIT 1`.")
-        case .sort: lang.t("The smallest `valor` may be in the last row. The `Sort` reads the **whole table** to hand over one row.", "O menor `valor` pode estar na última linha. O `Sort` lê a **tabela inteira** para entregar uma linha.")
+        case .sort: lang.t("The smallest `value` may be in the last row. The `Sort` reads the **whole table** to hand over one row.", "O menor `value` pode estar na última linha. O `Sort` lê a **tabela inteira** para entregar uma linha.")
         }
     }
 }

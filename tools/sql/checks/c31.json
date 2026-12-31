@@ -1,33 +1,33 @@
 {
  "c31-e2": {
-  "cases": [{"pt": "quando só a gravação em contatos.nascimento recusa a data zero", "en": "when only writing to contatos.nascimento refuses the zero date", "setup": "ALTER TABLE contatos ALTER COLUMN nascimento TYPE text USING nascimento::text;\nCREATE DOMAIN c31.date AS text;\nSET LOCAL search_path = c31, public, pg_catalog;\nCREATE FUNCTION c31.recusa_data_zero() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF current_query() LIKE '%0000-00-00%' THEN\n    RAISE EXCEPTION 'date/time field value out of range: \"0000-00-00\"' USING ERRCODE = '22008';\n  END IF;\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER recusa_data_zero BEFORE INSERT OR UPDATE OF nascimento ON contatos FOR EACH STATEMENT EXECUTE FUNCTION c31.recusa_data_zero();"}],
+  "cases": [{"pt": "quando só a gravação em contacts.birth recusa a data zero", "en": "when only writing to contacts.birth refuses the zero date", "setup": "ALTER TABLE contacts ALTER COLUMN birth TYPE text USING birth::text;\nCREATE DOMAIN c31.date AS text;\nSET LOCAL search_path = c31, public, pg_catalog;\nCREATE FUNCTION c31.rejects_zero_date() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF current_query() LIKE '%0000-00-00%' THEN\n    RAISE EXCEPTION 'date/time field value out of range: \"0000-00-00\"' USING ERRCODE = '22008';\n  END IF;\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER rejects_zero_date BEFORE INSERT OR UPDATE OF birth ON contacts FOR EACH STATEMENT EXECUTE FUNCTION c31.rejects_zero_date();"}],
   "expectOn": "0000-00-00",
   "rejects": [
    "SELECT '0000-00-00'::date;",
    "SELECT DATE '0000-00-00';",
-   "SELECT CAST('0000-00-00' AS date) FROM contatos;",
-   "UPDATE contatos SET ativo = false WHERE nascimento = '0000-00-00';",
-   "UPDATE contatos SET nascimento = '2025-13-45' WHERE id = 3;"
+   "SELECT CAST('0000-00-00' AS date) FROM contacts;",
+   "UPDATE contacts SET active = false WHERE birth = '0000-00-00';",
+   "UPDATE contacts SET birth = '2025-13-45' WHERE id = 3;"
   ],
   "accepts": [
-   "INSERT INTO contatos (id, nome, nascimento) VALUES (99, 'Zé', '0000-00-00');",
-   "UPDATE c31.contatos SET nascimento = '0000-00-00'::date;",
-   "INSERT INTO contatos VALUES (1, 'Zé', 20, DATE '0000-00-00', true);"
+   "INSERT INTO contacts (id, name, birth) VALUES (99, 'Zé', '0000-00-00');",
+   "UPDATE c31.contacts SET birth = '0000-00-00'::date;",
+   "INSERT INTO contacts VALUES (1, 'Zé', 20, DATE '0000-00-00', true);"
   ]
  },
  "c31-e6": {
-  "cases": [{"pt": "com uma tabela auditoria que só some quando \"Auditoria\" é criada", "en": "with a table auditoria that only goes away once \"Auditoria\" is created", "setup": "CREATE TABLE c31.auditoria (id int);\nCREATE FUNCTION c31.troca_auditoria() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF to_regclass('c31.auditoria') IS NOT NULL AND EXISTS (SELECT 1 FROM pg_class WHERE relname = 'Auditoria' AND relkind IN ('r', 'p')) THEN\n    DROP TABLE c31.auditoria;\n  END IF;\nEND $$;\nCREATE EVENT TRIGGER troca_auditoria ON ddl_command_end EXECUTE FUNCTION c31.troca_auditoria();"}],
-  "expectOn": "[\".]auditoria\"",
+  "cases": [{"pt": "com uma tabela audit_log que só some quando \"Audit_log\" é criada", "en": "with a table audit_log that only goes away once \"Audit_log\" is created", "setup": "CREATE TABLE c31.audit_log (id int);\nCREATE FUNCTION c31.exchange_audit() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF to_regclass('c31.audit_log') IS NOT NULL AND EXISTS (SELECT 1 FROM pg_class WHERE relname = 'Audit_log' AND relkind IN ('r', 'p')) THEN\n    DROP TABLE c31.audit_log;\n  END IF;\nEND $$;\nCREATE EVENT TRIGGER exchange_audit ON ddl_command_end EXECUTE FUNCTION c31.exchange_audit();"}],
+  "expectOn": "[\".]audit_log\"",
   "rejects": [
    "SELECT * FROM naoexiste;",
-   "SELECT * FROM Auditoria;",
-   "SELECT * FROM auditoria;",
-   "CREATE TABLE \"Auditoria\" (id int);\nSELECT * FROM naoexiste;",
-   "CREATE TABLE Auditoria (id int);\nSELECT * FROM Auditoria;"
+   "SELECT * FROM Audit_log;",
+   "SELECT * FROM audit_log;",
+   "CREATE TABLE \"Audit_log\" (id int);\nSELECT * FROM naoexiste;",
+   "CREATE TABLE Audit_log (id int);\nSELECT * FROM Audit_log;"
   ],
   "accepts": [
-   "CREATE TABLE c31.\"Auditoria\" (quando timestamptz, quem text);\nSELECT count(*) FROM c31.Auditoria;",
-   "CREATE TABLE \"Auditoria\" AS SELECT 1 AS id;\nSELECT id FROM AUDITORIA;"
+   "CREATE TABLE c31.\"Audit_log\" (happened_at timestamptz, who text);\nSELECT count(*) FROM c31.Audit_log;",
+   "CREATE TABLE \"Audit_log\" AS SELECT 1 AS id;\nSELECT id FROM AUDIT_LOG;"
   ]
  },
  "c31-e7": {
@@ -44,7 +44,7 @@
  "c31-e8": {
   "cases": [
    {"pt": "quando outra linha chega depois, também sem id", "en": "when another row arrives afterwards, also without an id", "verify": "INSERT INTO ids_demo (n) VALUES ('seguinte');\nSELECT id, n FROM ids_demo ORDER BY id;"},
-   {"pt": "conferindo se o id de 'novo' saiu da sequência", "en": "checking whether the id of 'novo' came from the sequence", "setup": "CREATE TABLE c31.origem_id (n text, veio_da_sequencia boolean);\nCREATE FUNCTION c31.anota_origem() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO c31.origem_id SELECT NEW.n, s.is_called AND s.last_value = NEW.id FROM c31.ids_demo_id_seq s;\n  RETURN NEW;\nEND $$;\nCREATE TRIGGER anota_origem BEFORE INSERT ON ids_demo FOR EACH ROW EXECUTE FUNCTION c31.anota_origem();", "verify": "SELECT n, veio_da_sequencia FROM c31.origem_id WHERE n = 'novo';"}
+   {"pt": "conferindo se o id de 'novo' saiu da sequência", "en": "checking whether the id of 'novo' came from the sequence", "setup": "CREATE TABLE c31.origin_id (n text, came_from_sequence boolean);\nCREATE FUNCTION c31.log_origin() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO c31.origin_id SELECT NEW.n, s.is_called AND s.last_value = NEW.id FROM c31.ids_demo_id_seq s;\n  RETURN NEW;\nEND $$;\nCREATE TRIGGER log_origin BEFORE INSERT ON ids_demo FOR EACH ROW EXECUTE FUNCTION c31.log_origin();", "verify": "SELECT n, came_from_sequence FROM c31.origin_id WHERE n = 'novo';"}
   ],
   "rejects": [
    "INSERT INTO ids_demo (id, n) VALUES (10, 'legado A'), (20, 'legado B'), (21, 'novo');",
@@ -60,97 +60,97 @@
  },
  "c31-e23": {
   "cases": [
-   {"pt": "com um pedido pago em duas parcelas", "en": "with an order paid in two installments", "setup": "INSERT INTO public.pagamentos (id, pedido_id, metodo, valor, pago_em)\nSELECT (SELECT max(id) + 1 FROM public.pagamentos), pg.pedido_id, pg.metodo, 10, pg.pago_em\nFROM public.pagamentos pg JOIN public.pedidos p ON p.id = pg.pedido_id\nWHERE p.criado_em >= '2025-09-01' AND pg.pago_em IS NOT NULL\nORDER BY pg.id LIMIT 1;"},
-   {"pt": "com um mês em que nenhum pedido foi pago", "en": "with a month in which no order was paid", "setup": "INSERT INTO public.pedidos (id, cliente_id, criado_em, status)\nSELECT max(id) + 1, 1, '2026-02-10 12:00-03', 'pendente' FROM public.pedidos;"}
+   {"pt": "com um pedido pago em duas parcelas", "en": "with an order paid in two installments", "setup": "INSERT INTO public.payments (id, order_id, method, value, paid_at)\nSELECT (SELECT max(id) + 1 FROM public.payments), pg.order_id, pg.method, 10, pg.paid_at\nFROM public.payments pg JOIN public.orders p ON p.id = pg.order_id\nWHERE p.created_at >= '2025-09-01' AND pg.paid_at IS NOT NULL\nORDER BY pg.id LIMIT 1;"},
+   {"pt": "com um mês em que nenhum pedido foi pago", "en": "with a month in which no order was paid", "setup": "INSERT INTO public.orders (id, customer_id, created_at, status)\nSELECT max(id) + 1, 1, '2026-02-10 12:00-03', 'pendente' FROM public.orders;"}
   ],
   "rejects": [
-   "SELECT to_char(p.criado_em, 'YYYY-MM') AS mes, count(p.id) AS pedidos, coalesce(sum(pg.valor), 0) AS pago, string_agg(DISTINCT pg.metodo, ',' ORDER BY pg.metodo) AS metodos\nFROM pedidos p\nLEFT JOIN pagamentos pg ON pg.pedido_id = p.id AND pg.pago_em IS NOT NULL\nWHERE p.criado_em >= '2025-09-01'\nGROUP BY 1\nORDER BY 1;",
-   "SELECT to_char(p.criado_em, 'YYYY-MM') AS mes, count(*) AS pedidos, coalesce(sum(pg.valor), 0) AS pago, string_agg(DISTINCT pg.metodo, ',' ORDER BY pg.metodo) AS metodos\nFROM pedidos p\nLEFT JOIN pagamentos pg ON pg.pedido_id = p.id AND pg.pago_em IS NOT NULL\nWHERE p.criado_em >= '2025-09-01'\nGROUP BY 1\nORDER BY 1;",
-   "SELECT to_char(p.criado_em, 'YYYY-MM') AS mes, count(DISTINCT p.id) AS pedidos, sum(pg.valor) AS pago, string_agg(DISTINCT pg.metodo, ',' ORDER BY pg.metodo) AS metodos\nFROM pedidos p\nLEFT JOIN pagamentos pg ON pg.pedido_id = p.id AND pg.pago_em IS NOT NULL\nWHERE p.criado_em >= '2025-09-01'\nGROUP BY 1\nORDER BY 1;",
-   "SELECT to_char(p.criado_em, 'YYYY-MM') AS mes, count(DISTINCT p.id) AS pedidos, coalesce(sum(pg.valor), 0) AS pago, string_agg(DISTINCT pg.metodo, ',' ORDER BY pg.metodo) AS metodos\nFROM pedidos p\nJOIN pagamentos pg ON pg.pedido_id = p.id AND pg.pago_em IS NOT NULL\nWHERE p.criado_em >= '2025-09-01'\nGROUP BY 1\nORDER BY 1;",
-   "SELECT to_char(p.criado_em, 'YYYY-MM') AS mes, count(DISTINCT p.id) AS pedidos, coalesce(sum(pg.valor), 0) AS pago, string_agg(DISTINCT pg.metodo, ',' ORDER BY pg.metodo) AS metodos\nFROM pedidos p\nLEFT JOIN pagamentos pg ON pg.pedido_id = p.id\nWHERE p.criado_em >= '2025-09-01' AND pg.pago_em IS NOT NULL\nGROUP BY 1\nORDER BY 1;",
-   "SELECT to_char(p.criado_em, 'YYYY-MM') AS mes, count(DISTINCT p.id) AS pedidos, coalesce(sum(pg.valor), 0) AS pago, string_agg(DISTINCT pg.metodo, ',' ORDER BY pg.metodo) AS metodos\nFROM pedidos p\nLEFT JOIN pagamentos pg ON pg.pedido_id = p.id\nWHERE p.criado_em >= '2025-09-01'\nGROUP BY 1\nORDER BY 1;",
-   "SELECT to_char(p.criado_em, 'YYYY-MM') AS mes, count(DISTINCT p.id) AS pedidos, coalesce(sum(pg.valor), 0) AS pago, string_agg(pg.metodo, ',' ORDER BY pg.metodo) AS metodos\nFROM pedidos p\nLEFT JOIN pagamentos pg ON pg.pedido_id = p.id AND pg.pago_em IS NOT NULL\nWHERE p.criado_em >= '2025-09-01'\nGROUP BY 1\nORDER BY 1;"
+   "SELECT to_char(p.created_at, 'YYYY-MM') AS month, count(p.id) AS orders, coalesce(sum(pg.value), 0) AS paid, string_agg(DISTINCT pg.method, ',' ORDER BY pg.method) AS methods\nFROM orders p\nLEFT JOIN payments pg ON pg.order_id = p.id AND pg.paid_at IS NOT NULL\nWHERE p.created_at >= '2025-09-01'\nGROUP BY 1\nORDER BY 1;",
+   "SELECT to_char(p.created_at, 'YYYY-MM') AS month, count(*) AS orders, coalesce(sum(pg.value), 0) AS paid, string_agg(DISTINCT pg.method, ',' ORDER BY pg.method) AS methods\nFROM orders p\nLEFT JOIN payments pg ON pg.order_id = p.id AND pg.paid_at IS NOT NULL\nWHERE p.created_at >= '2025-09-01'\nGROUP BY 1\nORDER BY 1;",
+   "SELECT to_char(p.created_at, 'YYYY-MM') AS month, count(DISTINCT p.id) AS orders, sum(pg.value) AS paid, string_agg(DISTINCT pg.method, ',' ORDER BY pg.method) AS methods\nFROM orders p\nLEFT JOIN payments pg ON pg.order_id = p.id AND pg.paid_at IS NOT NULL\nWHERE p.created_at >= '2025-09-01'\nGROUP BY 1\nORDER BY 1;",
+   "SELECT to_char(p.created_at, 'YYYY-MM') AS month, count(DISTINCT p.id) AS orders, coalesce(sum(pg.value), 0) AS paid, string_agg(DISTINCT pg.method, ',' ORDER BY pg.method) AS methods\nFROM orders p\nJOIN payments pg ON pg.order_id = p.id AND pg.paid_at IS NOT NULL\nWHERE p.created_at >= '2025-09-01'\nGROUP BY 1\nORDER BY 1;",
+   "SELECT to_char(p.created_at, 'YYYY-MM') AS month, count(DISTINCT p.id) AS orders, coalesce(sum(pg.value), 0) AS paid, string_agg(DISTINCT pg.method, ',' ORDER BY pg.method) AS methods\nFROM orders p\nLEFT JOIN payments pg ON pg.order_id = p.id\nWHERE p.created_at >= '2025-09-01' AND pg.paid_at IS NOT NULL\nGROUP BY 1\nORDER BY 1;",
+   "SELECT to_char(p.created_at, 'YYYY-MM') AS month, count(DISTINCT p.id) AS orders, coalesce(sum(pg.value), 0) AS paid, string_agg(DISTINCT pg.method, ',' ORDER BY pg.method) AS methods\nFROM orders p\nLEFT JOIN payments pg ON pg.order_id = p.id\nWHERE p.created_at >= '2025-09-01'\nGROUP BY 1\nORDER BY 1;",
+   "SELECT to_char(p.created_at, 'YYYY-MM') AS month, count(DISTINCT p.id) AS orders, coalesce(sum(pg.value), 0) AS paid, string_agg(pg.method, ',' ORDER BY pg.method) AS methods\nFROM orders p\nLEFT JOIN payments pg ON pg.order_id = p.id AND pg.paid_at IS NOT NULL\nWHERE p.created_at >= '2025-09-01'\nGROUP BY 1\nORDER BY 1;"
   ],
-  "accepts": ["WITH pago AS (\n  SELECT pedido_id, metodo, valor FROM pagamentos WHERE pago_em IS NOT NULL\n), base AS (\n  SELECT to_char(date_trunc('month', p.criado_em), 'YYYY-MM') AS mes, p.id, x.metodo, x.valor\n  FROM pedidos p LEFT JOIN pago x ON x.pedido_id = p.id\n  WHERE p.criado_em >= timestamptz '2025-09-01 00:00-03'\n)\nSELECT mes, count(DISTINCT id), coalesce(sum(valor), 0), array_to_string(array_agg(DISTINCT metodo ORDER BY metodo) FILTER (WHERE metodo IS NOT NULL), ',')\nFROM base GROUP BY mes ORDER BY mes;"]
+  "accepts": ["WITH paid AS (\n  SELECT order_id, method, value FROM payments WHERE paid_at IS NOT NULL\n), base AS (\n  SELECT to_char(date_trunc('month', p.created_at), 'YYYY-MM') AS month, p.id, x.method, x.value\n  FROM orders p LEFT JOIN paid x ON x.order_id = p.id\n  WHERE p.created_at >= timestamptz '2025-09-01 00:00-03'\n)\nSELECT month, count(DISTINCT id), coalesce(sum(value), 0), array_to_string(array_agg(DISTINCT method ORDER BY method) FILTER (WHERE method IS NOT NULL), ',')\nFROM base GROUP BY month ORDER BY month;"]
  },
  "c31-e1": {
   "expectOn": "character varying\\(10\\)",
   "expectIn": [
    "\\bupdate\\b",
-   "\\bcontatos\\b"
+   "\\bcontacts\\b"
   ],
   "rejects": [
-   "INSERT INTO contatos (id, nome) VALUES (99, 'Ana Beatriz Souza');"
+   "INSERT INTO contacts (id, name) VALUES (99, 'Ana Beatriz Souza');"
   ],
   "accepts": [
-   "UPDATE c31.contatos SET nome = repeat('a', 11);",
-   "UPDATE contatos SET nome = nome || repeat('x', 10) WHERE id = 2;"
+   "UPDATE c31.contacts SET name = repeat('a', 11);",
+   "UPDATE contacts SET name = name || repeat('x', 10) WHERE id = 2;"
   ]
  },
  "c31-e11": {
   "accepts": [
-   "MERGE INTO estoque_loja e USING entrada n ON e.sku = n.sku WHEN MATCHED THEN UPDATE SET qtd = e.qtd + n.qtd, atualizado_em = '2025-03-01' WHEN NOT MATCHED THEN INSERT (sku, nome, qtd, atualizado_em) VALUES (n.sku, n.nome, n.qtd, '2025-03-01');",
-   "INSERT INTO estoque_loja AS e (sku, nome, qtd, atualizado_em) SELECT n.sku, n.nome, n.qtd, date '2025-03-01' FROM entrada n ON CONFLICT ON CONSTRAINT estoque_loja_pkey DO UPDATE SET (qtd, atualizado_em) = (e.qtd + excluded.qtd, '2025-03-01');"
+   "MERGE INTO store_stock e USING entry n ON e.sku = n.sku WHEN MATCHED THEN UPDATE SET qty = e.qty + n.qty, updated_at = '2025-03-01' WHEN NOT MATCHED THEN INSERT (sku, name, qty, updated_at) VALUES (n.sku, n.name, n.qty, '2025-03-01');",
+   "INSERT INTO store_stock AS e (sku, name, qty, updated_at) SELECT n.sku, n.name, n.qty, date '2025-03-01' FROM entry n ON CONFLICT ON CONSTRAINT store_stock_pkey DO UPDATE SET (qty, updated_at) = (e.qty + excluded.qty, '2025-03-01');"
   ]
  },
  "c31-e12": {
   "expectOn": "cannot affect row a second time",
   "expectIn": [
-   "\\bestoque_loja\\b",
-   "\\bentrada\\b"
+   "\\bstore_stock\\b",
+   "\\bentry\\b"
   ],
   "rejects": [
-   "SELECT (SELECT id FROM public.produtos) AS id;"
+   "SELECT (SELECT id FROM public.products) AS id;"
   ],
   "accepts": [
-   "INSERT INTO estoque_loja AS e (sku, nome, qtd) (SELECT sku, nome, qtd FROM entrada) UNION ALL (SELECT sku, nome, qtd FROM c31.entrada) ON CONFLICT (sku) DO UPDATE SET qtd = excluded.qtd;",
-   "INSERT INTO estoque_loja (sku, nome, qtd) SELECT * FROM (SELECT sku, nome, qtd FROM entrada UNION ALL SELECT sku, nome, qtd FROM entrada) x ON CONFLICT (sku) DO UPDATE SET qtd = EXCLUDED.qtd;"
+   "INSERT INTO store_stock AS e (sku, name, qty) (SELECT sku, name, qty FROM entry) UNION ALL (SELECT sku, name, qty FROM c31.entry) ON CONFLICT (sku) DO UPDATE SET qty = excluded.qty;",
+   "INSERT INTO store_stock (sku, name, qty) SELECT * FROM (SELECT sku, name, qty FROM entry UNION ALL SELECT sku, name, qty FROM entry) x ON CONFLICT (sku) DO UPDATE SET qty = EXCLUDED.qty;"
   ]
  },
  "c31-e13": {
   "accepts": [
-   "MERGE INTO estoque_loja e USING entrada n ON (e.sku = n.sku) WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN NOT MATCHED THEN INSERT (nome, sku, qtd) VALUES (n.nome, n.sku, n.qtd) WHEN MATCHED THEN UPDATE SET (nome, qtd) = (n.nome, n.qtd);",
-   "MERGE INTO estoque_loja e USING entrada n ON e.sku = n.sku WHEN MATCHED AND (e.qtd, e.nome) IS DISTINCT FROM (n.qtd, n.nome) THEN UPDATE SET qtd = n.qtd, nome = n.nome WHEN NOT MATCHED THEN INSERT (sku, nome, qtd) VALUES (n.sku, n.nome, n.qtd) WHEN NOT MATCHED BY SOURCE THEN DELETE;"
+   "MERGE INTO store_stock e USING entry n ON (e.sku = n.sku) WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN NOT MATCHED THEN INSERT (name, sku, qty) VALUES (n.name, n.sku, n.qty) WHEN MATCHED THEN UPDATE SET (name, qty) = (n.name, n.qty);",
+   "MERGE INTO store_stock e USING entry n ON e.sku = n.sku WHEN MATCHED AND (e.qty, e.name) IS DISTINCT FROM (n.qty, n.name) THEN UPDATE SET qty = n.qty, name = n.name WHEN NOT MATCHED THEN INSERT (sku, name, qty) VALUES (n.sku, n.name, n.qty) WHEN NOT MATCHED BY SOURCE THEN DELETE;"
   ]
  },
  "c31-e15": {
   "expectOn": "could not create unique index[\\s\\S]*\\(lower\\(",
   "expectIn": [
-   "\\busuarios\\b"
+   "\\busers\\b"
   ],
   "rejects": [
-   "INSERT INTO public.clientes (id, nome, email, criado_em) VALUES (1, 'X', 'x@x.com', '2025-01-01');"
+   "INSERT INTO public.customers (id, name, email, created_at) VALUES (1, 'X', 'x@x.com', '2025-01-01');"
   ],
   "accepts": [
-   "CREATE UNIQUE INDEX ON c31.usuarios ((lower(email)));",
-   "CREATE UNIQUE INDEX CONCURRENTLY x ON usuarios (lower(email));"
+   "CREATE UNIQUE INDEX ON c31.users ((lower(email)));",
+   "CREATE UNIQUE INDEX CONCURRENTLY x ON users (lower(email));"
   ]
  },
  "c31-e16": {
   "cases": [
-   {"pt": "com todos os produtos de cada categoria no mesmo preço", "en": "with every product in a category at the same price", "setup": "DO $$\nDECLARE r record;\nBEGIN\n  FOR r IN SELECT id, max(preco) OVER (PARTITION BY categoria_id) AS maior FROM produtos ORDER BY id DESC LOOP\n    UPDATE produtos SET preco = r.maior WHERE id = r.id;\n  END LOOP;\nEND $$;"}
+   {"pt": "com todos os produtos de cada categoria no mesmo preço", "en": "with every product in a category at the same price", "setup": "DO $$\nDECLARE r record;\nBEGIN\n  FOR r IN SELECT id, max(price) OVER (PARTITION BY category_id) AS largest FROM products ORDER BY id DESC LOOP\n    UPDATE products SET price = r.largest WHERE id = r.id;\n  END LOOP;\nEND $$;"}
   ],
   "rejects": [
-   "SELECT DISTINCT ON (categoria_id) categoria_id, nome, preco FROM produtos ORDER BY categoria_id, preco DESC;",
-   "SELECT DISTINCT ON (categoria_id) categoria_id, nome, preco FROM produtos ORDER BY categoria_id, preco DESC, id DESC;",
-   "SELECT categoria_id, nome, preco FROM (SELECT *, rank() OVER (PARTITION BY categoria_id ORDER BY preco DESC) AS r FROM produtos) t WHERE r = 1;"
+   "SELECT DISTINCT ON (category_id) category_id, name, price FROM products ORDER BY category_id, price DESC;",
+   "SELECT DISTINCT ON (category_id) category_id, name, price FROM products ORDER BY category_id, price DESC, id DESC;",
+   "SELECT category_id, name, price FROM (SELECT *, rank() OVER (PARTITION BY category_id ORDER BY price DESC) AS r FROM products) t WHERE r = 1;"
   ],
   "accepts": [
-   "SELECT categoria_id, nome, preco FROM (SELECT *, row_number() OVER (PARTITION BY categoria_id ORDER BY preco DESC, id) AS n FROM produtos) t WHERE n = 1;"
+   "SELECT category_id, name, price FROM (SELECT *, row_number() OVER (PARTITION BY category_id ORDER BY price DESC, id) AS n FROM products) t WHERE n = 1;"
   ]
  },
  "c31-e24": {
   "cases": [
-   {"pt": "com só três clientes comprando no trimestre, e um dos outros sem cidade", "en": "with only three customers buying in the quarter, and one of the others without a city", "setup": "UPDATE pedidos SET criado_em = '2025-05-01' WHERE cliente_id NOT IN (7, 9, 11);\nUPDATE pedidos SET criado_em = '2025-11-01' WHERE cliente_id IN (7, 9, 11);\nUPDATE clientes SET cidade = NULL WHERE id = 1;"}
+   {"pt": "com só três clientes comprando no trimestre, e um dos outros sem cidade", "en": "with only three customers buying in the quarter, and one of the others without a city", "setup": "UPDATE orders SET created_at = '2025-05-01' WHERE customer_id NOT IN (7, 9, 11);\nUPDATE orders SET created_at = '2025-11-01' WHERE customer_id IN (7, 9, 11);\nUPDATE customers SET city = NULL WHERE id = 1;"}
   ],
   "rejects": [
-   "SELECT c.nome, coalesce(c.cidade, 'N/D') AS cidade, count(p.id) AS pedidos FROM clientes c JOIN pedidos p ON p.cliente_id = c.id AND p.criado_em >= '2025-10-01' AND p.criado_em < '2026-01-01' GROUP BY c.id, c.nome, c.cidade ORDER BY pedidos DESC, c.id LIMIT 5;",
-   "SELECT c.nome, c.cidade, count(p.id) AS pedidos FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id AND p.criado_em >= '2025-10-01' AND p.criado_em < '2026-01-01' GROUP BY c.id, c.nome, c.cidade ORDER BY pedidos DESC, c.id LIMIT 5;",
-   "SELECT c.nome, coalesce(c.cidade, 'N/D') AS cidade, count(*) AS pedidos FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id AND p.criado_em >= '2025-10-01' AND p.criado_em < '2026-01-01' GROUP BY c.id, c.nome, c.cidade ORDER BY pedidos DESC, c.id LIMIT 5;"
+   "SELECT c.name, coalesce(c.city, 'N/D') AS city, count(p.id) AS orders FROM customers c JOIN orders p ON p.customer_id = c.id AND p.created_at >= '2025-10-01' AND p.created_at < '2026-01-01' GROUP BY c.id, c.name, c.city ORDER BY orders DESC, c.id LIMIT 5;",
+   "SELECT c.name, c.city, count(p.id) AS orders FROM customers c LEFT JOIN orders p ON p.customer_id = c.id AND p.created_at >= '2025-10-01' AND p.created_at < '2026-01-01' GROUP BY c.id, c.name, c.city ORDER BY orders DESC, c.id LIMIT 5;",
+   "SELECT c.name, coalesce(c.city, 'N/D') AS city, count(*) AS orders FROM customers c LEFT JOIN orders p ON p.customer_id = c.id AND p.created_at >= '2025-10-01' AND p.created_at < '2026-01-01' GROUP BY c.id, c.name, c.city ORDER BY orders DESC, c.id LIMIT 5;"
   ],
   "accepts": [
-   "SELECT c.nome, coalesce(c.cidade, 'N/D') AS cidade, count(p.id) AS pedidos FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id AND extract(year FROM p.criado_em) = 2025 AND extract(quarter FROM p.criado_em) = 4 GROUP BY c.id ORDER BY count(p.id) DESC, c.id FETCH FIRST 5 ROWS ONLY;"
+   "SELECT c.name, coalesce(c.city, 'N/D') AS city, count(p.id) AS orders FROM customers c LEFT JOIN orders p ON p.customer_id = c.id AND extract(year FROM p.created_at) = 2025 AND extract(quarter FROM p.created_at) = 4 GROUP BY c.id ORDER BY count(p.id) DESC, c.id FETCH FIRST 5 ROWS ONLY;"
   ]
  },
  "c31-e17": {
@@ -162,11 +162,11 @@
    }
   ],
   "rejects": [
-   "SELECT pg.pago_em::date - p.criado_em::date AS dias, count(*) AS pagamentos FROM pedidos p JOIN pagamentos pg ON pg.pedido_id = p.id WHERE pg.pago_em IS NOT NULL GROUP BY 1;",
-   "SELECT extract(day FROM pg.pago_em - p.criado_em) AS dias, count(*) AS pagamentos FROM pedidos p JOIN pagamentos pg ON pg.pedido_id = p.id WHERE pg.pago_em IS NOT NULL GROUP BY 1;"
+   "SELECT pg.paid_at::date - p.created_at::date AS days, count(*) AS payments FROM orders p JOIN payments pg ON pg.order_id = p.id WHERE pg.paid_at IS NOT NULL GROUP BY 1;",
+   "SELECT extract(day FROM pg.paid_at - p.created_at) AS days, count(*) AS payments FROM orders p JOIN payments pg ON pg.order_id = p.id WHERE pg.paid_at IS NOT NULL GROUP BY 1;"
   ],
   "accepts": [
-   "SELECT timezone('America/Sao_Paulo', pg.pago_em)::date - timezone('America/Sao_Paulo', p.criado_em)::date AS dias, count(*) AS pagamentos FROM pedidos p JOIN pagamentos pg ON pg.pedido_id = p.id WHERE pg.pago_em IS NOT NULL GROUP BY 1;"
+   "SELECT timezone('America/Sao_Paulo', pg.paid_at)::date - timezone('America/Sao_Paulo', p.created_at)::date AS days, count(*) AS payments FROM orders p JOIN payments pg ON pg.order_id = p.id WHERE pg.paid_at IS NOT NULL GROUP BY 1;"
   ]
  },
  "c31-e18": {
@@ -178,10 +178,10 @@
    }
   ],
   "rejects": [
-   "SELECT count(*) AS pedidos FROM pedidos WHERE (criado_em AT TIME ZONE 'UTC')::date <> criado_em::date;"
+   "SELECT count(*) AS orders FROM orders WHERE (created_at AT TIME ZONE 'UTC')::date <> created_at::date;"
   ],
   "accepts": [
-   "SELECT count(*) AS pedidos FROM pedidos WHERE extract(hour FROM criado_em AT TIME ZONE 'America/Sao_Paulo') >= 21;"
+   "SELECT count(*) AS orders FROM orders WHERE extract(hour FROM created_at AT TIME ZONE 'America/Sao_Paulo') >= 21;"
   ]
  }
 }

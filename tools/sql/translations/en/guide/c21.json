@@ -12,8 +12,8 @@
   "en": "From socket to result: the big picture"
  },
  "c21-1/0:html": {
-  "src": "8f020a36a08c",
-  "en": "<p>When the application sends <code>SELECT nome FROM produtos WHERE id = 3</code>, PostgreSQL does not “run the SQL”. It turns the text into increasingly concrete structures, and each transformation is done by a different module of the source code (<code>src/backend/parser</code>, <code>rewrite</code>, <code>optimizer</code>, <code>executor</code>).</p>"
+  "src": "ddd1d0a84e64",
+  "en": "<p>When the application sends <code>SELECT name FROM products WHERE id = 3</code>, PostgreSQL does not “run the SQL”. It turns the text into increasingly concrete structures, and each transformation is done by a different module of the source code (<code>src/backend/parser</code>, <code>rewrite</code>, <code>optimizer</code>, <code>executor</code>).</p>"
  },
  "c21-1/1:html": {
   "src": "e4b40f961c2c",
@@ -152,8 +152,8 @@
   "en": "shell"
  },
  "c21-1/6:text": {
-  "src": "f835f25027d8",
-  "en": "$ ps -o pid,cmd --ppid $(head -1 /var/lib/postgresql/18/main/postmaster.pid)\n  PID CMD\n  812 postgres: io worker 0\n  815 postgres: checkpointer\n  816 postgres: background writer\n  818 postgres: walwriter\n  819 postgres: autovacuum launcher\n  820 postgres: logical replication launcher\n 4410 postgres: app loja 10.0.0.12(53412) idle\n 4433 postgres: app loja 10.0.0.13(41022) SELECT\n 4471 postgres: app loja 10.0.0.14(39950) idle in transaction"
+  "src": "dd78ffaf794c",
+  "en": "$ ps -o pid,cmd --ppid $(head -1 /var/lib/postgresql/18/main/postmaster.pid)\n  PID CMD\n  812 postgres: io worker 0\n  815 postgres: checkpointer\n  816 postgres: background writer\n  818 postgres: walwriter\n  819 postgres: autovacuum launcher\n  820 postgres: logical replication launcher\n 4410 postgres: app store 10.0.0.12(53412) idle\n 4433 postgres: app store 10.0.0.13(41022) SELECT\n 4471 postgres: app store 10.0.0.14(39950) idle in transaction"
  },
  "c21-1/7:html": {
   "src": "44f5611a51d4",
@@ -280,8 +280,8 @@
   "en": "TypeScript (node-postgres)"
  },
  "c21-2/7:text": {
-  "src": "a8bf28d101d3",
-  "en": "// Extended protocol with an unnamed statement: Parse + Bind + Execute on every call\nawait client.query('SELECT nome FROM produtos WHERE id = $1', [3]);\n\n// Named statement: Parse only the first time on THIS connection; after that, only Bind/Execute\nawait client.query({ name: 'produto-por-id', text: 'SELECT nome FROM produtos WHERE id = $1', values: [3] });\n\n// Without parameters, pg uses the simple protocol, which accepts several commands\nawait client.query('BEGIN; UPDATE produtos SET estoque = estoque - 1 WHERE id = 3; COMMIT;');"
+  "src": "059d5e5b1312",
+  "en": "// Extended protocol with an unnamed statement: Parse + Bind + Execute on every call\nawait client.query('SELECT nome FROM produtos WHERE id = $1', [3]);\n\n// Named statement: Parse only the first time on THIS connection; after that, only Bind/Execute\nawait client.query({ name: 'product-by-id', text: 'SELECT nome FROM produtos WHERE id = $1', values: [3] });\n\n// Without parameters, pg uses the simple protocol, which accepts several commands\nawait client.query('BEGIN; UPDATE produtos SET estoque = estoque - 1 WHERE id = 3; COMMIT;');"
  },
  "c21-2/8:lang": {
   "src": "7008f6bf9b33",
@@ -292,7 +292,7 @@
   "en": "Go (pgx v5)"
  },
  "c21-2/8:text": {
-  "src": "bb4e7ed55bbb",
+  "src": "5fae7575b9b1",
   "en": "// pgx default: QueryExecModeCacheStatement. On the first execution it sends a Parse with\n// a generated name and keeps it in a per-connection cache; after that, only Bind/Execute.\nrows, err := conn.Query(ctx, \"SELECT nome FROM produtos WHERE id = $1\", 3)\n\n// Behind an old PgBouncer in transaction mode, named statements break:\n// the next transaction may land on another backend, which does not know the statement.\ncfg.DefaultQueryExecMode = pgx.QueryExecModeExec // extended, but without a named statement"
  },
  "c21-2/9:label": {
@@ -320,8 +320,8 @@
   "en": "PREPARE and EXECUTE: Parse/Bind in SQL"
  },
  "c21-2/12:sql": {
-  "src": "1d4360669c1c",
-  "en": "DEALLOCATE ALL;  -- prepared statements belong to the session and survive ROLLBACK\nPREPARE produto_por_id(int) AS\n  SELECT id, nome, preco FROM produtos WHERE id = $1;\n\nEXECUTE produto_por_id(3);\nEXECUTE produto_por_id(23);\n\nSELECT name, statement, parameter_types, result_types, from_sql\nFROM pg_prepared_statements;\nDEALLOCATE ALL;"
+  "src": "9afd9c11f589",
+  "en": "DEALLOCATE ALL;  -- prepared statements belong to the session and survive ROLLBACK\nPREPARE product_by_id(int) AS\n  SELECT id, name, price FROM products WHERE id = $1;\n\nEXECUTE product_by_id(3);\nEXECUTE product_by_id(23);\n\nSELECT name, statement, parameter_types, result_types, from_sql\nFROM pg_prepared_statements;\nDEALLOCATE ALL;"
  },
  "c21-2/13:html": {
   "src": "990191cf393f",
@@ -336,8 +336,8 @@
   "en": "Type inferred from context"
  },
  "c21-2/15:sql": {
-  "src": "90091e6a57af",
-  "en": "DEALLOCATE ALL;\nPREPARE a AS SELECT * FROM produtos WHERE preco > $1;\nPREPARE b AS SELECT $1 || ' units';\nSELECT name, parameter_types FROM pg_prepared_statements ORDER BY name;\nDEALLOCATE ALL;",
+  "src": "1c26af7cc0c9",
+  "en": "DEALLOCATE ALL;\nPREPARE a AS SELECT * FROM products WHERE price > $1;\nPREPARE b AS SELECT $1 || ' units';\nSELECT name, parameter_types FROM pg_prepared_statements ORDER BY name;\nDEALLOCATE ALL;",
   "allow": "literals"
  },
  "c21-2/16:num": {
@@ -349,8 +349,8 @@
   "en": "Orphan parameter"
  },
  "c21-2/16:task": {
-  "src": "c9f9040d38b1",
-  "en": "<p>Write any query on <code>clientes</code> that uses <code>$1</code> outside a prepared statement and fails with <code>42P02</code> (<em>undefined_parameter</em>).</p>"
+  "src": "33fd2e308b96",
+  "en": "<p>Write any query on <code>customers</code> that uses <code>$1</code> outside a prepared statement and fails with <code>42P02</code> (<em>undefined_parameter</em>).</p>"
  },
  "c21-2/16/x0:html": {
   "src": "bae993ffaed4",
@@ -365,8 +365,13 @@
   "en": "A prepared statement per status"
  },
  "c21-2/17:task": {
-  "src": "c241b5b08468",
-  "en": "<p>Create a prepared statement named <code>por_status</code> that takes a <code>text</code> and returns the number of orders with that <code>status</code>. Then execute it for <code>'cancelado'</code>. The result checked is the one from the <code>EXECUTE</code> (one column, one row).</p>"
+  "src": "cc4ad3803283",
+  "en": "<p>Create a prepared statement named <code>by_status</code> that takes a <code>text</code> and returns the number of orders with that <code>status</code>. Then execute it for <code>'cancelado'</code>. The result checked is the one from the <code>EXECUTE</code> (one column, one row).</p>"
+ },
+ "c21-2/17:hints/0": {
+  "src": "83f69ef78792",
+  "en": "<code>PREPARE name(type) AS query-with-$1;</code>",
+  "allow": "code"
  },
  "c21-2/17:hints/1": {
   "src": "2ca72666ee33",
@@ -385,12 +390,12 @@
   "en": "Parser: pure grammar, no catalog"
  },
  "c21-3/0:html": {
-  "src": "8d2adc91154f",
-  "en": "<p>The parser has two parts generated by classic tools. The <em>scanner</em> (<code>scan.l</code>, generated with flex) breaks the text into tokens: keywords, identifiers, literals, operators. In this step, unquoted identifiers are converted to lowercase. The <em>grammar</em> (<code>gram.y</code>, generated with bison, an LALR(1) parser with hundreds of nonterminals and thousands of rules) builds the raw parse tree: a <code>SelectStmt</code> with a target list, a <code>RangeVar</code> named <code>\"produtos\"</code>, an <code>A_Expr</code> expression with the operator <code>\"=\"</code>.</p>"
+  "src": "4806bf06b766",
+  "en": "<p>The parser has two parts generated by classic tools. The <em>scanner</em> (<code>scan.l</code>, generated with flex) breaks the text into tokens: keywords, identifiers, literals, operators. In this step, unquoted identifiers are converted to lowercase. The <em>grammar</em> (<code>gram.y</code>, generated with bison, an LALR(1) parser with hundreds of nonterminals and thousands of rules) builds the raw parse tree: a <code>SelectStmt</code> with a target list, a <code>RangeVar</code> named <code>\"products\"</code>, an <code>A_Expr</code> expression with the operator <code>\"=\"</code>.</p>"
  },
  "c21-3/1:html": {
-  "src": "0cad228ca39a",
-  "en": "<p>The key point: <strong>the parser does not consult the catalog</strong>. It does not know whether <code>produtos</code> exists, whether it is a table or a view, or what type <code>id</code> is. It only knows whether the text follows the grammar. That is why a syntax error beats any other error:</p>"
+  "src": "94284ec5cc78",
+  "en": "<p>The key point: <strong>the parser does not consult the catalog</strong>. It does not know whether <code>products</code> exists, whether it is a table or a view, or what type <code>id</code> is. It only knows whether the text follows the grammar. That is why a syntax error beats any other error:</p>"
  },
  "c21-3/2:title": {
   "src": "a1508510746a",
@@ -417,8 +422,8 @@
   "en": "Aborted transaction: parse first, reject afterwards"
  },
  "c21-3/7:sql": {
-  "src": "d7e8faa6cf0e",
-  "en": "BEGIN;\nSELECT 1 / 0;                    -- 22012: the transaction enters the aborted state\nSELECT * FROM produtos;          -- 25P02: the parse succeeds, execution is refused\nSELECT * FORM produtos;          -- 42601: not even the parse succeeds\nROLLBACK;"
+  "src": "9d92ac2eae29",
+  "en": "BEGIN;\nSELECT 1 / 0;                    -- 22012: the transaction enters the aborted state\nSELECT * FROM products;          -- 25P02: the parse succeeds, execution is refused\nSELECT * FORM products;          -- 42601: not even the parse succeeds\nROLLBACK;"
  },
  "c21-3/8:text": {
   "src": "bf3b4c1c48de",
@@ -441,8 +446,8 @@
   "en": "Label without AS: depends on the word"
  },
  "c21-3/12:sql": {
-  "src": "cdd40ea936a2",
-  "en": "SELECT 1 AS limit, 2 AS order;    -- with AS, any word works as a label\nSELECT 1 valor, 2 nome;           -- without AS: only words with barelabel = true\nSELECT * FROM user;               -- surprise: user is CURRENT_USER, a valid function in FROM"
+  "src": "fe7401993cb4",
+  "en": "SELECT 1 AS limit, 2 AS order;    -- with AS, any word works as a label\nSELECT 1 value, 2 name;           -- without AS: only words with barelabel = true\nSELECT * FROM user;               -- surprise: user is CURRENT_USER, a valid function in FROM"
  },
  "c21-3/13:html": {
   "src": "ddd7ee2b2e85",
@@ -485,16 +490,16 @@
   "en": "Column with a reserved name"
  },
  "c21-3/19:task": {
-  "src": "5a5ada968c24",
-  "en": "<p>A migration creates the table <code>agenda</code> with a column called <code>select</code>, of type <code>text</code>, without quotes. Predict the stage that refuses it, the SQLSTATE and the word the message points at. Would the error change if <code>agenda</code> already existed? Then write the statement and check.</p>"
+  "src": "a82219e47491",
+  "en": "<p>A migration creates the table <code>schedule</code> with a column called <code>select</code>, of type <code>text</code>, without quotes. Predict the stage that refuses it, the SQLSTATE and the word the message points at. Would the error change if <code>schedule</code> already existed? Then write the statement and check.</p>"
  },
  "c21-3/19:hints/0": {
   "src": "ecc8a7158590",
   "en": "Inside the parentheses go the column name and the type. To the parser, <code>select</code> is not a name there."
  },
  "c21-3/19/x0:html": {
-  "src": "21b2bd27bddb",
-  "en": "<p>The parser refuses it, and the message points at <code>select</code>. If <code>agenda</code> already existed, the error would be the same: nobody got to look for it. With quotes (<code>\"select\" text</code>) the table is created, and from then on every query has to quote that column. Migration tools and ORMs tend to quote everything, which hides the problem until someone writes SQL by hand. Pick names that are not reserved words: <code>pg_get_keywords()</code> is the source of truth for the version you run.</p>"
+  "src": "982b8e3a5d88",
+  "en": "<p>The parser refuses it, and the message points at <code>select</code>. If <code>schedule</code> already existed, the error would be the same: nobody got to look for it. With quotes (<code>\"select\" text</code>) the table is created, and from then on every query has to quote that column. Migration tools and ORMs tend to quote everything, which hides the problem until someone writes SQL by hand. Pick names that are not reserved words: <code>pg_get_keywords()</code> is the source of truth for the version you run.</p>"
  },
  "c21-3/20:num": {
   "src": "846513e669a2",
@@ -521,7 +526,7 @@
   "en": "Quick check"
  },
  "c21-3/21:question": {
-  "src": "406325466158",
+  "src": "eceb7acaac3f",
   "en": "Which error does PostgreSQL return for <code>SELEC name FROM missing_table</code>?",
   "allow": "code"
  },
@@ -534,7 +539,7 @@
   "en": "<code>42P01</code>: the table does not exist."
  },
  "c21-3/21:options/C": {
-  "src": "71fb75066621",
+  "src": "b803ba50c5af",
   "en": "<code>42703</code>: the column <code>name</code> does not exist.",
   "allow": "code"
  },
@@ -563,8 +568,8 @@
   "en": "The analyzer locks the table when it resolves it"
  },
  "c21-4/3:html": {
-  "src": "2bc7539bca09",
-  "en": "<p>Even with <code>WHERE false</code>, the query acquired an <code>AccessShareLock</code> on <code>produtos</code> (from the analyzer, when it resolved the name) and on its indexes (from the planner, which opens each index to evaluate access paths). This lock is what prevents a <code>DROP TABLE</code> or <code>ALTER TABLE</code> from another session from changing the table in the middle of your transaction. It also explains why an <code>ALTER TABLE</code> gets stuck behind an idle transaction that only ran a <code>SELECT</code> hours ago.</p>"
+  "src": "bbeafc88b46c",
+  "en": "<p>Even with <code>WHERE false</code>, the query acquired an <code>AccessShareLock</code> on <code>products</code> (from the analyzer, when it resolved the name) and on its indexes (from the planner, which opens each index to evaluate access paths). This lock is what prevents a <code>DROP TABLE</code> or <code>ALTER TABLE</code> from another session from changing the table in the middle of your transaction. It also explains why an <code>ALTER TABLE</code> gets stuck behind an idle transaction that only ran a <code>SELECT</code> hours ago.</p>"
  },
  "c21-4/4:text": {
   "src": "8f3b3faa473c",
@@ -619,8 +624,8 @@
   "en": "unknown adapts; text does not"
  },
  "c21-4/16:sql": {
-  "src": "2c8895302e96",
-  "en": "SELECT 1 + '2'          AS com_unknown,   -- '2' becomes integer\n       'a' || 1          AS concatena,     -- 1 becomes text via anynonarray\n       pg_typeof('abc')  AS tipo_literal,\n       5 / 2             AS divisao_inteira,\n       5 / 2.0           AS divisao_numeric;"
+  "src": "6607cd77ec37",
+  "en": "SELECT 1 + '2'          AS with_unknown,   -- '2' becomes integer\n       'a' || 1          AS concat,     -- 1 becomes text via anynonarray\n       pg_typeof('abc')  AS literal_type,\n       5 / 2             AS integer_division,\n       5 / 2.0           AS numeric_division;"
  },
  "c21-4/17:title": {
   "src": "4a5d66eef7ae",
@@ -647,16 +652,16 @@
   "en": "Function with no compatible overload"
  },
  "c21-4/19:task": {
-  "src": "42776902fe4f",
-  "en": "<p>A report calls <code>upper()</code> on the <code>estoque</code> column of <code>produtos</code>, an <code>integer</code>. Predict: does the number become text by itself? If not, which stage refuses it, and would the error also show up with the table empty? Write the query and check whether it is <code>42883</code>.</p>"
+  "src": "79f828996345",
+  "en": "<p>A report calls <code>upper()</code> on the <code>stock</code> column of <code>products</code>, an <code>integer</code>. Predict: does the number become text by itself? If not, which stage refuses it, and would the error also show up with the table empty? Write the query and check whether it is <code>42883</code>.</p>"
  },
  "c21-4/19:hints/0": {
   "src": "7103013e177b",
   "en": "The analyzer looks for an <code>upper</code> that accepts <code>integer</code>, directly or through an implicit cast."
  },
  "c21-4/19/x0:html": {
-  "src": "89e6de450d01",
-  "en": "<p>There is no implicit cast from <code>integer</code> to <code>text</code> (only assignment and explicit ones), so no candidate fits. The analyzer decides that from the types: with the table empty, the error would be the same. PostgreSQL 8.3 removed several implicit casts to <code>text</code> precisely because they hid bugs; the message's <code>HINT</code> suggests adding an explicit cast. <code>'x' || estoque</code>, on the other hand, works by another route: the <code>||</code> operator has a <code>text || anynonarray</code> version.</p>"
+  "src": "76ee3c74ca9f",
+  "en": "<p>There is no implicit cast from <code>integer</code> to <code>text</code> (only assignment and explicit ones), so no candidate fits. The analyzer decides that from the types: with the table empty, the error would be the same. PostgreSQL 8.3 removed several implicit casts to <code>text</code> precisely because they hid bugs; the message's <code>HINT</code> suggests adding an explicit cast. <code>'x' || stock</code>, on the other hand, works by another route: the <code>||</code> operator has a <code>text || anynonarray</code> version.</p>"
  },
  "c21-4/20:num": {
   "src": "f2a01a932e34",
@@ -667,16 +672,16 @@
   "en": "Insert with the wrong type"
  },
  "c21-4/20:task": {
-  "src": "d4402f6544f0",
-  "en": "<p>Write an <code>INSERT</code> into <code>categorias</code> that passes a <code>boolean</code> value to the <code>id</code> column (which is <code>integer</code>) and fails with <code>42804</code>.</p>"
+  "src": "a416b4486627",
+  "en": "<p>Write an <code>INSERT</code> into <code>categories</code> that passes a <code>boolean</code> value to the <code>id</code> column (which is <code>integer</code>) and fails with <code>42804</code>.</p>"
  },
  "c21-4/20:hints/0": {
   "src": "2cd6ff7b7b3d",
   "en": "Use a typed value, such as <code>true</code>, and not a quoted literal (which would be <code>unknown</code> and give a different error)."
  },
  "c21-4/20:solution": {
-  "src": "2399a33b61a5",
-  "en": "INSERT INTO categorias (id, nome) VALUES (true, 'Test');",
+  "src": "ee5dfb17cf66",
+  "en": "INSERT INTO categories (id, name) VALUES (true, 'Test');",
   "allow": "literals"
  },
  "c21-4/20/x0:html": {
@@ -693,12 +698,12 @@
   "en": "What type comes out of this?"
  },
  "c21-4/21:task": {
-  "src": "916c8b0d02d7",
-  "en": "<p>In a single row, show the type (with <code>pg_typeof</code>) of four expressions, in this column order: <code>round(7)</code>, <code>7 / 2</code>, <code>7 / 2.0</code> and <code>sum(estoque)</code> over the <code>produtos</code> table.</p>"
+  "src": "7045f7bdfab2",
+  "en": "<p>In a single row, show the type (with <code>pg_typeof</code>) of four expressions, in this column order: <code>round(7)</code>, <code>7 / 2</code>, <code>7 / 2.0</code> and <code>sum(stock)</code> over the <code>products</code> table.</p>"
  },
  "c21-4/21:hints/0": {
-  "src": "1a3b354cd3eb",
-  "en": "Since there is an aggregate, the query needs <code>FROM produtos</code>; <code>pg_typeof</code> of a constant is a constant, so it does not get in the way of the aggregation."
+  "src": "e305e7129cb8",
+  "en": "Since there is an aggregate, the query needs <code>FROM products</code>; <code>pg_typeof</code> of a constant is a constant, so it does not get in the way of the aggregation."
  },
  "c21-4/21/x0:html": {
   "src": "ac5078f7751f",
@@ -709,8 +714,8 @@
   "en": "Quick check"
  },
  "c21-4/22:question": {
-  "src": "5ad58f22084d",
-  "en": "The query <code>SELECT * FROM produtos WHERE false AND preco &gt; 'abc'</code> runs on an empty table. What happens?"
+  "src": "4ceb9baf7c8a",
+  "en": "The query <code>SELECT * FROM products WHERE false AND price &gt; 'abc'</code> runs on an empty table. What happens?"
  },
  "c21-4/22:why": {
   "src": "26c90293468a",
@@ -789,8 +794,8 @@
   "en": "pg_attribute: the columns, including the ones you did not create"
  },
  "c21-5/6:html": {
-  "src": "ea88a77c35e4",
-  "en": "<p>The negative <code>attnum</code> values are the <em>system columns</em>: <code>ctid</code> (the tuple's physical address), <code>xmin</code>/<code>xmax</code> (the transactions that created and deleted the version), <code>cmin</code>/<code>cmax</code>, <code>tableoid</code>. The analyzer resolves them like any column, which is why <code>SELECT ctid, xmin FROM produtos</code> works. Columns removed with <code>DROP COLUMN</code> are still there with <code>attisdropped = true</code>: the old data stays in the tuples until the table is rewritten.</p>"
+  "src": "be7e0c63e92c",
+  "en": "<p>The negative <code>attnum</code> values are the <em>system columns</em>: <code>ctid</code> (the tuple's physical address), <code>xmin</code>/<code>xmax</code> (the transactions that created and deleted the version), <code>cmin</code>/<code>cmax</code>, <code>tableoid</code>. The analyzer resolves them like any column, which is why <code>SELECT ctid, xmin FROM products</code> works. Columns removed with <code>DROP COLUMN</code> are still there with <code>attisdropped = true</code>: the old data stays in the tuples until the table is rewritten.</p>"
  },
  "c21-5/7:title": {
   "src": "8aba653cbb62",
@@ -833,12 +838,12 @@
   "en": "Exercise 9"
  },
  "c21-5/14:title": {
-  "src": "a8166967fe01",
-  "en": "The columns of pedidos"
+  "src": "99d82445d045",
+  "en": "The columns of orders"
  },
  "c21-5/14:task": {
-  "src": "b803abf382f6",
-  "en": "<p>Using only <code>pg_attribute</code>, list the user columns of the <code>pedidos</code> table (no system columns and no dropped ones): <code>attname</code>, the formatted type (column <code>tipo</code>, use <code>format_type(atttypid, atttypmod)</code>) and <code>attnotnull</code>, in <code>attnum</code> order.</p>"
+  "src": "839cac3f3840",
+  "en": "<p>Using only <code>pg_attribute</code>, list the user columns of the <code>orders</code> table (no system columns and no dropped ones): <code>attname</code>, the formatted type (column <code>type</code>, use <code>format_type(atttypid, atttypmod)</code>) and <code>attnotnull</code>, in <code>attnum</code> order.</p>"
  },
  "c21-5/14:hints/0": {
   "src": "fcca8eaf2b45",
@@ -881,16 +886,16 @@
   "en": "A view is a _RETURN rule"
  },
  "c21-6/2:html": {
-  "src": "a4f8cb7de2e8",
-  "en": "<p><code>ev_type</code> is the event: <code>1</code> = SELECT, <code>2</code> = UPDATE, <code>3</code> = INSERT, <code>4</code> = DELETE. The view <code>v_entregues_sp</code> is defined on top of another view. Ask for the plan of a query on it:</p>"
+  "src": "5e8bb7e8cb41",
+  "en": "<p><code>ev_type</code> is the event: <code>1</code> = SELECT, <code>2</code> = UPDATE, <code>3</code> = INSERT, <code>4</code> = DELETE. The view <code>v_delivered_sp</code> is defined on top of another view. Ask for the plan of a query on it:</p>"
  },
  "c21-6/3:title": {
   "src": "0be1e0b2ec86",
   "en": "The view disappears from the plan"
  },
  "c21-6/4:html": {
-  "src": "185d1d743d64",
-  "en": "<p>The plan only has <code>pedidos</code> and <code>clientes</code>. The rewriter expanded <code>v_entregues_sp</code> into a subquery over <code>v_entregues</code>, expanded <code>v_entregues</code> into a subquery over the tables, and the planner then “flattened” the subqueries (<em>subquery pull-up</em>) and pushed each filter down to the right table: <code>status = 'entregue'</code> on the scan of <code>pedidos</code> and <code>uf = 'SP'</code> on the one of <code>clientes</code>. Simple views cost nothing at execution time. The cost of deeply nested views shows up in planning.</p>"
+  "src": "7e8c86ee596b",
+  "en": "<p>The plan only has <code>orders</code> and <code>customers</code>. The rewriter expanded <code>v_delivered_sp</code> into a subquery over <code>v_delivered</code>, expanded <code>v_delivered</code> into a subquery over the tables, and the planner then “flattened” the subqueries (<em>subquery pull-up</em>) and pushed each filter down to the right table: <code>status = 'entregue'</code> on the scan of <code>orders</code> and <code>state = 'SP'</code> on the one of <code>customers</code>. Simple views cost nothing at execution time. The cost of deeply nested views shows up in planning.</p>"
  },
  "c21-6/5:text": {
   "src": "9baebbe65244",
@@ -909,8 +914,8 @@
   "en": "The rule in action"
  },
  "c21-6/9:html": {
-  "src": "4890d09132cb",
-  "en": "<p>The <code>UPDATE</code> on the view became an <code>UPDATE</code> on <code>produtos</code> (the view is simple, so it is automatically updatable, another job of the rewriter) plus an <code>INSERT</code> into <code>log_precos</code> that reads <code>produtos</code> with the same filter. Note the order of the plans: the rule's <code>INSERT</code> runs before the <code>UPDATE</code>, which is why <code>OLD.preco</code> is still the original value.</p>"
+  "src": "4193f63215d2",
+  "en": "<p>The <code>UPDATE</code> on the view became an <code>UPDATE</code> on <code>products</code> (the view is simple, so it is automatically updatable, another job of the rewriter) plus an <code>INSERT</code> into <code>price_log</code> that reads <code>products</code> with the same filter. Note the order of the plans: the rule's <code>INSERT</code> runs before the <code>UPDATE</code>, which is why <code>OLD.price</code> is still the original value.</p>"
  },
  "c21-6/10:label": {
   "src": "f270bd9cc0b8",
@@ -937,12 +942,12 @@
   "en": "The policy becomes a filter in the plan"
  },
  "c21-6/13:sql": {
-  "src": "d18ceeab64e7",
-  "en": "SELECT policyname, roles, cmd, qual FROM pg_policies WHERE tablename = 'pedidos_uf';\n\n-- As superuser: no filter\nEXPLAIN (COSTS OFF) SELECT count(*) FROM pedidos_uf WHERE status = 'pago';\n\n-- As vendedor_sp: the policy's qual shows up in the Filter\nSET LOCAL ROLE vendedor_sp;\nEXPLAIN (COSTS OFF) SELECT count(*) FROM pedidos_uf WHERE status = 'pago';\nSELECT current_user, count(*) FROM pedidos_uf;"
+  "src": "8afff922483a",
+  "en": "SELECT policyname, roles, cmd, qual FROM pg_policies WHERE tablename = 'state_orders';\n\n-- As superuser: no filter\nEXPLAIN (COSTS OFF) SELECT count(*) FROM state_orders WHERE status = 'pago';\n\n-- As seller_sp: the policy's qual shows up in the Filter\nSET LOCAL ROLE seller_sp;\nEXPLAIN (COSTS OFF) SELECT count(*) FROM state_orders WHERE status = 'pago';\nSELECT current_user, count(*) FROM state_orders;"
  },
  "c21-6/14:html": {
-  "src": "2c90ebd2ef45",
-  "en": "<p>The second plan has <code>Filter: ((uf = 'SP'::bpchar) AND (status = 'pago'::text))</code>: the policy was injected as if you had written it. Since it comes in before the planner, it also takes part in choosing indexes; an index on <code>uf</code> would be used normally.</p>"
+  "src": "5cd556c10b11",
+  "en": "<p>The second plan has <code>Filter: ((state = 'SP'::bpchar) AND (status = 'pago'::text))</code>: the policy was injected as if you had written it. Since it comes in before the planner, it also takes part in choosing indexes; an index on <code>state</code> would be used normally.</p>"
  },
  "c21-6/15:label": {
   "src": "13919213daf3",
@@ -965,16 +970,16 @@
   "en": "What the SP salesperson sees"
  },
  "c21-6/16:task": {
-  "src": "47fd867e030c",
-  "en": "<p>Taking on the <code>vendedor_sp</code> role (use <code>SET LOCAL ROLE</code>), count the orders in <code>pedidos_uf</code> by <code>status</code>. Columns: <code>status</code>, <code>pedidos</code>.</p>"
+  "src": "803269ba8e30",
+  "en": "<p>Taking on the <code>seller_sp</code> role (use <code>SET LOCAL ROLE</code>), count the orders in <code>state_orders</code> by <code>status</code>. Columns: <code>status</code>, <code>orders</code>.</p>"
  },
  "c21-6/16:hints/0": {
-  "src": "8686c841390d",
-  "en": "<code>SET LOCAL ROLE vendedor_sp;</code> lasts until the end of the transaction, and the checker runs everything in one transaction."
+  "src": "a1ac4e3dadbd",
+  "en": "<code>SET LOCAL ROLE seller_sp;</code> lasts until the end of the transaction, and the checker runs everything in one transaction."
  },
  "c21-6/16/x0:html": {
-  "src": "b95b952526c8",
-  "en": "<p>The total matches the number of orders from customers in SP, without the query mentioning SP. To check that it is not magic, run the same query with <code>WHERE uf = 'SP'</code> without switching roles. Watch out for an operational detail: <code>SET LOCAL ROLE</code> goes away at the end of the transaction, but a <code>SET ROLE</code> (without <code>LOCAL</code>) stays on the connection. Behind a pool, that contaminates the next request that gets the same connection; always run <code>RESET ROLE</code> or use <code>LOCAL</code>.</p>"
+  "src": "2ee9cd57b08f",
+  "en": "<p>The total matches the number of orders from customers in SP, without the query mentioning SP. To check that it is not magic, run the same query with <code>WHERE state = 'SP'</code> without switching roles. Watch out for an operational detail: <code>SET LOCAL ROLE</code> goes away at the end of the transaction, but a <code>SET ROLE</code> (without <code>LOCAL</code>) stays on the connection. Behind a pool, that contaminates the next request that gets the same connection; always run <code>RESET ROLE</code> or use <code>LOCAL</code>.</p>"
  },
  "c21-6/17:num": {
   "src": "2d52d196a987",
@@ -985,20 +990,20 @@
   "en": "The rules of a view"
  },
  "c21-6/17:task": {
-  "src": "f6db53ed7c30",
-  "en": "<p>List the rules associated with the view <code>v_precos</code> in <code>pg_rewrite</code>: <code>rulename</code>, <code>ev_type</code> and <code>is_instead</code>.</p>"
+  "src": "93ec8c1eaea8",
+  "en": "<p>List the rules associated with the view <code>v_prices</code> in <code>pg_rewrite</code>: <code>rulename</code>, <code>ev_type</code> and <code>is_instead</code>.</p>"
  },
  "c21-6/17/x0:html": {
-  "src": "c230f98d61f8",
-  "en": "<p>Two rules: <code>_RETURN</code> (SELECT, INSTEAD), which <em>is</em> the view, and <code>r_log_preco</code> (UPDATE, ALSO), the one we created. Since PostgreSQL 16, ordinary tables can no longer get a <code>_RETURN</code> rule (the old trick of “converting a table into a view”); the SELECT rule became exclusive to views.</p>"
+  "src": "c0f8866ba267",
+  "en": "<p>Two rules: <code>_RETURN</code> (SELECT, INSTEAD), which <em>is</em> the view, and <code>r_log_price</code> (UPDATE, ALSO), the one we created. Since PostgreSQL 16, ordinary tables can no longer get a <code>_RETURN</code> rule (the old trick of “converting a table into a view”); the SELECT rule became exclusive to views.</p>"
  },
  "c21-6/18:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
  "c21-6/18:question": {
-  "src": "bdc677a77717",
-  "en": "You have a view <code>v</code> defined as <code>SELECT * FROM t WHERE ativo</code>. Where is the definition of <code>v</code> substituted in the query <code>SELECT * FROM v WHERE id = 5</code>?"
+  "src": "5b6376792aa0",
+  "en": "You have a view <code>v</code> defined as <code>SELECT * FROM t WHERE active</code>. Where is the definition of <code>v</code> substituted in the query <code>SELECT * FROM v WHERE id = 5</code>?"
  },
  "c21-6/18:why": {
   "src": "95f284cf5745",
@@ -1041,8 +1046,8 @@
   "en": "Expressions computed once, at planning time"
  },
  "c21-7/4:html": {
-  "src": "e5f9f7b0e2fe",
-  "en": "<p>In the <code>Output</code> line, <code>upper('abc')</code> is already <code>'ABC'</code>, the arithmetic became <code>14</code> and the date became <code>'2025-01-31'</code>. The filter became <code>preco &gt; '1002'::numeric</code> and the <code>2 &gt; 1</code> disappeared. If the whole condition is false, the plan does not even read the table:</p>"
+  "src": "9d905696d37d",
+  "en": "<p>In the <code>Output</code> line, <code>upper('abc')</code> is already <code>'ABC'</code>, the arithmetic became <code>14</code> and the date became <code>'2025-01-31'</code>. The filter became <code>price &gt; '1002'::numeric</code> and the <code>2 &gt; 1</code> disappeared. If the whole condition is false, the plan does not even read the table:</p>"
  },
  "c21-7/5:title": {
   "src": "5e04cf1618ed",
@@ -1057,12 +1062,12 @@
   "en": "Contradictions the planner proves"
  },
  "c21-7/7:sql": {
-  "src": "7b5bfe2e186a",
-  "en": "EXPLAIN (COSTS OFF) SELECT * FROM produtos WHERE id = 3 AND id = 4;      -- equivalence classes\nEXPLAIN (COSTS OFF) SELECT * FROM produtos WHERE estoque IS NULL;        -- estoque is NOT NULL\nEXPLAIN (COSTS OFF) SELECT * FROM produtos WHERE ativo AND NULL;         -- NULL in WHERE is false\nEXPLAIN (COSTS OFF) SELECT * FROM produtos WHERE true OR estoque > 10;   -- the filter disappears"
+  "src": "8f8db283c725",
+  "en": "EXPLAIN (COSTS OFF) SELECT * FROM products WHERE id = 3 AND id = 4;      -- equivalence classes\nEXPLAIN (COSTS OFF) SELECT * FROM products WHERE stock IS NULL;        -- estoque is NOT NULL\nEXPLAIN (COSTS OFF) SELECT * FROM products WHERE active AND NULL;         -- NULL in WHERE is false\nEXPLAIN (COSTS OFF) SELECT * FROM products WHERE true OR stock > 10;   -- the filter disappears"
  },
  "c21-7/8:html": {
-  "src": "630a6d483fd1",
-  "en": "<p>The <code>estoque IS NULL</code> one is the most interesting: the planner read in <code>pg_attribute.attnotnull</code> that the column does not accept nulls and concluded that the filter is impossible (PostgreSQL 17 started making this deduction). Constraints are not just validation: they are information for the optimizer.</p>"
+  "src": "f8e14dd32615",
+  "en": "<p>The <code>stock IS NULL</code> one is the most interesting: the planner read in <code>pg_attribute.attnotnull</code> that the column does not accept nulls and concluded that the filter is impossible (PostgreSQL 17 started making this deduction). Constraints are not just validation: they are information for the optimizer.</p>"
  },
  "c21-7/9:text": {
   "src": "062f87597b40",
@@ -1093,8 +1098,8 @@
   "en": "Not even CASE saves you when the branch is constant"
  },
  "c21-7/16:html": {
-  "src": "fc29e21bbd18",
-  "en": "<p><code>CASE</code> guarantees the order of evaluation at execution time, but <code>1 / 0</code> is a constant subexpression and the planner tries to simplify it beforehand. The documentation for <code>CASE</code> notes this exception. With values coming from columns (<code>1 / estoque</code>), the problem does not exist, because nothing is constant.</p>"
+  "src": "3dfa0fe8a932",
+  "en": "<p><code>CASE</code> guarantees the order of evaluation at execution time, but <code>1 / 0</code> is a constant subexpression and the planner tries to simplify it beforehand. The documentation for <code>CASE</code> notes this exception. With values coming from columns (<code>1 / stock</code>), the problem does not exist, because nothing is constant.</p>"
  },
  "c21-7/17:text": {
   "src": "bdc2308c6972",
@@ -1129,12 +1134,12 @@
   "en": "Join removal, self-join elimination and equivalence classes"
  },
  "c21-7/24:sql": {
-  "src": "6bad7bc3bf86",
-  "en": "-- No column of produtos is used and pr.id is the PK: the join leaves the plan\nEXPLAIN (COSTS OFF) SELECT c.id FROM clientes c LEFT JOIN produtos pr ON pr.id = c.id;\n\n-- Self-join on the PK (PostgreSQL 18): becomes a single scan\nEXPLAIN (COSTS OFF) SELECT a.id, b.nome FROM produtos a JOIN produtos b ON a.id = b.id WHERE a.preco > 100;\n\n-- c.id = 5 is propagated to p.cliente_id = 5\nEXPLAIN (COSTS OFF) SELECT p.id, c.nome FROM pedidos p JOIN clientes c ON c.id = p.cliente_id WHERE c.id = 5;"
+  "src": "8d896754574e",
+  "en": "-- No column of produtos is used and pr.id is the PK: the join leaves the plan\nEXPLAIN (COSTS OFF) SELECT c.id FROM customers c LEFT JOIN products pr ON pr.id = c.id;\n\n-- Self-join on the PK (PostgreSQL 18): becomes a single scan\nEXPLAIN (COSTS OFF) SELECT a.id, b.name FROM products a JOIN products b ON a.id = b.id WHERE a.price > 100;\n\n-- c.id = 5 is propagated to p.customer_id = 5\nEXPLAIN (COSTS OFF) SELECT p.id, c.name FROM orders p JOIN customers c ON c.id = p.customer_id WHERE c.id = 5;"
  },
  "c21-7/25:html": {
-  "src": "ee7cb5165e4a",
-  "en": "<p>In the last plan, the filter <code>cliente_id = 5</code> appears on the scan of <code>pedidos</code> without you having written it: it came from the equivalence class <code>{c.id, p.cliente_id, 5}</code>.</p>"
+  "src": "beabc4c394b8",
+  "en": "<p>In the last plan, the filter <code>customer_id = 5</code> appears on the scan of <code>orders</code> without you having written it: it came from the equivalence class <code>{c.id, p.customer_id, 5}</code>.</p>"
  },
  "c21-7/26:num": {
   "src": "644f4852b1bb",
@@ -1145,16 +1150,16 @@
   "en": "Teach the planner there are no nulls"
  },
  "c21-7/26:task": {
-  "src": "cb0d3148bdf7",
-  "en": "<p>The query below reads the whole <code>estoque_loja</code> table looking for nulls that do not exist. Without changing the query, change the <strong>schema</strong> so that the planner proves it returns no rows and the plan becomes a <code>Result</code> with no scan.</p>\n    <p><code>SELECT * FROM estoque_loja WHERE qtd IS NULL</code></p>"
+  "src": "641a50f22cbd",
+  "en": "<p>The query below reads the whole <code>store_stock</code> table looking for nulls that do not exist. Without changing the query, change the <strong>schema</strong> so that the planner proves it returns no rows and the plan becomes a <code>Result</code> with no scan.</p>\n    <p><code>SELECT * FROM store_stock WHERE qty IS NULL</code></p>"
  },
  "c21-7/26:hints/0": {
   "src": "e64a58325785",
   "en": "The planner uses <code>attnotnull</code> from <code>pg_attribute</code> to simplify <code>IS NULL</code>."
  },
  "c21-7/26/x0:html": {
-  "src": "ffb64b961af0",
-  "en": "<p><code>SET NOT NULL</code> validates the whole table (reading everything, with an <code>ACCESS EXCLUSIVE</code> lock) and writes <code>attnotnull = true</code>. From then on, the planner knows that <code>qtd IS NULL</code> is always false. On a large table, separate the two things: <code>ADD CONSTRAINT qtd_nn NOT NULL qtd NOT VALID</code> only touches the catalog, and <code>VALIDATE CONSTRAINT qtd_nn</code> reads the table with a weaker lock. <code>NOT VALID</code> on a <code>NOT NULL</code> is from PostgreSQL 18; before it, the recipe went through a <code>CHECK (qtd IS NOT NULL)</code>, as in the <a href=\"#c20-8\">locks chapter</a>.</p>"
+  "src": "5fdd42e7ec2a",
+  "en": "<p><code>SET NOT NULL</code> validates the whole table (reading everything, with an <code>ACCESS EXCLUSIVE</code> lock) and writes <code>attnotnull = true</code>. From then on, the planner knows that <code>qty IS NULL</code> is always false. On a large table, separate the two things: <code>ADD CONSTRAINT qty_nn NOT NULL qty NOT VALID</code> only touches the catalog, and <code>VALIDATE CONSTRAINT qty_nn</code> reads the table with a weaker lock. <code>NOT VALID</code> on a <code>NOT NULL</code> is from PostgreSQL 18; before it, the recipe went through a <code>CHECK (qty IS NOT NULL)</code>, as in the <a href=\"#c20-8\">locks chapter</a>.</p>"
  },
  "c21-7/27:num": {
   "src": "9de7c5678468",
@@ -1165,16 +1170,16 @@
   "en": "A LEFT JOIN that can disappear"
  },
  "c21-7/27:task": {
-  "src": "32d156369a49",
-  "en": "<p>The query below does a <code>LEFT JOIN</code> with <code>lojas</code> but uses none of its columns. Even so, the plan has a <code>Hash Left Join</code>. Change the schema of <code>lojas</code> so that the planner removes the join and reads only <code>vendas_loja</code>.</p>\n    <p><code>SELECT v.id, v.valor FROM vendas_loja v LEFT JOIN lojas l ON l.id = v.loja_id</code></p>"
+  "src": "c8acabbc8d9f",
+  "en": "<p>The query below does a <code>LEFT JOIN</code> with <code>stores</code> but uses none of its columns. Even so, the plan has a <code>Hash Left Join</code>. Change the schema of <code>stores</code> so that the planner removes the join and reads only <code>store_sales</code>.</p>\n    <p><code>SELECT v.id, v.value FROM store_sales v LEFT JOIN stores l ON l.id = v.store_id</code></p>"
  },
  "c21-7/27:hints/0": {
   "src": "01f04bf1e0fa",
   "en": "Why can the planner not remove the join today? If there were two stores with the same <code>id</code>, each sale would show up twice."
  },
  "c21-7/27:hints/1": {
-  "src": "1f021de72430",
-  "en": "It needs a proof of uniqueness: a unique index or a primary key on <code>lojas(id)</code>."
+  "src": "066e2c238c57",
+  "en": "It needs a proof of uniqueness: a unique index or a primary key on <code>stores(id)</code>."
  },
  "c21-7/27/x0:html": {
   "src": "8a0331659b7b",
@@ -1189,36 +1194,36 @@
   "en": "Failing without reading a single row"
  },
  "c21-7/28:task": {
-  "src": "eefee4073cc0",
-  "en": "<p>Write a <code>SELECT</code> on <code>produtos</code> with <code>WHERE false</code> that still fails with division by zero (<code>22012</code>).</p>"
+  "src": "d9d5f590442d",
+  "en": "<p>Write a <code>SELECT</code> on <code>products</code> with <code>WHERE false</code> that still fails with division by zero (<code>22012</code>).</p>"
  },
  "c21-7/28:hints/0": {
   "src": "75bd1b46a9d5",
   "en": "What does the planner do with constant expressions before executing?"
  },
  "c21-7/28/x0:html": {
-  "src": "2fdd2a7c82fe",
-  "en": "<p>The error comes from constant folding, not from the executor. If you replace <code>10 / 0</code> with <code>10 / estoque</code>, the query works (no row is processed). A practical consequence: a <code>CASE WHEN $1 = 0 THEN NULL ELSE 10 / $1 END</code> in a prepared statement is safe with both kinds of plan. In the custom plan, <code>$1</code> is already a constant, but the planner first simplifies the <code>WHEN</code> condition: once it is proven true, it discards the following branches without trying to fold them. The problem is when the condition is not constant and the branch is, as in the example's <code>CASE WHEN estoque &gt; 1000 … ELSE 1 / 0</code>.</p>"
+  "src": "2d23fda383e5",
+  "en": "<p>The error comes from constant folding, not from the executor. If you replace <code>10 / 0</code> with <code>10 / stock</code>, the query works (no row is processed). A practical consequence: a <code>CASE WHEN $1 = 0 THEN NULL ELSE 10 / $1 END</code> in a prepared statement is safe with both kinds of plan. In the custom plan, <code>$1</code> is already a constant, but the planner first simplifies the <code>WHEN</code> condition: once it is proven true, it discards the following branches without trying to fold them. The problem is when the condition is not constant and the branch is, as in the example's <code>CASE WHEN stock &gt; 1000 … ELSE 1 / 0</code>.</p>"
  },
  "c21-7/29:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
  "c21-7/29:question": {
-  "src": "1d882a167057",
-  "en": "Which of these queries on <code>produtos</code> (with <code>estoque int NOT NULL</code>) produces a <code>Result</code> plan with <code>One-Time Filter: false</code>, without reading the table?"
+  "src": "d3a00ce80aec",
+  "en": "Which of these queries on <code>products</code> (with <code>stock int NOT NULL</code>) produces a <code>Result</code> plan with <code>One-Time Filter: false</code>, without reading the table?"
  },
  "c21-7/29:why": {
-  "src": "b3e462e6df84",
-  "en": "<p><code>NOT NULL</code> proves that <code>IS NULL</code> is false. <code>CHECK</code> constraints are only used to exclude whole tables with <code>constraint_exclusion</code> (by default, only with inheritance and <code>UNION ALL</code>), not to simplify filters on an ordinary table. <code>now()</code> is stable: it becomes a <code>One-Time Filter</code> evaluated at execution, but the planner cannot claim it is false. Inequalities do not form equivalence classes: the planner does not intersect ranges for an ordinary table, so <code>estoque &gt; 10 AND estoque &lt; 5</code> becomes a <code>Seq Scan</code> with both filters (only contradictory equalities, such as <code>id = 3 AND id = 4</code>, are proven false; this holds even across types of the same family, such as <code>estoque = 1 AND estoque = 2::bigint</code>).</p>"
+  "src": "71988950bf03",
+  "en": "<p><code>NOT NULL</code> proves that <code>IS NULL</code> is false. <code>CHECK</code> constraints are only used to exclude whole tables with <code>constraint_exclusion</code> (by default, only with inheritance and <code>UNION ALL</code>), not to simplify filters on an ordinary table. <code>now()</code> is stable: it becomes a <code>One-Time Filter</code> evaluated at execution, but the planner cannot claim it is false. Inequalities do not form equivalence classes: the planner does not intersect ranges for an ordinary table, so <code>stock &gt; 10 AND stock &lt; 5</code> becomes a <code>Seq Scan</code> with both filters (only contradictory equalities, such as <code>id = 3 AND id = 4</code>, are proven false; this holds even across types of the same family, such as <code>stock = 1 AND stock = 2::bigint</code>).</p>"
  },
  "c21-7/29:options/A": {
-  "src": "62096bd47117",
-  "en": "<code>WHERE estoque &lt; 0</code>, because there is a <code>CHECK (estoque &gt;= 0)</code>."
+  "src": "698e36f5ab7c",
+  "en": "<code>WHERE stock &lt; 0</code>, because there is a <code>CHECK (stock &gt;= 0)</code>."
  },
  "c21-7/29:options/D": {
-  "src": "4712ac066244",
-  "en": "<code>WHERE estoque &gt; 10 AND estoque &lt; 5</code>, because the ranges do not overlap."
+  "src": "4a68c58dd3e2",
+  "en": "<code>WHERE stock &gt; 10 AND stock &lt; 5</code>, because the ranges do not overlap."
  },
  "c21-8:title": {
   "src": "3ad0e567c7c7",
@@ -1285,8 +1290,8 @@
   "en": "join_collapse_limit = 1: the written order becomes the physical order"
  },
  "c21-8/14:html": {
-  "src": "01416a165f3c",
-  "en": "<p>With the default limit, the planner starts with the few customers in AM, joins them with orders and only then fetches the items through the index. With <code>join_collapse_limit = 1</code>, it is forced to join <code>itens_pedido</code> with <code>pedidos</code> first (everything with everything) and only filter by state at the end. It is a kind of “hint” that PostgreSQL offers: write the order and lock the reordering. Useful for queries with dozens of joins where you know the good order, dangerous as a default.</p>"
+  "src": "ef96bdb2355b",
+  "en": "<p>With the default limit, the planner starts with the few customers in AM, joins them with orders and only then fetches the items through the index. With <code>join_collapse_limit = 1</code>, it is forced to join <code>order_items</code> with <code>orders</code> first (everything with everything) and only filter by state at the end. It is a kind of “hint” that PostgreSQL offers: write the order and lock the reordering. Useful for queries with dozens of joins where you know the good order, dangerous as a default.</p>"
  },
  "c21-8/15:text": {
   "src": "9600dc11a16a",
@@ -1357,12 +1362,12 @@
   "en": "Exercise 16"
  },
  "c21-8/26:title": {
-  "src": "d3aae2e24109",
-  "en": "The cost of the Seq Scan on clientes"
+  "src": "da25d0cc46cc",
+  "en": "The cost of the Seq Scan on customers"
  },
  "c21-8/26:task": {
-  "src": "6dd05610faf9",
-  "en": "<p>Without using <code>EXPLAIN</code>, compute the estimated total cost of a <code>SELECT * FROM clientes</code> with no filter, from <code>pg_class</code> and the <code>seq_page_cost</code> and <code>cpu_tuple_cost</code> settings. One column (<code>custo</code>), one row. Then check it with <code>EXPLAIN</code>.</p>"
+  "src": "0948cec1042f",
+  "en": "<p>Without using <code>EXPLAIN</code>, compute the estimated total cost of a <code>SELECT * FROM customers</code> with no filter, from <code>pg_class</code> and the <code>seq_page_cost</code> and <code>cpu_tuple_cost</code> settings. One column (<code>cost</code>), one row. Then check it with <code>EXPLAIN</code>.</p>"
  },
  "c21-8/26:hints/0": {
   "src": "540da04059cc",
@@ -1417,8 +1422,8 @@
   "en": "<ul>\n  <li><strong>Work on demand.</strong> If the root stops asking (a satisfied <code>LIMIT</code>, a cursor the client does not consume), the nodes below stop too. Nothing is read beyond what is needed.</li>\n  <li><strong>Blocking nodes.</strong> <code>Sort</code>, <code>Hash</code> (the build side of a hash join), <code>HashAggregate</code> and the plain <code>Aggregate</code> (without <code>GROUP BY</code>) have to consume their whole input before returning the first tuple. (<code>Materialize</code>, despite the name, is not blocking: it passes each tuple on as it reads it and keeps a copy for rereads.) Below them, <code>LIMIT</code> saves nothing.</li>\n</ul>"
  },
  "c21-9/3:html": {
-  "src": "109d7e182af2",
-  "en": "<p>The figure uses the <code>produtos</code> table, whose seventh row has <code>estoque</code> 0. Predict what happens with <code>LIMIT 6</code> and with <code>LIMIT 7</code>. Then order by <code>preco</code>, which has no index: a <code>Sort</code> comes in between. Lower the limit down to 1.</p>"
+  "src": "11d9910cbee0",
+  "en": "<p>The figure uses the <code>products</code> table, whose seventh row has <code>stock</code> 0. Predict what happens with <code>LIMIT 6</code> and with <code>LIMIT 7</code>. Then order by <code>price</code>, which has no index: a <code>Sort</code> comes in between. Lower the limit down to 1.</p>"
  },
  "c21-9/4:title": {
   "src": "b38c2eaf7b43",
@@ -1441,8 +1446,8 @@
   "en": "Execution errors only happen when the row is reached"
  },
  "c21-9/8:html": {
-  "src": "a58235e85a33",
-  "en": "<p>The plan's expressions (filters, projections) are compiled in <code>ExecInitExpr</code> into a program of steps (<code>ExprState</code>) and interpreted per tuple in <code>ExecInterpExpr</code> (on a server with JIT, an LLVM backend can compile this to native code; the app runs with <code>jit = off</code>). If an expression can fail for certain values, it fails when, and if, a tuple with those values passes through it. The physical order of the tuples in <code>produtos</code> helps to see this:</p>"
+  "src": "95fb94876080",
+  "en": "<p>The plan's expressions (filters, projections) are compiled in <code>ExecInitExpr</code> into a program of steps (<code>ExprState</code>) and interpreted per tuple in <code>ExecInterpExpr</code> (on a server with JIT, an LLVM backend can compile this to native code; the app runs with <code>jit = off</code>). If an expression can fail for certain values, it fails when, and if, a tuple with those values passes through it. The physical order of the tuples in <code>products</code> helps to see this:</p>"
  },
  "c21-9/9:title": {
   "src": "6fc3ab964d3e",
@@ -1469,8 +1474,8 @@
   "en": "The plan explains it: the projection is below the Sort"
  },
  "c21-9/15:html": {
-  "src": "475c86660a76",
-  "en": "<p>The <code>Output</code> of the <code>Seq Scan</code> already includes <code>(100 / estoque)</code>: the expression is computed for every row read, before the <code>Sort</code> orders them. With 34 products, the planner preferred to read everything and sort instead of using the PK index, and the row with zero stock was processed. An <code>EXPLAIN</code> without <code>ANALYZE</code> of this same statement works, because it executes nothing; with <code>ANALYZE</code>, it fails.</p>"
+  "src": "e87ccbcd126d",
+  "en": "<p>The <code>Output</code> of the <code>Seq Scan</code> already includes <code>(100 / stock)</code>: the expression is computed for every row read, before the <code>Sort</code> orders them. With 34 products, the planner preferred to read everything and sort instead of using the PK index, and the row with zero stock was processed. An <code>EXPLAIN</code> without <code>ANALYZE</code> of this same statement works, because it executes nothing; with <code>ANALYZE</code>, it fails.</p>"
  },
  "c21-9/16:html": {
   "src": "88856e8355c2",
@@ -1501,16 +1506,16 @@
   "en": "Plan-proof division"
  },
  "c21-9/19:task": {
-  "src": "c7fa61b104f2",
-  "en": "<p>List <code>id</code> and <code>1000 / estoque</code> (column <code>razao</code>) for <strong>all</strong> products, with <code>NULL</code> when stock is zero, without using <code>WHERE</code> or <code>CASE</code>.</p>"
+  "src": "25a656412bc5",
+  "en": "<p>List <code>id</code> and <code>1000 / stock</code> (column <code>ratio</code>) for <strong>all</strong> products, with <code>NULL</code> when stock is zero, without using <code>WHERE</code> or <code>CASE</code>.</p>"
  },
  "c21-9/19:hints/0": {
   "src": "34dd374f73c3",
   "en": "<code>NULLIF(a, b)</code> returns <code>NULL</code> when <code>a = b</code>; dividing by <code>NULL</code> gives <code>NULL</code>."
  },
  "c21-9/19/x0:html": {
-  "src": "7b5ca68a72b5",
-  "en": "<p>The protection is inside the expression, so it holds for any plan, any tuple order and any <code>LIMIT</code>. <code>CASE WHEN estoque = 0 THEN NULL ELSE 1000 / estoque END</code> also works (here without the constant-folding problem of the previous section, because <code>estoque</code> is not a constant). <code>NULLIF</code> is just sugar for that <code>CASE</code>.</p>"
+  "src": "fdb85ba2eaf0",
+  "en": "<p>The protection is inside the expression, so it holds for any plan, any tuple order and any <code>LIMIT</code>. <code>CASE WHEN stock = 0 THEN NULL ELSE 1000 / stock END</code> also works (here without the constant-folding problem of the previous section, because <code>stock</code> is not a constant). <code>NULLIF</code> is just sugar for that <code>CASE</code>.</p>"
  },
  "c21-9/20:num": {
   "src": "2418af01c72c",
@@ -1521,17 +1526,17 @@
   "en": "The largest safe LIMIT"
  },
  "c21-9/20:task": {
-  "src": "ff9c0e07d767",
-  "en": "<p>The query <code>SELECT id, 100 / estoque FROM produtos LIMIT n</code> neither sorts nor filters: it reads the rows in physical order and stops with an error at the first product with zero stock. To find the largest <code>LIMIT</code> with which it runs without an error, write another query, which can filter and sort, using <code>ctid</code>: return the <code>id</code> and <code>ctid::text</code> (column <code>ctid</code>) of the <strong>first</strong> product with zero stock in physical order. One row.</p>"
+  "src": "99c152803d75",
+  "en": "<p>The query <code>SELECT id, 100 / stock FROM products LIMIT n</code> neither sorts nor filters: it reads the rows in physical order and stops with an error at the first product with zero stock. To find the largest <code>LIMIT</code> with which it runs without an error, write another query, which can filter and sort, using <code>ctid</code>: return the <code>id</code> and <code>ctid::text</code> (column <code>ctid</code>) of the <strong>first</strong> product with zero stock in physical order. One row.</p>"
  },
  "c21-9/20:hints/0": {
-  "src": "41a36044e2a4",
+  "src": "b75b960fd8f1",
   "en": "The <code>ctid</code> is <code>(page, item)</code>; sorting by it is sorting by physical position.",
   "allow": "code"
  },
  "c21-9/20:hints/1": {
-  "src": "001e39e72ea3",
-  "en": "<code>WHERE estoque = 0 ORDER BY ctid LIMIT 1</code>. The largest safe <code>LIMIT</code> is the number of tuples before it."
+  "src": "cab57736df46",
+  "en": "<code>WHERE stock = 0 ORDER BY ctid LIMIT 1</code>. The largest safe <code>LIMIT</code> is the number of tuples before it."
  },
  "c21-9/20/x0:html": {
   "src": "3eb3cb4560e6",
@@ -1578,28 +1583,28 @@
   "en": "<ol>\n  <li>For the <strong>first 5</strong> executions, the planner generates a <em>custom plan</em> with the actual parameter values, as if they were constants.</li>\n  <li>On the 6th, it generates a <em>generic plan</em>, valid for any value (the parameters show up as <code>$1</code>), estimated with the selectivity of an “average” value, and compares its cost with the <strong>average</strong> of the custom costs.</li>\n  <li>If the generic plan is not more expensive than that average (plus a margin for the cost of planning), it is used from then on, without replanning.</li>\n</ol>"
  },
  "c21-10/2:html": {
-  "src": "ef2d55fadc93",
-  "en": "<p>It is a good trade when the plan does not depend on the value. With skewed data, it is a trap. In <code>eventos</code>, type 1 has 99% of the rows and types 2 to 101 have 10 rows each:</p>"
+  "src": "f69689afa6c5",
+  "en": "<p>It is a good trade when the plan does not depend on the value. With skewed data, it is a trap. In <code>events</code>, type 1 has 99% of the rows and types 2 to 101 have 10 rows each:</p>"
  },
  "c21-10/3:title": {
   "src": "8f80fd8ef2b0",
   "en": "Custom plans respect the value"
  },
  "c21-10/3:sql": {
-  "src": "e0855352f13d",
-  "en": "DEALLOCATE ALL;\nPREPARE por_tipo(int) AS SELECT count(*) FROM eventos WHERE tipo = $1;\n\nEXPLAIN (COSTS OFF) EXECUTE por_tipo(1);    -- 99% of the table: Seq Scan\nEXPLAIN (COSTS OFF) EXECUTE por_tipo(50);   -- 10 rows: index\nDEALLOCATE ALL;"
+  "src": "2c919fd085cf",
+  "en": "DEALLOCATE ALL;\nPREPARE by_type(int) AS SELECT count(*) FROM events WHERE type = $1;\n\nEXPLAIN (COSTS OFF) EXECUTE by_type(1);    -- 99% of the table: Seq Scan\nEXPLAIN (COSTS OFF) EXECUTE by_type(50);   -- 10 rows: index\nDEALLOCATE ALL;"
  },
  "c21-10/4:title": {
   "src": "f8bbcead85ca",
   "en": "After 5 executions, the generic plan takes over"
  },
  "c21-10/4:sql": {
-  "src": "469195f594df",
-  "en": "DEALLOCATE ALL;\nPREPARE por_tipo(int) AS SELECT count(*) FROM eventos WHERE tipo = $1;\nEXECUTE por_tipo(1);  EXECUTE por_tipo(50); EXECUTE por_tipo(1);\nEXECUTE por_tipo(51); EXECUTE por_tipo(52);\n\nEXPLAIN EXECUTE por_tipo(1);    -- 6th execution: generic plan, with $1\nSELECT name, generic_plans, custom_plans FROM pg_prepared_statements;\n\nEXPLAIN SELECT count(*) FROM eventos WHERE tipo = 1;   -- the cost of an expensive custom plan\nDEALLOCATE ALL;"
+  "src": "e7429f9f1008",
+  "en": "DEALLOCATE ALL;\nPREPARE by_type(int) AS SELECT count(*) FROM events WHERE type = $1;\nEXECUTE by_type(1);  EXECUTE by_type(50); EXECUTE by_type(1);\nEXECUTE by_type(51); EXECUTE by_type(52);\n\nEXPLAIN EXECUTE by_type(1);    -- 6th execution: generic plan, with $1\nSELECT name, generic_plans, custom_plans FROM pg_prepared_statements;\n\nEXPLAIN SELECT count(*) FROM events WHERE type = 1;   -- the cost of an expensive custom plan\nDEALLOCATE ALL;"
  },
  "c21-10/5:html": {
-  "src": "5f2a8d4ffd2b",
-  "en": "<p>Read the costs. The custom plans with <code>tipo = 1</code> cost around 2,000 (a seq scan of 99 thousand rows); those for rare types, close to 8. The average of the five executions ends up high. The generic plan was estimated for an “average” value (<code>rows</code> close to 1,000, the share of any one type; the exact number varies with the <code>ANALYZE</code> sample) and costs about 35: much cheaper than the average, so it gets locked in. Type 1 doesn't even need to repeat: a single one among the five takes the average above 430. With five rare types it stays close to 13, and the generic plan doesn't come in. The figure in the <a href=\"#c15-10\">plans chapter</a> lets you swap the five executions and see the decision flip. From then on, <code>tipo = 1</code> runs with <code>Index Cond: (tipo = $1)</code>, a scan of 99 thousand index entries instead of a sequential read. The <code>generic_plans</code> and <code>custom_plans</code> columns count how many times each kind of plan was used (<code>EXPLAIN EXECUTE</code> counts too). In production this shows up as “the query for the popular value got slower a few seconds after the deploy”, because the driver prepared the query and the first five calls decided its fate.</p>"
+  "src": "ad9e4decad9c",
+  "en": "<p>Read the costs. The custom plans with <code>type = 1</code> cost around 2,000 (a seq scan of 99 thousand rows); those for rare types, close to 8. The average of the five executions ends up high. The generic plan was estimated for an “average” value (<code>rows</code> close to 1,000, the share of any one type; the exact number varies with the <code>ANALYZE</code> sample) and costs about 35: much cheaper than the average, so it gets locked in. Type 1 doesn't even need to repeat: a single one among the five takes the average above 430. With five rare types it stays close to 13, and the generic plan doesn't come in. The figure in the <a href=\"#c15-10\">plans chapter</a> lets you swap the five executions and see the decision flip. From then on, <code>type = 1</code> runs with <code>Index Cond: (type = $1)</code>, a scan of 99 thousand index entries instead of a sequential read. The <code>generic_plans</code> and <code>custom_plans</code> columns count how many times each kind of plan was used (<code>EXPLAIN EXECUTE</code> counts too). In production this shows up as “the query for the popular value got slower a few seconds after the deploy”, because the driver prepared the query and the first five calls decided its fate.</p>"
  },
  "c21-10/6:title": {
   "src": "56591aa3590c",
@@ -1638,16 +1643,16 @@
   "en": "Prepare a lookup by customer"
  },
  "c21-10/13:task": {
-  "src": "8a478d0fdbd7",
-  "en": "<p>Create a prepared statement named <code>pedidos_do_cliente</code> that takes an <code>int</code> and returns the <code>id</code> and <code>status</code> of that customer's orders. The check looks at <code>pg_prepared_statements</code>.</p>"
+  "src": "78497e2333fc",
+  "en": "<p>Create a prepared statement named <code>customer_orders</code> that takes an <code>int</code> and returns the <code>id</code> and <code>status</code> of that customer's orders. The check looks at <code>pg_prepared_statements</code>.</p>"
  },
  "c21-10/13:hints/0": {
   "src": "2ba2028a11a3",
   "en": "The parameter and result types are recorded in <code>parameter_types</code> and <code>result_types</code>."
  },
  "c21-10/13/x0:html": {
-  "src": "558f3cbc3f4a",
-  "en": "<p><code>result_types</code> is <code>{integer,text}</code>: the shape of the result was fixed at <code>PREPARE</code>, and that is what the <code>0A000</code> error protects. If you declared the parameter as <code>bigint</code>, the comparison <code>cliente_id = $1</code> would use the <code>int4 = int8</code> operator, which exists, and the index on <code>pedidos(cliente_id)</code> would still be usable. With <code>numeric</code>, it would not: the cast would go on the column (<code>cliente_id::numeric = $1</code>) and the index would no longer help.</p>"
+  "src": "ecb478ffbf8f",
+  "en": "<p><code>result_types</code> is <code>{integer,text}</code>: the shape of the result was fixed at <code>PREPARE</code>, and that is what the <code>0A000</code> error protects. If you declared the parameter as <code>bigint</code>, the comparison <code>customer_id = $1</code> would use the <code>int4 = int8</code> operator, which exists, and the index on <code>orders(customer_id)</code> would still be usable. With <code>numeric</code>, it would not: the cast would go on the column (<code>customer_id::numeric = $1</code>) and the index would no longer help.</p>"
  },
  "c21-10/14:num": {
   "src": "52ca9178491f",
@@ -1658,8 +1663,8 @@
   "en": "Break the cached plan"
  },
  "c21-10/14:task": {
-  "src": "0c9b4663d806",
-  "en": "<p>Reproduce the error <code>cached plan must not change result type</code> (<code>0A000</code>) with a table of your own, named <code>meu_ps</code>: prepare a <code>SELECT *</code>, execute it, change the table's structure and execute it again.</p>"
+  "src": "6ecf891dfa9c",
+  "en": "<p>Reproduce the error <code>cached plan must not change result type</code> (<code>0A000</code>) with a table of your own, named <code>my_ps</code>: prepare a <code>SELECT *</code>, execute it, change the table's structure and execute it again.</p>"
  },
  "c21-10/14:hints/0": {
   "src": "98ae1896e8e1",
@@ -1678,12 +1683,12 @@
   "en": "Diagnosis: slow only after warm-up"
  },
  "c21-10/15:task": {
-  "src": "99c0134ad1d2",
-  "en": "<p>A Go API with pgx (which prepares statements automatically) serves a dashboard that calls <code>SELECT count(*) FROM eventos WHERE tipo = $1</code> for several types. Right after a deploy, the call with <code>tipo = 1</code> takes about half the time it takes a few seconds later; the calls for the other types do not change. Reproduce it with <code>PREPARE</code>, explain the cause and propose fixes.</p>"
+  "src": "8fe25883f03c",
+  "en": "<p>A Go API with pgx (which prepares statements automatically) serves a dashboard that calls <code>SELECT count(*) FROM events WHERE type = $1</code> for several types. Right after a deploy, the call with <code>type = 1</code> takes about half the time it takes a few seconds later; the calls for the other types do not change. Reproduce it with <code>PREPARE</code>, explain the cause and propose fixes.</p>"
  },
  "c21-10/15:solution": {
-  "src": "6e6db0ead94d",
-  "en": "DEALLOCATE ALL;\nPREPARE q(int) AS SELECT count(*) FROM eventos WHERE tipo = $1;\nEXECUTE q(1); EXECUTE q(50); EXECUTE q(1); EXECUTE q(51); EXECUTE q(52);\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) EXECUTE q(1);   -- generic: Index Only Scan, $1\nSET LOCAL plan_cache_mode = force_custom_plan;\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) EXECUTE q(1);   -- custom: Seq Scan\nDEALLOCATE ALL;"
+  "src": "85c3de3367be",
+  "en": "DEALLOCATE ALL;\nPREPARE q(int) AS SELECT count(*) FROM events WHERE type = $1;\nEXECUTE q(1); EXECUTE q(50); EXECUTE q(1); EXECUTE q(51); EXECUTE q(52);\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) EXECUTE q(1);   -- generic: Index Only Scan, $1\nSET LOCAL plan_cache_mode = force_custom_plan;\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) EXECUTE q(1);   -- custom: Seq Scan\nDEALLOCATE ALL;"
  },
  "c21-10/15/x0:html": {
   "src": "8d41ea677c87",
@@ -1754,7 +1759,7 @@
   "en": "SQL (server with several connections)"
  },
  "c21-11/5:text": {
-  "src": "a297dc8ab7d9",
+  "src": "5f9f74bd457d",
   "en": "SELECT pid, usename, application_name, state,\n       now() - xact_start  AS transaction_age,\n       now() - state_change AS idle_for,\n       left(query, 60)      AS last_query\nFROM pg_stat_activity\nWHERE state IN ('idle in transaction', 'idle in transaction (aborted)')\nORDER BY xact_start\nLIMIT 20;\n\n--  pid  | usename | application_name |        state        | transaction_age | idle_for  | last_query\n-- ------+---------+------------------+---------------------+-----------------+-----------+------------------------------\n--  4471 | app     | orders-worker    | idle in transaction | 01:12:09        | 01:12:07  | SELECT * FROM pedidos WHERE …",
   "allow": "code"
  },
@@ -1811,8 +1816,8 @@
   "en": "Aborted transaction and savepoint"
  },
  "c21-11/15:sql": {
-  "src": "3b0013a04da3",
-  "en": "BEGIN;\nUPDATE produtos SET estoque = estoque WHERE id = 1;\nSAVEPOINT antes_do_erro;\nUPDATE produtos SET estoque = estoque WHERE id = 2;\nSELECT id, xmin FROM produtos WHERE id IN (1, 2) ORDER BY id;  -- different xmins\nSELECT 1 / 0;                                                  -- error: transaction aborted\nSELECT 'still here?';                                          -- 25P02\nROLLBACK TO SAVEPOINT antes_do_erro;                           -- works again\nSELECT 'back again', pg_current_xact_id_if_assigned() IS NOT NULL AS xid_principal_vivo;\nROLLBACK;",
+  "src": "0389babb77fa",
+  "en": "BEGIN;\nUPDATE products SET stock = stock WHERE id = 1;\nSAVEPOINT before_error;\nUPDATE products SET stock = stock WHERE id = 2;\nSELECT id, xmin FROM products WHERE id IN (1, 2) ORDER BY id;  -- different xmins\nSELECT 1 / 0;                                                  -- error: transaction aborted\nSELECT 'still here?';                                          -- 25P02\nROLLBACK TO SAVEPOINT before_error;                           -- works again\nSELECT 'back again', pg_current_xact_id_if_assigned() IS NOT NULL AS main_xid_alive;\nROLLBACK;",
   "allow": "literals"
  },
  "c21-11/16:html": {
@@ -1832,8 +1837,8 @@
   "en": "The locks of a SELECT FOR UPDATE"
  },
  "c21-11/18:task": {
-  "src": "a1a85bb406b6",
-  "en": "<p>Inside the checker's transaction, run <code>SELECT * FROM produtos WHERE id = 1 FOR UPDATE</code> and then list your session's locks: <code>locktype</code>, <code>mode</code> and the relation as text (column <code>relacao</code>, <code>relation::regclass::text</code>), excluding the lock on <code>pg_locks</code> itself.</p>"
+  "src": "fd5f6c22eba7",
+  "en": "<p>Inside the checker's transaction, run <code>SELECT * FROM products WHERE id = 1 FOR UPDATE</code> and then list your session's locks: <code>locktype</code>, <code>mode</code> and the relation as text (column <code>relation</code>, <code>relation::regclass::text</code>), excluding the lock on <code>pg_locks</code> itself.</p>"
  },
  "c21-11/18:hints/0": {
   "src": "2496e47bdb37",
@@ -1852,8 +1857,8 @@
   "en": "How many xids in one transaction?"
  },
  "c21-11/19:task": {
-  "src": "b5b70696c28c",
-  "en": "<p>In the checker's transaction, update products 1 and 3 (<code>SET estoque = estoque</code>), create a <code>SAVEPOINT</code>, update product 2 the same way and then count how many distinct <code>xmin</code> values there are among rows 1, 2 and 3 of <code>produtos</code>. One column (<code>xids</code>), one row.</p>"
+  "src": "630a19f3bc35",
+  "en": "<p>In the checker's transaction, update products 1 and 3 (<code>SET stock = stock</code>), create a <code>SAVEPOINT</code>, update product 2 the same way and then count how many distinct <code>xmin</code> values there are among rows 1, 2 and 3 of <code>products</code>. One column (<code>xids</code>), one row.</p>"
  },
  "c21-11/19:hints/0": {
   "src": "3eb4ec440996",
@@ -1868,8 +1873,8 @@
   "en": "Quick check"
  },
  "c21-11/20:question": {
-  "src": "f6ef3f6dc219",
-  "en": "A job opens a transaction, runs a <code>SELECT</code> on <code>pedidos</code> and waits on an external API for 20 minutes before the <code>COMMIT</code>. Meanwhile, a migration tries <code>ALTER TABLE pedidos ADD COLUMN …</code>. What happens?"
+  "src": "30098eb0b89d",
+  "en": "A job opens a transaction, runs a <code>SELECT</code> on <code>orders</code> and waits on an external API for 20 minutes before the <code>COMMIT</code>. Meanwhile, a migration tries <code>ALTER TABLE orders ADD COLUMN …</code>. What happens?"
  },
  "c21-11/20:why": {
   "src": "d956708f25b3",
@@ -1880,8 +1885,8 @@
   "en": "Nothing: <code>SELECT</code> takes no lock."
  },
  "c21-11/20:options/C": {
-  "src": "15c4d4da20ae",
-  "en": "The migration waits for the job's <code>AccessShareLock</code> to be released, and every new query on <code>pedidos</code> queues up behind it."
+  "src": "f4346a624c35",
+  "en": "The migration waits for the job's <code>AccessShareLock</code> to be released, and every new query on <code>orders</code> queues up behind it."
  },
  "c21-11/20:options/B": {
   "src": "958251841cd0",
@@ -2000,16 +2005,16 @@
   "en": "An impossible date without reading data"
  },
  "c21-12/4:task": {
-  "src": "f6a86cc9b45f",
-  "en": "<p>Write a query on <code>pedidos</code> with <code>WHERE false</code> that fails during analysis because of an invalid date literal (<code>22008</code>).</p>"
+  "src": "ca4af4a279c8",
+  "en": "<p>Write a query on <code>orders</code> with <code>WHERE false</code> that fails during analysis because of an invalid date literal (<code>22008</code>).</p>"
  },
  "c21-12/4:hints/0": {
   "src": "12bb77e552c8",
   "en": "February has no 30th."
  },
  "c21-12/4:solution": {
-  "src": "609c73b8f34a",
-  "en": "SELECT * FROM pedidos WHERE false AND criado_em > '2025-02-30';"
+  "src": "8545c3ebc8a3",
+  "en": "SELECT * FROM orders WHERE false AND created_at > '2025-02-30';"
  },
  "c21-12/4/x0:html": {
   "src": "3c72271f84ae",
@@ -2024,13 +2029,13 @@
   "en": "Ambiguity in the analyzer"
  },
  "c21-12/5:task": {
-  "src": "d097c80eec21",
-  "en": "<p>This query worked when <code>categorias</code> only had <code>id</code> and <code>title</code>: joining <code>produtos</code> with <code>categorias</code> and asking for <code>nome</code>, without saying from which table. Today both have <code>nome</code>. Predict the stage that refuses it and write the query that fails with <code>42702</code>.</p>",
+  "src": "89362a0dfd59",
+  "en": "<p>This query worked when <code>categories</code> only had <code>id</code> and <code>title</code>: joining <code>products</code> with <code>categories</code> and asking for <code>name</code>, without saying from which table. Today both have <code>name</code>. Predict the stage that refuses it and write the query that fails with <code>42702</code>.</p>",
   "allow": "code"
  },
  "c21-12/5/x0:html": {
-  "src": "0e8d9b808703",
-  "en": "<p>Both tables have <code>nome</code>, and the analyzer does not pick one. With <code>JOIN … USING (col)</code>, the <code>USING</code> column stops being ambiguous (it becomes a single column of the join), but the others stay ambiguous. In application code, qualifying every column with the alias keeps a migration that adds a column with a duplicate name from breaking queries that used to work.</p>"
+  "src": "a42bd7682be7",
+  "en": "<p>Both tables have <code>name</code>, and the analyzer does not pick one. With <code>JOIN … USING (col)</code>, the <code>USING</code> column stops being ambiguous (it becomes a single column of the join), but the others stay ambiguous. In application code, qualifying every column with the alias keeps a migration that adds a column with a duplicate name from breaking queries that used to work.</p>"
  },
  "c21-12/6:num": {
   "src": "8a0f7bbbeccf",
@@ -2041,8 +2046,8 @@
   "en": "Classify the failures"
  },
  "c21-12/6:task": {
-  "src": "dfafa43c98b7",
-  "en": "<p>For each statement, say at which stage it fails and with which SQLSTATE. Replace each <code>'?'</code> with <code>'parser'</code>, <code>'analyzer'</code>, <code>'planner'</code> or <code>'executor'</code>, and with the code. If the statement doesn't fail, use <code>'-'</code> and <code>'00000'</code>, the success code. Answer without running; then run each one to check.</p>\n    <ol>\n      <li><code>SELECT nome FROM produtos ORDER BY preco DESC LIMT 3;</code></li>\n      <li><code>SELECT nome FROM produto;</code></li>\n      <li><code>SELECT nome FROM produtos WHERE preco &gt; 'caro';</code></li>\n      <li><code>SELECT nome, 1000 / estoque FROM produtos WHERE id = 7;</code></li>\n      <li><code>SELECT nome FROM produtos WHERE id = 7 AND 1000 / 0 &gt; 1;</code></li>\n      <li><code>SELECT nome FROM produtos WHERE estoque IS NULL AND 1000 / estoque &gt; 1;</code></li>\n    </ol>"
+  "src": "7f73e4262494",
+  "en": "<p>For each statement, say at which stage it fails and with which SQLSTATE. Replace each <code>'?'</code> with <code>'parser'</code>, <code>'analyzer'</code>, <code>'planner'</code> or <code>'executor'</code>, and with the code. If the statement doesn't fail, use <code>'-'</code> and <code>'00000'</code>, the success code. Answer without running; then run each one to check.</p>\n    <ol>\n      <li><code>SELECT name FROM products ORDER BY price DESC LIMT 3;</code></li>\n      <li><code>SELECT name FROM product;</code></li>\n      <li><code>SELECT name FROM products WHERE price &gt; 'caro';</code></li>\n      <li><code>SELECT name, 1000 / stock FROM products WHERE id = 7;</code></li>\n      <li><code>SELECT name FROM products WHERE id = 7 AND 1000 / 0 &gt; 1;</code></li>\n      <li><code>SELECT name FROM products WHERE stock IS NULL AND 1000 / stock &gt; 1;</code></li>\n    </ol>"
  },
  "c21-12/6:hints/0": {
   "src": "d33ef903a474",
@@ -2053,20 +2058,20 @@
   "en": "Three statements divide. In which of them does the math depend on no row at all?"
  },
  "c21-12/6:hints/2": {
-  "src": "66164bcea689",
-  "en": "In the last one, remember that <code>estoque</code> is <code>NOT NULL</code>, and that the planner knows it."
+  "src": "54097205f904",
+  "en": "In the last one, remember that <code>stock</code> is <code>NOT NULL</code>, and that the planner knows it."
  },
  "c21-12/6/x0:html": {
-  "src": "8c1bcaaba488",
-  "en": "<p>(1) Parser, <code>42601</code> near <code>LIMT</code>. (2) Analyzer, <code>42P01</code>. (3) Analyzer, <code>22P02</code>, when converting <code>'caro'</code> to <code>numeric</code>. (4) Executor, <code>22012</code>, because product 7 has zero stock and the row is reached. (5) Planner, <code>22012</code>, during constant folding of <code>1000 / 0</code>. (6) It does not fail: the planner proves that <code>estoque IS NULL</code> is false (a <code>NOT NULL</code> column), the whole <code>AND</code> becomes false and the plan is a <code>Result</code> with <code>One-Time Filter: false</code>; the division is never evaluated, because <code>1000 / estoque</code> is not a constant and does not need to be folded.</p>"
+  "src": "5fc58f9ca469",
+  "en": "<p>(1) Parser, <code>42601</code> near <code>LIMT</code>. (2) Analyzer, <code>42P01</code>. (3) Analyzer, <code>22P02</code>, when converting <code>'caro'</code> to <code>numeric</code>. (4) Executor, <code>22012</code>, because product 7 has zero stock and the row is reached. (5) Planner, <code>22012</code>, during constant folding of <code>1000 / 0</code>. (6) It does not fail: the planner proves that <code>stock IS NULL</code> is false (a <code>NOT NULL</code> column), the whole <code>AND</code> becomes false and the plan is a <code>Result</code> with <code>One-Time Filter: false</code>; the division is never evaluated, because <code>1000 / stock</code> is not a constant and does not need to be folded.</p>"
  },
  "c21-12/7:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
  "c21-12/7:question": {
-  "src": "bb84e3820a70",
-  "en": "In an already aborted transaction, you send <code>SELECT * FORM produtos</code>. Which error comes back?"
+  "src": "610d6a076fb0",
+  "en": "In an already aborted transaction, you send <code>SELECT * FORM products</code>. Which error comes back?"
  },
  "c21-12/7:why": {
   "src": "e938b98e9e9e",
@@ -2093,8 +2098,8 @@
   "en": "Summary and pitfalls"
  },
  "c21-13/0:html": {
-  "src": "445251eb6855",
-  "en": "<ul>\n  <li>Pipeline: <strong>parser</strong> (text → raw tree, no catalog) → <strong>analyzer</strong> (names → OIDs, types, overloads, casts, locks) → <strong>rewriter</strong> (views, rules, RLS) → <strong>planner</strong> (simplifications, paths, costs, join order) → <strong>executor</strong> (tree of nodes, tuples pulled).</li>\n  <li>One process per connection: each backend has its own caches and memory. Thousands of connections call for a pooler; named statements and <code>SET</code> without <code>LOCAL</code> do not mix with a pool in transaction mode.</li>\n  <li>The simple protocol accepts several statements (and runs them in a single implicit transaction); the extended one (Parse/Bind/Execute) accepts one statement with parameters that are never interpolated into the text.</li>\n  <li>A syntax error (<code>42601</code>) beats everything: not even the table's existence is checked. Case folding is lexical; <code>\"ID\"</code> and <code>id</code> are different names.</li>\n  <li>The analyzer converts literals on the spot: <code>WHERE false AND preco &gt; 'abc'</code> fails with <code>22P02</code>. Overloads follow preferred types: <code>round(2)</code> is <code>double precision</code>; <code>5 / 2</code> is 2.</li>\n  <li>Views are <code>_RETURN</code> rules expanded by the rewriter and flattened by the planner: they cost nothing at execution. <code>UPDATE</code>/<code>INSERT</code> rules rewrite statements and should almost always be triggers. RLS comes in as an injected filter, with a security barrier.</li>\n  <li>The planner folds constants (including <code>1/0</code>, which fails even with <code>WHERE false</code>), proves contradictions (<code>One-Time Filter: false</code>), uses <code>NOT NULL</code> and unique keys to simplify (join removal), flattens subqueries and CTEs, turns <code>EXISTS</code> into a semi/anti join, and reduces outer joins.</li>\n  <li>The join order search is dynamic programming up to <code>geqo_threshold</code> (12) items; <code>join_collapse_limit</code> and <code>from_collapse_limit</code> (8) limit flattening. The cost of planning depends on the shape of the join graph: in dense graphs it explodes.</li>\n  <li>The executor is pull-based: <code>LIMIT</code> stops the work, except below blocking nodes (<code>Sort</code>, <code>Hash</code>, <code>HashAggregate</code>). Data-dependent errors only happen if the row is reached, and that changes when the plan changes. Protect expressions with <code>NULLIF</code>/<code>CASE</code>.</li>\n  <li>Prepared statements: 5 custom plans, then the generic one if it does not look more expensive. With skewed data, the generic plan can be disastrous: <code>plan_cache_mode</code>, <code>EXPLAIN (GENERIC_PLAN)</code>. A prepared <code>SELECT *</code> breaks with <code>0A000</code> after an <code>ALTER TABLE</code>.</li>\n  <li>Transactions: always a vxid, an xid only on the first write; savepoints that write consume xids of their own; <code>idle in transaction</code> holds locks and, if it has an xid or a transaction snapshot, the <code>VACUUM</code> horizon.</li>\n</ul>"
+  "src": "cb1e61255d01",
+  "en": "<ul>\n  <li>Pipeline: <strong>parser</strong> (text → raw tree, no catalog) → <strong>analyzer</strong> (names → OIDs, types, overloads, casts, locks) → <strong>rewriter</strong> (views, rules, RLS) → <strong>planner</strong> (simplifications, paths, costs, join order) → <strong>executor</strong> (tree of nodes, tuples pulled).</li>\n  <li>One process per connection: each backend has its own caches and memory. Thousands of connections call for a pooler; named statements and <code>SET</code> without <code>LOCAL</code> do not mix with a pool in transaction mode.</li>\n  <li>The simple protocol accepts several statements (and runs them in a single implicit transaction); the extended one (Parse/Bind/Execute) accepts one statement with parameters that are never interpolated into the text.</li>\n  <li>A syntax error (<code>42601</code>) beats everything: not even the table's existence is checked. Case folding is lexical; <code>\"ID\"</code> and <code>id</code> are different names.</li>\n  <li>The analyzer converts literals on the spot: <code>WHERE false AND price &gt; 'abc'</code> fails with <code>22P02</code>. Overloads follow preferred types: <code>round(2)</code> is <code>double precision</code>; <code>5 / 2</code> is 2.</li>\n  <li>Views are <code>_RETURN</code> rules expanded by the rewriter and flattened by the planner: they cost nothing at execution. <code>UPDATE</code>/<code>INSERT</code> rules rewrite statements and should almost always be triggers. RLS comes in as an injected filter, with a security barrier.</li>\n  <li>The planner folds constants (including <code>1/0</code>, which fails even with <code>WHERE false</code>), proves contradictions (<code>One-Time Filter: false</code>), uses <code>NOT NULL</code> and unique keys to simplify (join removal), flattens subqueries and CTEs, turns <code>EXISTS</code> into a semi/anti join, and reduces outer joins.</li>\n  <li>The join order search is dynamic programming up to <code>geqo_threshold</code> (12) items; <code>join_collapse_limit</code> and <code>from_collapse_limit</code> (8) limit flattening. The cost of planning depends on the shape of the join graph: in dense graphs it explodes.</li>\n  <li>The executor is pull-based: <code>LIMIT</code> stops the work, except below blocking nodes (<code>Sort</code>, <code>Hash</code>, <code>HashAggregate</code>). Data-dependent errors only happen if the row is reached, and that changes when the plan changes. Protect expressions with <code>NULLIF</code>/<code>CASE</code>.</li>\n  <li>Prepared statements: 5 custom plans, then the generic one if it does not look more expensive. With skewed data, the generic plan can be disastrous: <code>plan_cache_mode</code>, <code>EXPLAIN (GENERIC_PLAN)</code>. A prepared <code>SELECT *</code> breaks with <code>0A000</code> after an <code>ALTER TABLE</code>.</li>\n  <li>Transactions: always a vxid, an xid only on the first write; savepoints that write consume xids of their own; <code>idle in transaction</code> holds locks and, if it has an xid or a transaction snapshot, the <code>VACUUM</code> horizon.</li>\n</ul>"
  },
  "c21-13/1:text": {
   "src": "20845be5ae68",
@@ -2103,10 +2108,5 @@
  "c21-13/2:html": {
   "src": "28f57c536a06",
   "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/overview.html\">Overview of PostgreSQL Internals</a>: the manual chapter that describes exactly this pipeline.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/protocol-flow.html\">Frontend/Backend Protocol: Message Flow</a>, for the simple protocol, the extended one and pipelining.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/typeconv.html\">Type Conversion</a>: the complete rules for resolving functions, operators and casts.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/rules.html\">The Rule System</a> and <a href=\"https://www.postgresql.org/docs/current/sql-prepare.html\">PREPARE</a> (the “Notes” section explains the generic plan heuristic).</li>\n  <li>The <a href=\"https://github.com/postgres/postgres/blob/master/src/backend/optimizer/README\">optimizer README</a> in the PostgreSQL source code, on paths, equivalence classes and join search; and <a href=\"https://www.interdb.jp/pg/\">The Internals of PostgreSQL</a>, by Hironobu Suzuki.</li>\n</ul>"
- },
- "c21-2/17:hints/0": {
-  "src": "247cf91ff1f2",
-  "en": "<code>PREPARE name(type) AS query-with-$1;</code>",
-  "allow": "code"
  }
 }

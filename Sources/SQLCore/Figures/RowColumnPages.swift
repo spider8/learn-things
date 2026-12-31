@@ -1,8 +1,8 @@
-/// As primeiras linhas de `vendas`, do capítulo 23, guardadas por linha e por coluna.
+/// As primeiras linhas de `sales`, do capítulo 23, guardadas por linha e por coluna.
 package struct RowColumnPages: Hashable, Sendable {
     package enum Column: Int, CaseIterable, Sendable {
         case id, uf, metodo, criado, valor
-        package var name: String { ["id", "uf", "metodo", "criado_em", "valor"][rawValue] }
+        package var name: String { ["id", "state", "method", "created_at", "value"][rawValue] }
     }
 
     package enum Task: CaseIterable, Sendable { case sum, readRow, writeRow }
@@ -22,7 +22,7 @@ package struct RowColumnPages: Hashable, Sendable {
         case free
     }
 
-    /// `vendas` em ordem de `id`; a nona linha é a que a gravação acrescenta.
+    /// `sales` em ordem de `id`; a nona linha é a que a gravação acrescenta.
     package static let rows = [
         ["1", "PE", "cartao", "00:00:13", "236.22"], ["2", "PE", "boleto", "00:00:26", "347.26"], ["3", "SC", "pix", "00:00:39", "390.79"],
         ["4", "PR", "cartao", "00:00:52", "63.15"], ["5", "RS", "boleto", "00:01:05", "189.40"], ["6", "SP", "pix", "00:01:18", "310.88"],
@@ -62,7 +62,7 @@ package struct RowColumnPages: Hashable, Sendable {
 
     // MARK: A tabela inteira, medida
 
-    /// Páginas que o servidor lê nas 60 mil linhas de `vendas`. Por coluna, cada uma virou blocos de 10 mil
+    /// Páginas que o servidor lê nas 60 mil linhas de `sales`. Por coluna, cada uma virou blocos de 10 mil
     /// valores num array, que o TOAST comprime.
     package static let heapPages = 442
     package static let indexAndHeap = 3

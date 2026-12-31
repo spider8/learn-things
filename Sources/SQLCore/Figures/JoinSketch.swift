@@ -19,7 +19,7 @@ package struct JoinGridSketch: Sendable {
     package static let orders = [(id: 1, customer: 1), (id: 2, customer: 1), (id: 3, customer: 2), (id: 4, customer: 99)]
 
     package let kind: Kind
-    /// O `ON` pede também `c.nome = 'Ana'`.
+    /// O `ON` pede também `c.name = 'Ana'`.
     package let onlyAna: Bool
 
     package init(_ kind: Kind, onlyAna: Bool = false) {
@@ -47,11 +47,11 @@ package struct JoinGridSketch: Sendable {
 
     /// A consulta, com as duas tabelas da figura nos nomes do capítulo.
     package var sql: String {
-        let on = "p.cliente_id = c.id" + (onlyAna ? " AND c.nome = 'Ana'" : "")
+        let on = "p.customer_id = c.id" + (onlyAna ? " AND c.name = 'Ana'" : "")
         switch kind {
-        case .cross: return "SELECT c.nome, p.id\nFROM clientes c\nCROSS JOIN pedidos p"
-        case .exists, .notExists: return "SELECT c.nome\nFROM clientes c\nWHERE \(kind.rawValue) (SELECT 1 FROM pedidos p WHERE \(on))"
-        default: return "SELECT c.nome, p.id\nFROM clientes c\n\(kind.rawValue) pedidos p ON \(on)"
+        case .cross: return "SELECT c.name, p.id\nFROM customers c\nCROSS JOIN orders p"
+        case .exists, .notExists: return "SELECT c.name\nFROM customers c\nWHERE \(kind.rawValue) (SELECT 1 FROM orders p WHERE \(on))"
+        default: return "SELECT c.name, p.id\nFROM customers c\n\(kind.rawValue) orders p ON \(on)"
         }
     }
 }
@@ -73,14 +73,14 @@ package struct JoinAlgorithmSketch: Sendable {
         case advance(Int)
     }
 
-    /// O `conta_id` de cada evento, na ordem do arquivo.
+    /// O `account_id` de cada evento, na ordem do arquivo.
     package static let file = [3, 1, 5, 3, 2, 1, 3, 5]
     package static let buckets = 4
 
     package let method: Method
     /// As contas de fora são de 1 até aqui.
     package let accounts: Int
-    /// A condição é `e.conta_id < c.id`, e não a igualdade.
+    /// A condição é `e.account_id < c.id`, e não a igualdade.
     package let less: Bool
     /// A memória só comporta duas contas.
     package let tight: Bool
@@ -132,7 +132,7 @@ package struct JoinAlgorithmSketch: Sendable {
         }
     }
 
-    /// Quantas linhas de `eventos` este movimento lê, do arquivo ou de um arquivo temporário.
+    /// Quantas linhas de `events` este movimento lê, do arquivo ou de um arquivo temporário.
     package func reads(_ move: Move) -> Int {
         switch move {
         case .loop(let account): method == .nestedLoop ? Self.file.count : matches(account).count
@@ -180,7 +180,7 @@ package struct LateralSketch: Sendable {
     package var result: [Row] { Self.customers.indices.flatMap(rows) }
 
     package func sql(id: String = "c.id") -> [String] {
-        ["SELECT c.nome, u.id, u.dia", "FROM clientes c", (keepsEmpty ? "LEFT" : "CROSS") + " JOIN LATERAL (", "  SELECT p.id, p.criado_em::date AS dia", "  FROM pedidos p", "  WHERE p.cliente_id = \(id)",
-         "  ORDER BY p.criado_em DESC, p.id DESC", "  LIMIT 2", ") u" + (keepsEmpty ? " ON true" : ""), "WHERE c.id BETWEEN 22 AND 24"]
+        ["SELECT c.name, u.id, u.day", "FROM customers c", (keepsEmpty ? "LEFT" : "CROSS") + " JOIN LATERAL (", "  SELECT p.id, p.created_at::date AS day", "  FROM orders p", "  WHERE p.customer_id = \(id)",
+         "  ORDER BY p.created_at DESC, p.id DESC", "  LIMIT 2", ") u" + (keepsEmpty ? " ON true" : ""), "WHERE c.id BETWEEN 22 AND 24"]
     }
 }

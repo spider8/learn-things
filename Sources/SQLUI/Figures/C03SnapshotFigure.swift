@@ -46,12 +46,12 @@ struct OneSnapshotFigure: View {
     private var sql: [(part: Int?, text: String)] {
         switch example {
         case .insert: [
-            (1, "WITH novo AS ("), (1, "  INSERT INTO visita (pagina, total)"), (1, "  VALUES ('/promo', 1) RETURNING pagina"), (1, ")"),
-            (2, "SELECT (SELECT count(*) FROM visita) AS visita,"), (2, "       (SELECT count(*) FROM novo)   AS novo;"), (3, "SELECT count(*) FROM visita;"),
+            (1, "WITH new_value AS ("), (1, "  INSERT INTO visit (page, total)"), (1, "  VALUES ('/promo', 1) RETURNING page"), (1, ")"),
+            (2, "SELECT (SELECT count(*) FROM visit) AS visit,"), (2, "       (SELECT count(*) FROM new_value)   AS new_value;"), (3, "SELECT count(*) FROM visit;"),
         ]
         case .twoUpdates: [
-            (1, "WITH a AS (UPDATE visita SET total = 1000"), (1, "           WHERE pagina = '/' RETURNING total),"), (2, "     b AS (UPDATE visita SET total = 2000"), (2, "           WHERE pagina = '/' RETURNING total)"),
-            (nil, "SELECT 'a', total FROM a UNION ALL"), (nil, "SELECT 'b', total FROM b;"), (3, "SELECT total FROM visita WHERE pagina = '/';"),
+            (1, "WITH a AS (UPDATE visit SET total = 1000"), (1, "           WHERE page = '/' RETURNING total),"), (2, "     b AS (UPDATE visit SET total = 2000"), (2, "           WHERE page = '/' RETURNING total)"),
+            (nil, "SELECT 'a', total FROM a UNION ALL"), (nil, "SELECT 'b', total FROM b;"), (3, "SELECT total FROM visit WHERE page = '/';"),
         ]
         }
     }
@@ -60,7 +60,7 @@ struct OneSnapshotFigure: View {
         switch (example, step) {
         case (_, 0): lang.t("The statement begins and takes one snapshot of the table. **Every part of it will read this one.**", "A instrução começa e tira uma foto da tabela. **Todas as partes vão ler esta.**")
         case (.insert, 1): lang.t("The CTE inserts `/promo`. The table has three rows; the snapshot still has two.", "O CTE insere `/promo`. A tabela tem três linhas; a foto continua com duas.")
-        case (.insert, 2): lang.t("The main query counts on the snapshot and finds **2**. It only learns of the new row from the `RETURNING`: `novo` has 1.", "A consulta principal conta pela foto e acha **2**. Só fica sabendo da linha nova pelo `RETURNING`: `novo` tem 1.")
+        case (.insert, 2): lang.t("The main query counts on the snapshot and finds **2**. It only learns of the new row from the `RETURNING`: `new_value` has 1.", "A consulta principal conta pela foto e acha **2**. Só fica sabendo da linha nova pelo `RETURNING`: `new_value` tem 1.")
         case (.insert, _): lang.t("The statement ends, with the foreign keys checked. The next command takes another snapshot and counts **3**.", "A instrução termina, com as chaves estrangeiras conferidas. O próximo comando tira outra foto e conta **3**.")
         case (.twoUpdates, 1): lang.t("`a` reads 120 in the snapshot and writes 1000 to the table.", "O `a` lê 120 na foto e grava 1000 na tabela.")
         case (.twoUpdates, 2): lang.t("`b` also reads 120 in the snapshot. When it goes to write, it finds the row already changed **by this same command**, and does nothing: no error, no row in the `RETURNING`.", "O `b` também lê 120 na foto. Na hora de gravar, acha a linha já mudada **por este mesmo comando**, e não faz nada: sem erro e sem linha no `RETURNING`.")

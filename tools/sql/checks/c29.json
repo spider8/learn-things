@@ -1,47 +1,47 @@
 {
  "c29-e3": {
   "cases": [
-   {"pt": "com um slot ativo que retém 5 GB", "en": "with an active slot retaining 5 GB", "setup": "INSERT INTO slots_foto VALUES ('standby_mg', 'physical', true, '58/E0000000', 'extended');"},
-   {"pt": "com um slot inativo que retém exatamente 1 GB", "en": "with an inactive slot retaining exactly 1 GB", "setup": "INSERT INTO slots_foto VALUES ('standby_ba', 'physical', false, '59/E0000000', 'reserved');"}
+   {"pt": "com um slot ativo que retém 5 GB", "en": "with an active slot retaining 5 GB", "setup": "INSERT INTO slots_snapshot VALUES ('standby_mg', 'physical', true, '58/E0000000', 'extended');"},
+   {"pt": "com um slot inativo que retém exatamente 1 GB", "en": "with an inactive slot retaining exactly 1 GB", "setup": "INSERT INTO slots_snapshot VALUES ('standby_ba', 'physical', false, '59/E0000000', 'reserved');"}
   ],
   "set": {"ordered": true},
   "rejects": [
-   "SELECT slot_name, slot_type, pg_wal_lsn_diff('5A/20000000', restart_lsn) AS retido FROM slots_foto WHERE pg_wal_lsn_diff('5A/20000000', restart_lsn) > 1024 ^ 3 ORDER BY retido DESC;",
-   "SELECT slot_name, slot_type, pg_wal_lsn_diff('5A/20000000', restart_lsn) AS retido FROM slots_foto WHERE NOT active AND pg_wal_lsn_diff('5A/20000000', restart_lsn) >= 1024 ^ 3 ORDER BY retido DESC;",
-   "SELECT slot_name, slot_type, pg_wal_lsn_diff('5A/20000000', restart_lsn) AS retido FROM slots_foto WHERE NOT active AND pg_wal_lsn_diff('5A/20000000', restart_lsn) > 1024 ^ 3 ORDER BY retido;",
-   "SELECT slot_name, slot_type, pg_wal_lsn_diff('5A/20000000', restart_lsn) AS retido FROM slots_foto WHERE NOT active AND pg_wal_lsn_diff('5A/20000000', restart_lsn) > 1024 ^ 3;"
+   "SELECT slot_name, slot_type, pg_wal_lsn_diff('5A/20000000', restart_lsn) AS retained FROM slots_snapshot WHERE pg_wal_lsn_diff('5A/20000000', restart_lsn) > 1024 ^ 3 ORDER BY retained DESC;",
+   "SELECT slot_name, slot_type, pg_wal_lsn_diff('5A/20000000', restart_lsn) AS retained FROM slots_snapshot WHERE NOT active AND pg_wal_lsn_diff('5A/20000000', restart_lsn) >= 1024 ^ 3 ORDER BY retained DESC;",
+   "SELECT slot_name, slot_type, pg_wal_lsn_diff('5A/20000000', restart_lsn) AS retained FROM slots_snapshot WHERE NOT active AND pg_wal_lsn_diff('5A/20000000', restart_lsn) > 1024 ^ 3 ORDER BY retained;",
+   "SELECT slot_name, slot_type, pg_wal_lsn_diff('5A/20000000', restart_lsn) AS retained FROM slots_snapshot WHERE NOT active AND pg_wal_lsn_diff('5A/20000000', restart_lsn) > 1024 ^ 3;"
   ],
-  "accepts": ["WITH r AS (SELECT slot_name, slot_type, active, pg_lsn '5A/20000000' - restart_lsn AS bytes FROM slots_foto)\nSELECT slot_name, slot_type, bytes FROM r WHERE active = false AND bytes > 1073741824 ORDER BY bytes DESC;"]
+  "accepts": ["WITH r AS (SELECT slot_name, slot_type, active, pg_lsn '5A/20000000' - restart_lsn AS bytes FROM slots_snapshot)\nSELECT slot_name, slot_type, bytes FROM r WHERE active = false AND bytes > 1073741824 ORDER BY bytes DESC;"]
  },
  "c29-e5": {
-  "cases": [{"pt": "depois do COMMIT, na transação seguinte da mesma conexão", "en": "after the COMMIT, in the next transaction on the same connection", "setup": "BEGIN;", "verify": "COMMIT;\nSELECT current_setting('synchronous_commit') AS modo;\nRESET synchronous_commit;"}],
-  "set": {"verify": "SELECT current_setting('synchronous_commit') AS modo,\n       (SELECT count(*) FROM eventos_sem_pk WHERE tipo = 'heartbeat' AND quando = '2025-11-03 12:00-03') AS heartbeats,\n       (SELECT count(*) FROM eventos_sem_pk) AS eventos;"},
+  "cases": [{"pt": "depois do COMMIT, na transação seguinte da mesma conexão", "en": "after the COMMIT, in the next transaction on the same connection", "setup": "BEGIN;", "verify": "COMMIT;\nSELECT current_setting('synchronous_commit') AS mode;\nRESET synchronous_commit;"}],
+  "set": {"verify": "SELECT current_setting('synchronous_commit') AS mode,\n       (SELECT count(*) FROM events_without_pk WHERE type = 'heartbeat' AND happened_at = '2025-11-03 12:00-03') AS heartbeats,\n       (SELECT count(*) FROM events_without_pk) AS events;"},
   "rejects": [
-   "SET synchronous_commit = off;\nINSERT INTO eventos_sem_pk (quando, tipo) VALUES ('2025-11-03 12:00-03', 'heartbeat');",
-   "SET SESSION synchronous_commit TO off;\nINSERT INTO eventos_sem_pk (quando, tipo) VALUES ('2025-11-03 12:00-03', 'heartbeat');",
-   "SELECT set_config('synchronous_commit', 'off', false);\nINSERT INTO eventos_sem_pk (quando, tipo) VALUES ('2025-11-03 12:00-03', 'heartbeat');",
-   "INSERT INTO eventos_sem_pk (quando, tipo) VALUES ('2025-11-03 12:00-03', 'heartbeat');",
-   "SET LOCAL synchronous_commit = off;\nINSERT INTO eventos_sem_pk (quando, tipo) VALUES ('2025-11-03 12:00+00', 'heartbeat');"
+   "SET synchronous_commit = off;\nINSERT INTO events_without_pk (happened_at, type) VALUES ('2025-11-03 12:00-03', 'heartbeat');",
+   "SET SESSION synchronous_commit TO off;\nINSERT INTO events_without_pk (happened_at, type) VALUES ('2025-11-03 12:00-03', 'heartbeat');",
+   "SELECT set_config('synchronous_commit', 'off', false);\nINSERT INTO events_without_pk (happened_at, type) VALUES ('2025-11-03 12:00-03', 'heartbeat');",
+   "INSERT INTO events_without_pk (happened_at, type) VALUES ('2025-11-03 12:00-03', 'heartbeat');",
+   "SET LOCAL synchronous_commit = off;\nINSERT INTO events_without_pk (happened_at, type) VALUES ('2025-11-03 12:00+00', 'heartbeat');"
   ],
   "accepts": [
-   "BEGIN;\nSET LOCAL synchronous_commit TO 'off';\nINSERT INTO eventos_sem_pk (quando, tipo) VALUES ('2025-11-03 12:00-03', 'heartbeat');\nCOMMIT;",
-   "SELECT set_config('synchronous_commit', 'off', true);\nINSERT INTO c29.eventos_sem_pk SELECT timestamptz '2025-11-03 15:00+00', 'heartbeat';"
+   "BEGIN;\nSET LOCAL synchronous_commit TO 'off';\nINSERT INTO events_without_pk (happened_at, type) VALUES ('2025-11-03 12:00-03', 'heartbeat');\nCOMMIT;",
+   "SELECT set_config('synchronous_commit', 'off', true);\nINSERT INTO c29.events_without_pk SELECT timestamptz '2025-11-03 15:00+00', 'heartbeat';"
   ]
  },
  "c29-e8": {
   "accepts": [
-   "CREATE UNIQUE INDEX etiquetas_codigo_idx ON c29.etiquetas USING btree (codigo DESC); ALTER TABLE c29.etiquetas REPLICA IDENTITY USING INDEX etiquetas_codigo_idx;",
-   "ALTER TABLE etiquetas ADD CONSTRAINT etiquetas_codigo_idx UNIQUE (codigo); ALTER TABLE etiquetas REPLICA IDENTITY USING INDEX etiquetas_codigo_idx;"
+   "CREATE UNIQUE INDEX labels_code_idx ON c29.labels USING btree (code DESC); ALTER TABLE c29.labels REPLICA IDENTITY USING INDEX labels_code_idx;",
+   "ALTER TABLE labels ADD CONSTRAINT labels_code_idx UNIQUE (code); ALTER TABLE labels REPLICA IDENTITY USING INDEX labels_code_idx;"
   ]
  },
  "c29-e14": {
-  "cases": [{"pt": "com mais uma sequência que nunca foi usada", "en": "with one more sequence that was never used", "setup": "CREATE SEQUENCE c29.remessas;"}],
+  "cases": [{"pt": "com mais uma sequência que nunca foi usada", "en": "with one more sequence that was never used", "setup": "CREATE SEQUENCE c29.consignments;"}],
   "rejects": [
-   "SELECT format('SELECT setval(%L, %s, true);', schemaname || '.' || sequencename, last_value) AS comando FROM pg_sequences WHERE schemaname = 'c29' ORDER BY sequencename;",
-   "CREATE SEQUENCE c29.protocolos;\nSELECT format('SELECT setval(%L, %s, true);', schemaname || '.' || sequencename, last_value) AS comando FROM pg_sequences WHERE schemaname = 'c29' ORDER BY sequencename;",
-   "CREATE SEQUENCE c29.protocolos;\nSELECT format('SELECT setval(%L, %s, true);', schemaname || '.' || sequencename, last_value) AS comando FROM pg_sequences WHERE schemaname = 'c29' AND sequencename <> 'protocolos' ORDER BY sequencename;"
+   "SELECT format('SELECT setval(%L, %s, true);', schemaname || '.' || sequencename, last_value) AS command FROM pg_sequences WHERE schemaname = 'c29' ORDER BY sequencename;",
+   "CREATE SEQUENCE c29.protocols;\nSELECT format('SELECT setval(%L, %s, true);', schemaname || '.' || sequencename, last_value) AS command FROM pg_sequences WHERE schemaname = 'c29' ORDER BY sequencename;",
+   "CREATE SEQUENCE c29.protocols;\nSELECT format('SELECT setval(%L, %s, true);', schemaname || '.' || sequencename, last_value) AS command FROM pg_sequences WHERE schemaname = 'c29' AND sequencename <> 'protocolos' ORDER BY sequencename;"
   ],
-  "accepts": ["CREATE SEQUENCE c29.protocolos;\nSELECT 'SELECT setval(''' || s.schemaname || '.' || s.sequencename || ''', ' || s.last_value || ', true);'\nFROM pg_sequences s\nWHERE s.schemaname = 'c29' AND s.last_value IS NOT NULL\nORDER BY s.sequencename;"]
+  "accepts": ["CREATE SEQUENCE c29.protocols;\nSELECT 'SELECT setval(''' || s.schemaname || '.' || s.sequencename || ''', ' || s.last_value || ', true);'\nFROM pg_sequences s\nWHERE s.schemaname = 'c29' AND s.last_value IS NOT NULL\nORDER BY s.sequencename;"]
  },
  "c29-e15": {
   "cases": [
@@ -49,24 +49,24 @@
    {"pt": "num servidor em recuperação", "en": "on a server in recovery", "setup": "ALTER FUNCTION pg_catalog.pg_is_in_recovery() RENAME TO pg_is_in_recovery_original;\nCREATE FUNCTION pg_catalog.pg_is_in_recovery() RETURNS boolean LANGUAGE sql VOLATILE AS 'SELECT true';"}
   ],
   "rejects": [
-   "SELECT true AS aceita_escrita;",
-   "SELECT NOT pg_is_in_recovery() AS aceita_escrita;",
-   "SELECT current_setting('default_transaction_read_only') = 'off' AS aceita_escrita;",
-   "SELECT NOT pg_is_in_recovery() OR current_setting('default_transaction_read_only') = 'off' AS aceita_escrita;"
+   "SELECT true AS accepts_write;",
+   "SELECT NOT pg_is_in_recovery() AS accepts_write;",
+   "SELECT current_setting('default_transaction_read_only') = 'off' AS accepts_write;",
+   "SELECT NOT pg_is_in_recovery() OR current_setting('default_transaction_read_only') = 'off' AS accepts_write;"
   ],
   "accepts": [
-   "SELECT NOT (pg_catalog.pg_is_in_recovery() OR current_setting('default_transaction_read_only')::boolean) AS aceita_escrita;",
-   "SELECT CASE WHEN pg_is_in_recovery() THEN false ELSE (SELECT setting = 'off' FROM pg_settings WHERE name = 'default_transaction_read_only') END AS aceita_escrita;"
+   "SELECT NOT (pg_catalog.pg_is_in_recovery() OR current_setting('default_transaction_read_only')::boolean) AS accepts_write;",
+   "SELECT CASE WHEN pg_is_in_recovery() THEN false ELSE (SELECT setting = 'off' FROM pg_settings WHERE name = 'default_transaction_read_only') END AS accepts_write;"
   ]
  },
  "c29-e10": {
-  "expectOn": "cannot update table \"clientes_rep\"",
+  "expectOn": "cannot update table \"customers_rep\"",
   "rejects": [
-   "SELECT DISTINCT nome FROM public.clientes ORDER BY id;"
+   "SELECT DISTINCT name FROM public.customers ORDER BY id;"
   ],
   "accepts": [
-   "CREATE PUBLICATION minha FOR TABLE clientes_rep (nome, email); UPDATE clientes_rep SET nome = 'Outro' WHERE id = 1;",
-   "CREATE PUBLICATION p FOR TABLE ONLY c29.clientes_rep (nome, email) WITH (publish = 'insert, update, delete, truncate'); UPDATE clientes_rep SET email = 'x';"
+   "CREATE PUBLICATION minha FOR TABLE customers_rep (name, email); UPDATE customers_rep SET name = 'Outro' WHERE id = 1;",
+   "CREATE PUBLICATION p FOR TABLE ONLY c29.customers_rep (name, email) WITH (publish = 'insert, update, delete, truncate'); UPDATE customers_rep SET email = 'x';"
   ]
  },
  "c29-e9": {
@@ -74,20 +74,20 @@
    {
     "pt": "com uma publicação só de INSERT que tem a tabela sem chave",
     "en": "with an INSERT-only publication that includes the table without a key",
-    "setup": "CREATE PUBLICATION c29_so_insert FOR TABLE eventos_sem_pk WITH (publish = 'insert');"
+    "setup": "CREATE PUBLICATION c29_insert_only FOR TABLE events_without_pk WITH (publish = 'insert');"
    },
    {
     "pt": "com uma tabela de chave primária e REPLICA IDENTITY NOTHING",
     "en": "with a table that has a primary key and REPLICA IDENTITY NOTHING",
-    "setup": "ALTER TABLE contas REPLICA IDENTITY NOTHING;"
+    "setup": "ALTER TABLE accounts REPLICA IDENTITY NOTHING;"
    }
   ],
   "rejects": [
-   "SELECT pt.pubname, pt.tablename::text AS tabela FROM pg_publication_tables pt JOIN pg_publication p ON p.pubname = pt.pubname JOIN pg_class c ON c.oid = format('%I.%I', pt.schemaname, pt.tablename)::regclass WHERE c.relreplident = 'n' OR (c.relreplident = 'd' AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.oid AND i.indisprimary));",
-   "SELECT pt.pubname, pt.tablename::text AS tabela FROM pg_publication_tables pt JOIN pg_publication p ON p.pubname = pt.pubname JOIN pg_class c ON c.oid = format('%I.%I', pt.schemaname, pt.tablename)::regclass WHERE (p.pubupdate OR p.pubdelete) AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.oid AND i.indisprimary);"
+   "SELECT pt.pubname, pt.tablename::text AS table_name FROM pg_publication_tables pt JOIN pg_publication p ON p.pubname = pt.pubname JOIN pg_class c ON c.oid = format('%I.%I', pt.schemaname, pt.tablename)::regclass WHERE c.relreplident = 'n' OR (c.relreplident = 'd' AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.oid AND i.indisprimary));",
+   "SELECT pt.pubname, pt.tablename::text AS table_name FROM pg_publication_tables pt JOIN pg_publication p ON p.pubname = pt.pubname JOIN pg_class c ON c.oid = format('%I.%I', pt.schemaname, pt.tablename)::regclass WHERE (p.pubupdate OR p.pubdelete) AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.oid AND i.indisprimary);"
   ],
   "accepts": [
-   "SELECT p.pubname, c.relname::text AS tabela FROM pg_publication p JOIN pg_publication_rel pr ON pr.prpubid = p.oid JOIN pg_class c ON c.oid = pr.prrelid WHERE (p.pubdelete OR p.pubupdate) AND (c.relreplident = 'n' OR c.relreplident = 'd' AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.oid AND i.indisprimary));"
+   "SELECT p.pubname, c.relname::text AS table_name FROM pg_publication p JOIN pg_publication_rel pr ON pr.prpubid = p.oid JOIN pg_class c ON c.oid = pr.prrelid WHERE (p.pubdelete OR p.pubupdate) AND (c.relreplident = 'n' OR c.relreplident = 'd' AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.oid AND i.indisprimary));"
   ]
  }
 }

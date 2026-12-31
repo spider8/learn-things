@@ -4,22 +4,22 @@
    {
     "pt": "com livros de 96, 350 e 1200 páginas",
     "en": "with books of 96, 350 and 1200 pages",
-    "setup": "UPDATE produtos SET atributos = atributos || '{\"paginas\": 1200}' WHERE id = 25;\nUPDATE produtos SET atributos = atributos || '{\"paginas\": 96}' WHERE id = 28;\nUPDATE produtos SET atributos = atributos || '{\"paginas\": 350}' WHERE id = 29;"
+    "setup": "UPDATE products SET attributes = attributes || '{\"pages\": 1200}' WHERE id = 25;\nUPDATE products SET attributes = attributes || '{\"pages\": 96}' WHERE id = 28;\nUPDATE products SET attributes = attributes || '{\"pages\": 350}' WHERE id = 29;"
    },
    {
     "pt": "com um produto de 400 páginas que não tem autor",
     "en": "with a 400-page product that has no author",
-    "setup": "UPDATE produtos SET atributos = atributos || '{\"paginas\": 400}' WHERE id = 32;"
+    "setup": "UPDATE products SET attributes = attributes || '{\"pages\": 400}' WHERE id = 32;"
    }
   ],
   "rejects": [
-   "SELECT nome, atributos ->> 'autor' AS autor, (atributos ->> 'paginas')::int AS paginas FROM produtos WHERE atributos ? 'autor' AND atributos ->> 'paginas' > '350';",
-   "SELECT nome, atributos ->> 'autor' AS autor, (atributos ->> 'paginas')::int AS paginas FROM produtos WHERE atributos ? 'autor' AND (atributos ->> 'paginas')::int >= 350;",
-   "SELECT nome, atributos ->> 'autor' AS autor, (atributos ->> 'paginas')::int AS paginas FROM produtos WHERE (atributos ->> 'paginas')::int > 350;"
+   "SELECT name, attributes ->> 'author' AS author, (attributes ->> 'pages')::int AS pages FROM products WHERE attributes ? 'author' AND attributes ->> 'pages' > '350';",
+   "SELECT name, attributes ->> 'author' AS author, (attributes ->> 'pages')::int AS pages FROM products WHERE attributes ? 'author' AND (attributes ->> 'pages')::int >= 350;",
+   "SELECT name, attributes ->> 'author' AS author, (attributes ->> 'pages')::int AS pages FROM products WHERE (attributes ->> 'pages')::int > 350;"
   ],
   "accepts": [
-   "SELECT nome, atributos ->> 'autor' AS autor, (atributos ->> 'paginas')::int AS paginas FROM produtos WHERE atributos ->> 'autor' IS NOT NULL AND (atributos -> 'paginas')::int > 350;",
-   "WITH livros AS (SELECT nome, atributos ->> 'autor' AS autor, (atributos ->> 'paginas')::numeric::int AS paginas FROM produtos WHERE jsonb_exists(atributos, 'autor')) SELECT * FROM livros WHERE paginas > 350;"
+   "SELECT name, attributes ->> 'author' AS author, (attributes ->> 'pages')::int AS pages FROM products WHERE attributes ->> 'author' IS NOT NULL AND (attributes -> 'pages')::int > 350;",
+   "WITH books AS (SELECT name, attributes ->> 'author' AS author, (attributes ->> 'pages')::numeric::int AS pages FROM products WHERE jsonb_exists(attributes, 'author')) SELECT * FROM books WHERE pages > 350;"
   ]
  },
  "c10-e7": {
@@ -27,16 +27,16 @@
    {
     "pt": "com três itens no pedido 12",
     "en": "with three items in order 12",
-    "setup": "DELETE FROM itens_pedido WHERE pedido_id = 12;\nINSERT INTO itens_pedido (pedido_id, produto_id, quantidade, preco_unitario) VALUES (12, 9, 1, 3999), (12, 30, 1, 2499), (12, 2, 3, 5499);"
+    "setup": "DELETE FROM order_items WHERE order_id = 12;\nINSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES (12, 9, 1, 3999), (12, 30, 1, 2499), (12, 2, 3, 5499);"
    }
   ],
   "rejects": [
-   "SELECT jsonb_build_object('id', p.id, 'status', p.status, 'itens', (SELECT jsonb_agg(jsonb_build_object('produto_id', produto_id, 'quantidade', quantidade) ORDER BY produto_id DESC) FROM itens_pedido i WHERE i.pedido_id = p.id)) AS doc FROM pedidos p WHERE p.id = 12;",
-   "SELECT jsonb_build_object('id', p.id, 'status', p.status, 'itens', (SELECT jsonb_agg(jsonb_build_object('produto_id', produto_id, 'quantidade', quantidade)) FROM itens_pedido i WHERE i.pedido_id = p.id)) AS doc FROM pedidos p WHERE p.id = 12;",
-   "SELECT jsonb_build_object('id', p.id, 'status', p.status, 'itens', (SELECT jsonb_agg(jsonb_build_object('produto_id', produto_id, 'quantidade', quantidade) ORDER BY quantidade) FROM itens_pedido i WHERE i.pedido_id = p.id)) AS doc FROM pedidos p WHERE p.id = 12;"
+   "SELECT jsonb_build_object('id', p.id, 'status', p.status, 'items', (SELECT jsonb_agg(jsonb_build_object('product_id', product_id, 'quantity', quantity) ORDER BY product_id DESC) FROM order_items i WHERE i.order_id = p.id)) AS doc FROM orders p WHERE p.id = 12;",
+   "SELECT jsonb_build_object('id', p.id, 'status', p.status, 'items', (SELECT jsonb_agg(jsonb_build_object('product_id', product_id, 'quantity', quantity)) FROM order_items i WHERE i.order_id = p.id)) AS doc FROM orders p WHERE p.id = 12;",
+   "SELECT jsonb_build_object('id', p.id, 'status', p.status, 'items', (SELECT jsonb_agg(jsonb_build_object('product_id', product_id, 'quantity', quantity) ORDER BY quantity) FROM order_items i WHERE i.order_id = p.id)) AS doc FROM orders p WHERE p.id = 12;"
   ],
   "accepts": [
-   "SELECT to_jsonb(t) AS doc FROM (SELECT p.id, p.status, jsonb_agg(jsonb_build_object('quantidade', i.quantidade, 'produto_id', i.produto_id) ORDER BY i.produto_id) AS itens FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id WHERE p.id = 12 GROUP BY p.id) t;"
+   "SELECT to_jsonb(t) AS doc FROM (SELECT p.id, p.status, jsonb_agg(jsonb_build_object('quantity', i.quantity, 'product_id', i.product_id) ORDER BY i.product_id) AS items FROM orders p JOIN order_items i ON i.order_id = p.id WHERE p.id = 12 GROUP BY p.id) t;"
   ]
  },
  "c10-e15": {
@@ -44,7 +44,7 @@
    {
     "pt": "com uma pergunta que só fala de Pix e outra que só fala de boleto",
     "en": "with one question that only mentions Pix and another that only mentions boleto",
-    "setup": "INSERT INTO faq (id, pergunta, resposta) VALUES (12, 'Posso pagar com Pix?', 'Sim, a qualquer hora.'), (13, 'Perdi o prazo de pagamento, e agora?', 'Emita um novo boleto na área do cliente.');"
+    "setup": "INSERT INTO faq (id, question, reply) VALUES (12, 'Posso pagar com Pix?', 'Sim, a qualquer hora.'), (13, 'Perdi o prazo de pagamento, e agora?', 'Emita um novo boleto na área do cliente.');"
    }
   ],
   "set": {
@@ -57,28 +57,28 @@
    ]
   },
   "rejects": [
-   "SELECT id, pergunta FROM faq WHERE to_tsvector('portuguese', pergunta || ' ' || resposta) @@ websearch_to_tsquery('portuguese', 'boleto pix');",
-   "SELECT id, pergunta FROM faq WHERE to_tsvector('portuguese', pergunta || ' ' || resposta) @@ websearch_to_tsquery('portuguese', 'boleto');",
-   "SELECT id, pergunta FROM faq WHERE to_tsvector('portuguese', resposta) @@ websearch_to_tsquery('portuguese', 'boleto or pix');",
-   "SELECT id, pergunta FROM faq WHERE to_tsvector('portuguese', pergunta) @@ websearch_to_tsquery('portuguese', 'boleto or pix');",
-   "SELECT id, pergunta FROM faq WHERE pergunta || ' ' || resposta ILIKE '%boleto%' OR pergunta || ' ' || resposta ILIKE '%pix%';"
+   "SELECT id, question FROM faq WHERE to_tsvector('portuguese', question || ' ' || reply) @@ websearch_to_tsquery('portuguese', 'boleto pix');",
+   "SELECT id, question FROM faq WHERE to_tsvector('portuguese', question || ' ' || reply) @@ websearch_to_tsquery('portuguese', 'boleto');",
+   "SELECT id, question FROM faq WHERE to_tsvector('portuguese', reply) @@ websearch_to_tsquery('portuguese', 'boleto or pix');",
+   "SELECT id, question FROM faq WHERE to_tsvector('portuguese', question) @@ websearch_to_tsquery('portuguese', 'boleto or pix');",
+   "SELECT id, question FROM faq WHERE question || ' ' || reply ILIKE '%boleto%' OR question || ' ' || reply ILIKE '%pix%';"
   ],
   "accepts": [
-   "SELECT id, pergunta FROM faq WHERE to_tsvector('portuguese', concat_ws(' ', resposta, pergunta)) @@ websearch_to_tsquery('portuguese', 'Pix OR Boleto');",
-   "SELECT id, pergunta FROM faq WHERE to_tsvector('portuguese', pergunta) || to_tsvector('portuguese', resposta) @@ (websearch_to_tsquery('portuguese', 'boleto') || websearch_to_tsquery('portuguese', 'pix'));"
+   "SELECT id, question FROM faq WHERE to_tsvector('portuguese', concat_ws(' ', reply, question)) @@ websearch_to_tsquery('portuguese', 'Pix OR Boleto');",
+   "SELECT id, question FROM faq WHERE to_tsvector('portuguese', question) || to_tsvector('portuguese', reply) @@ (websearch_to_tsquery('portuguese', 'boleto') || websearch_to_tsquery('portuguese', 'pix'));"
   ]
  },
  "c10-e5": {
-  "expectOn": "column \"atributos\" of relation \"produtos\"",
+  "expectOn": "column \"attributes\" of relation \"products\"",
   "expectIn": [
    "\\bjsonb_set\\s*\\("
   ],
   "rejects": [
-   "UPDATE produtos SET atributos = NULL WHERE id = 2;"
+   "UPDATE products SET attributes = NULL WHERE id = 2;"
   ],
   "accepts": [
-   "UPDATE produtos SET atributos = jsonb_set(atributos, ARRAY['garantia'], (NULL::text)::jsonb, true);",
-   "UPDATE produtos SET atributos = jsonb_set(atributos, '{garantia}', (SELECT to_jsonb(NULL::int))) WHERE id = 1;"
+   "UPDATE products SET attributes = jsonb_set(attributes, ARRAY['garantia'], (NULL::text)::jsonb, true);",
+   "UPDATE products SET attributes = jsonb_set(attributes, '{garantia}', (SELECT to_jsonb(NULL::int))) WHERE id = 1;"
   ]
  },
  "c10-e22": {
@@ -87,48 +87,48 @@
    "\\binsert\\b"
   ],
   "rejects": [
-   "INSERT INTO reservas VALUES (20, 2, 'Você', '[2025-03-10 11:00-03, 2025-03-10 11:30-03)');"
+   "INSERT INTO bookings VALUES (20, 2, 'Você', '[2025-03-10 11:00-03, 2025-03-10 11:30-03)');"
   ],
   "accepts": [
-   "INSERT INTO reservas VALUES (20, 2, 'Você', '[2025-03-10 11:00-03, 2025-03-10 12:30-03]');",
-   "INSERT INTO reservas SELECT 20, 2, 'x', tstzrange('2025-03-10 11:00-03', '2025-03-10 12:30-03');"
+   "INSERT INTO bookings VALUES (20, 2, 'Você', '[2025-03-10 11:00-03, 2025-03-10 12:30-03]');",
+   "INSERT INTO bookings SELECT 20, 2, 'x', tstzrange('2025-03-10 11:00-03', '2025-03-10 12:30-03');"
   ]
  },
  "c10-e10": {
   "rejects": [
-   "CREATE INDEX ON eventos USING gin (doc jsonb_path_ops);",
-   "CREATE INDEX ON eventos (id) WHERE doc ? 'valor';"
+   "CREATE INDEX ON events USING gin (doc jsonb_path_ops);",
+   "CREATE INDEX ON events (id) WHERE doc ? 'value';"
   ],
   "accepts": [
-   "CREATE INDEX ON eventos (id) WHERE doc ? 'flags';",
-   "CREATE INDEX ON eventos ((doc ? 'flags'));"
+   "CREATE INDEX ON events (id) WHERE doc ? 'flags';",
+   "CREATE INDEX ON events ((doc ? 'flags'));"
   ]
  },
  "c10-e14": {
   "rejects": [
-   "CREATE INDEX ON artigos (tags);"
+   "CREATE INDEX ON articles (tags);"
   ],
   "accepts": [
-   "CREATE INDEX ON artigos (id) WHERE tags @> '{destaque,postgres}';",
-   "CREATE INDEX ON artigos USING gin (tags array_ops);"
+   "CREATE INDEX ON articles (id) WHERE tags @> '{destaque,postgres}';",
+   "CREATE INDEX ON articles USING gin (tags array_ops);"
   ]
  },
  "c10-e18": {
   "rejects": [
-   "CREATE INDEX ON artigos USING gin (to_tsvector('simple', corpo));"
+   "CREATE INDEX ON articles USING gin (to_tsvector('simple', body));"
   ],
   "accepts": [
-   "CREATE INDEX ON artigos USING gist (to_tsvector('portuguese', corpo));",
-   "CREATE INDEX ON artigos USING gin (to_tsvector('portuguese'::regconfig, corpo));"
+   "CREATE INDEX ON articles USING gist (to_tsvector('portuguese', body));",
+   "CREATE INDEX ON articles USING gin (to_tsvector('portuguese'::regconfig, body));"
   ]
  },
  "c10-e20": {
   "rejects": [
-   "CREATE INDEX ON pessoas (nome);"
+   "CREATE INDEX ON people (name);"
   ],
   "accepts": [
-   "CREATE INDEX ON pessoas USING gist (nome gist_trgm_ops);",
-   "CREATE INDEX ON pessoas (id) INCLUDE (nome) WHERE nome ILIKE '%quintan%';"
+   "CREATE INDEX ON people USING gist (name gist_trgm_ops);",
+   "CREATE INDEX ON people (id) INCLUDE (name) WHERE name ILIKE '%quintan%';"
   ]
  },
  "c10-e1": {
@@ -136,23 +136,23 @@
    {
     "pt": "com o empate gravado na tabela na ordem inversa dos ids",
     "en": "with the tie stored in the table in reverse id order",
-    "setup": "UPDATE produtos SET atributos = atributos || '{\"ram_gb\": 16}' WHERE id = 3;\nUPDATE produtos SET atributos = atributos || '{\"ram_gb\": 16}' WHERE id = 2;\nUPDATE produtos SET atributos = atributos || '{\"ram_gb\": 16}' WHERE id = 1;"
+    "setup": "UPDATE products SET attributes = attributes || '{\"ram_gb\": 16}' WHERE id = 3;\nUPDATE products SET attributes = attributes || '{\"ram_gb\": 16}' WHERE id = 2;\nUPDATE products SET attributes = attributes || '{\"ram_gb\": 16}' WHERE id = 1;"
    }
   ],
   "rejects": [
-   "SELECT nome, (atributos ->> 'ram_gb')::int AS ram_gb\nFROM produtos\nWHERE atributos ? 'ram_gb'\nORDER BY ram_gb DESC;"
+   "SELECT name, (attributes ->> 'ram_gb')::int AS ram_gb\nFROM products\nWHERE attributes ? 'ram_gb'\nORDER BY ram_gb DESC;"
   ]
  },
  "c10-e4": {
   "accepts": [
-   "UPDATE produtos SET atributos = atributos - 'cor' WHERE atributos ? 'cor'; UPDATE produtos SET atributos = jsonb_set(atributos, '{garantia_meses}', '12') WHERE atributos ->> 'marca' = 'Orion';",
-   "UPDATE produtos SET atributos['garantia_meses'] = '12' WHERE atributos['marca'] = '\"Orion\"'; UPDATE produtos SET atributos = atributos #- '{cor}';"
+   "UPDATE products SET attributes = attributes - 'color' WHERE attributes ? 'color'; UPDATE products SET attributes = jsonb_set(attributes, '{warranty_months}', '12') WHERE attributes ->> 'brand' = 'Orion';",
+   "UPDATE products SET attributes['warranty_months'] = '12' WHERE attributes['brand'] = '\"Orion\"'; UPDATE products SET attributes = attributes #- '{color}';"
   ]
  },
  "c10-e11": {
   "accepts": [
-   "CREATE INDEX ON eventos (((doc ->> 'usuario')::int)) INCLUDE (id);",
-   "CREATE INDEX ON eventos (((doc ->> 'usuario')::int), id);"
+   "CREATE INDEX ON events (((doc ->> 'user_account')::int)) INCLUDE (id);",
+   "CREATE INDEX ON events (((doc ->> 'user_account')::int), id);"
   ]
  },
  "c10-e16": {
@@ -160,11 +160,11 @@
    {
     "pt": "com duas perguntas iguais",
     "en": "with two identical questions",
-    "setup": "INSERT INTO faq (id, pergunta, resposta) VALUES\n  (13, 'A entrega atrasou?', 'Veja o rastreamento.'), (12, 'A entrega atrasou?', 'Veja o rastreamento.');"
+    "setup": "INSERT INTO faq (id, question, reply) VALUES\n  (13, 'A entrega atrasou?', 'Veja o rastreamento.'), (12, 'A entrega atrasou?', 'Veja o rastreamento.');"
    }
   ],
   "rejects": [
-   "SELECT id, round(ts_rank(v, q)::numeric, 4) AS rank\nFROM faq,\n     LATERAL (SELECT setweight(to_tsvector('portuguese', pergunta), 'A') ||\n                     setweight(to_tsvector('portuguese', resposta), 'B') AS v) AS d,\n     websearch_to_tsquery('portuguese', 'entrega or rastreamento') AS q\nWHERE v @@ q\nORDER BY rank DESC;"
+   "SELECT id, round(ts_rank(v, q)::numeric, 4) AS rank\nFROM faq,\n     LATERAL (SELECT setweight(to_tsvector('portuguese', question), 'A') ||\n                     setweight(to_tsvector('portuguese', reply), 'B') AS v) AS d,\n     websearch_to_tsquery('portuguese', 'entrega or rastreamento') AS q\nWHERE v @@ q\nORDER BY rank DESC;"
   ]
  },
  "c10-e19": {
@@ -172,17 +172,17 @@
    {
     "pt": "com dois produtos igualmente parecidos",
     "en": "with two equally similar products",
-    "setup": "UPDATE produtos SET nome = 'Fritadeira grande' WHERE id = 17;\nUPDATE produtos SET nome = 'Fritadeira pequena' WHERE id = 16;"
+    "setup": "UPDATE products SET name = 'Fritadeira grande' WHERE id = 17;\nUPDATE products SET name = 'Fritadeira pequena' WHERE id = 16;"
    }
   ],
   "rejects": [
-   "SELECT nome FROM produtos ORDER BY word_similarity('fritadeira', nome) DESC LIMIT 1;"
+   "SELECT name FROM products ORDER BY word_similarity('fritadeira', name) DESC LIMIT 1;"
   ]
  },
  "c10-e24": {
   "accepts": [
-   "ALTER TABLE produtos ADD paginas int GENERATED ALWAYS AS (CAST(atributos ->> 'paginas' AS integer)) STORED; CREATE INDEX ON produtos (paginas) WHERE paginas IS NOT NULL;",
-   "ALTER TABLE produtos ADD COLUMN paginas integer GENERATED ALWAYS AS ((atributos -> 'paginas')::int) STORED; CREATE INDEX por_paginas ON produtos (paginas DESC, id);"
+   "ALTER TABLE products ADD pages int GENERATED ALWAYS AS (CAST(attributes ->> 'pages' AS integer)) STORED; CREATE INDEX ON products (pages) WHERE pages IS NOT NULL;",
+   "ALTER TABLE products ADD COLUMN pages integer GENERATED ALWAYS AS ((attributes -> 'pages')::int) STORED; CREATE INDEX by_pages ON products (pages DESC, id);"
   ]
  }
 }

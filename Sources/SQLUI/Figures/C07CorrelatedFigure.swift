@@ -22,7 +22,7 @@ struct CorrelatedFigure: View {
                 VStack(spacing: 14) {
                     QueryLines(query, lit: [now.running ? 1 : now.outer == nil ? -1 : 0])
                     SideBySide(minimum: 600) {
-                        panel(lang.t("outer: `produtos p`", "de fora: `produtos p`"), RowInk.left) { outer(sketch, now) }
+                        panel(lang.t("outer: `products p`", "de fora: `products p`"), RowInk.left) { outer(sketch, now) }
                         panel(inside(now), RowInk.work) { inner(now) }
                     }
                     HStack(spacing: 24) {
@@ -37,9 +37,9 @@ struct CorrelatedFigure: View {
 
     private var query: [(part: Int?, text: String)] {
         switch mode {
-        case .correlated: [(0, "SELECT p.id FROM produtos p WHERE p.preco > ("), (1, "  SELECT avg(q.preco) FROM produtos q"), (1, "  WHERE q.categoria_id = p.categoria_id"), (0, ")")]
-        case .once: [(0, "SELECT p.id FROM produtos p WHERE p.preco > ("), (1, "  SELECT avg(q.preco) FROM produtos q"), (0, ")"), (nil, " ")]
-        case .grouped: [(0, "SELECT p.id FROM produtos p JOIN ("), (1, "  SELECT categoria_id, avg(preco) AS media"), (1, "  FROM produtos GROUP BY categoria_id"), (0, ") m USING (categoria_id) WHERE p.preco > m.media")]
+        case .correlated: [(0, "SELECT p.id FROM products p WHERE p.price > ("), (1, "  SELECT avg(q.price) FROM products q"), (1, "  WHERE q.category_id = p.category_id"), (0, ")")]
+        case .once: [(0, "SELECT p.id FROM products p WHERE p.price > ("), (1, "  SELECT avg(q.price) FROM products q"), (0, ")"), (nil, " ")]
+        case .grouped: [(0, "SELECT p.id FROM products p JOIN ("), (1, "  SELECT category_id, avg(price) AS average"), (1, "  FROM products GROUP BY category_id"), (0, ") m USING (category_id) WHERE p.price > m.average")]
         }
     }
 
@@ -75,8 +75,8 @@ struct CorrelatedFigure: View {
 
     private func inside(_ now: CorrelatedSketch.Moment) -> String {
         guard mode == .correlated else { return mode == .once ? lang.t("inner: no reference to `p`", "de dentro: nada de `p`") : lang.t("inner: one average per category", "de dentro: uma média por categoria") }
-        guard let category = now.category else { return lang.t("inner: `q.categoria_id = p.categoria_id`", "de dentro: `q.categoria_id = p.categoria_id`") }
-        return lang.t("inner: `q.categoria_id = \(category)`", "de dentro: `q.categoria_id = \(category)`")
+        guard let category = now.category else { return lang.t("inner: `q.category_id = p.category_id`", "de dentro: `q.category_id = p.category_id`") }
+        return lang.t("inner: `q.category_id = \(category)`", "de dentro: `q.category_id = \(category)`")
     }
 
     @ViewBuilder
@@ -125,7 +125,7 @@ struct CorrelatedFigure: View {
         let now = sketch.moments[step], last = step == sketch.moments.count - 1
         if step == 0 {
             switch mode {
-            case .correlated: return lang.t("The inner query mentions `p.categoria_id`, which only exists once there is an outer row.", "A consulta de dentro cita `p.categoria_id`, que só existe quando há uma linha de fora.")
+            case .correlated: return lang.t("The inner query mentions `p.category_id`, which only exists once there is an outer row.", "A consulta de dentro cita `p.category_id`, que só existe quando há uma linha de fora.")
             case .once: return lang.t("Another question: above the **overall** average. The inner query doesn't mention `p`.", "Outra pergunta: acima da média **geral**. A consulta de dentro não cita `p`.")
             case .grouped: return lang.t("The same question as the correlated one, written with a `JOIN`.", "A mesma pergunta da correlacionada, escrita com `JOIN`.")
             }
@@ -147,7 +147,7 @@ struct CorrelatedFigure: View {
         switch mode {
         case .correlated: return (i > 0 && CorrelatedSketch.rows[i - 1].category == row.category
             ? lang.t("The category is \(row.category) again, and the inner query **runs again**. ", "A categoria é \(row.category) outra vez, e a de dentro **roda de novo**. ")
-            : lang.t("With \(row.category) in place of `p.categoria_id`, the inner query runs. ", "Com \(row.category) no lugar de `p.categoria_id`, a de dentro roda. ")) + verdict
+            : lang.t("With \(row.category) in place of `p.category_id`, the inner query runs. ", "Com \(row.category) no lugar de `p.category_id`, a de dentro roda. ")) + verdict
         case .once: return lang.t("The kept value is enough. ", "Basta o valor guardado. ") + verdict
         case .grouped: return lang.t("Looks up category \(row.category) in the small table. ", "Procura a categoria \(row.category) na tabelinha. ") + verdict
         }

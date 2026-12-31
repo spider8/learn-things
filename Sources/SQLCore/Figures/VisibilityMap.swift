@@ -19,7 +19,7 @@ public struct VisibilityMap: Equatable, Sendable {
         fresh = dead
     }
 
-    /// `mapa`, do capítulo 19: 2.000 linhas de dois `int`, 226 por página.
+    /// `map`, do capítulo 19: 2.000 linhas de dois `int`, 226 por página.
     public static let mapa = VisibilityMap(rows: Array(repeating: 226, count: 8) + [192], capacity: 226)
 
     /// O `Heap Fetches` de uma leitura agora: só dispensa o heap quem aponta para uma página all-visible.

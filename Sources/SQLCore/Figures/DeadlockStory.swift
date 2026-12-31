@@ -31,7 +31,7 @@ public struct DeadlockStory: Sendable {
     public init(_ order: Order, pause: Double, accounts: (String, String)) {
         let change = LockMode.row(.forNoKeyUpdate)
         func update(_ session: String, _ amount: String, _ account: Int) -> LockScript.Step {
-            .init(session, "UPDATE contas SET saldo = saldo \(amount) WHERE id = \(account)", .request([(account == 1 ? accounts.0 : accounts.1, change)]))
+            .init(session, "UPDATE accounts SET balance = balance \(amount) WHERE id = \(account)", .request([(account == 1 ? accounts.0 : accounts.1, change)]))
         }
         func detector(_ session: String) -> LockScript.Step { .init(session, "", .run) }
 

@@ -279,7 +279,7 @@ struct PlanInspector: View {
                         toggle("enable_indexscan", lang.t("Let planner use Index Scan", "Deixa o planner usar Index Scan"), $lab.settings.indexScan)
                     }
                     explanation(lang.t(
-                        "Applies only to this measurement (SET LOCAL). Disabling an enable_* flag does not forbid the node: since PostgreSQL 18, the planner picks the plan with the fewest disabled nodes, so it still uses one if there is no alternative. The loja tables are small, and with few pages a Seq Scan often wins even when an index exists.",
+                        "Applies only to this measurement (SET LOCAL). Disabling an enable_* flag does not forbid the node: since PostgreSQL 18, the planner picks the plan with the fewest disabled nodes, so it still uses one if there is no alternative. The store tables are small, and with few pages a Seq Scan often wins even when an index exists.",
                         "Valem só para a medição (SET LOCAL). Desligar um enable_* não proíbe o nó: desde o PostgreSQL 18, o planner fica com o plano que tem menos nós desligados, e ainda usa um deles se não houver outro caminho. As tabelas da loja são pequenas, e com poucas páginas o Seq Scan costuma ganhar mesmo havendo índice."
                     ))
                 }

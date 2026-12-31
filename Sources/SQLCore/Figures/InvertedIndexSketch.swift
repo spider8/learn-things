@@ -40,28 +40,28 @@ package struct InvertedIndexSketch: Sendable {
     package var dropped: [Int] { candidates.filter { !question.matches.contains($0) } }
 }
 
-/// Os documentos de `eventos` da figura do capítulo 10, com o que cada classe de operadores tira deles.
+/// Os documentos de `events` da figura do capítulo 10, com o que cada classe de operadores tira deles.
 package struct EventSketch: Sendable {
     package enum Class: String, CaseIterable, Sendable { case keysAndValues = "jsonb_ops", paths = "jsonb_path_ops" }
     package enum Ask: String, CaseIterable, Sendable {
-        case contains = #"doc @> '{"device": {"os": "ios"}}'"#, hasKey = "doc ? 'valor'", greater = "(doc ->> 'valor')::numeric > 5"
+        case contains = #"doc @> '{"device": {"os": "ios"}}'"#, hasKey = "doc ? 'value'", greater = "(doc ->> 'value')::numeric > 5"
     }
 
     package struct Event: Sendable {
         package let id: Int, country: String, type: String, system: String, amount: Double?, origin: String?
 
         package var json: String {
-            var fields = [#""pais": "\#(country)""#, #""tipo": "\#(type)""#]
-            if let amount { fields.append(#""valor": \#(amount)"#) }
+            var fields = [#""country": "\#(country)""#, #""type": "\#(type)""#]
+            if let amount { fields.append(#""value": \#(amount)"#) }
             fields.append(#""device": {"os": "\#(system)"}"#)
-            if let origin { fields.append(#""origem": "\#(origin)""#) }
+            if let origin { fields.append(#""origin": "\#(origin)""#) }
             return "{" + fields.joined(separator: ", ") + "}"
         }
 
         /// Os caminhos até cada valor.
         fileprivate var leaves: [(path: [String], value: String)] {
-            [(["pais"], country), (["tipo"], type), (["device", "os"], system)]
-                + (amount.map { [(["valor"], "\($0)")] } ?? []) + (origin.map { [(["origem"], $0)] } ?? [])
+            [(["country"], country), (["type"], type), (["device", "os"], system)]
+                + (amount.map { [(["value"], "\($0)")] } ?? []) + (origin.map { [(["origin"], $0)] } ?? [])
         }
 
         package func items(_ of: Class) -> Set<InvertedIndexSketch.Item> {
@@ -76,7 +76,7 @@ package struct EventSketch: Sendable {
         let items: [InvertedIndexSketch.Item]? = switch (ask, of) {
         case (.contains, .keysAndValues): [.init(.key, "device"), .init(.key, "os"), .init(.value, "ios")]
         case (.contains, .paths): [.init(.path, "device.os = ios")]
-        case (.hasKey, .keysAndValues): [.init(.key, "valor")]
+        case (.hasKey, .keysAndValues): [.init(.key, "value")]
         case (.hasKey, .paths), (.greater, _): nil
         }
         let matches = events.filter {
@@ -90,7 +90,7 @@ package struct EventSketch: Sendable {
                                    question: .init(sql: ask.rawValue, items: items, matches: Set(matches.map(\.id))))
     }
 
-    /// Os seis primeiros da tabela, sem `usuario` e `app`, e um sétimo inventado, com `ios` no lugar errado.
+    /// Os seis primeiros da tabela, sem `user_account` e `app`, e um sétimo inventado, com `ios` no lugar errado.
     package static let events = [
         Event(id: 1, country: "BR", type: "busca", system: "android", amount: nil, origin: nil),
         Event(id: 2, country: "BR", type: "compra", system: "android", amount: 7.4, origin: nil),

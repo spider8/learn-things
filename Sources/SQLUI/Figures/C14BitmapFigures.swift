@@ -21,7 +21,7 @@ enum C14BitmapFigures: String, FigureGroup {
 private enum HeapPath: String, CaseIterable {
     case index, bitmap, small, and, seq
 
-    var condition: String { self == .and ? "tipo = 'erro' AND usuario_id < 2000" : "usuario_id BETWEEN 1 AND 3000" }
+    var condition: String { self == .and ? "type = 'erro' AND user_id < 2000" : "user_id BETWEEN 1 AND 3000" }
 }
 
 private struct BitmapFigure: View {
@@ -31,7 +31,7 @@ private struct BitmapFigure: View {
     var body: some View {
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Path", "Caminho"), selection: $path, options: HeapPath.allCases.map { ($0, name($0)) })
-            LiveSQL("SELECT * FROM eventos\nWHERE \(path.condition)", reserving: HeapPath.allCases.map { "SELECT * FROM eventos\nWHERE \($0.condition)" })
+            LiveSQL("SELECT * FROM events\nWHERE \(path.condition)", reserving: HeapPath.allCases.map { "SELECT * FROM events\nWHERE \($0.condition)" })
             FigureSteps(notes: notes) { HeapStage(path: path, step: $0) }.id(path)
         }
     }
@@ -261,7 +261,7 @@ private struct BrinFigure: View {
         let summary = Self.summaries[column]!, reading = summary.reading(asked)
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Column", "Coluna"), selection: $column, options: BrinSummary.Column.allCases.map { ($0, $0.rawValue) })
-            LiveSQL(command, reserving: ["WHERE criado_em >= '2025-00-00'\n  AND criado_em < '2025-00-00'"])
+            LiveSQL(command, reserving: ["WHERE created_at >= '2025-00-00'\n  AND created_at < '2025-00-00'"])
             ranges(summary, reading)
             ValueSlider(label: column == .created ? lang.t("week starting", "semana de") : lang.t("users from", "usuários de"), value: column == .created ? $day : $user,
                         range: column == .created ? 0...270 : 0...19_500, text: column == .created ? lang.shortDay(firstDay) : lang.number(firstUser))
@@ -278,7 +278,7 @@ private struct BrinFigure: View {
     }
 
     private var command: String {
-        column == .created ? "WHERE criado_em >= '\(CourseDay.iso(firstDay))'\n  AND criado_em < '\(CourseDay.iso(firstDay + 7))'" : "WHERE usuario_id\n  BETWEEN \(firstUser) AND \(firstUser + 499)"
+        column == .created ? "WHERE created_at >= '\(CourseDay.iso(firstDay))'\n  AND created_at < '\(CourseDay.iso(firstDay + 7))'" : "WHERE user_id\n  BETWEEN \(firstUser) AND \(firstUser + 499)"
     }
 
     private func note(_ column: BrinSummary.Column) -> String {
