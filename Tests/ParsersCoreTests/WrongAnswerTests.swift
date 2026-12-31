@@ -31,7 +31,7 @@ private let ptTrailingComma = "{ if (s.check(']')) break; items.push(element());
 private let enTrailingComma = "{ if (s.check(']')) break; items.push(element()); }"
 
 private let wrongAnswers: [WrongAnswer] = [
-    // English (102 mutations across all 32 exercises)
+    // English (102 mutations across the 32 exercises outside the tokenizer module)
     wrong(.en, "hora", "accepts trailing garbage", "s.expectEnd();", ""),
     wrong(.en, "hora", "digit with repetition", "s.expect(/[0-9]/, 'a digit');", "s.expect(/[0-9]+/, 'a digit');"),
     wrong(.en, "literais", "false returns true", "s.expect('false'); return false;", "s.expect('false'); return true;"),
@@ -135,7 +135,7 @@ private let wrongAnswers: [WrongAnswer] = [
     wrong(.en, "earley", "completes from the previous set", "of sets[item.origin])", "of sets[k - 1])"),
     wrong(.en, "earley", "skips the items that go in during the loop", "for (const item of sets[k]) {", "for (const item of [...sets[k]]) {"),
 
-    // Portuguese (102 mutations across all 32 exercises)
+    // Portuguese (102 mutations across the 32 exercises outside the tokenizer module)
     wrong(.pt, "hora", "aceita lixo depois da hora", "s.expectEnd();", ""),
     wrong(.pt, "hora", "dígito com repetição", "s.expect(/[0-9]/, 'um dígito');", "s.expect(/[0-9]+/, 'um dígito');"),
     wrong(.pt, "literais", "false devolve true", "s.expect('false'); return false;", "s.expect('false'); return true;"),
@@ -240,15 +240,20 @@ private let wrongAnswers: [WrongAnswer] = [
     wrong(.pt, "earley", "não examina os itens que entram durante o laço", "for (const item of sets[k]) {", "for (const item of [...sets[k]]) {"),
 ]
 
+private let everyWrongAnswer: [WrongAnswer] = [
+    wrongAnswers, levelWrongAnswers, neighbourWrongAnswers, requirementWrongAnswers, tokenizerWrongAnswers,
+].flatMap { $0 }
+
 @Test(arguments: AppLanguage.allCases)
 func everyExerciseHasWrongAnswers(_ language: AppLanguage) {
     let book = language == .en ? enBook : ptBook
-    let covered = Set(wrongAnswers.filter { $0.language == language }.map(\.id))
-    #expect(covered == Set(book.exercises.map(\.id)))
-    #expect(Set(levelWrongAnswers.filter { $0.language == language }.map(\.id)) == covered)
+    func covered(_ answers: [WrongAnswer]) -> Set<String> { Set(answers.filter { $0.language == language }.map(\.id)) }
+    let tokenizer = covered(tokenizerWrongAnswers)
+    #expect(covered(wrongAnswers).union(tokenizer) == Set(book.exercises.map(\.id)))
+    #expect(covered(levelWrongAnswers).union(tokenizer) == Set(book.exercises.map(\.id)))
 }
 
-@Test(.timeLimit(.minutes(1)), arguments: wrongAnswers + levelWrongAnswers + neighbourWrongAnswers + requirementWrongAnswers)
+@Test(.timeLimit(.minutes(1)), arguments: everyWrongAnswer)
 func wrongAnswerIsRefused(_ answer: WrongAnswer) async {
     let book = answer.language == .en ? enBook : ptBook
     let runner = answer.language == .en ? enRunner : ptRunner
