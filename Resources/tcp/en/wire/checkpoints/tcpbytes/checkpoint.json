@@ -1,0 +1,26 @@
+{
+  "number": 7,
+  "title": "The TCP segment",
+  "concept": "your stack's messages, as they go on the cable",
+  "chapter": "headers",
+  "pieces": [
+    "buildTCP",
+    "parseTCP"
+  ],
+  "summary": "The TCP stack of this course speaks in objects: a `TCPSegment` has ports, the sender's message and the receiver's. This is the last border. Write `buildTCP` and `parseTCP`, and those objects become the header of RFC 9293.\n\n`buildTCP(src, dst, segment)` returns 20 bytes of header and then the data:\n\n- bytes 0 to 3: `srcPort` and `dstPort`, 2 bytes each\n- bytes 4 to 7: `sender.seqno`; bytes 8 to 11: `receiver.ackno`, or 0 if it is `null`\n- byte 12: the header length in words of 4 bytes, in the **high half**: `0x50`\n- byte 13: the flags\n- bytes 14 and 15: `receiver.windowSize`; 16 and 17: the checksum; 18 and 19: 0\n\nThe masks of the flags are ready: `FIN`, `SYN`, `RST`, `PSH` and `ACK`. `ACK` is on when `ackno` is not `null`, even if it is 0. `RST` is on if **either** side asks for it. `PSH` is on when there is data.\n\nThe data are a text in which each character is a byte: `textBytes` and `bytesText` convert it. The checksum is what `tcpChecksum(src, dst, bytes)` gives with zero in the field.\n\n`parseTCP(src, dst, bytes)` goes back to the `TCPSegment`. `ackno` is `null` if `ACK` is off. If `RST` is on, it is `true` on both sides. The header may be longer than 20 bytes, with options, and the data start where it says. It returns `null` if there are fewer than 20 bytes, if the checksum does not hold, or if the header length is less than 5 words or larger than what arrived.\n",
+  "hints": [
+    "Build the flags one by one, with `|=`, and the list with the checksum at zero. Then compute the sum and write the 2 bytes.",
+    "To check a segment, do not erase the field: with the right checksum inside, `tcpChecksum(src, dst, bytes)` gives 0.",
+    "`ackno` 0 is a valid number: compare with `null`, and do not test `if (receiver.ackno)`. The data start at `(bytes[12] >>> 4) * 4`."
+  ],
+  "reading": {
+    "title": "The same 20 bytes since 1981",
+    "text": "The TCP header has not changed place since RFC 793. What came later went into the options, after byte 20: the largest segment, the window scale, the acknowledgment of loose pieces. Whoever does not know an option skips it, because the header length says where the data start.\n\nThe window shows the age best. With 2 bytes it goes up to 65,535, which was more than the memory of many computers in 1981. Today, on a path of 100 ms, it would limit the connection to about 5 megabits per second. The solution was an option of 3 bytes in the SYN, which says by how much to multiply the field.\n\nThere is no field with the size of the data. It is what is left: the total length of IP, minus the two headers. That is why cutting the Ethernet filler at the right place, in `parseIPv4`, matters so much here.\n",
+    "rules": [
+      "The header length is in the high half of byte 12, in words of 4 bytes.",
+      "`ACK` says whether the acknowledgment number is worth anything.",
+      "The checksum covers the pseudo-header, the header and the data.",
+      "Unknown options are skipped, not refused."
+    ]
+  }
+}

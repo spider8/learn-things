@@ -1,0 +1,27 @@
+{
+  "number": 4,
+  "title": "Ping and traceroute",
+  "concept": "ICMP: the question, the answer and the errors along the way",
+  "chapter": "messages",
+  "pieces": [
+    "buildPing",
+    "answerPing",
+    "readReply"
+  ],
+  "summary": "ICMP is how the network talks about itself. Two programs live on it: ping, which asks whether someone is there, and traceroute, which sends pings with a TTL of 1, 2, 3, and collects the complaints of the routers where they die.\n\nA ping has 8 bytes of header and then data of any size: the type, which is 8 for a question and 0 for an answer; the code, 0; 2 bytes of checksum; 2 bytes of identifier; and 2 bytes of sequence. The checksum covers the **whole** message, data included, and is computed with zero in its place.\n\n`buildPing(id, sequence, data)` returns the bytes of a question.\n\n`answerPing(message)` receives the bytes of an ICMP message and returns those of the answer: type 0, and the same identifier, sequence and data. It returns `null` if the message is not a question, if it has fewer than 8 bytes, or if its checksum does not hold.\n\n`readReply(message)` says what came back: `{ kind, id, sequence }`. Type 0 is the answer, `'reply'`. Type 11, time exceeded, is `'expired'`, and type 3, destination unreachable, is `'unreachable'`. In these two the 4 bytes after the checksum are not used, and from byte 8 on comes a **copy of the beginning of the packet that failed**: its IPv4 header, with the size the header itself says, and at least 8 bytes of the ping. The identifier and the sequence are in that copy.\n\nIt returns `null` for any other type, if there are fewer than 8 bytes, if the checksum does not hold, or if what is quoted is not a ping question: protocol 1 in the header, type 8 and 8 whole bytes.\n",
+  "hints": [
+    "Question and answer end the same way: put zeros in bytes 2 and 3, sum everything, write the result. Write that part once.",
+    "The answer is `[0, 0, 0, 0, ...message.slice(4)]` with the sum redone. Keeping the old sum is wrong, because the type changed.",
+    "In an error, `quoted = message.slice(8)` starts with an IPv4 header. The ping begins at `(quoted[0] & 0x0f) * 4`, and its identifier is at bytes 4 and 5 from there."
+  ],
+  "reading": {
+    "title": "A map made of failures",
+    "text": "The TTL exists to kill packets that go around in circles. In 1987 Van Jacobson noticed that the router that kills one says so, and signs with its own address. Sending packets to die at each distance draws the path.\n\nNo router was made for this, and it shows. Some do not answer, and the line comes out with an asterisk. Others answer late, because producing an error is the last thing they do. A slow hop followed by fast ones is not a slow link: it is a router with something better to do.\n\nThe error quotes the packet so that the sender knows which one died. A computer may have a hundred pings in the air, and the address of the router that complained says nothing about which. The identifier is usually the number of the program, and the sequence says which of its pings it is.\n",
+    "rules": [
+      "The ICMP checksum covers the header and the data.",
+      "The answer returns the same identifier, sequence and data.",
+      "An error is recognized by the packet it quotes, and never by who sent it.",
+      "An answer is not answered: only type 8 is."
+    ]
+  }
+}

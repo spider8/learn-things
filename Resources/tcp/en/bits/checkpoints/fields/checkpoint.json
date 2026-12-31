@@ -1,0 +1,27 @@
+{
+  "number": 3,
+  "title": "Fields smaller than a byte",
+  "concept": "cutting a byte in half, and reading any run of bits",
+  "chapter": "bytes",
+  "pieces": [
+    "highNibble",
+    "lowNibble",
+    "joinNibbles",
+    "readBits"
+  ],
+  "summary": "Some fields do not even fill a byte. The first byte of an IPv4 header holds two numbers of 4 bits, the version and the header length. Half a byte is called a **nibble**.\n\n`highNibble(byte)` returns the first half, a number from 0 to 15, and `lowNibble(byte)` returns the second. For `0x45` they are 4 and 5. `joinNibbles(high, low)` puts the two together again; both arrive between 0 and 15.\n\n`readBits(bytes, start, count)` reads a field of any size, from a list of bytes. `start` counts bits from the beginning of the list, and bit 0 is the **most significant** bit of the first byte, as in the RFC drawings. `count` goes from 1 to 32, and the field may start in the middle of one byte and end in the middle of another. The result is never negative. The field always fits in the list.\n",
+  "hints": [
+    "Shifting moves the bits: `byte >>> 4` throws away the low half, and `high << 4` makes room for it.",
+    "For `readBits`, one bit at a time is enough. Which byte is bit `i` in, and how many places from the right is it?",
+    "Bit `i` is `(bytes[i >>> 3] >>> (7 - i % 8)) & 1`. Accumulate with `value * 2 + bit`: with 32 bits, `value << 1` ends up negative."
+  ],
+  "reading": {
+    "title": "Where the RFC starts counting",
+    "text": "The RFC drawings number the bits from left to right, and bit 0 is the one that weighs the most. In code the habit is the opposite: bit 0 is the one worth 1. Neither is wrong, but mixing them reads the field backwards.\n\nIn the IPv4 header, `readBits(header, 0, 4)` is the version and `readBits(header, 4, 4)` is the header length. The fragment offset is `readBits(header, 51, 13)`: it starts three bits into byte 6, because three flags come before it, and takes the rest of that byte and all of the next.\n",
+    "rules": [
+      "`>>> n` drops the lowest `n` bits.",
+      "`& 0x0f` keeps the lowest four.",
+      "In the RFCs, bit 0 is the first one on the left."
+    ]
+  }
+}

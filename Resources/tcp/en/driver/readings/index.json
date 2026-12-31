@@ -1,0 +1,12 @@
+[
+  {
+    "id": "card",
+    "title": "Memory with two owners",
+    "summary": "How the driver and the card exchange frames without calling each other: the ring of slots, the doorbell, and buffers handed over in advance."
+  },
+  {
+    "id": "interrupts",
+    "title": "When to be interrupted",
+    "summary": "Why one interrupt per frame brings a computer down, how taking frames in turns solves it, and the gap where a frame gets forgotten."
+  }
+]

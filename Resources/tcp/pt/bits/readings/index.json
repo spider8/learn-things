@@ -1,0 +1,12 @@
+[
+  {
+    "id": "bytes",
+    "title": "O que um byte diz",
+    "summary": "Oito bits lidos como um número, como dois dígitos hexadecimais ou como oito respostas separadas, e as operações que mexem só em alguns."
+  },
+  {
+    "id": "byte-order",
+    "title": "Números maiores que um byte",
+    "summary": "Como uma porta ou um endereço se espalha por vários bytes, qual vai primeiro, e por que a placa e a rede discordam."
+  }
+]

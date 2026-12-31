@@ -1,0 +1,27 @@
+{
+  "number": 2,
+  "title": "Flags",
+  "concept": "ligar um bit sem mexer nos vizinhos",
+  "chapter": "bytes",
+  "pieces": [
+    "hasFlag",
+    "setFlag",
+    "clearFlag",
+    "toggleFlag"
+  ],
+  "summary": "Um cabeçalho não gasta um byte inteiro num sim ou não. O TCP guarda SYN, ACK, FIN e os outros num byte só, um bit para cada. Para dizer qual bit, o código usa uma **máscara**: um número só com aquele bit ligado. No TCP, FIN é `0x01`, SYN é `0x02` e ACK é `0x10`.\n\nAs quatro funções recebem um byte e uma máscara, e a máscara pode ter mais de um bit ligado.\n\n`hasFlag(byte, mask)` diz se **todos** os bits da máscara estão ligados no byte. `setFlag(byte, mask)` devolve o byte com esses bits ligados. `clearFlag(byte, mask)` devolve com esses bits desligados. `toggleFlag(byte, mask)` devolve com esses bits trocados.\n\nOs outros bits ficam como estavam, e ligar o que já está ligado não muda nada. O resultado é sempre um número de 0 a 255.\n",
+  "hints": [
+    "Somar a máscara só funciona na primeira vez: um bit que já estava ligado passa o vai-um para o vizinho. Olhe para `&`, `|`, `^` e `~`.",
+    "`|` liga, `^` troca, e `&` deixa só o que está ligado nos dois. Para desligar, deixe tudo menos a máscara.",
+    "`~mask` é o avesso da máscara, e `byte & ~mask` apaga. No `hasFlag`, comparar com 0 aceita uma máscara só em parte ligada: compare com a própria máscara."
+  ],
+  "reading": {
+    "title": "Oito respostas num byte",
+    "text": "O segundo segmento de toda conexão TCP tem `0x12` no byte dos flags. Leia em bits, `00010010`, e há dois ligados: `0x10` é ACK e `0x02` é SYN. É o SYN ACK, e não foi preciso tabela nenhuma.\n\nQuem lê os flags deve testar o bit que interessa, nunca o número inteiro. Um programa que reconhece um SYN com `flags === 0x02` funciona até o dia em que alguém se conecta com ECN ligado, e o primeiro segmento chega como `0xc2`.\n",
+    "rules": [
+      "`|` liga bits, `& ~` desliga, `^` troca.",
+      "`&` com uma máscara lê só os bits da máscara.",
+      "Teste um bit, não o byte inteiro."
+    ]
+  }
+}

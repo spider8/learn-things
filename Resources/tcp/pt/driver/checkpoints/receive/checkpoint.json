@@ -1,0 +1,25 @@
+{
+  "number": 4,
+  "title": "FrameReceiver",
+  "concept": "buffers vazios de antemão, e um tamanho que pode mentir",
+  "chapter": "card",
+  "pieces": [
+    "FrameReceiver"
+  ],
+  "summary": "Ninguém avisa quando um quadro vai chegar. Por isso receber funciona ao contrário: o driver entrega buffers **vazios** de antemão, e a placa os enche conforme os quadros vêm. Escreva `FrameReceiver`.\n\nO construtor recebe `ring`, um `DescriptorRing`, `bufferSize`, o tamanho de cada buffer, `notify()`, que avisa a placa de que há buffers novos, e `deliver(frame)`, que recebe cada quadro bom.\n\n`fill()` entrega buffers vazios de `bufferSize` bytes até o anel não ter vaga livre. Chama `notify()` uma vez no fim, e só se entregou algum.\n\n`receive(limit)` recolhe no máximo `limit` buffers que a placa encheu e devolve quantos recolheu, bons ou ruins. Em cada um, `length` é quantos bytes a placa escreveu, incluindo os 12 do cabeçalho dela. O quadro entregue é o que vem depois desses 12 bytes, até `length`, numa lista nova. No fim, se recolheu algum, enche o anel de novo com `fill()`.\n\nO tamanho vem de fora e não merece confiança. Se for menor que `MIN_RECEIVED` (26, o cabeçalho da placa e um de Ethernet) ou maior que `bufferSize`, o quadro não é entregue: conte um erro e siga para o próximo.\n\n`stats()` devolve `{ frames, bytes, errors }`. `bytes` soma só os quadros entregues, sem o cabeçalho da placa.\n",
+  "hints": [
+    "Duas repetições: uma que entrega enquanto há lugar, e uma que recolhe enquanto há algo e o limite não chegou.",
+    "Um buffer ruim também conta no limite e também sai do anel: só a entrega é pulada.",
+    "O quadro é `buffer.slice(CARD_HEADER, length)`. Confira o `length` antes dessa linha, porque o `slice` aceita qualquer número sem reclamar."
+  ],
+  "reading": {
+    "title": "Um número que vem de fora",
+    "text": "O buffer tem lugar para o maior quadro, e o quadro quase nunca o enche. O resto é o que estava ali antes. Se o driver entrega o buffer inteiro, a pilha recebe bytes de um quadro anterior, talvez de outro programa.\n\nO tamanho merece desconfiança pelo mesmo motivo. A placa é um hardware com um programa próprio, e tem defeitos. Numa máquina virtual, ela é um programa escrito por outra pessoa. Um driver em C que copia `length` bytes sem conferir lê memória que não é dele, e já houve falhas de segurança no Linux feitas exatamente disso.\n\nE os buffers precisam voltar depressa. Quando um quadro chega e não há buffer vazio, a placa não tem onde pôr: joga fora, e ninguém em cima fica sabendo. O TCP vai notar pelo buraco nos números e mandar de novo.\n",
+    "rules": [
+      "Sempre deve haver buffers vazios à espera.",
+      "Entregue do byte 12 até `length`, e nada além.",
+      "Confira o tamanho antes de usar.",
+      "Um quadro ruim gasta um buffer e um lugar no limite, como os outros."
+    ]
+  }
+}

@@ -13,13 +13,12 @@ private let sources = try! StackSources.load(from: resources)
 private let runner = NetworkRunner(sources: sources)
 private let en = try! CheckpointBook.load(from: resources, sources: sources, language: .en)
 private let pt = try! CheckpointBook.load(from: resources, sources: sources, language: .pt)
-private let httpEN = try! CheckpointBook.load(from: resources, sources: sources, part: .http, language: .en)
-private let httpPT = try! CheckpointBook.load(from: resources, sources: sources, part: .http, language: .pt)
-private let beyondEN = try! CheckpointBook.load(from: resources, sources: sources, part: .beyond, language: .en)
-private let beyondPT = try! CheckpointBook.load(from: resources, sources: sources, part: .beyond, language: .pt)
+private func pieces(_ part: Part, _ language: AppLanguage) -> [Checkpoint] {
+    try! CheckpointBook.load(from: resources, sources: sources, part: part, language: language).checkpoints
+}
 /// As partes juntas, na mesma ordem nos dois idiomas.
-private let allEN = en.checkpoints + httpEN.checkpoints + beyondEN.checkpoints
-private let allPT = pt.checkpoints + httpPT.checkpoints + beyondPT.checkpoints
+private let allEN = Part.allCases.flatMap { pieces($0, .en) }
+private let allPT = Part.allCases.flatMap { pieces($0, .pt) }
 
 /// Os textos das telas que não são checkpoint nem capítulo.
 private let screenFiles = ["challenges.json", "scenarios.json", "screens.json"]
@@ -99,8 +98,11 @@ func everyTestExistsInBothLanguages(id: String) async throws {
         #expect(a.chapter == b.chapter, "\(a.id): capítulo")
         #expect(a.chapter.map(chapterIDs.contains) == true, "\(a.id): capítulo \(a.chapter ?? "nenhum")")
     }
-    for (a, b) in zip(beyondEN.checkpoints, beyondPT.checkpoints) {
-        #expect(a.chapter == b.chapter && a.chapter.map(chapterIDs.contains) == true, "\(a.id): capítulo")
+    for part in [Part.bits, .driver, .wire, .beyond] {
+        let known = part == .beyond ? chapterIDs : try chapters(.en).map(\.id)
+        for (a, b) in zip(pieces(part, .en), pieces(part, .pt)) {
+            #expect(a.chapter == b.chapter && a.chapter.map(known.contains) == true, "\(a.id): capítulo")
+        }
     }
 }
 
@@ -155,15 +157,16 @@ func everyTestExistsInBothLanguages(id: String) async throws {
 
 @Test func englishContentHasNoPortuguese() throws {
     var texts: [(String, String)] = []
-    for (part, book) in [("", en), ("http/", httpEN), ("beyond/", beyondEN)] {
-        for checkpoint in book.checkpoints {
+    for kind in Part.allCases {
+        let part = kind == .tcp ? "" : kind.rawValue + "/"
+        for checkpoint in pieces(kind, .en) {
             let dir = part + "checkpoints/\(checkpoint.id)/"
             for name in ["checkpoint.json", "starter.ts", "tests.ts"] {
                 texts.append((dir + name, try file(.en, dir + name)))
             }
         }
         // As peças opcionais são dos capítulos do TCP: a parte não tem leituras.
-        guard part != "beyond/" else { continue }
+        guard kind != .beyond else { continue }
         let readings = resources.appendingPathComponent(AppLanguage.en.rawValue).appendingPathComponent(part + "readings").path
         for name in try FileManager.default.contentsOfDirectory(atPath: readings) {
             texts.append((part + "readings/" + name, try file(.en, part + "readings/" + name)))
@@ -198,6 +201,8 @@ func everyTestExistsInBothLanguages(id: String) async throws {
     for challenge in try Challenge.loadAll(from: resources, language: .pt) {
         texts.append((challenge.id, [challenge.title, challenge.summary, challenge.stresses].joined(separator: "\n")))
     }
+    texts += PathScenario.allCases.map { ($0.rawValue, $0.title(.pt) + "\n" + $0.summary(.pt)) }
+    texts += PathFault.allCases.map { ($0.rawValue, $0.title(.pt) + "\n" + $0.summary(.pt)) }
     for (id, scenario) in try ScenarioText.loadAll(from: resources, language: .pt) {
         texts.append((id, scenario.title + "\n" + scenario.summary))
     }
@@ -205,7 +210,7 @@ func everyTestExistsInBothLanguages(id: String) async throws {
     let overview = screens.overview, shortcuts = overview.shortcuts
     texts.append(("screens.json", [
         overview.noCheckpoint4, overview.application,
-        shortcuts.fundamentals, shortcuts.network, shortcuts.sender, shortcuts.challenges, shortcuts.http, shortcuts.httpClient, shortcuts.beyond,
+        shortcuts.path, shortcuts.bits, shortcuts.driver, shortcuts.wire, shortcuts.fundamentals, shortcuts.network, shortcuts.sender, shortcuts.challenges, shortcuts.http, shortcuts.httpClient, shortcuts.beyond,
         screens.challenges.guide, screens.challenges.tip, screens.httpClient.guide, screens.httpClient.requestHint,
     ].joined(separator: "\n")))
     for (place, text) in texts {

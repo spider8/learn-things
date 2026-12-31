@@ -1,0 +1,12 @@
+[
+  {
+    "id": "headers",
+    "title": "A frame, byte by byte",
+    "summary": "How a list of bytes becomes a frame with a packet and a segment inside, where each one ends, and what the checksums see."
+  },
+  {
+    "id": "messages",
+    "title": "Questions without a connection",
+    "summary": "Ping, traceroute, UDP and DNS: protocols where one packet asks and another answers, and whoever asked has to notice if nothing comes."
+  }
+]

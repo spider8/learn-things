@@ -1,0 +1,28 @@
+{
+  "number": 4,
+  "title": "Numbers across bytes",
+  "concept": "network byte order, and the card's",
+  "chapter": "byte-order",
+  "pieces": [
+    "writeU16",
+    "readU16",
+    "writeU32",
+    "readU32",
+    "readU16LE"
+  ],
+  "summary": "A port goes up to 65535 and does not fit in one byte, so it travels in two. A sequence number takes four. The network fixed the order: the most significant byte goes first. It is called **network byte order**, or big-endian.\n\n`writeU16(n)` returns the 2 bytes of a number from 0 to 65535, and `writeU32(n)` the 4 bytes of a number from 0 to 4294967295. `80` becomes `[0, 80]`, and `8080` becomes `[31, 144]`.\n\n`readU16(bytes, at)` and `readU32(bytes, at)` read the number that starts at index `at` of the list. The result is never negative.\n\n`readU16LE(bytes, at)` reads 2 bytes in the **opposite** order, with the least significant first. It is how processors keep numbers in memory today, and how a network card writes its own settings: the driver will need it.\n",
+  "hints": [
+    "The high byte is how many times 256 fits, and the low one is what is left: `n >>> 8` and `n & 0xff`.",
+    "To write 32 bits, shift by 24, 16, 8 and 0, and cut each with `& 0xff`. To read, go the other way.",
+    "`bytes[at] << 24` gives a negative number when the first byte is 128 or more. Multiply instead: a `readU32` is two `readU16`, and the first one is worth 65536 times more."
+  ],
+  "reading": {
+    "title": "Which end comes first",
+    "text": "Port 80 is `00 50` on the cable. A program that reads those two bytes in the order of its own processor sees 20480, and that number has fooled many people: a server that says it is listening and nobody connects to is often listening on 20480.\n\nana's first sequence number in the pocket network is 4294966796, `ff ff fe 0c`. In JavaScript the bit operators work with 32 signed bits, and the first of these bits is the sign. `0xff << 24` is negative, and the comparison with the ack fails far from here.\n",
+    "rules": [
+      "On the network, the most significant byte comes first.",
+      "The settings of the card come the other way around.",
+      "Above 31 bits, multiply instead of shifting."
+    ]
+  }
+}

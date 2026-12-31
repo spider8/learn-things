@@ -2,7 +2,7 @@
   "number": 1,
   "title": "internetChecksum",
   "concept": "16-bit sum, carries, and the pseudo-header",
-  "chapter": "real",
+  "chapter": "headers",
   "pieces": [
     "internetChecksum",
     "checksumHolds",

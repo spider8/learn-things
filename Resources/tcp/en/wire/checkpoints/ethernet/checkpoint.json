@@ -1,0 +1,28 @@
+{
+  "number": 2,
+  "title": "Ethernet and ARP",
+  "concept": "the frame and the address question, byte by byte",
+  "chapter": "headers",
+  "pieces": [
+    "buildEthernet",
+    "parseEthernet",
+    "buildARP",
+    "parseARP"
+  ],
+  "summary": "In the pocket network a frame is an object with names. On the cable there are only bytes, and what gives them meaning is their position. Write the two directions, for the Ethernet frame and for the ARP message it carries.\n\n`buildEthernet(frame)` receives `{ dst, src, type, payload }` and returns the bytes: 6 of the destination MAC, 6 of the source MAC, 2 of the type, and then the payload. Ethernet does not carry a payload smaller than 46 bytes: complete it with zeros at the end. `frame.payload` must not change.\n\n`parseEthernet(bytes)` returns that object, or `null` if there are fewer than 14 bytes. The payload is everything after the header, filler included, because this layer cannot tell what is filler.\n\n`buildARP(message)` returns the 28 bytes of a message: 2 with the hardware type, which is 1 for Ethernet; 2 with the protocol, `0x0800`; one byte 6 and one byte 4, the sizes of the two addresses; 2 with the operation, 1 for a request and 2 for a reply; and then the sender's MAC and IP and the target's MAC and IP.\n\n`parseARP(bytes)` returns the message, or `null` if there are fewer than 28 bytes, if the hardware is not 1, if the protocol is not `0x0800`, or if the operation is neither 1 nor 2. More than 28 bytes is normal.\n\nMACs and IPs are text, in lowercase. `macBytes`, `macText`, `ipBytes` and `ipText` convert them, and `writeU16` and `readU16` are ready too.\n",
+  "hints": [
+    "Building is putting lists side by side: `[...macBytes(frame.dst), ...]`. Reading is slicing at the same places.",
+    "The destination comes first in Ethernet, and in ARP the sender does.",
+    "In ARP the operation is at byte 6, the sender starts at 8 and the target at 18. For the filler, copy the payload and push zeros while there are fewer than 46."
+  ],
+  "reading": {
+    "title": "The destination first",
+    "text": "The destination opens the frame because the card decides on it alone. When the first 6 bytes have arrived it already knows whether the frame is for this computer, and it ignores the rest if it is not. In the early days that saved time that mattered.\n\nThe minimum of 46 bytes is also inheritance. On a cable shared by everyone, a frame had to last long enough for whoever sent it to notice that another had started at the same time. The shared cable is gone and the minimum stayed. An ARP message has 28 bytes, so 18 zeros go along on every one, and whoever reads it has to know where to stop.\n\nARP says the sizes of the addresses because it was designed for any network and any protocol. In practice it is always 6 and 4.\n",
+    "rules": [
+      "Ethernet: destination, source, type, payload.",
+      "The payload has at least 46 bytes, with zeros at the end.",
+      "ARP: 8 bytes that never change except for the operation, and then sender and target.",
+      "Check before you believe: size, hardware, protocol and operation."
+    ]
+  }
+}

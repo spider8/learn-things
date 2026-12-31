@@ -1,0 +1,25 @@
+{
+  "number": 3,
+  "title": "FrameTransmitter",
+  "concept": "handing frames over, and stopping before the ring overflows",
+  "chapter": "card",
+  "pieces": [
+    "FrameTransmitter"
+  ],
+  "summary": "With the ring ready, sending is posting a buffer and telling the card. The hard part comes after: the buffer still belongs to the card when `send` returns, and the ring fills up. Write `FrameTransmitter`.\n\nThe constructor receives `ring`, a `DescriptorRing`, and two functions: `notify()`, which rings the card's doorbell, and `wake()`, which tells whoever sends that there is room again.\n\n`send(frame)` puts `CARD_HEADER` bytes of zero (12) in front of the frame, posts the result to the ring and calls `notify()` after that. The bytes are **copied**: the caller may change `frame` right after. It returns `true`. If that post took the last slot, the queue **stops**: `isStopped()` becomes `true`. With no slot left, `send` returns `false` and does nothing.\n\n`onInterrupt()` runs when the card says it has sent something. It takes back everything the card has returned and counts it. If the queue was stopped and there is room now, it runs again: `isStopped()` becomes `false` and `wake()` is called, once and in that order, because `wake` usually calls `send`.\n\n`stats()` returns `{ frames, bytes }` of what the card has **finished** sending. The 12 bytes of the header do not count.\n",
+  "hints": [
+    "The ring already does most of it: `free`, `post` and `reclaim`. What is yours is the header, the two warnings and the count.",
+    "Stop when the last slot is taken, and not when a frame is refused: whoever sends should find out before losing one.",
+    "Loop on `ring.reclaim()` until it returns `null`. Only then look at `free()`, set `stopped` to `false`, and call `wake()` as the last thing."
+  ],
+  "reading": {
+    "title": "Sent is not delivered to the cable",
+    "text": "When `send` returns, nothing has gone out yet. The card will read the buffer in a few microseconds, by itself, through **DMA**: direct access to memory, with no help from the processor. Reusing the buffer before it comes back changes the frame on its way out.\n\nThe ring has 4 slots in this course and 256 in a common card, and it always fills up some day, because memory is faster than any cable. There are two bad answers, dropping the frame and waiting inside `send`. The good one is to warn whoever is above. In Linux this pair is `netif_stop_queue` and `netif_wake_queue`, and the frames wait in a queue of the system, where there is room and where it can choose who goes first.\n",
+    "rules": [
+      "Post first, ring the doorbell after.",
+      "The buffer is only yours again after `reclaim`.",
+      "Stop on the last slot, not on the first refusal.",
+      "The state changes before `wake`, because `wake` sends."
+    ]
+  }
+}

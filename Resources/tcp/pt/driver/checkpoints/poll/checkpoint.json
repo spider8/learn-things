@@ -1,0 +1,25 @@
+{
+  "number": 5,
+  "title": "ReceivePoller",
+  "concept": "uma interrupção para muitos quadros",
+  "chapter": "interrupts",
+  "pieces": [
+    "ReceivePoller"
+  ],
+  "summary": "Uma interrupção para o processador. Uma por quadro vai bem com dez quadros por segundo, e com cem mil o computador não faz outra coisa senão atender a campainha. A saída é usar a interrupção só para o **primeiro** quadro: desligá-la, e recolher os outros em turnos, com um limite em cada um. No Linux isso se chama NAPI. Escreva `ReceivePoller`.\n\nO construtor recebe `line`, a interrupção da placa, com `disable()`, `enable()` e `hasWork()`; `schedule()`, que pede um turno, e mais tarde o sistema chama `poll`; e `receive(limit)`, que recolhe no máximo `limit` quadros e devolve quantos recolheu.\n\n`onInterrupt()` desliga a interrupção e pede um turno. Se um turno já foi pedido e ainda não acabou, não faz nada.\n\n`poll(budget)` chama `receive(budget)` uma vez e devolve o que ele devolveu. Se recolheu o orçamento inteiro, pode haver mais: peça outro turno e deixe a interrupção desligada. Se recolheu menos, o anel está vazio: ligue a interrupção de volta e, **depois disso**, pergunte a `line.hasWork()`. Se algo chegou nesse meio-tempo, nenhuma campainha vai tocar por ele: desligue de novo e peça outro turno.\n",
+  "hints": [
+    "Há dois estados: descansando, com a interrupção ligada, e trabalhando, com um turno pedido e a interrupção desligada. Um booleano basta.",
+    "Ligar e depois olhar não deixa brecha. Olhar e depois ligar deixa: um quadro pode chegar entre os dois.",
+    "O que acontece numa interrupção e o que acontece quando `hasWork()` é verdadeiro são as mesmas três linhas. Escreva uma vez, num método privado."
+  ],
+  "reading": {
+    "title": "A brecha entre olhar e dormir",
+    "text": "Todo programa que dorme até ser chamado tem esse problema. Ele olha, não vê nada, e decide dormir. Se o chamado vem entre a olhada e o sono, ele dorme com trabalho à espera. Aqui o quadro fica no anel até que outro chegue e toque a campainha. Numa rede calma isso leva segundos, e parece culpa do cabo.\n\nO conserto é sempre o mesmo: diga que quer ser chamado, e só então olhe uma última vez.\n\nO orçamento é para os outros. Se o driver recolhesse quadros enquanto houvesse algum, um computador debaixo de uma enxurrada não faria mais nada. No Linux o orçamento é de 64 quadros, e quando acaba o driver volta para o fim da fila, com a interrupção ainda desligada. Quanto mais quadros chegam, menos interrupções há.\n",
+    "rules": [
+      "Enquanto há um turno por vir, a interrupção fica desligada.",
+      "Orçamento inteiro gasto: peça outro turno, sem ligar.",
+      "Menos que o orçamento: ligue, e olhe mais uma vez.",
+      "Nunca dois turnos pedidos ao mesmo tempo."
+    ]
+  }
+}

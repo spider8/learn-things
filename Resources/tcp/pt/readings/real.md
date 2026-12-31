@@ -91,4 +91,4 @@ O cabeçalho TCP tem espaço para até 40 bytes de opções, quase todas combina
 
 Abra a Rede de bolso no cenário Perda no meio e veja onde um TCP de verdade agiria diferente: o segundo de espera, que com o RTO medido cairia para uns 242 ms no Linux, e o ack repetido, que com SACK já diria que o 2001 chegou.
 
-Duas contas deste capítulo são peças opcionais, no fim da barra lateral: `internetChecksum` e `RTTEstimator`.
+Duas contas deste capítulo são peças para você escrever: `internetChecksum` abre os Protocolos em bytes, e `RTTEstimator` é opcional, no fim da barra lateral.

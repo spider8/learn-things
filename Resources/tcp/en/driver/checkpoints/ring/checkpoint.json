@@ -1,0 +1,25 @@
+{
+  "number": 1,
+  "title": "DescriptorRing",
+  "concept": "a ring of slots that two sides share",
+  "chapter": "card",
+  "pieces": [
+    "DescriptorRing"
+  ],
+  "summary": "The driver and the card do not call each other. They share a piece of memory, a **ring of slots**, and each slot says who owns it. Write `DescriptorRing`, the driver's side of that ring.\n\nThe constructor receives `slots`, an array that the card also sees. Each slot has `buffer`, a list of bytes or `null`, `length`, and `owner`, which is `'driver'` or `'card'`. All of them start empty and belonging to the driver. The class works on these same objects and never replaces them.\n\n`post(buffer)` hands a buffer to the card, in the next slot: it writes the buffer, writes `buffer.length` in `length`, and only then changes the owner to `'card'`. The order matters, because the card may read the slot at the instant it becomes the owner. It returns `true`, or `false` without touching anything if there is no free slot. After the last slot comes the first.\n\n`reclaim()` takes back the **oldest** buffer still posted, if the card has already returned it by changing the owner back to `'driver'`. It returns `{ buffer, length }`, with the length that is in the slot, because the card may have changed it, and leaves `null` in the slot's buffer. If the oldest one is still with the card, or if nothing is posted, it returns `null`.\n\n`free()` says how many more buffers fit. A slot the card has returned is only free again after `reclaim`.\n",
+  "hints": [
+    "Three numbers are enough: where the next one goes in, where the oldest one is, and how many are posted.",
+    "An empty slot and a returned slot both belong to the driver. What tells them apart is how many are posted.",
+    "Both positions move with `(i + 1) % slots.length`. In `post`, `owner = 'card'` is the last line that touches the slot."
+  ],
+  "reading": {
+    "title": "The card reads while you write",
+    "text": "The card is another computer on the same memory. It does not wait for `post` to return: as soon as it sees its name on the slot, it reads the buffer. If the owner changes before the buffer is there, the card sends whatever was in the slot from the last lap.\n\nIn a C driver, writing the lines in the right order is not enough. The compiler and the processor may swap two writes that look independent, so between the buffer and the owner there is a **memory barrier**, an instruction that forbids the swap. Linux has `dma_wmb()` for exactly this line. JavaScript, with a single thread, does not need one, but the order is the same.\n\nThe ring is a queue in a fixed space. No memory is allocated for each frame, and each side only writes in what belongs to it. That is why neither needs a lock.\n",
+    "rules": [
+      "The owner is the last field to change.",
+      "What belongs to the card is not read or written by the driver.",
+      "Buffers come back in the order they went.",
+      "A returned slot still holds a buffer: it is only free after `reclaim`."
+    ]
+  }
+}

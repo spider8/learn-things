@@ -1,0 +1,26 @@
+{
+  "number": 2,
+  "title": "startCard",
+  "concept": "acordar a placa e combinar o que cada lado sabe",
+  "chapter": "card",
+  "pieces": [
+    "startCard"
+  ],
+  "summary": "Antes de qualquer quadro, o driver precisa acordar a placa, combinar com ela o que vai ser usado e ler o endereço dela. Escreva `startCard(card)`, que faz isso na ordem da especificação do virtio e devolve `{ mac, mtu }`.\n\nA placa mostra o **estado** dela num byte, e o driver liga os bits um passo por vez. As máscaras estão prontas: `ACKNOWLEDGE`, `DRIVER`, `FEATURES_OK`, `DRIVER_OK` e `FAILED`. `card.writeStatus(bits)` escreve o byte inteiro, então cada escrita precisa repetir os bits que já estavam ligados.\n\n1. Escreva 0, que reinicia a placa.\n2. Ligue `ACKNOWLEDGE` e, em outra escrita, também `DRIVER`.\n3. Leia `card.readFeatures()`, os bits do que a placa sabe fazer. Aceite com `card.acceptFeatures(bits)` só `FEATURE_MAC` e `FEATURE_MTU`, e só os que a placa oferece.\n4. Ligue também `FEATURES_OK` e leia o estado de novo. Se a placa desligou esse bit, ela recusou.\n5. Leia as configurações com `card.readConfig(at)`, um byte por vez. O MAC são 6 bytes a partir de `CONFIG_MAC`. A MTU são 2 bytes a partir de `CONFIG_MTU`, com o menos significativo primeiro.\n6. Ligue também `DRIVER_OK`. Daqui em diante a placa funciona.\n\nSe a placa recusou, ou se não oferece `FEATURE_MAC`, ligue `FAILED` e lance um erro, sem ligar `DRIVER_OK`. Se ela não oferece `FEATURE_MTU`, a MTU é `DEFAULT_MTU`, e aqueles bytes não querem dizer nada. O MAC volta em texto, em minúsculas: `\"02:00:00:00:00:02\"`.\n",
+  "hints": [
+    "Siga a lista de cima para baixo: cada item são uma ou duas linhas. Guarde o estado numa variável e ligue bits com `|=`.",
+    "O que você aceita é uma interseção: `card.readFeatures() & (FEATURE_MAC | FEATURE_MTU)`. Guarde, porque ela também diz se a MTU pode ser lida.",
+    "A recusa só aparece na leitura: `(card.readStatus() & FEATURES_OK) === 0`. A MTU é `card.readConfig(CONFIG_MTU) + card.readConfig(CONFIG_MTU + 1) * 256`."
+  ],
+  "reading": {
+    "title": "Um acordo em bits",
+    "text": "Uma placa pode ser mais nova que o driver, ou mais velha. Nenhum sabe de antemão o que o outro faz, então a placa mostra uma lista de bits e o driver responde com os que entende. O que não foi aceito é como se não existisse.\n\nAceitar tudo parece generoso e é um defeito sério. `FEATURE_CHECKSUM`, que esta placa oferece, diz que o driver pode deixar o checksum dos segmentos para a placa calcular. Um driver que o aceita sem conhecer promete o que não faz.\n\nOs dois passos a mais têm história. Na primeira versão do virtio o driver escrevia os bits e seguia em frente, e uma combinação impossível só aparecia depois, em quadros que não chegavam. O `FEATURES_OK` veio consertar isso: o driver pergunta, e a placa tem um momento para dizer não.\n",
+    "rules": [
+      "Cada escrita do estado mantém os bits que já estavam ligados.",
+      "Aceite só o que é oferecido e entendido.",
+      "Depois do `FEATURES_OK`, leia de novo: a resposta está no bit.",
+      "Uma configuração que não foi negociada não se lê.",
+      "O `DRIVER_OK` vem por último."
+    ]
+  }
+}

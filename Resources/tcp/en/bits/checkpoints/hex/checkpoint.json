@@ -1,0 +1,26 @@
+{
+  "number": 1,
+  "title": "Bytes in hexadecimal",
+  "concept": "two digits per byte, and the bits behind them",
+  "chapter": "bytes",
+  "pieces": [
+    "toHex",
+    "toBits",
+    "fromHex"
+  ],
+  "summary": "A packet is a list of bytes, and every tool that shows one writes it in hexadecimal, because two digits are exactly one byte. Here a byte is a number from 0 to 255. Write the three functions that go from one form to the other.\n\n`toHex(bytes)` returns the list as text, in lowercase, two digits per byte and one space between bytes: `[69, 0, 7]` becomes `\"45 00 07\"`. An empty list is an empty text.\n\n`toBits(byte)` returns the eight bits of one byte, the most significant first: `5` becomes `\"00000101\"`.\n\n`fromHex(text)` goes back to the list. It accepts uppercase and lowercase, and ignores spaces and line breaks, wherever they are: `\"4500 07\"` and `\"45 00 07\"` give the same bytes. It throws an error if there is anything that is not a hexadecimal digit, or if the last byte is missing a digit.\n",
+  "hints": [
+    "A number knows how to write itself in another base: `n.toString(16)` and `n.toString(2)`. What is missing is the zeros on the left.",
+    "`padStart(2, '0')` completes a text on the left. For the way back, take the spaces out first and then walk two digits at a time.",
+    "`parseInt('4g', 16)` returns 4 without complaining. Check the whole text with a regular expression before converting any of it."
+  ],
+  "reading": {
+    "title": "Why base 16",
+    "text": "A byte has eight bits, and eight bits are two groups of four. Four bits count from 0 to 15, which is one hexadecimal digit. So each digit describes its own four bits and nothing else, and the same is not true of the decimal: 69 says nothing about which bits are on, while `45` says `0100` and `0101`.\n\n`45` is also the first byte of almost every IPv4 packet on the internet. The 4 is the version, and the 5 is the size of the header, in groups of 4 bytes. After looking at a few captures you find where the IP starts just by looking for it.\n",
+    "rules": [
+      "A byte always takes two digits: 7 is `07`.",
+      "Each hexadecimal digit is four bits, whatever its neighbor is.",
+      "Uppercase and lowercase are worth the same."
+    ]
+  }
+}

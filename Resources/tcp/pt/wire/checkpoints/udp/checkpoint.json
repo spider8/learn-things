@@ -1,0 +1,25 @@
+{
+  "number": 5,
+  "title": "UDP",
+  "concept": "portas, um tamanho e uma soma, e mais nada",
+  "chapter": "messages",
+  "pieces": [
+    "buildUDP",
+    "parseUDP"
+  ],
+  "summary": "O UDP acrescenta ao IP o mínimo possível: portas, para o pacote achar o programa certo, e um checksum. Não há conexão, nem ordem, nem segunda tentativa. Escreva `buildUDP` e `parseUDP`.\n\nO cabeçalho tem 8 bytes: 2 da porta de origem, 2 da porta de destino, 2 do tamanho, que conta o cabeçalho e os dados, e 2 do checksum. Depois vêm os dados.\n\nO checksum começa com os mesmos 12 bytes de **pseudocabeçalho** do TCP, com protocolo 17: IP de origem, IP de destino, um zero, o protocolo e o tamanho em 2 bytes. Depois o datagrama inteiro, com zero no campo.\n\nNo UDP, zero no campo do checksum quer dizer que **quem mandou não calculou**. Por isso, quando a soma dá zero, o que se escreve é `0xffff`.\n\n`buildUDP(src, dst, datagram)` recebe os dois IPs e `{ srcPort, dstPort, payload }`, e devolve os bytes.\n\n`parseUDP(src, dst, bytes)` devolve `{ srcPort, dstPort, payload }`, ou `null` se há menos de 8 bytes, se o tamanho é menor que 8 ou maior que o que chegou, ou se o checksum não confere. Com zero no campo, não há o que conferir. Se chegaram mais bytes do que o tamanho diz, os que sobram não são do datagrama.\n",
+  "hints": [
+    "O pseudocabeçalho é usado nas duas funções. Escreva uma pequena ajuda que o monta com os dois IPs e o tamanho.",
+    "`internetChecksum(...) || 0xffff` resolve o zero. Os dois valores valem o mesmo nessa conta, então quem confere não nota nada.",
+    "Na leitura, corte primeiro no tamanho, e só então confira a soma: os bytes que sobram a estragariam."
+  ],
+  "reading": {
+    "title": "Por que tão pouco",
+    "text": "Abrir uma conexão TCP custa uma ida e volta antes do primeiro byte útil. Uma pergunta ao DNS cabe num pacote e a resposta também: com TCP, a conversa sobre a conversa seria maior que a conversa. Se a resposta não vem, o programa pergunta de novo.\n\nVoz e jogos ficam no UDP por outro motivo. Um pedaço de voz perdido não serve meio segundo depois, e o TCP seguraria tudo o que veio atrás até ele chegar de novo.\n\nE há o QUIC, em que o HTTP/3 roda. Ele faz tudo o que o TCP faz, ordem, retransmissão e congestionamento, dentro do programa e em cima do UDP. Os kernels e os roteadores do mundo só conhecem bem TCP e UDP, e um protocolo novo precisaria convencer todos. Em cima do UDP, ele é só dado.\n",
+    "rules": [
+      "O tamanho conta os 8 bytes do cabeçalho.",
+      "Zero no checksum é \"não calculado\": um zero de verdade viaja como `0xffff`.",
+      "A soma começa pelo pseudocabeçalho, protocolo 17."
+    ]
+  }
+}

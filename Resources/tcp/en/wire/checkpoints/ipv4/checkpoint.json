@@ -1,0 +1,26 @@
+{
+  "number": 3,
+  "title": "The IPv4 packet",
+  "concept": "20 bytes, a sum, and where the packet really ends",
+  "chapter": "headers",
+  "pieces": [
+    "buildIPv4",
+    "parseIPv4"
+  ],
+  "summary": "Every router on the way reads these 20 bytes, and none of them reads what comes after. Write `buildIPv4` and `parseIPv4`.\n\n`buildIPv4(packet)` receives `{ src, dst, ttl, protocol, payload }` and returns the header followed by the payload:\n\n- byte 0: `0x45`, version 4 and a header of 5 words of 4 bytes; byte 1: 0\n- bytes 2 and 3: the total length, header and payload together\n- bytes 4 and 5: identification, 0; bytes 6 and 7: `0x40` and 0, which forbid splitting\n- byte 8: the TTL; byte 9: the protocol\n- bytes 10 and 11: the header's checksum\n- bytes 12 to 15: the source IP; bytes 16 to 19: the destination IP\n\nThe checksum covers only the 20 bytes of the header, and is computed with zero in its own place.\n\n`parseIPv4(bytes)` returns `{ src, dst, ttl, protocol, payload }`, or `null` if something does not add up: fewer than 20 bytes; a version other than 4; a header of less than 5 words; a total length smaller than the header or larger than what arrived; or a header whose checksum does not hold.\n\nThe header may be longer than 20 bytes, when it carries options: the payload starts where the header says. And it ends at the **total length**: what is left after it is Ethernet filler.\n\n`internetChecksum`, `checksumHolds`, `ipBytes`, `ipText`, `writeU16` and `readU16` are ready.\n",
+  "hints": [
+    "Build the header with zeros in bytes 10 and 11, compute the sum, and only then write the two bytes there.",
+    "In reading, the size of the header comes from the low half of byte 0, times 4. Use it for the checksum and for where the payload starts.",
+    "The payload is `bytes.slice(header, total)`, and never `bytes.slice(20)`: a small packet arrives in a 60-byte frame, with zeros behind it."
+  ],
+  "reading": {
+    "title": "What each router touches",
+    "text": "ana's packet to web crosses two routers, and each one changes the header. It takes 1 from the TTL, and because of that redoes the checksum. The addresses do not change, and the payload does not change either.\n\nThe sum covers so little on purpose. If it covered the payload, each router would have to go through the whole packet to redo it. TCP and UDP have their own, which goes from end to end.\n\nThe total length seems redundant, since the frame has a size. But the frame's size is not the packet's: a ping with no data has 28 bytes and arrives with 18 zeros behind it. A program that gives those zeros to TCP delivers to the application bytes that nobody wrote.\n",
+    "rules": [
+      "The checksum is computed with zero in its field.",
+      "The header length is in words of 4 bytes.",
+      "The payload ends at the total length, not at the end of the frame.",
+      "A header that does not check is discarded without a word."
+    ]
+  }
+}

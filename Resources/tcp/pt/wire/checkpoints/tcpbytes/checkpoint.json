@@ -1,0 +1,26 @@
+{
+  "number": 7,
+  "title": "O segmento TCP",
+  "concept": "as mensagens da sua pilha, como vão no cabo",
+  "chapter": "headers",
+  "pieces": [
+    "buildTCP",
+    "parseTCP"
+  ],
+  "summary": "A pilha TCP deste curso fala em objetos: um `TCPSegment` tem as portas, a mensagem do emissor e a do receptor. Esta é a última fronteira. Escreva `buildTCP` e `parseTCP`, e esses objetos viram o cabeçalho da RFC 9293.\n\n`buildTCP(src, dst, segment)` devolve 20 bytes de cabeçalho e depois os dados:\n\n- bytes 0 a 3: `srcPort` e `dstPort`, 2 bytes cada uma\n- bytes 4 a 7: `sender.seqno`; bytes 8 a 11: `receiver.ackno`, ou 0 se for `null`\n- byte 12: o tamanho do cabeçalho em palavras de 4 bytes, na **metade alta**: `0x50`\n- byte 13: os flags\n- bytes 14 e 15: `receiver.windowSize`; 16 e 17: o checksum; 18 e 19: 0\n\nAs máscaras dos flags estão prontas: `FIN`, `SYN`, `RST`, `PSH` e `ACK`. `ACK` fica ligado quando `ackno` não é `null`, mesmo que seja 0. `RST` fica ligado se **qualquer** dos dois lados o pede. `PSH` fica ligado quando há dados.\n\nOs dados são um texto em que cada caractere é um byte: `textBytes` e `bytesText` fazem a conversão. O checksum é o que `tcpChecksum(src, dst, bytes)` dá com zero no campo.\n\n`parseTCP(src, dst, bytes)` volta ao `TCPSegment`. `ackno` é `null` se `ACK` está desligado. Se `RST` está ligado, ele é `true` nos dois lados. O cabeçalho pode ter mais de 20 bytes, com opções, e os dados começam onde ele diz. Devolve `null` se há menos de 20 bytes, se o checksum não confere, ou se o tamanho do cabeçalho é menor que 5 palavras ou maior que o que chegou.\n",
+  "hints": [
+    "Monte os flags um a um, com `|=`, e a lista com o checksum em zero. Depois calcule a soma e escreva os 2 bytes.",
+    "Para conferir um segmento, não apague o campo: com o checksum certo dentro, `tcpChecksum(src, dst, bytes)` dá 0.",
+    "`ackno` 0 é um número válido: compare com `null`, e não teste `if (receiver.ackno)`. Os dados começam em `(bytes[12] >>> 4) * 4`."
+  ],
+  "reading": {
+    "title": "Os mesmos 20 bytes desde 1981",
+    "text": "O cabeçalho do TCP não mudou de lugar desde a RFC 793. O que veio depois foi para as opções, depois do byte 20: o maior segmento, a escala da janela, a confirmação de pedaços soltos. Quem não conhece uma opção a pula, porque o tamanho do cabeçalho diz onde os dados começam.\n\nA janela é o que mais mostra a idade. Com 2 bytes ela vai até 65.535, o que era mais que a memória de muitos computadores em 1981. Hoje, num caminho de 100 ms, ela limitaria a conexão a uns 5 megabits por segundo. A saída foi uma opção de 3 bytes no SYN, que diz por quanto multiplicar o campo.\n\nNão há um campo com o tamanho dos dados. Ele é o que sobra: o tamanho total do IP, menos os dois cabeçalhos. Por isso cortar o enchimento do Ethernet no lugar certo, no `parseIPv4`, faz tanta diferença aqui.\n",
+    "rules": [
+      "O tamanho do cabeçalho está na metade alta do byte 12, em palavras de 4 bytes.",
+      "`ACK` diz se o número de confirmação vale alguma coisa.",
+      "O checksum cobre o pseudocabeçalho, o cabeçalho e os dados.",
+      "Opções desconhecidas são puladas, não recusadas."
+    ]
+  }
+}

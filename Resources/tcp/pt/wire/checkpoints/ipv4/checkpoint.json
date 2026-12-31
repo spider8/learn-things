@@ -1,0 +1,26 @@
+{
+  "number": 3,
+  "title": "O pacote IPv4",
+  "concept": "20 bytes, uma soma, e onde o pacote acaba de verdade",
+  "chapter": "headers",
+  "pieces": [
+    "buildIPv4",
+    "parseIPv4"
+  ],
+  "summary": "Todo roteador do caminho lê estes 20 bytes, e nenhum lê o que vem depois. Escreva `buildIPv4` e `parseIPv4`.\n\n`buildIPv4(packet)` recebe `{ src, dst, ttl, protocol, payload }` e devolve o cabeçalho seguido da carga:\n\n- byte 0: `0x45`, versão 4 e um cabeçalho de 5 palavras de 4 bytes; byte 1: 0\n- bytes 2 e 3: o tamanho total, cabeçalho e carga juntos\n- bytes 4 e 5: identificação, 0; bytes 6 e 7: `0x40` e 0, que proíbem partir o pacote\n- byte 8: o TTL; byte 9: o protocolo\n- bytes 10 e 11: o checksum do cabeçalho\n- bytes 12 a 15: o IP de origem; bytes 16 a 19: o IP de destino\n\nO checksum cobre só os 20 bytes do cabeçalho, e é calculado com zero no lugar dele.\n\n`parseIPv4(bytes)` devolve `{ src, dst, ttl, protocol, payload }`, ou `null` se algo não fecha: menos de 20 bytes; versão diferente de 4; cabeçalho de menos de 5 palavras; tamanho total menor que o cabeçalho ou maior que o que chegou; ou um cabeçalho cujo checksum não confere.\n\nO cabeçalho pode ter mais de 20 bytes, quando leva opções: a carga começa onde ele diz. E acaba no **tamanho total**: o que sobra depois é enchimento do Ethernet.\n\n`internetChecksum`, `checksumHolds`, `ipBytes`, `ipText`, `writeU16` e `readU16` estão prontas.\n",
+  "hints": [
+    "Monte o cabeçalho com zeros nos bytes 10 e 11, calcule a soma, e só então escreva os dois bytes ali.",
+    "Na leitura, o tamanho do cabeçalho vem da metade baixa do byte 0, vezes 4. Use-o no checksum e no começo da carga.",
+    "A carga é `bytes.slice(header, total)`, e nunca `bytes.slice(20)`: um pacote pequeno chega num quadro de 60 bytes, com zeros atrás."
+  ],
+  "reading": {
+    "title": "No que cada roteador mexe",
+    "text": "O pacote de ana para web passa por dois roteadores, e cada um muda o cabeçalho. Tira 1 do TTL, e por causa disso refaz o checksum. Os endereços não mudam, e a carga também não.\n\nA soma cobre tão pouco de propósito. Se cobrisse a carga, cada roteador precisaria percorrer o pacote inteiro para refazê-la. O TCP e o UDP têm a deles, que vai de ponta a ponta.\n\nO tamanho total parece sobrar, já que o quadro tem um tamanho. Mas o tamanho do quadro não é o do pacote: um ping sem dados tem 28 bytes e chega com 18 zeros atrás. Um programa que entrega esses zeros ao TCP dá à aplicação bytes que ninguém escreveu.\n",
+    "rules": [
+      "O checksum é calculado com zero no campo dele.",
+      "O tamanho do cabeçalho é em palavras de 4 bytes.",
+      "A carga acaba no tamanho total, não no fim do quadro.",
+      "Um cabeçalho que não confere é descartado sem aviso."
+    ]
+  }
+}

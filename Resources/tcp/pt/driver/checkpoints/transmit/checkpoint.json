@@ -1,0 +1,25 @@
+{
+  "number": 3,
+  "title": "FrameTransmitter",
+  "concept": "entregar quadros, e parar antes de o anel transbordar",
+  "chapter": "card",
+  "pieces": [
+    "FrameTransmitter"
+  ],
+  "summary": "Com o anel pronto, enviar é entregar um buffer e avisar a placa. O difícil vem depois: o buffer ainda é da placa quando o `send` volta, e o anel enche. Escreva `FrameTransmitter`.\n\nO construtor recebe `ring`, um `DescriptorRing`, e duas funções: `notify()`, que toca a campainha da placa, e `wake()`, que avisa a quem envia que há lugar de novo.\n\n`send(frame)` põe `CARD_HEADER` bytes zero (12) na frente do quadro, entrega o resultado ao anel e chama `notify()` depois disso. Os bytes são **copiados**: quem chamou pode mudar o `frame` logo em seguida. Devolve `true`. Se essa entrega ocupou a última vaga, a fila **para**: `isStopped()` passa a `true`. Sem vaga nenhuma, `send` devolve `false` e não faz nada.\n\n`onInterrupt()` roda quando a placa avisa que enviou alguma coisa. Recolhe tudo o que a placa devolveu e conta. Se a fila estava parada e agora há lugar, ela volta a andar: `isStopped()` passa a `false` e `wake()` é chamada, uma vez só e nessa ordem, porque `wake` costuma chamar `send`.\n\n`stats()` devolve `{ frames, bytes }` do que a placa **terminou** de enviar. Os 12 bytes do cabeçalho não contam.\n",
+  "hints": [
+    "O anel já faz a maior parte: `free`, `post` e `reclaim`. O que é seu são o cabeçalho, os dois avisos e a conta.",
+    "Pare quando a última vaga é ocupada, e não quando um quadro é recusado: quem envia deve saber antes de perder um.",
+    "Repita `ring.reclaim()` até ele devolver `null`. Só então olhe o `free()`, ponha `stopped` em `false` e chame `wake()` por último."
+  ],
+  "reading": {
+    "title": "Entregue não é enviado",
+    "text": "Quando `send` volta, nada saiu ainda. A placa vai ler o buffer daqui a uns microssegundos, sozinha, por **DMA**: acesso direto à memória, sem ajuda do processador. Usar o buffer de novo antes de ele voltar muda o quadro no meio da saída.\n\nO anel tem 4 vagas neste curso e 256 numa placa comum, e um dia sempre enche, porque a memória é mais rápida que qualquer cabo. Há duas respostas ruins, jogar o quadro fora e esperar dentro do `send`. A boa é avisar quem está em cima. No Linux o par é `netif_stop_queue` e `netif_wake_queue`, e os quadros esperam numa fila do sistema, onde há lugar e onde se pode escolher quem vai primeiro.\n",
+    "rules": [
+      "Primeiro a entrega, depois a campainha.",
+      "O buffer só volta a ser seu depois do `reclaim`.",
+      "Pare na última vaga, não na primeira recusa.",
+      "O estado muda antes do `wake`, porque o `wake` envia."
+    ]
+  }
+}

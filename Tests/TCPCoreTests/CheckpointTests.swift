@@ -8,14 +8,13 @@ private let sources = try! StackSources.load(from: StackSources.resourceDirector
 private let runner = NetworkRunner(sources: sources)
 private let bookEN = try! CheckpointBook.load(from: StackSources.resourceDirectory, sources: sources, language: .en)
 private let bookPT = try! CheckpointBook.load(from: StackSources.resourceDirectory, sources: sources, language: .pt)
-private let httpEN = try! CheckpointBook.load(from: StackSources.resourceDirectory, sources: sources, part: .http, language: .en)
-private let httpPT = try! CheckpointBook.load(from: StackSources.resourceDirectory, sources: sources, part: .http, language: .pt)
 private let challengesEN = try! Challenge.loadAll(from: StackSources.resourceDirectory, language: .en)
 private let challengesPT = try! Challenge.loadAll(from: StackSources.resourceDirectory, language: .pt)
-private let beyondEN = try! CheckpointBook.load(from: StackSources.resourceDirectory, sources: sources, part: .beyond, language: .en)
-private let beyondPT = try! CheckpointBook.load(from: StackSources.resourceDirectory, sources: sources, part: .beyond, language: .pt)
-/// As peças de todas as partes: a pilha TCP, o servidor HTTP e as opcionais.
-private let allIDs = (bookEN.checkpoints + httpEN.checkpoints + beyondEN.checkpoints).map(\.id)
+private let books = Dictionary(uniqueKeysWithValues: AppLanguage.allCases.map { language in
+    (language, Part.allCases.map { try! CheckpointBook.load(from: StackSources.resourceDirectory, sources: sources, part: $0, language: language) })
+})
+/// The pieces of every part.
+private let allIDs = books[.en]!.flatMap(\.checkpoints).map(\.id)
 
 private func book(for language: AppLanguage) -> CheckpointBook {
     language == .pt ? bookPT : bookEN
@@ -26,7 +25,7 @@ private func challenges(for language: AppLanguage) -> [Challenge] {
 }
 
 private func checkpoint(_ id: String, _ language: AppLanguage) -> Checkpoint? {
-    (language == .pt ? [bookPT, httpPT, beyondPT] : [bookEN, httpEN, beyondEN]).lazy.compactMap { $0.checkpoint(id: id) }.first
+    books[language]?.lazy.compactMap { $0.checkpoint(id: id) }.first
 }
 
 private func results(_ id: String, _ code: String, language: AppLanguage = .en) async throws -> [TestResult] {
@@ -172,7 +171,7 @@ func networkRunsWithEverySolutionAsStudentFiles(scenario: String) async throws {
 
 @Test(arguments: AppLanguage.allCases)
 func everyCheckpointAndChapterHasItsReading(language: AppLanguage) throws {
-    for checkpoint in book(for: language).checkpoints + (language == .pt ? httpPT : httpEN).checkpoints {
+    for checkpoint in book(for: language).checkpoints + books[language]![Part.allCases.firstIndex(of: .http)!].checkpoints {
         let reading = try #require(checkpoint.reading, "\(checkpoint.id) [\(language.rawValue)] missing reading")
         #expect(!reading.text.isEmpty)
         #expect(!reading.rules.isEmpty)

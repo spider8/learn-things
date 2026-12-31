@@ -2,10 +2,63 @@ import Foundation
 import LearnCore
 import PieceCore
 
-/// A parte do curso: a pilha TCP/IP do CS 144, o HTTP/1.1 construído em cima dela, e as contas do TCP
-/// que o CS 144 deixa de fora, opcionais.
+/// A part of the course, from the cable up: bits and bytes (a warm-up), the card's driver, the protocols
+/// as bytes, the TCP/IP stack of CS 144, HTTP/1.1 on top of it, and the optional TCP arithmetic.
 public enum Part: String, Sendable, CaseIterable {
-    case tcp, http, beyond
+    case bits, driver, wire, tcp, http, beyond
+
+    /// The parts whose pieces count toward the course.
+    public static let required = allCases.filter { !$0.isOptional }
+
+    public var isOptional: Bool { self == .bits || self == .beyond }
+
+    /// The heading of its chapters.
+    public func chaptersTitle(_ language: AppLanguage) -> String {
+        switch self {
+        case .bits: language.t("Bits and Bytes (Optional)", "Bits e bytes (opcional)")
+        case .driver: language.t("The Card and the Driver", "A placa e o driver")
+        case .wire: language.t("Protocols in Bytes", "Protocolos em bytes")
+        case .tcp: language.t("Fundamentals", "Fundamentos")
+        case .http: language.t("HTTP from Scratch", "HTTP do zero")
+        case .beyond: ""
+        }
+    }
+
+    /// The heading of its pieces.
+    public func piecesTitle(_ language: AppLanguage) -> String {
+        switch self {
+        case .bits: language.t("Practice Bits", "Pratique os bits")
+        case .driver: language.t("Build the Driver", "Construa o driver")
+        case .wire: language.t("Build the Packets", "Construa os pacotes")
+        case .tcp: language.t("Build Your Stack", "Construa sua pilha")
+        case .http: language.t("Build HTTP", "Construa o HTTP")
+        case .beyond: language.t("Beyond CS 144 (Optional)", "Além do CS 144 (opcional)")
+        }
+    }
+
+    /// The part in one word: the numbers start over in each one, and "3" alone does not say which.
+    public func shortTitle(_ language: AppLanguage) -> String {
+        switch self {
+        case .bits: "Bits"
+        case .driver: "Driver"
+        case .wire: "Bytes"
+        case .tcp: language.t("Stack", "Pilha")
+        case .http: "HTTP"
+        case .beyond: "Extra"
+        }
+    }
+
+    /// Goes after a count of its pieces: "5 in the driver".
+    public func belonging(_ count: Int, _ language: AppLanguage) -> String {
+        switch self {
+        case .bits: language.t("in the bits", "dos bits")
+        case .driver: language.t("in the driver", "do driver")
+        case .wire: language.t("in bytes", "dos bytes")
+        case .tcp: language.t("in the stack", "da pilha")
+        case .http: language.t("in HTTP", "do HTTP")
+        case .beyond: language.t("optional", count == 1 ? "opcional" : "opcionais")
+        }
+    }
 
     /// Where the part's `checkpoints/` and `readings/` live inside `<lang>/`.
     func directory(in languageDirectory: URL) -> URL {
@@ -22,6 +75,9 @@ public enum Part: String, Sendable, CaseIterable {
     /// The TypeScript file with the part's reference pieces, split by `Checkpoint N` markers.
     func reference(in sources: StackSources) -> String {
         switch self {
+        case .bits: sources.bits
+        case .driver: sources.driver
+        case .wire: sources.wire
         case .tcp: sources.stack
         case .http: sources.http
         case .beyond: sources.beyond
@@ -31,6 +87,9 @@ public enum Part: String, Sendable, CaseIterable {
     /// "Checkpoint 3" in the TCP part, "HTTP 3" in the HTTP part, "Extra 3" in the optional one.
     var badge: String {
         switch self {
+        case .bits: "Bits"
+        case .driver: "Driver"
+        case .wire: "Bytes"
         case .tcp: "Checkpoint"
         case .http: "HTTP"
         case .beyond: "Extra"

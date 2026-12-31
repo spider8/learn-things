@@ -1,0 +1,12 @@
+[
+  {
+    "id": "headers",
+    "title": "Um quadro, byte a byte",
+    "summary": "Como uma lista de bytes vira um quadro com um pacote e um segmento dentro, onde cada um acaba, e o que os checksums enxergam."
+  },
+  {
+    "id": "messages",
+    "title": "Perguntas sem conexão",
+    "summary": "Ping, traceroute, UDP e DNS: protocolos em que um pacote pergunta e outro responde, e quem perguntou precisa notar se nada vem."
+  }
+]

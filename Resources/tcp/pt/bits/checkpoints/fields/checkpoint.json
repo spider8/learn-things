@@ -1,0 +1,27 @@
+{
+  "number": 3,
+  "title": "Campos menores que um byte",
+  "concept": "cortar um byte ao meio, e ler qualquer trecho de bits",
+  "chapter": "bytes",
+  "pieces": [
+    "highNibble",
+    "lowNibble",
+    "joinNibbles",
+    "readBits"
+  ],
+  "summary": "Alguns campos nem enchem um byte. O primeiro byte de um cabeçalho IPv4 guarda dois números de 4 bits, a versão e o tamanho do cabeçalho. Meio byte se chama **nibble**.\n\n`highNibble(byte)` devolve a primeira metade, um número de 0 a 15, e `lowNibble(byte)` devolve a segunda. Em `0x45` são 4 e 5. `joinNibbles(high, low)` junta as duas de novo; ambas chegam entre 0 e 15.\n\n`readBits(bytes, start, count)` lê um campo de qualquer tamanho, de uma lista de bytes. `start` conta bits desde o começo da lista, e o bit 0 é o **mais significativo** do primeiro byte, como nos desenhos das RFCs. `count` vai de 1 a 32, e o campo pode começar no meio de um byte e acabar no meio de outro. O resultado nunca é negativo. O campo sempre cabe na lista.\n",
+  "hints": [
+    "Deslocar move os bits: `byte >>> 4` joga fora a metade baixa, e `high << 4` abre lugar para ela.",
+    "Para o `readBits`, um bit por vez basta. Em que byte está o bit `i`, e a quantas casas da direita ele fica?",
+    "O bit `i` é `(bytes[i >>> 3] >>> (7 - i % 8)) & 1`. Acumule com `value * 2 + bit`: com 32 bits, `value << 1` acaba negativo."
+  ],
+  "reading": {
+    "title": "De onde a RFC conta",
+    "text": "Os desenhos das RFCs numeram os bits da esquerda para a direita, e o bit 0 é o que pesa mais. No código o costume é o contrário: o bit 0 é o que vale 1. Nenhum está errado, mas misturar os dois lê o campo de trás para a frente.\n\nNo cabeçalho IPv4, `readBits(header, 0, 4)` é a versão e `readBits(header, 4, 4)` é o tamanho do cabeçalho. A posição do fragmento é `readBits(header, 51, 13)`: começa três bits dentro do byte 6, porque três flags vêm antes, e ocupa o resto desse byte e o seguinte inteiro.\n",
+    "rules": [
+      "`>>> n` descarta os `n` bits mais baixos.",
+      "`& 0x0f` deixa os quatro mais baixos.",
+      "Nas RFCs, o bit 0 é o primeiro da esquerda."
+    ]
+  }
+}

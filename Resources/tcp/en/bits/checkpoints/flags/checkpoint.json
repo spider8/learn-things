@@ -1,0 +1,27 @@
+{
+  "number": 2,
+  "title": "Flags",
+  "concept": "turning one bit on without touching its neighbors",
+  "chapter": "bytes",
+  "pieces": [
+    "hasFlag",
+    "setFlag",
+    "clearFlag",
+    "toggleFlag"
+  ],
+  "summary": "A header does not spend a whole byte on a yes or no. TCP keeps SYN, ACK, FIN and the rest in one byte, one bit each. To name a bit, the code uses a **mask**: a number with only that bit on. In TCP, FIN is `0x01`, SYN is `0x02` and ACK is `0x10`.\n\nAll four functions receive a byte and a mask, and the mask may have more than one bit on.\n\n`hasFlag(byte, mask)` says whether **every** bit of the mask is on in the byte. `setFlag(byte, mask)` returns the byte with those bits on. `clearFlag(byte, mask)` returns it with those bits off. `toggleFlag(byte, mask)` returns it with those bits flipped.\n\nThe other bits stay as they were, and turning on what is already on changes nothing. The result is always a number from 0 to 255.\n",
+  "hints": [
+    "Adding the mask works only the first time: a bit that was already on carries over to the neighbor. Look at `&`, `|`, `^` and `~`.",
+    "`|` turns on, `^` flips, and `&` keeps only what is on in both. To turn off, keep everything except the mask.",
+    "`~mask` is the mask inside out, and `byte & ~mask` erases. In `hasFlag`, comparing with 0 accepts a mask that is only partly on: compare with the mask itself."
+  ],
+  "reading": {
+    "title": "Eight answers in one byte",
+    "text": "The second segment of every TCP connection has `0x12` in the flags byte. Read it as bits, `00010010`, and there are two on: `0x10` is ACK and `0x02` is SYN. It is the SYN ACK, and no table was needed.\n\nWhoever reads the flags should test the bit it cares about, never the whole number. A program that recognizes a SYN with `flags === 0x02` works until the day someone connects with ECN on, and the first segment arrives as `0xc2`.\n",
+    "rules": [
+      "`|` turns bits on, `& ~` turns them off, `^` flips them.",
+      "`&` with a mask reads only the bits of the mask.",
+      "Test one bit, not the whole byte."
+    ]
+  }
+}

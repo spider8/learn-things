@@ -1,0 +1,27 @@
+{
+  "number": 4,
+  "title": "Ping e traceroute",
+  "concept": "ICMP: a pergunta, a resposta e os erros do caminho",
+  "chapter": "messages",
+  "pieces": [
+    "buildPing",
+    "answerPing",
+    "readReply"
+  ],
+  "summary": "O ICMP é como a rede fala de si mesma. Dois programas vivem dele: o ping, que pergunta se há alguém ali, e o traceroute, que manda pings com TTL 1, 2, 3 e recolhe as reclamações dos roteadores onde eles morrem.\n\nUm ping tem 8 bytes de cabeçalho e depois dados de qualquer tamanho: o tipo, que é 8 na pergunta e 0 na resposta; o código, 0; 2 bytes de checksum; 2 bytes de identificador; e 2 bytes de sequência. O checksum cobre a mensagem **inteira**, com os dados, e é calculado com zero no lugar dele.\n\n`buildPing(id, sequence, data)` devolve os bytes de uma pergunta.\n\n`answerPing(message)` recebe os bytes de uma mensagem ICMP e devolve os da resposta: tipo 0, e o mesmo identificador, a mesma sequência e os mesmos dados. Devolve `null` se a mensagem não é uma pergunta, se tem menos de 8 bytes, ou se o checksum não confere.\n\n`readReply(message)` diz o que voltou: `{ kind, id, sequence }`. O tipo 0 é a resposta, `'reply'`. O tipo 11, tempo esgotado, é `'expired'`, e o tipo 3, destino inalcançável, é `'unreachable'`. Nesses dois os 4 bytes depois do checksum não são usados, e do byte 8 em diante vem uma **cópia do começo do pacote que falhou**: o cabeçalho IPv4 dele, com o tamanho que ele mesmo diz, e pelo menos 8 bytes do ping. O identificador e a sequência estão nessa cópia.\n\nDevolve `null` para qualquer outro tipo, se há menos de 8 bytes, se o checksum não confere, ou se o que veio citado não é uma pergunta de ping: protocolo 1 no cabeçalho, tipo 8 e 8 bytes inteiros.\n",
+  "hints": [
+    "A pergunta e a resposta acabam do mesmo jeito: ponha zeros nos bytes 2 e 3, some tudo, escreva o resultado. Escreva essa parte uma vez.",
+    "A resposta é `[0, 0, 0, 0, ...message.slice(4)]` com a soma refeita. Manter a soma antiga está errado, porque o tipo mudou.",
+    "Num erro, `quoted = message.slice(8)` começa com um cabeçalho IPv4. O ping começa em `(quoted[0] & 0x0f) * 4`, e o identificador está nos bytes 4 e 5 a partir dali."
+  ],
+  "reading": {
+    "title": "Um mapa feito de falhas",
+    "text": "O TTL existe para matar pacotes que andam em círculos. Em 1987 Van Jacobson notou que o roteador que mata um deles avisa, e assina com o próprio endereço. Mandar pacotes para morrer a cada distância desenha o caminho.\n\nNenhum roteador foi feito para isso, e dá para notar. Alguns não respondem, e a linha sai com um asterisco. Outros respondem tarde, porque produzir um erro é a última coisa que fazem. Um salto lento seguido de outros rápidos não é um enlace lento: é um roteador com mais o que fazer.\n\nO erro cita o pacote para que quem mandou saiba qual morreu. Um computador pode ter cem pings no ar, e o endereço do roteador que reclamou não diz nada sobre qual foi. O identificador costuma ser o número do programa, e a sequência diz qual dos pings dele é.\n",
+    "rules": [
+      "O checksum do ICMP cobre o cabeçalho e os dados.",
+      "A resposta devolve o mesmo identificador, a mesma sequência e os mesmos dados.",
+      "Um erro se reconhece pelo pacote que ele cita, e nunca por quem o mandou.",
+      "Uma resposta não se responde: só o tipo 8."
+    ]
+  }
+}

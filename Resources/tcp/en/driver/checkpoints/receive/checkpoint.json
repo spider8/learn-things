@@ -1,0 +1,25 @@
+{
+  "number": 4,
+  "title": "FrameReceiver",
+  "concept": "empty buffers in advance, and a length that may lie",
+  "chapter": "card",
+  "pieces": [
+    "FrameReceiver"
+  ],
+  "summary": "Nobody warns when a frame is about to arrive. So receiving works the other way around: the driver posts **empty** buffers in advance, and the card fills them as frames come. Write `FrameReceiver`.\n\nThe constructor receives `ring`, a `DescriptorRing`, `bufferSize`, the size of each buffer, `notify()`, which tells the card there are new buffers, and `deliver(frame)`, which receives each good frame.\n\n`fill()` posts empty buffers of `bufferSize` bytes until the ring has no free slot. It calls `notify()` once at the end, and only if it posted something.\n\n`receive(limit)` takes back at most `limit` buffers that the card has filled and returns how many it took, good or bad. In each one, `length` is how many bytes the card wrote, its own 12-byte header included. The frame delivered is what comes after those 12 bytes, up to `length`, in a new list. At the end, if it took any, it fills the ring again with `fill()`.\n\nThe length comes from outside and is not to be trusted. If it is smaller than `MIN_RECEIVED` (26, the card's header and an Ethernet header) or larger than `bufferSize`, the frame is not delivered: count one error and go on to the next.\n\n`stats()` returns `{ frames, bytes, errors }`. `bytes` adds up only the frames delivered, without the card's header.\n",
+  "hints": [
+    "Two loops: one that posts while there is room, and one that takes back while there is something and the limit has not been reached.",
+    "A bad buffer also counts towards the limit and also leaves the ring: only the delivery is skipped.",
+    "The frame is `buffer.slice(CARD_HEADER, length)`. Check `length` before that line, because `slice` accepts any number without complaining."
+  ],
+  "reading": {
+    "title": "A number that comes from outside",
+    "text": "The buffer has room for the largest frame, and the frame almost never fills it. The rest is what was there before. If the driver delivers the whole buffer, the stack receives bytes from an earlier frame, perhaps from another program.\n\nThe length deserves suspicion for the same reason. The card is hardware with its own program, and it has defects. In a virtual machine, it is a program written by someone else. A driver in C that copies `length` bytes without checking reads memory that is not its own, and there have been security failures in Linux made of exactly that.\n\nAnd buffers have to go back quickly. When a frame arrives and there is no empty buffer, the card has nowhere to put it: it throws it away, and nobody above ever knows. TCP will notice by the hole in the numbers and send it again.\n",
+    "rules": [
+      "There must always be empty buffers waiting.",
+      "Deliver from byte 12 up to `length`, and nothing past it.",
+      "Check the length before using it.",
+      "A bad frame costs a buffer and one place in the limit, like the others."
+    ]
+  }
+}

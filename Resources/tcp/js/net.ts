@@ -315,11 +315,11 @@ var __net = (() => {
   })();
 
   /* Cada arquivo do aluno devolve tudo o que está no escopo dele; só conta o que ele definiu. */
-  function merge(exports: Record<string, any>[]): Record<string, any> {
+  function merge(exports: Record<string, any>[], known: Record<string, unknown>): Record<string, any> {
     const out: Record<string, any> = {};
     for (const e of exports) {
       for (const [name, value] of Object.entries(e)) {
-        if (typeof value === 'function' && value !== (REF as any)[name] && value !== HTTP_REF[name]) out[name] = value;
+        if (typeof value === 'function' && value !== known[name]) out[name] = value;
       }
     }
     return out;
@@ -350,12 +350,19 @@ var __net = (() => {
     }
   }
 
-  function run(scenarioName: string, exports: Record<string, any>[], language?: string, custom?: string): string {
+  /* The pieces of a run, ready to be called: only the student's, each one tracked. `known` lists the
+     reference pieces by name. path.ts starts its runs here too. */
+  function adopt(exports: Record<string, any>[], known: Record<string, unknown>, language?: string): Record<string, any> {
     lang = language === 'pt' ? 'pt' : 'en';
+    const mine = merge(exports, known);
+    track(mine);
+    return mine;
+  }
+
+  function run(scenarioName: string, exports: Record<string, any>[], language?: string, custom?: string): string {
+    const mine = adopt(exports, { ...REF, ...HTTP_REF }, language);
     const scenario = makeScenarios(custom ?? undefined)[scenarioName];
     if (!scenario) throw new Error(t('Unknown scenario: ', 'Cenário desconhecido: ') + scenarioName);
-    const mine = merge(exports);
-    track(mine);
     const P: Pieces = { ...REF, ...mine };
     __useHTTP(mine);
     return JSON.stringify({ ...new Simulation(scenario, P).run(), logs });
@@ -1148,6 +1155,11 @@ var __net = (() => {
     run,
     running,
     console,
+    logs,
+    adopt,
+    contract,
+    describeCrash,
+    t,
     scenarios: () => {
       const all = makeScenarios();
       return Object.keys(all).map(id => ({ id, title: all[id].title }));

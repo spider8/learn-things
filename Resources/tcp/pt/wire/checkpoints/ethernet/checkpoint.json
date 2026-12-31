@@ -1,0 +1,28 @@
+{
+  "number": 2,
+  "title": "Ethernet e ARP",
+  "concept": "o quadro e a pergunta do endereço, byte a byte",
+  "chapter": "headers",
+  "pieces": [
+    "buildEthernet",
+    "parseEthernet",
+    "buildARP",
+    "parseARP"
+  ],
+  "summary": "Na rede de bolso um quadro é um objeto com nomes. No cabo só há bytes, e o que lhes dá sentido é a posição. Escreva os dois sentidos, para o quadro Ethernet e para a mensagem ARP que ele carrega.\n\n`buildEthernet(frame)` recebe `{ dst, src, type, payload }` e devolve os bytes: 6 do MAC de destino, 6 do MAC de origem, 2 do tipo, e depois a carga. O Ethernet não leva carga menor que 46 bytes: complete com zeros no fim. O `frame.payload` não pode mudar.\n\n`parseEthernet(bytes)` devolve esse objeto, ou `null` se há menos de 14 bytes. A carga é tudo o que vem depois do cabeçalho, com o enchimento junto, porque esta camada não sabe o que é enchimento.\n\n`buildARP(message)` devolve os 28 bytes de uma mensagem: 2 com o tipo de hardware, que é 1 no Ethernet; 2 com o protocolo, `0x0800`; um byte 6 e um byte 4, os tamanhos dos dois endereços; 2 com a operação, 1 para pergunta e 2 para resposta; e então o MAC e o IP de quem fala e o MAC e o IP procurados.\n\n`parseARP(bytes)` devolve a mensagem, ou `null` se há menos de 28 bytes, se o hardware não é 1, se o protocolo não é `0x0800`, ou se a operação não é nem 1 nem 2. Mais de 28 bytes é normal.\n\nMACs e IPs são textos, em minúsculas. `macBytes`, `macText`, `ipBytes` e `ipText` fazem a conversão, e `writeU16` e `readU16` também estão prontas.\n",
+  "hints": [
+    "Montar é pôr listas lado a lado: `[...macBytes(frame.dst), ...]`. Ler é cortar nos mesmos lugares.",
+    "No Ethernet o destino vem primeiro, e no ARP quem vem primeiro é quem fala.",
+    "No ARP a operação está no byte 6, quem fala começa no 8 e o procurado no 18. Para o enchimento, copie a carga e acrescente zeros enquanto houver menos de 46."
+  ],
+  "reading": {
+    "title": "O destino primeiro",
+    "text": "O destino abre o quadro porque a placa decide só com ele. Quando os 6 primeiros bytes chegaram, ela já sabe se o quadro é para este computador, e ignora o resto se não for. No começo isso economizava um tempo que fazia falta.\n\nO mínimo de 46 bytes também é herança. Num cabo dividido por todos, um quadro precisava durar o bastante para que quem o mandou notasse que outro começou junto. O cabo dividido acabou e o mínimo ficou. Uma mensagem ARP tem 28 bytes, então 18 zeros vão junto em cada uma, e quem lê precisa saber onde parar.\n\nO ARP diz o tamanho dos endereços porque foi desenhado para qualquer rede e qualquer protocolo. Na prática é sempre 6 e 4.\n",
+    "rules": [
+      "Ethernet: destino, origem, tipo, carga.",
+      "A carga tem no mínimo 46 bytes, com zeros no fim.",
+      "ARP: 8 bytes que só mudam na operação, e depois quem fala e quem se procura.",
+      "Confira antes de acreditar: tamanho, hardware, protocolo e operação."
+    ]
+  }
+}

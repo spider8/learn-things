@@ -1,0 +1,12 @@
+[
+  {
+    "id": "card",
+    "title": "Uma memória com dois donos",
+    "summary": "Como o driver e a placa trocam quadros sem chamar um ao outro: o anel de vagas, a campainha, e os buffers entregues de antemão."
+  },
+  {
+    "id": "interrupts",
+    "title": "Quando ser interrompido",
+    "summary": "Por que uma interrupção por quadro derruba um computador, como recolher quadros em turnos resolve, e a brecha em que um quadro é esquecido."
+  }
+]

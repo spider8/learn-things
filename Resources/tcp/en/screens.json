@@ -3,13 +3,17 @@
     "noCheckpoint4": "There is no Checkpoint 4. In CS 144 it measures the real Internet, while our network is simulated; numbering follows the course.",
     "application": "reads and writes bytes; on web, HTTP",
     "shortcuts": {
+      "path": "One ping, one name or one page, from the application to the cable and back: every layer, the card's two rings and each byte of the frame.",
+      "bits": "A warm-up: hexadecimal, masks, halves of a byte and numbers of several bytes. Skip it if you already read a header without help.",
+      "driver": "The rings of slots the driver shares with the card, how the card is started, and why an interrupt for each frame does not work.",
+      "wire": "Ethernet, ARP, IPv4, ping, UDP, DNS and TCP as they travel: lists of bytes, with their lengths and checksums.",
       "fundamentals": "Layers, addresses, a full connection from start to finish, loss, congestion, and the path out to the Internet. Read before or between checkpoints.",
       "network": "Step through a scenario and inspect any frame in flight.",
       "sender": "Time-sequence diagram of the connection: losses and retransmissions stand out.",
       "challenges": "The whole stack on a deadline: 64 KB across a link that drops one in five segments, under 100 s.",
       "http": "An HTTP/1.1 server on top of your TCP: from the request line to chunked responses, inspired by the boot.dev course.",
       "httpClient": "Send a request from ana to web through the pocket network and read every byte that comes back.",
-      "beyond": "Three calculations real TCP makes and CS 144 leaves out: the checksum, the measured RTO, and the congestion window. The last one runs in the Pocket Network, in the Bottleneck scenario."
+      "beyond": "Two calculations real TCP makes and CS 144 leaves out: the measured RTO and the congestion window. The second one runs in the Pocket Network, in the Bottleneck scenario."
     }
   },
   "challenges": {

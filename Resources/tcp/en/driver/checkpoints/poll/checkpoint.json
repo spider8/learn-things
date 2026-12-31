@@ -1,0 +1,25 @@
+{
+  "number": 5,
+  "title": "ReceivePoller",
+  "concept": "one interrupt for many frames",
+  "chapter": "interrupts",
+  "pieces": [
+    "ReceivePoller"
+  ],
+  "summary": "An interrupt stops the processor. One per frame is fine with ten frames a second, and at a hundred thousand the computer does nothing but answer the bell. The way out is to use the interrupt only for the **first** frame: turn it off, and take the others in turns, with a limit each. In Linux this is called NAPI. Write `ReceivePoller`.\n\nThe constructor receives `line`, the card's interrupt, with `disable()`, `enable()` and `hasWork()`; `schedule()`, which asks for a turn, and later the system will call `poll`; and `receive(limit)`, which takes at most `limit` frames and returns how many it took.\n\n`onInterrupt()` turns the interrupt off and asks for a turn. If a turn has already been asked for and has not finished, it does nothing.\n\n`poll(budget)` calls `receive(budget)` once and returns what it returned. If it took the whole budget, there may be more: ask for another turn and leave the interrupt off. If it took less, the ring is empty: turn the interrupt back on, and **after that** ask `line.hasWork()`. If something arrived in between, no bell will ring for it: turn the interrupt off again and ask for another turn.\n",
+  "hints": [
+    "There are two states: resting, with the interrupt on, and working, with a turn asked for and the interrupt off. One boolean is enough.",
+    "Turning on and then looking leaves no gap. Looking and then turning on does: a frame can arrive between the two.",
+    "What happens on an interrupt and what happens when `hasWork()` is true are the same three lines. Write them once, in a private method."
+  ],
+  "reading": {
+    "title": "The gap between looking and sleeping",
+    "text": "Every program that sleeps until it is called has this problem. It looks, sees nothing, and decides to sleep. If the call comes between the look and the sleep, it sleeps with work waiting. Here the frame stays in the ring until another one arrives and rings the bell. On a quiet network that takes seconds, and it looks like the cable's fault.\n\nThe fix is always the same: say that you want to be called, and only then look one last time.\n\nThe budget is for the others. If the driver kept taking frames while there were any, a computer under a flood would never do anything else. In Linux the budget is 64 frames, and when it runs out the driver goes back to the end of the line, with the interrupt still off. The more frames arrive, the fewer interrupts there are.\n",
+    "rules": [
+      "While there is a turn to come, the interrupt stays off.",
+      "The whole budget used: ask for another turn, without turning it on.",
+      "Less than the budget: turn it on, and look once more.",
+      "Never two turns asked for at the same time."
+    ]
+  }
+}

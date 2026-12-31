@@ -1,0 +1,26 @@
+{
+  "number": 1,
+  "title": "Bytes em hexadecimal",
+  "concept": "dois dígitos por byte, e os bits por trás",
+  "chapter": "bytes",
+  "pieces": [
+    "toHex",
+    "toBits",
+    "fromHex"
+  ],
+  "summary": "Um pacote é uma lista de bytes, e toda ferramenta que mostra um escreve em hexadecimal, porque dois dígitos são exatamente um byte. Aqui um byte é um número de 0 a 255. Escreva as três funções que passam de uma forma à outra.\n\n`toHex(bytes)` devolve a lista em texto, em minúsculas, com dois dígitos por byte e um espaço entre os bytes: `[69, 0, 7]` vira `\"45 00 07\"`. Uma lista vazia é um texto vazio.\n\n`toBits(byte)` devolve os oito bits de um byte, o mais significativo primeiro: `5` vira `\"00000101\"`.\n\n`fromHex(text)` faz a volta. Aceita maiúsculas e minúsculas, e ignora espaços e quebras de linha onde quer que estejam: `\"4500 07\"` e `\"45 00 07\"` dão os mesmos bytes. Lança um erro se houver algo que não seja dígito hexadecimal, ou se faltar um dígito no último byte.\n",
+  "hints": [
+    "Um número sabe se escrever em outra base: `n.toString(16)` e `n.toString(2)`. O que falta são os zeros da esquerda.",
+    "`padStart(2, '0')` completa um texto pela esquerda. Na volta, tire primeiro os espaços e depois ande de dois em dois dígitos.",
+    "`parseInt('4g', 16)` devolve 4 sem reclamar. Confira o texto inteiro com uma expressão regular antes de converter qualquer parte."
+  ],
+  "reading": {
+    "title": "Por que base 16",
+    "text": "Um byte tem oito bits, e oito bits são dois grupos de quatro. Quatro bits contam de 0 a 15, que é um dígito hexadecimal. Então cada dígito descreve os seus quatro bits e mais nada, e com o decimal não é assim: 69 não diz que bits estão ligados, enquanto `45` diz `0100` e `0101`.\n\n`45` também é o primeiro byte de quase todo pacote IPv4 da internet. O 4 é a versão, e o 5 é o tamanho do cabeçalho, em grupos de 4 bytes. Depois de olhar algumas capturas, você acha onde o IP começa só de procurar por ele.\n",
+    "rules": [
+      "Um byte sempre ocupa dois dígitos: 7 é `07`.",
+      "Cada dígito hexadecimal são quatro bits, seja qual for o vizinho.",
+      "Maiúsculas e minúsculas valem o mesmo."
+    ]
+  }
+}

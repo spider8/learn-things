@@ -3,13 +3,17 @@
     "noCheckpoint4": "Não tem checkpoint 4. No CS 144 ele mede a internet de verdade, e aqui a rede é simulada; a numeração segue a do curso.",
     "application": "lê e escreve bytes; em web, o HTTP",
     "shortcuts": {
+      "path": "Um ping, um nome ou uma página, da aplicação ao cabo e de volta: todas as camadas, os dois anéis da placa e cada byte do quadro.",
+      "bits": "Um aquecimento: hexadecimal, máscaras, metades de um byte e números de vários bytes. Pule se você já lê um cabeçalho sem ajuda.",
+      "driver": "Os anéis de vagas que o driver divide com a placa, como a placa é ligada, e por que uma interrupção por quadro não funciona.",
+      "wire": "Ethernet, ARP, IPv4, ping, UDP, DNS e TCP como viajam: listas de bytes, com os tamanhos e os checksums.",
       "fundamentals": "Camadas, endereços, uma conexão do começo ao fim, a perda, o congestionamento e o caminho até a internet. Leia antes ou no meio dos checkpoints.",
       "network": "Rode um cenário passo a passo e abra qualquer quadro em trânsito.",
       "sender": "O gráfico tempo × sequência da conexão: perdas e retransmissões saltam à vista.",
       "challenges": "A pilha inteira com prazo: 64 KB por um link que perde um em cada cinco segmentos, em menos de 100 s.",
       "http": "Um servidor HTTP/1.1 em cima do seu TCP: da linha de pedido às respostas em chunked, inspirado no curso da boot.dev.",
       "httpClient": "Mande um pedido de ana para web pela rede de bolso e leia cada byte que volta.",
-      "beyond": "Três contas do TCP de verdade que o CS 144 deixa de fora: o checksum, o RTO medido e a janela de congestionamento. A última entra na Rede de bolso, no cenário Gargalo."
+      "beyond": "Duas contas que o TCP de verdade faz e o CS 144 deixa de fora: o RTO medido e a janela de congestionamento. A segunda roda na Rede de bolso, no cenário Gargalo."
     }
   },
   "challenges": {

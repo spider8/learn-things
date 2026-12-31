@@ -1,0 +1,12 @@
+[
+  {
+    "id": "bytes",
+    "title": "What a byte says",
+    "summary": "Eight bits read as a number, as two hexadecimal digits or as eight separate answers, and the operations that touch only some of them."
+  },
+  {
+    "id": "byte-order",
+    "title": "Numbers larger than a byte",
+    "summary": "How a port or an address is spread over several bytes, which one goes first, and why the card and the network disagree."
+  }
+]

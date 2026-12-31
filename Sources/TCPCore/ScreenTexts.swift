@@ -30,6 +30,10 @@ public struct ScreenTexts: Hashable, Sendable, Decodable {
 
     /// What each Overview card leads to, below its title.
     public struct Shortcuts: Hashable, Sendable, Decodable {
+        public let path: String
+        public let bits: String
+        public let driver: String
+        public let wire: String
         public let fundamentals: String
         public let network: String
         public let sender: String

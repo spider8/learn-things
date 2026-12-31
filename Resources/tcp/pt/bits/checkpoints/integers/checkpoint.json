@@ -1,0 +1,28 @@
+{
+  "number": 4,
+  "title": "Números em vários bytes",
+  "concept": "a ordem dos bytes na rede, e a da placa",
+  "chapter": "byte-order",
+  "pieces": [
+    "writeU16",
+    "readU16",
+    "writeU32",
+    "readU32",
+    "readU16LE"
+  ],
+  "summary": "Uma porta vai até 65535 e não cabe num byte, então viaja em dois. Um número de sequência ocupa quatro. A rede fixou a ordem: o byte mais significativo vai primeiro. É a **ordem da rede**, ou big-endian.\n\n`writeU16(n)` devolve os 2 bytes de um número de 0 a 65535, e `writeU32(n)` os 4 bytes de um número de 0 a 4294967295. `80` vira `[0, 80]`, e `8080` vira `[31, 144]`.\n\n`readU16(bytes, at)` e `readU32(bytes, at)` leem o número que começa no índice `at` da lista. O resultado nunca é negativo.\n\n`readU16LE(bytes, at)` lê 2 bytes na ordem **contrária**, com o menos significativo primeiro. É como os processadores guardam números na memória hoje, e como uma placa de rede escreve as próprias configurações: o driver vai precisar.\n",
+  "hints": [
+    "O byte alto é quantas vezes cabe 256, e o baixo é o que sobra: `n >>> 8` e `n & 0xff`.",
+    "Para escrever 32 bits, desloque 24, 16, 8 e 0, e corte cada um com `& 0xff`. Para ler, faça o caminho contrário.",
+    "`bytes[at] << 24` dá um número negativo quando o primeiro byte é 128 ou mais. Multiplique: um `readU32` são dois `readU16`, e o primeiro vale 65536 vezes mais."
+  ],
+  "reading": {
+    "title": "Que ponta vem primeiro",
+    "text": "A porta 80 é `00 50` no cabo. Um programa que lê esses dois bytes na ordem do próprio processador vê 20480, e esse número já enganou muita gente: um servidor que diz estar escutando e em que ninguém consegue se conectar muitas vezes está escutando na 20480.\n\nO primeiro número de sequência de ana na rede de bolso é 4294966796, `ff ff fe 0c`. Em JavaScript os operadores de bits trabalham com 32 bits com sinal, e o primeiro desses bits é o sinal. `0xff << 24` é negativo, e a comparação com o ack falha longe daqui.\n",
+    "rules": [
+      "Na rede, o byte mais significativo vem primeiro.",
+      "As configurações da placa vêm ao contrário.",
+      "Acima de 31 bits, multiplique em vez de deslocar."
+    ]
+  }
+}

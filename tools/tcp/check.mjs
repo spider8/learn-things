@@ -7,6 +7,7 @@
 //   node tools/tcp/check.mjs reassembler arquivo.ts testa um arquivo qualquer no lugar do aluno
 //   node tools/tcp/check.mjs http/headers           um checkpoint da parte HTTP (solução em http.ts)
 //   node tools/tcp/check.mjs beyond/rtt             um da parte opcional (solução em beyond.ts)
+//   node tools/tcp/check.mjs driver/ring            o mesmo para bits, driver e wire
 
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -37,10 +38,9 @@ const strip = code => compiler.__tsStrip(code);
 const [part, piece] = id.includes('/') ? id.split('/') : ['', id];
 const folder = part ? [part, 'checkpoints', piece] : ['checkpoints', piece];
 const meta = JSON.parse(read(lang, ...folder, 'checkpoint.json'));
-const stack = read('js/stack.ts');
-const http = read('js/http.ts');
-const beyond = read('js/beyond.ts');
-const reference = { http, beyond }[part] ?? stack;
+/* In the order the app loads them. */
+const scripts = Object.fromEntries(['stack', 'http', 'bits', 'wire', 'driver', 'beyond'].map(name => [name, read(`js/${name}.ts`)]));
+const reference = scripts[part || 'stack'];
 
 /* O mesmo recorte que o app mostra como solução. */
 function solution(number) {
@@ -60,9 +60,7 @@ function wrapUser(js, names) {
 
 function suite(label, code) {
   const ctx = vm.createContext({});
-  vm.runInContext(strip(stack), ctx, { filename: 'stack.ts' });
-  vm.runInContext(strip(http), ctx, { filename: 'http.ts' });
-  vm.runInContext(strip(beyond), ctx, { filename: 'beyond.ts' });
+  for (const [name, code] of Object.entries(scripts)) vm.runInContext(strip(code), ctx, { filename: name + '.ts' });
   vm.runInContext(strip(read('js/reference.ts')), ctx, { filename: 'reference.ts' });
   vm.runInContext(strip(read('../shared/js/harness.ts')), ctx, { filename: 'harness.ts' });
   vm.runInContext('(function(){' + strip(read(lang, ...folder, 'tests.ts')) + '\n})();', ctx, { filename: 'tests.ts' });

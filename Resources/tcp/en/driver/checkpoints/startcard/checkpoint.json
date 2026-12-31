@@ -1,0 +1,26 @@
+{
+  "number": 2,
+  "title": "startCard",
+  "concept": "waking the card up and agreeing on what each side knows",
+  "chapter": "card",
+  "pieces": [
+    "startCard"
+  ],
+  "summary": "Before any frame, the driver has to wake the card up, agree with it on what will be used, and read its address. Write `startCard(card)`, which does this in the order of the virtio specification and returns `{ mac, mtu }`.\n\nThe card shows its **status** in one byte, and the driver turns the bits on one step at a time. The masks are ready: `ACKNOWLEDGE`, `DRIVER`, `FEATURES_OK`, `DRIVER_OK` and `FAILED`. `card.writeStatus(bits)` writes the whole byte, so every write must repeat the bits that were already on.\n\n1. Write 0, which resets the card.\n2. Turn on `ACKNOWLEDGE`, and in another write also `DRIVER`.\n3. Read `card.readFeatures()`, the bits of what the card can do. Accept with `card.acceptFeatures(bits)` only `FEATURE_MAC` and `FEATURE_MTU`, and only those the card offers.\n4. Turn on `FEATURES_OK` as well and read the status again. If the card turned that bit off, it refused.\n5. Read the settings with `card.readConfig(at)`, one byte at a time. The MAC is 6 bytes starting at `CONFIG_MAC`. The MTU is 2 bytes starting at `CONFIG_MTU`, with the least significant first.\n6. Turn on `DRIVER_OK` as well. From here on the card works.\n\nIf the card refused, or if it does not offer `FEATURE_MAC`, turn on `FAILED` and throw an error, without turning on `DRIVER_OK`. If it does not offer `FEATURE_MTU`, the MTU is `DEFAULT_MTU`, and those bytes mean nothing. The MAC is returned as text, in lowercase: `\"02:00:00:00:00:02\"`.\n",
+  "hints": [
+    "Follow the list from top to bottom: each item is one or two lines. Keep the status in a variable and turn bits on with `|=`.",
+    "What you accept is an intersection: `card.readFeatures() & (FEATURE_MAC | FEATURE_MTU)`. Keep it, because it also says whether the MTU can be read.",
+    "The refusal shows up only on reading: `(card.readStatus() & FEATURES_OK) === 0`. The MTU is `card.readConfig(CONFIG_MTU) + card.readConfig(CONFIG_MTU + 1) * 256`."
+  ],
+  "reading": {
+    "title": "An agreement in bits",
+    "text": "A card may be newer than the driver, or older. Neither knows in advance what the other can do, so the card shows a list of bits and the driver answers with the ones it understands. What was not accepted is as if it did not exist.\n\nAccepting everything seems generous and is a serious defect. `FEATURE_CHECKSUM`, which this card offers, says that the driver may leave the checksum of the segments for the card to compute. A driver that accepts it without knowing it promises something it does not do.\n\nThe two extra steps have a history. In the first version of virtio the driver wrote the bits and went on, and an impossible combination only showed up later, as frames that did not arrive. `FEATURES_OK` came to fix that: the driver asks, and the card has a moment to say no.\n",
+    "rules": [
+      "Each write of the status keeps the bits that were already on.",
+      "Accept only what is offered and understood.",
+      "After `FEATURES_OK`, read again: the answer is in the bit.",
+      "A setting that was not negotiated is not read.",
+      "`DRIVER_OK` comes last."
+    ]
+  }
+}

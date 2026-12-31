@@ -1,0 +1,25 @@
+{
+  "number": 5,
+  "title": "UDP",
+  "concept": "ports, a length and a sum, and nothing else",
+  "chapter": "messages",
+  "pieces": [
+    "buildUDP",
+    "parseUDP"
+  ],
+  "summary": "UDP adds to IP the least it can: ports, so that the packet finds the right program, and a checksum. There is no connection, no order and no second attempt. Write `buildUDP` and `parseUDP`.\n\nThe header has 8 bytes: 2 of the source port, 2 of the destination port, 2 of the length, which counts the header and the data, and 2 of the checksum. Then come the data.\n\nThe checksum starts with the same 12 bytes of **pseudo-header** as TCP, with protocol 17: source IP, destination IP, a zero, the protocol and the length in 2 bytes. Then the whole datagram, with zero in the field.\n\nIn UDP, zero in the checksum field means that **the sender did not compute it**. So when the sum comes to zero, what is written is `0xffff`.\n\n`buildUDP(src, dst, datagram)` receives the two IPs and `{ srcPort, dstPort, payload }`, and returns the bytes.\n\n`parseUDP(src, dst, bytes)` returns `{ srcPort, dstPort, payload }`, or `null` if there are fewer than 8 bytes, if the length is smaller than 8 or larger than what arrived, or if the checksum does not hold. With zero in the field, there is nothing to check. If more bytes arrived than the length says, the extra ones are not part of the datagram.\n",
+  "hints": [
+    "The pseudo-header is used in both functions. Write a small helper that builds it from the two IPs and the length.",
+    "`internetChecksum(...) || 0xffff` solves the zero. The two values are worth the same in this arithmetic, so whoever checks notices nothing.",
+    "In reading, cut to the length first, and only then check the sum: the bytes that are left over would spoil it."
+  ],
+  "reading": {
+    "title": "Why so little",
+    "text": "Opening a TCP connection costs a round trip before the first useful byte. A question to the DNS fits in one packet and so does the answer: with TCP, the conversation about the conversation would be longer than the conversation. If the answer does not come, the program asks again.\n\nVoice and games are on UDP for another reason. A lost piece of voice is useless half a second later, and TCP would hold everything that came after until it arrived again.\n\nAnd there is QUIC, on which HTTP/3 runs. It does everything TCP does, order, retransmission and congestion, inside the program and over UDP. The kernels and the routers of the world only know TCP and UDP well, and a new protocol would need to convince all of them. On top of UDP, it is only data.\n",
+    "rules": [
+      "The length counts the 8 bytes of the header.",
+      "Zero in the checksum is \"not computed\": a real zero travels as `0xffff`.",
+      "The sum starts with the pseudo-header, protocol 17."
+    ]
+  }
+}

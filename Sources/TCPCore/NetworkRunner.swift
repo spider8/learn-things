@@ -10,9 +10,15 @@ public struct StackSources: Sendable {
     public let stack: String
     /// As peças de referência do HTTP/1.1, que rodam em cima da pilha.
     public let http: String
+    /// The reference pieces below TCP: bits, protocols in bytes, and the card's driver.
+    public let bits: String
+    public let wire: String
+    public let driver: String
     /// As peças de referência da parte opcional. A rede não as usa.
     public let beyond: String
     public let net: String
+    /// The full path, from the driver to HTTP, on top of `net`.
+    public let path: String
     /// A lista das peças que o aluno troca, em `__reference`.
     public let reference: String
     /// O harness dos testes das peças, comum aos cursos de peças.
@@ -27,8 +33,12 @@ public struct StackSources: Sendable {
             sucrase: try String(contentsOf: LearnResources.sucrase, encoding: .utf8),
             stack: try read("stack.ts"),
             http: try read("http.ts"),
+            bits: try read("bits.ts"),
+            wire: try read("wire.ts"),
+            driver: try read("driver.ts"),
             beyond: try read("beyond.ts"),
             net: try read("net.ts"),
+            path: try read("path.ts"),
             reference: try read("reference.ts"),
             harness: try String(contentsOf: LearnResources.pieceHarness, encoding: .utf8)
         )
@@ -38,8 +48,11 @@ public struct StackSources: Sendable {
     public static var resourceDirectory: URL { LearnResources.directory(for: .tcp) }
 }
 
-public enum SimulationOutcome: Hashable, Sendable {
-    case finished(Simulation)
+public typealias SimulationOutcome = EngineOutcome<Simulation>
+public typealias PathOutcome = EngineOutcome<PathRun>
+
+public enum EngineOutcome<Run: Hashable & Sendable>: Hashable, Sendable {
+    case finished(Run)
     case compileFailed(CompileError)
     /// O JavaScript passou do prazo: provável laço infinito numa peça do aluno, a que rodava na hora
     /// (nil quando o laço está fora dos métodos dela).
@@ -60,20 +73,39 @@ public final class NetworkRunner: Sendable {
     private let stack: PieceScript
     private let http: PieceScript
     private let net: PieceScript
+    /// What the full path loads besides the pocket network: the layers below TCP, before `net`.
+    private let lower: [PieceScript]
+    private let path: PieceScript
 
     public init(sources: StackSources) {
         stack = PieceScript(name: "stack", source: sources.stack)
         http = PieceScript(name: "http", source: sources.http)
         net = PieceScript(name: "net", source: sources.net)
+        path = PieceScript(name: "path", source: sources.path)
+        lower = [PieceScript(name: "bits", source: sources.bits), PieceScript(name: "wire", source: sources.wire),
+                 PieceScript(name: "driver", source: sources.driver)]
         pieces = PieceRunner(sucrase: sources.sucrase,
-                             references: [stack, http, PieceScript(name: "beyond", source: sources.beyond),
+                             references: [stack, http] + lower + [PieceScript(name: "beyond", source: sources.beyond),
                                           PieceScript(name: "reference", source: sources.reference)],
                              harness: sources.harness)
     }
 
     /// `request` is the raw HTTP request for the `http-custom` scenario.
     public func run(scenario: String, files: [SourceFile] = [], language: AppLanguage = .en, request: String? = nil) async -> SimulationOutcome {
-        await pieces.perform { self.execute(scenario: scenario, files: files, language: language, request: request) }
+        await pieces.perform {
+            self.execute(files: files, language: language, scripts: [self.stack, self.http, self.net], engine: "__net") {
+                [scenario, $0, language.rawValue, request ?? NSNull()]
+            }
+        }
+    }
+
+    /// The full path: the scenario crosses every layer of ana's computer, from the driver to the application.
+    public func runPath(_ scenario: PathScenario, faults: Set<PathFault> = [], files: [SourceFile] = [], language: AppLanguage) async -> PathOutcome {
+        await pieces.perform {
+            self.execute(files: files, language: language, scripts: [self.stack, self.http] + self.lower + [self.net, self.path], engine: "__path") {
+                [scenario.rawValue, $0, language.rawValue, PathFault.allCases.filter(faults.contains).map(\.rawValue).joined(separator: ",")]
+            }
+        }
     }
 
     /// O que a tela diz de uma execução que passou do prazo.
@@ -90,7 +122,9 @@ public final class NetworkRunner: Sendable {
         )
     }
 
-    private func execute(scenario: String, files: [SourceFile], language: AppLanguage, request: String?) -> SimulationOutcome {
+    /// Loads the scripts and the student's files into a new context, and calls `run` of the engine.
+    private func execute<Run: Decodable & Hashable & Sendable>(files: [SourceFile], language: AppLanguage, scripts: [PieceScript], engine: String,
+                                         arguments: (JSValue) -> [Any]) -> EngineOutcome<Run> {
         var programs: [(name: String, js: String)] = []
         for file in files {
             switch pieces.strip(file, language: language) {
@@ -108,7 +142,7 @@ public final class NetworkRunner: Sendable {
         let names: [String]
         do {
             names = try pieces.exportedNames()
-            for script in [stack, http, net] { try pieces.load(script, into: context) }
+            for script in scripts { try pieces.load(script, into: context) }
         } catch {
             return .failed(language.t("the engine failed to load: \(error)", "o motor não carregou: \(error)"))
         }
@@ -126,11 +160,11 @@ public final class NetworkRunner: Sendable {
             }
         }
 
-        let net = context.objectForKeyedSubscript("__net")!
-        let run = net.objectForKeyedSubscript("run")!
-        let result = run.call(withArguments: [scenario, context.objectForKeyedSubscript("__user") as Any, language.rawValue, request ?? NSNull()])
+        let engine = context.objectForKeyedSubscript(engine)!
+        let run = engine.objectForKeyedSubscript("run")!
+        let result = run.call(withArguments: arguments(context.objectForKeyedSubscript("__user")))
         if watchdog.fired {
-            let piece = net.objectForKeyedSubscript("running")?.objectForKeyedSubscript("piece")
+            let piece = engine.objectForKeyedSubscript("running")?.objectForKeyedSubscript("piece")
             return .timeout(piece: piece.flatMap { $0.isString ? $0.toString() : nil })
         }
         if let e = context.exception {
@@ -140,7 +174,7 @@ public final class NetworkRunner: Sendable {
             return .failed(language.t("the engine did not return a simulation log", "o motor não devolveu o registro"))
         }
         do {
-            return .finished(try JSONDecoder().decode(Simulation.self, from: data))
+            return .finished(try JSONDecoder().decode(Run.self, from: data))
         } catch {
             return .failed(language.t("the simulation log failed to decode: \(error)", "o registro não decodifica: \(error)"))
         }

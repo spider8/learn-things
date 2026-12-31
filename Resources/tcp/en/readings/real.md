@@ -91,4 +91,4 @@ The TCP header has room for up to 40 bytes of options, mostly negotiated in SYN.
 
 Open the Pocket Network on Mid-stream loss and spot where real TCP would behave differently: the full second of waiting, which a measured RTO would cut to about 242 ms on Linux, and the duplicate ack, which with SACK would already report that 2001 arrived.
 
-Two calculations from this chapter are optional pieces, at the bottom of the sidebar: `internetChecksum` and `RTTEstimator`.
+Two calculations from this chapter are pieces for you to write: `internetChecksum` opens Protocols in Bytes, and `RTTEstimator` is optional, at the bottom of the sidebar.

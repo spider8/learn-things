@@ -1,0 +1,25 @@
+{
+  "number": 1,
+  "title": "DescriptorRing",
+  "concept": "um anel de vagas que dois lados dividem",
+  "chapter": "card",
+  "pieces": [
+    "DescriptorRing"
+  ],
+  "summary": "O driver e a placa não chamam um ao outro. Eles dividem um pedaço de memória, um **anel de vagas**, e cada vaga diz quem é o dono dela. Escreva `DescriptorRing`, o lado do driver desse anel.\n\nO construtor recebe `slots`, um array que a placa também enxerga. Cada vaga tem `buffer`, uma lista de bytes ou `null`, `length`, e `owner`, que é `'driver'` ou `'card'`. Todas começam vazias e pertencem ao driver. A classe trabalha nesses mesmos objetos e nunca os troca por outros.\n\n`post(buffer)` entrega um buffer à placa, na próxima vaga: escreve o buffer, escreve `buffer.length` em `length`, e só então muda o dono para `'card'`. A ordem importa, porque a placa pode ler a vaga no instante em que vira dona. Devolve `true`, ou `false` sem mexer em nada se não há vaga livre. Depois da última vaga vem a primeira.\n\n`reclaim()` recolhe o buffer **mais antigo** ainda entregue, se a placa já o devolveu mudando o dono de volta para `'driver'`. Devolve `{ buffer, length }`, com o tamanho que está na vaga, porque a placa pode ter mudado, e deixa `null` no buffer da vaga. Se o mais antigo ainda está com a placa, ou se nada foi entregue, devolve `null`.\n\n`free()` diz quantos buffers ainda cabem. Uma vaga que a placa devolveu só fica livre de novo depois do `reclaim`.\n",
+  "hints": [
+    "Três números bastam: onde entra o próximo, onde está o mais antigo, e quantos estão entregues.",
+    "Uma vaga vazia e uma vaga devolvida pertencem as duas ao driver. O que as distingue é quantas estão entregues.",
+    "As duas posições andam com `(i + 1) % slots.length`. No `post`, `owner = 'card'` é a última linha que mexe na vaga."
+  ],
+  "reading": {
+    "title": "A placa lê enquanto você escreve",
+    "text": "A placa é outro computador na mesma memória. Ela não espera o `post` voltar: assim que vê o próprio nome na vaga, lê o buffer. Se o dono muda antes de o buffer estar lá, a placa manda o que havia na vaga desde a última volta.\n\nNum driver em C, escrever as linhas na ordem certa não basta. O compilador e o processador podem trocar duas escritas que parecem independentes, e por isso entre o buffer e o dono vai uma **barreira de memória**, uma instrução que proíbe a troca. O Linux tem o `dma_wmb()` exatamente para essa linha. O JavaScript, com uma só linha de execução, não precisa dela, mas a ordem é a mesma.\n\nO anel é uma fila num espaço fixo. Não se pede memória para cada quadro, e cada lado só escreve no que é seu. Por isso nenhum dos dois precisa de trava.\n",
+    "rules": [
+      "O dono é o último campo a mudar.",
+      "O que é da placa o driver não lê nem escreve.",
+      "Os buffers voltam na ordem em que foram.",
+      "Uma vaga devolvida ainda tem um buffer: só fica livre depois do `reclaim`."
+    ]
+  }
+}

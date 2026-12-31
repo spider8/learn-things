@@ -2,7 +2,7 @@
   "number": 1,
   "title": "internetChecksum",
   "concept": "soma de 16 bits, vai-um e pseudocabeçalho",
-  "chapter": "real",
+  "chapter": "headers",
   "pieces": [
     "internetChecksum",
     "checksumHolds",

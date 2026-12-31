@@ -1,0 +1,26 @@
+{
+  "number": 6,
+  "title": "DNS",
+  "concept": "de um nome a um endereço, com nomes que apontam para trás",
+  "chapter": "messages",
+  "pieces": [
+    "buildQuery",
+    "parseAnswer"
+  ],
+  "summary": "A rede só conhece números. Quem transforma `web.example` num endereço é o DNS, e a pergunta cabe num datagrama UDP. Escreva a pergunta, e leia a resposta.\n\n`buildQuery(id, name)` devolve os bytes de uma pergunta. O cabeçalho são seis números de 2 bytes: o `id`; os flags, `0x0100`, que pedem que o servidor vá buscar a resposta; 1 pergunta; e 0, 0 e 0 registros. Depois vem o nome, uma parte por vez: um byte com o tamanho da parte e as letras dela. `web.example` vira 3, `web`, 7, `example`. Um zero encerra o nome. Por fim, 2 bytes com o tipo, 1, que pede um endereço IPv4, e 2 com a classe, 1.\n\n`parseAnswer(bytes, id)` devolve a lista de endereços IPv4 da resposta, na ordem, ou `null` se não é a resposta daquela pergunta: menos de 12 bytes, outro `id`, ou o bit mais alto do byte 2 desligado, o que marca uma pergunta.\n\nO número de perguntas está nos bytes 4 e 5, e o de respostas nos 6 e 7. Depois do cabeçalho vêm as perguntas, cada uma com um nome, 2 bytes de tipo e 2 de classe. Depois as respostas, cada uma com um nome, 2 bytes de tipo, 2 de classe, 4 de validade, 2 com o **tamanho dos dados**, e os dados. O tipo 1 com 4 bytes é um endereço. Pule os outros, usando o tamanho.\n\nPara economizar espaço, um nome pode acabar num **ponteiro**: um byte com os dois bits mais altos ligados, `0xc0` ou mais, e outro byte. O resto do nome está em outro lugar da mensagem. Para quem só quer pular o nome, ele acaba ali, depois desses 2 bytes.\n\nSe a resposta foi cortada no meio de um registro, devolva `null`. Se não há endereço nela, a lista é vazia.\n",
+  "hints": [
+    "Escreva uma ajuda que recebe o índice onde um nome começa e devolve o de onde ele acaba. As perguntas e as respostas usam as duas.",
+    "Para andar por um nome: num byte de `0xc0` ou mais, ele acaba 2 adiante; num zero, 1 adiante; senão, pule aquele tanto de letras e o próprio byte.",
+    "Depois do nome de uma resposta, o tipo está em `at`, o tamanho em `at + 8` e os dados em `at + 10`. O próximo registro começa em `at + 10 + size`."
+  ],
+  "reading": {
+    "title": "Um nome que aponta para trás",
+    "text": "A resposta repete a pergunta, e cada registro repete o nome. Em 1983 uma mensagem não podia passar de 512 bytes, então o nome no registro virou `c0 0c`: os dois primeiros bits dizem que é um ponteiro, e o resto, 12, diz para onde. O byte 12 fica logo depois do cabeçalho, onde começa o nome da pergunta.\n\nUma parte de um nome nunca passa de 63 letras, e não é coincidência. Com 6 bits para o tamanho, os dois mais altos sobram para dizer outra coisa.\n\nOs ponteiros têm uma armadilha para quem os segue: um que aponta para si mesmo. Um programa que segue sem contar nunca volta, e mais de um servidor já caiu com uma mensagem assim. Aqui você só pula o nome, e está livre dela.\n\nO `id` é o que liga a resposta à pergunta. Ele tem 16 bits, e quem o adivinha pode responder antes do servidor de verdade. Por isso os programas de hoje sorteiam o `id` e a porta de origem.\n",
+    "rules": [
+      "Cada parte de um nome vem depois do tamanho dela, e um zero encerra o nome.",
+      "`0xc0` ou mais é um ponteiro, e ocupa 2 bytes.",
+      "Um registro de tipo desconhecido se pula pelo tamanho.",
+      "Confira o `id` antes de acreditar na resposta."
+    ]
+  }
+}

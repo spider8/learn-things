@@ -1,0 +1,26 @@
+{
+  "number": 6,
+  "title": "DNS",
+  "concept": "from a name to an address, with names that point back",
+  "chapter": "messages",
+  "pieces": [
+    "buildQuery",
+    "parseAnswer"
+  ],
+  "summary": "The network only knows numbers. Whoever turns `web.example` into an address is the DNS, and the question fits in one UDP datagram. Write the question, and read the answer.\n\n`buildQuery(id, name)` returns the bytes of a question. The header has six numbers of 2 bytes: the `id`; the flags, `0x0100`, which ask the server to go and find the answer; 1 question; and 0, 0 and 0 records. Then comes the name, one part at a time: a byte with the size of the part and its letters. `web.example` becomes 3, `web`, 7, `example`. A zero ends the name. Last, 2 bytes with the type, 1, which asks for an IPv4 address, and 2 with the class, 1.\n\n`parseAnswer(bytes, id)` returns the list of IPv4 addresses in the answer, in order, or `null` if it is not the answer to that question: fewer than 12 bytes, another `id`, or the highest bit of byte 2 off, which marks a question.\n\nThe number of questions is at bytes 4 and 5, and the number of answers at 6 and 7. After the header come the questions, each with a name, 2 bytes of type and 2 of class. Then the answers, each with a name, 2 bytes of type, 2 of class, 4 of validity, 2 with the **size of the data**, and the data. Type 1 with 4 bytes is an address. Skip the others, using the size.\n\nTo save space, a name may end in a **pointer**: a byte with the two highest bits on, `0xc0` or more, and another byte. The rest of the name is somewhere else in the message. For whoever only wants to skip the name, it ends there, after those 2 bytes.\n\nIf the answer was cut in the middle of a record, return `null`. If there is no address in it, the list is empty.\n",
+  "hints": [
+    "Write a helper that receives the index where a name starts and returns the one where it ends. Questions and answers both use it.",
+    "Walking a name: on a byte of `0xc0` or more, it ends 2 ahead; on a zero, 1 ahead; otherwise, skip that many letters and the byte itself.",
+    "After the name of an answer, the type is at `at`, the size at `at + 8` and the data at `at + 10`. The next record starts at `at + 10 + size`."
+  ],
+  "reading": {
+    "title": "A name that points back",
+    "text": "The answer repeats the question, and each record repeats the name. In 1983 a message could not go over 512 bytes, so the name in the record became `c0 0c`: the first two bits say it is a pointer, and the rest, 12, says where. Byte 12 is right after the header, where the name of the question starts.\n\nA part of a name never goes over 63 letters, and that is no coincidence. With 6 bits for the size, the two highest are left over to say something else.\n\nPointers have a trap for whoever follows them: one that points to itself. A program that follows without counting never comes back, and more than one server has been knocked over by a message like that. Here you only skip the name, and are free of it.\n\nThe `id` is what ties the answer to the question. It has 16 bits, and whoever guesses it can answer before the real server. That is why programs today draw the `id` and the source port at random.\n",
+    "rules": [
+      "Each part of a name comes after its size, and a zero ends the name.",
+      "`0xc0` or more is a pointer, and takes 2 bytes.",
+      "A record of a type you do not know is skipped by its size.",
+      "Check the `id` before believing the answer."
+    ]
+  }
+}

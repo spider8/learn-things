@@ -1,34 +1,7 @@
 /* As peças da parte "Além do CS 144". Nenhuma tem outra peça por baixo: cada uma é uma conta que o
-   TCP de verdade faz e a pilha do curso dispensa. Roda depois de http.ts. */
+   TCP de verdade faz e a pilha do curso dispensa. Roda depois de driver.ts. */
 
 /* ---------- Checkpoint 1 ---------- */
-
-// en: The 16-bit sum with every carry added back, before the bits are flipped.
-// pt: A soma de 16 bits com todo vai-um somado de volta, antes de virar os bits.
-function onesComplementSum(bytes: number[]): number {
-  let sum = 0;
-  // en: An odd length is completed with a zero byte at the end.
-  // pt: Um tamanho ímpar se completa com um byte zero no fim.
-  for (let i = 0; i < bytes.length; i += 2) sum += bytes[i] * 256 + (bytes[i + 1] ?? 0);
-  while (sum > 0xffff) sum = (sum & 0xffff) + (sum >>> 16);
-  return sum;
-}
-
-function internetChecksum(bytes: number[]): number {
-  return 0xffff - onesComplementSum(bytes);
-}
-
-function checksumHolds(bytes: number[]): boolean {
-  return onesComplementSum(bytes) === 0xffff;
-}
-
-function tcpChecksum(src: string, dst: string, segment: number[]): number {
-  const address = (ip: string) => ip.split('.').map(Number);
-  const length = [segment.length >>> 8, segment.length & 0xff];
-  return internetChecksum([...address(src), ...address(dst), 0, 6, ...length, ...segment]);
-}
-
-/* ---------- Checkpoint 2 ---------- */
 
 class RTTEstimator {
   private smoothed: number | null = null;
@@ -68,7 +41,7 @@ class RTTEstimator {
   }
 }
 
-/* ---------- Checkpoint 3 ---------- */
+/* ---------- Checkpoint 2 ---------- */
 
 class CongestionControl {
   private cwnd: number;
