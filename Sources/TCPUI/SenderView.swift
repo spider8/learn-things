@@ -24,7 +24,7 @@ struct SenderView: View {
                     subtitle: subtitle,
                     stacksBelow: 700
                 ) { LabControls() }
-                if lab.myPieces { PiecesNote() }
+                if lab.myPieces { PiecesNote(mine: lab.passing) }
                 if let problem = lab.problem {
                     ProblemBox(message: problem)
                 } else if let trace = lab.trace {
@@ -58,7 +58,7 @@ struct SenderView: View {
     }
 
     private var player: some View {
-        PlayerBar()
+        PlayerBar(player: lab.player, ready: lab.ready)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity)

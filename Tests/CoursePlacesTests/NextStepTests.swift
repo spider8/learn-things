@@ -48,15 +48,18 @@ struct NextStepTests {
 
     @Test func aFinishedPartLeadsToTheNextOneAndTheLastToTheLab() throws {
         let model = try Self.model()
-        let (first, second) = (model.parts[0], model.parts[1])
-        let step = try Self.step(after: try #require(first.book.checkpoints.last).id, in: model)
-        #expect(step.text == first.finished)
-        try #require(step.button).perform()
-        #expect(model.route == .reading(try #require(second.readings.first).id))
+        let required = model.parts.filter { !$0.isOptional }
+        for (part, next) in zip(required, required.dropFirst()) {
+            let step = try Self.step(after: try #require(part.book.checkpoints.last).id, in: model)
+            #expect(step.text == part.finished)
+            try #require(step.button).perform()
+            #expect(model.route == .reading(try #require(next.readings.first).id))
+        }
 
-        let end = try Self.step(after: try #require(second.book.checkpoints.last).id, in: model)
-        #expect(end.text == second.finished)
-        #expect(end.button?.title == second.lab?.title)
+        let last = try #require(required.last)
+        let end = try Self.step(after: try #require(last.book.checkpoints.last).id, in: model)
+        #expect(end.text == last.finished)
+        #expect(end.button?.title == last.lab?.title)
     }
 
     /// As peças opcionais do TCP não puxam ninguém para elas; quem as acaba vai ver a última na rede.

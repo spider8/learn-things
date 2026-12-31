@@ -5,7 +5,7 @@ import PieceCore
 import PieceUI
 import TCPCore
 
-/// The TCP course inside Learn Things.
+/// The networking course inside Learn Things. Its id is still `tcp`, the name it was born with.
 public enum TCPCourse {
     public static let entry = CourseEntry(id: .tcp, open: { language, route, launch, study in
         UnavailableCourseHost.open(.tcp, language: language) { try TCPHost(language: language, route: route, launch: launch, study: study) }
@@ -15,7 +15,7 @@ public enum TCPCourse {
     static func places(_ language: AppLanguage) -> [CoursePlace] {
         let resources = StackSources.resourceDirectory
         let parts = Part.allCases.flatMap { part in
-            let name = part == .http ? "HTTP" : "TCP"
+            let name = part == .http ? "HTTP" : part == .tcp || part == .beyond ? "TCP" : part.shortTitle(language)
             let readings = ((try? Reading.loadAll(from: resources, part: part, language: language)) ?? []).map {
                 CoursePlace(route: Route.reading($0.id).key, title: $0.title, place: name, sections: CourseSection.markdown($0.text))
             }
@@ -25,6 +25,7 @@ public enum TCPCourse {
             return readings + checkpoints
         }
         let tools = [
+            CoursePlace(route: Route.path.key, title: language.t("Full Path", "Caminho completo")),
             CoursePlace(route: Route.network.key, title: language.t("Pocket Network", "Rede de bolso")),
             CoursePlace(route: Route.sender.key, title: language.t("Sender & Retransmission", "Emissor e retransmissão")),
             CoursePlace(route: Route.challenges.key, title: language.t("Challenges", "Desafios")),
@@ -36,21 +37,17 @@ public enum TCPCourse {
     /// Os checkpoints não voltam na revisão: cada um leva horas.
     static func items(_ language: AppLanguage) -> [StudyItem] {
         let resources = StackSources.resourceDirectory
-        let tcp = (try? CheckpointBook.items(from: resources, language: language)) ?? []
-        let http = (try? CheckpointBook.items(from: resources, part: .http, language: language)) ?? []
-        let beyond = (try? CheckpointBook.items(from: resources, part: .beyond, language: language)) ?? []
-        return (tcp + http + beyond).map { StudyItem(id: $0.id, title: $0.title, review: .never) }
+        return Part.allCases.flatMap { (try? CheckpointBook.items(from: resources, part: $0, language: language)) ?? [] }
+            .map { StudyItem(id: $0.id, title: $0.title, review: .never) }
     }
 
-    /// Pieces built: the checkpoints of TCP and HTTP. The optional ones do not count toward the course.
+    /// Pieces built, from the driver to HTTP. The optional ones do not count toward the course.
     static func summary(_ language: AppLanguage) -> CourseSummary {
         let unit = language.t("pieces", "peças")
         let resources = StackSources.resourceDirectory
-        guard let tcp = try? CheckpointBook.items(from: resources, language: language),
-              let http = try? CheckpointBook.items(from: resources, part: .http, language: language) else {
+        guard let all = try? Part.required.flatMap({ try CheckpointBook.items(from: resources, part: $0, language: language) }) else {
             return CourseSummary(done: 0, total: 0, unit: unit)
         }
-        let all = tcp + http
         let tally = ProgressTally(items: all.map(\.id), progressFile: PieceProgressStore.defaultURL(for: .tcp, language: language), under: "checkpoints")
         return CourseSummary(tally, unit: unit, next: all.first { $0.id == tally.next }?.title)
     }
@@ -81,16 +78,17 @@ final class TCPHost: CourseHost {
     var screenMenu: MenuContent? { app.screenMenu }
     func courseMenus(_ library: LibraryActions) -> [MenuContent] { [networkMenu] }
 
-    /// Playback for Pocket Network and Sender. Elsewhere its items are disabled, and ⌘↩ runs
-    /// checkpoint tests.
+    /// Playback for the Pocket Network, the Sender and the full path. Elsewhere its items are disabled, and
+    /// ⌘↩ runs checkpoint tests.
     private var networkMenu: MenuContent {
-        let lab = app.lab
-        let onLab = app.route == .network || app.route == .sender
+        let onPath = app.route == .path
+        let player = onPath ? app.pathLab.player : app.lab.player
+        let ready = onPath ? !app.pathLab.loading : (app.route == .network || app.route == .sender) && app.lab.ready
         return MenuContent(title: app.t("Network", "Rede"), items: [
-            .init(lab.playing ? app.t("Pause", "Pausar") : app.t("Play", "Reproduzir"), shortcut: .run, enabled: onLab) { lab.togglePlay() },
-            .init(app.t("Next Step", "Passo seguinte"), shortcut: KeyboardShortcut(.rightArrow, modifiers: .command), enabled: onLab) { lab.go(lab.step + 1) },
-            .init(app.t("Previous Step", "Passo anterior"), shortcut: KeyboardShortcut(.leftArrow, modifiers: .command), enabled: onLab) { lab.go(lab.step - 1) },
-            .init(app.t("Jump to Start", "Voltar ao início"), shortcut: KeyboardShortcut(.leftArrow, modifiers: [.command, .option]), enabled: onLab) { lab.go(0) },
+            .init(player.playing ? app.t("Pause", "Pausar") : app.t("Play", "Reproduzir"), shortcut: .run, enabled: ready) { player.toggle() },
+            .init(app.t("Next Step", "Passo seguinte"), shortcut: KeyboardShortcut(.rightArrow, modifiers: .command), enabled: ready) { player.go(player.step + 1) },
+            .init(app.t("Previous Step", "Passo anterior"), shortcut: KeyboardShortcut(.leftArrow, modifiers: .command), enabled: ready) { player.go(player.step - 1) },
+            .init(app.t("Jump to Start", "Voltar ao início"), shortcut: KeyboardShortcut(.leftArrow, modifiers: [.command, .option]), enabled: ready) { player.go(0) },
         ])
     }
 
@@ -98,7 +96,7 @@ final class TCPHost: CourseHost {
         switch Route(key: route) {
         case .checkpoint(let id)? where app.allCheckpoints.contains(where: { $0.id == id }):
             app.route = .checkpoint(id)
-        case .reading(let id)? where (app.readings + app.httpReadings).contains(where: { $0.id == id }):
+        case .reading(let id)? where app.reading(id: id) != nil:
             app.route = .reading(id)
             app.readingJump = anchor
         case .checkpoint?, .reading?, nil:
@@ -114,16 +112,19 @@ final class TCPHost: CourseHost {
     func helpItems() -> [HelpItem] {
         [
             HelpItem(app.t("Overview & Stack Map", "Visão geral e mapa da pilha")) { [app] in app.route = .overview },
-            HelpItem(app.t("First Chapter: ", "Primeiro capítulo: ") + (app.readings.first?.title ?? "")) { [app] in
-                if let first = app.readings.first { app.route = .reading(first.id) }
-            },
-            HelpItem(app.t("HTTP from Scratch: ", "HTTP do zero: ") + (app.httpReadings.first?.title ?? "")) { [app] in
-                if let first = app.httpReadings.first { app.route = .reading(first.id) }
-            },
+            chapter(.driver), chapter(.tcp), chapter(.http),
             HelpItem(app.t("Stanford CS 144 Website", "Site do CS 144 de Stanford"), url: "https://cs144.github.io/", startsGroup: true),
             HelpItem("Boot.dev: Learn the HTTP Protocol in Go", url: "https://www.boot.dev/courses/learn-http-protocol-golang"),
             HelpItem("RFC 9112: HTTP/1.1", url: "https://www.rfc-editor.org/rfc/rfc9112"),
         ]
+    }
+
+    /// The first chapter of a part.
+    private func chapter(_ part: Part) -> HelpItem {
+        let first = app.readings(part).first
+        return HelpItem(part.chaptersTitle(app.language) + ": " + (first?.title ?? "")) { [app] in
+            if let first { app.route = .reading(first.id) }
+        }
     }
 }
 
@@ -167,6 +168,7 @@ struct ContentView: View {
     @ViewBuilder private var detail: some View {
         switch app.route {
         case .overview: OverviewView()
+        case .path: PathView().figureControls(from: .regular)
         case .network: NetworkView().figureControls(from: .regular)
         case .sender: SenderView().figureControls(from: .regular)
         case .challenges: ChallengesView().figureControls(from: .regular)
@@ -186,6 +188,7 @@ struct ContentView: View {
     @ViewBuilder private var inspector: some View {
         switch app.route {
         case .overview: OverviewInspector()
+        case .path: PathInspector().figureControls(from: .regular)
         case .network: NetworkInspector().figureControls(from: .regular)
         case .sender: SenderInspector().figureControls(from: .regular)
         case .challenges: ChallengesInspector().figureControls(from: .regular)
@@ -210,19 +213,17 @@ struct ContentView: View {
     }
 
     private func breadcrumb(_ width: CGFloat) -> some View {
-        let http = app.inHTTPPart
+        let part = app.currentPart ?? .tcp
+        let lab = app.t("Lab", "Laboratório")
         let (section, title): (String, String) = switch app.route {
-        case .overview: ("TCP", app.t("Overview", "Visão geral"))
-        case .network: (app.t("Lab", "Laboratório"), app.t("Pocket Network", "Rede de bolso"))
-        case .sender: (app.t("Lab", "Laboratório"), app.t("Sender & Retransmission", "Emissor e retransmissão"))
-        case .challenges: (app.t("Lab", "Laboratório"), app.t("Challenges", "Desafios"))
-        case .httpClient: (app.t("Build HTTP", "Construa o HTTP"), app.t("HTTP Client", "Cliente HTTP"))
-        case .checkpoint:
-            (http ? app.t("Build HTTP", "Construa o HTTP") : app.t("Build Your Stack", "Construa sua pilha"),
-             app.currentCheckpoint.map { "\($0.number) · \($0.title)" } ?? "")
-        case .reading:
-            (http ? app.t("HTTP from Scratch", "HTTP do zero") : app.t("Fundamentals", "Fundamentos"),
-             app.currentReading?.title ?? "")
+        case .overview: (CourseID.tcp.title(app.language), app.t("Overview", "Visão geral"))
+        case .path: (lab, app.t("Full Path", "Caminho completo"))
+        case .network: (lab, app.t("Pocket Network", "Rede de bolso"))
+        case .sender: (lab, app.t("Sender & Retransmission", "Emissor e retransmissão"))
+        case .challenges: (lab, app.t("Challenges", "Desafios"))
+        case .httpClient: (Part.http.piecesTitle(app.language), app.t("HTTP Client", "Cliente HTTP"))
+        case .checkpoint: (part.piecesTitle(app.language), app.currentCheckpoint.map { "\($0.number) · \($0.title)" } ?? "")
+        case .reading: (part.chaptersTitle(app.language), app.currentReading?.title ?? "")
         }
         let screen: CourseBreadcrumb.Screen = switch app.route {
         case .checkpoint: .checkpoint
@@ -231,8 +232,8 @@ struct ContentView: View {
         }
         return CourseBreadcrumb(
             section: section,
-            // Os números recomeçam no HTTP: sem a seção, "3" sozinho não diz de qual parte é.
-            shortSection: screen == .checkpoint ? (http ? "HTTP" : app.t("Stack", "Pilha")) : nil,
+            // The numbers start over in each part: without the section, "3" alone does not say which.
+            shortSection: screen == .checkpoint ? part.shortTitle(app.language) : nil,
             title: title,
             counter: screen == .reading ? readingCounter : nil,
             screen: screen, width: width, key: app.route.key
@@ -258,7 +259,7 @@ struct Sidebar: View {
         }
     }
 
-    /// How many pieces, of the stack and of HTTP, have passed every test.
+    /// How many pieces, from the driver to HTTP, have passed every test.
     private var progress: some View {
         let all = app.requiredPieces
         let solved = all.filter { app.progress.progress($0.id).solved }.count
@@ -276,18 +277,15 @@ struct Sidebar: View {
                     SidebarLabel(title: app.t("Overview", "Visão geral"), symbol: "house")
                 }
                 .id(Route.overview)
-                SidebarGroup(app.t("Fundamentals", "Fundamentos")) {
-                    chapters(app.readings)
-                }
-                SidebarGroup(app.t("Build Your Stack", "Construa sua pilha")) {
-                    ForEach(app.book.checkpoints) { checkpoint in
-                        NavigationLink(value: Route.checkpoint(checkpoint.id)) {
-                            CheckpointRow(checkpoint: checkpoint, progress: app.progress.progress(checkpoint.id))
-                        }
-                        .id(Route.checkpoint(checkpoint.id))
-                    }
-                }
+                group(.bits)
+                group(.driver)
+                group(.wire)
+                group(.tcp)
                 SidebarGroup(app.t("Lab", "Laboratório")) {
+                    NavigationLink(value: Route.path) {
+                        SidebarLabel(title: app.t("Full Path", "Caminho completo"), symbol: "cable.connector")
+                    }
+                    .id(Route.path)
                     NavigationLink(value: Route.network) {
                         SidebarLabel(title: app.t("Pocket Network", "Rede de bolso"), symbol: "point.3.connected.trianglepath.dotted")
                     }
@@ -313,32 +311,32 @@ struct Sidebar: View {
                     }
                     .id(Route.challenges)
                 }
-                SidebarGroup(app.t("HTTP from Scratch", "HTTP do zero")) {
-                    chapters(app.httpReadings)
-                }
-                SidebarGroup(app.t("Build HTTP", "Construa o HTTP")) {
-                    ForEach(app.httpBook.checkpoints) { checkpoint in
-                        NavigationLink(value: Route.checkpoint(checkpoint.id)) {
-                            CheckpointRow(checkpoint: checkpoint, progress: app.progress.progress(checkpoint.id))
-                        }
-                        .id(Route.checkpoint(checkpoint.id))
-                    }
+                group(.http) {
                     NavigationLink(value: Route.httpClient) {
                         SidebarLabel(title: app.t("HTTP Client", "Cliente HTTP"), symbol: "paperplane")
                     }
                     .id(Route.httpClient)
                 }
-                SidebarGroup(app.t("Beyond CS 144 (Optional)", "Além do CS 144 (opcional)")) {
-                    ForEach(app.beyondBook.checkpoints) { checkpoint in
-                        NavigationLink(value: Route.checkpoint(checkpoint.id)) {
-                            CheckpointRow(checkpoint: checkpoint, progress: app.progress.progress(checkpoint.id))
-                        }
-                        .id(Route.checkpoint(checkpoint.id))
-                    }
-                }
+                group(.beyond)
             }
             .listStyle(.sidebar)
             .sidebarAutoScroll(proxy: proxy, route: app.route)
+        }
+    }
+
+    /// The chapters of a part and, below them, its pieces.
+    @ViewBuilder private func group(_ part: Part, @ViewBuilder tools: () -> some View = { EmptyView() }) -> some View {
+        if !app.readings(part).isEmpty {
+            SidebarGroup(part.chaptersTitle(app.language)) { chapters(app.readings(part)) }
+        }
+        SidebarGroup(part.piecesTitle(app.language)) {
+            ForEach(app.book(part).checkpoints) { checkpoint in
+                NavigationLink(value: Route.checkpoint(checkpoint.id)) {
+                    CheckpointRow(checkpoint: checkpoint, progress: app.progress.progress(checkpoint.id))
+                }
+                .id(Route.checkpoint(checkpoint.id))
+            }
+            tools()
         }
     }
 

@@ -182,7 +182,7 @@ private struct Layers: View {
     }
 }
 
-private struct FieldGroup: View {
+struct FieldGroup: View {
     let title: String
     let rows: [(String, String)]
 
@@ -194,7 +194,7 @@ private struct FieldGroup: View {
     }
 }
 
-private struct FieldRows: View {
+struct FieldRows: View {
     @Environment(\.textScale) private var scale
     let rows: [(String, String)]
 

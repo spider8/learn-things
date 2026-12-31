@@ -7,10 +7,10 @@ public enum CourseID: String, CaseIterable, Codable, Sendable, Identifiable {
 
     public var id: String { rawValue }
 
-    /// O nome do curso. Hoje é o mesmo nos dois idiomas.
+    /// O nome do curso na tela. O de `tcp` cresceu para redes; o id e as pastas continuam os mesmos.
     public func title(_ language: AppLanguage) -> String {
         switch self {
-        case .tcp: "TCP"
+        case .tcp: language.t("Networking", "Redes")
         case .sql: "SQL"
         case .parsers: "Parsers"
         case .rust: "Rust"
@@ -25,7 +25,7 @@ public enum CourseID: String, CaseIterable, Codable, Sendable, Identifiable {
 
     public func tagline(_ language: AppLanguage) -> String {
         switch self {
-        case .tcp: language.t("from bytes to a router, in a pocket network", "do byte ao roteador, numa rede de bolso")
+        case .tcp: language.t("from the card's driver to HTTP, in a pocket network", "do driver da placa ao HTTP, numa rede de bolso")
         case .sql: language.t("from query to disk", "da consulta ao disco")
         case .parsers: language.t("from text to tree", "do texto à árvore")
         case .rust: language.t("Rust with the compiler at your side", "Rust com o compilador ao lado")
@@ -41,7 +41,7 @@ public enum CourseID: String, CaseIterable, Codable, Sendable, Identifiable {
     /// As letras do ícone pequeno do curso.
     public var monogram: String {
         switch self {
-        case .tcp: "TCP"
+        case .tcp: "NET"
         case .sql: "SQL"
         case .parsers: "{ }"
         case .rust: "Rs"

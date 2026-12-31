@@ -263,7 +263,8 @@ import Testing
             translate = app.setLanguage
         case "pieces":
             let app = try LabPiecesTests.withSolutions { try TCPUI.CourseModel(language: .pt, route: "network", launch: $0, study: .none(.tcp)) }
-            let reading = try #require(app.parts.flatMap(\.readings).first { CourseSection.markdown($0.text).count > 3 })
+            // A long one: the test scrolls well past the third section.
+            let reading = try #require(app.readings.first { CourseSection.markdown($0.text).count > 3 })
             app.openReading(reading.id)
             page = AnyView(PiecePage(app: app).environment(app).environment(\.courseFigures, TCPFigures.all).environment(app.lab))
             sections = CourseSection.markdown(reading.text).map(\.jump)

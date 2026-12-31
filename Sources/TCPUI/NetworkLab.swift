@@ -41,18 +41,6 @@ final class NetworkLab {
         }
     }
 
-    enum Speed: Double, CaseIterable, Identifiable {
-        case slow = 0.5, normal = 1, fast = 2, faster = 4
-
-        var id: Double { rawValue }
-        func label(language: AppLanguage = .en) -> String {
-            rawValue == 0.5 ? language.t("0.5×", "0,5×") : "\(Int(rawValue))×"
-        }
-    }
-
-    /// Duration of one step during playback, in seconds, at 1× speed.
-    static let stepDuration = 0.8
-
     private let runner: NetworkRunner
     /// The pieces the network can run: the HTTP ones run on web in the HTTP scenarios.
     private var books: [CheckpointBook]
@@ -65,9 +53,7 @@ final class NetworkLab {
     private(set) var playback: Playback?
     /// What prevented the simulation from running (infinite loop, compile error, engine failure).
     private(set) var problem: String?
-    private(set) var step = 0
-    private(set) var playing = false
-    var speed: Speed = .normal
+    let player = StepPlayer()
     /// Show wire sequence numbers instead of ISN-relative numbers.
     var absoluteSeq = false
     /// Frame clicked on the stage; when nil, the inspector shows the current step's frame.
@@ -76,7 +62,6 @@ final class NetworkLab {
     var traceClient: String?
     /// Sender view of each client connection, computed once per simulation.
     private(set) var traces: [String: SenderTrace] = [:]
-    private var playTask: Task<Void, Never>?
 
     /// Counts completed runs: the event list scrolls to the current step when the events change.
     private(set) var runs = 0
@@ -104,6 +89,7 @@ final class NetworkLab {
             self.scenario = scenario
         }
         launchStep = launch.step.map { $0 - 1 }
+        player.moved = { [weak self] in self?.pickedFrame = nil }
     }
 
     /// Updates language, checkpoint definitions, and scenario texts after a live language switch.
@@ -196,7 +182,7 @@ final class NetworkLab {
     }
 
     private func load() async {
-        stop()
+        player.stop()
         let key = currentKey
         let lang = language
         pendingKey = key
@@ -213,23 +199,11 @@ final class NetworkLab {
             traces = Dictionary(uniqueKeysWithValues: SenderTrace.clients(in: simulation).compactMap { client in
                 SenderTrace(simulation, client: client).map { (client, $0) }
             })
-        case .compileFailed(let error):
+        default:
             playback = nil
-            let place = error.line.map {
-                lang.t("\(error.file).ts, line \($0)", "\(error.file).ts, linha \($0)")
-            } ?? "\(error.file).ts"
-            problem = "\(place): \(error.message)"
-        case .timeout(let piece):
-            playback = nil
-            problem = NetworkRunner.timeoutMessage(piece: piece, language: lang) + " " + lang.t(
-                "Switch to Reference to see the network run without your pieces.",
-                "Troque para Referência para ver a rede rodar sem as suas peças."
-            )
-        case .failed(let message):
-            playback = nil
-            problem = message
+            problem = outcome.problem(lang)
         }
-        step = 0
+        player.restart(count: playback?.stepCount ?? 0)
         pickedFrame = nil
         if let launchStep {
             go(launchStep)
@@ -246,43 +220,19 @@ final class NetworkLab {
 
     // MARK: Steps
 
-    var stepCount: Int { playback?.stepCount ?? 0 }
-    var atEnd: Bool { step >= stepCount - 1 }
-
-    /// Duration of one step at the chosen speed, in seconds.
-    var stepInterval: Double { Self.stepDuration / speed.rawValue }
+    var step: Int { player.step }
+    var playing: Bool { player.playing }
+    var stepCount: Int { player.count }
+    var atEnd: Bool { player.atEnd }
 
     /// Animation between steps: finishes before the next step at every speed.
-    var stepAnimationDuration: Double { min(stepInterval, Self.stepDuration) * 0.55 }
+    var stepAnimationDuration: Double { min(player.interval, StepPlayer.stepDuration) * 0.55 }
 
-    func go(_ target: Int) {
-        guard stepCount > 0 else { return }
-        step = min(max(target, 0), stepCount - 1)
-        pickedFrame = nil
-    }
+    func go(_ target: Int) { player.go(target) }
 
     func togglePlay() {
-        if playing {
-            stop()
-            return
-        }
-        guard ready else { return }
-        if atEnd { go(0) }
-        playing = true
-        playTask = Task { [weak self] in
-            while let self, self.playing, !self.atEnd {
-                try? await Task.sleep(for: .seconds(self.stepInterval))
-                guard !Task.isCancelled, self.playing else { return }
-                self.go(self.step + 1)
-            }
-            self?.playing = false
-        }
-    }
-
-    private func stop() {
-        playing = false
-        playTask?.cancel()
-        playTask = nil
+        guard playing || ready else { return }
+        player.toggle()
     }
 
     // MARK: Current step readings

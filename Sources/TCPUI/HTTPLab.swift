@@ -89,19 +89,9 @@ final class HTTPLab {
                 raw: raw
             )
             problem = nil
-        case .compileFailed(let error):
+        default:
             exchange = nil
-            let place = error.line.map { language.t("\(error.file).ts, line \($0)", "\(error.file).ts, linha \($0)") } ?? "\(error.file).ts"
-            problem = "\(place): \(error.message)"
-        case .timeout(let piece):
-            exchange = nil
-            problem = NetworkRunner.timeoutMessage(piece: piece, language: language) + " " + language.t(
-                "Switch to Reference to see the network run without your pieces.",
-                "Troque para Referência para ver a rede rodar sem as suas peças."
-            )
-        case .failed(let message):
-            exchange = nil
-            problem = message
+            problem = outcome.problem(language)
         }
     }
 

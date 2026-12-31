@@ -36,14 +36,20 @@ struct OverviewView: View {
     }
 
     private var hero: some View {
-        let (stack, http) = (app.book.checkpoints.count, app.httpBook.checkpoints.count)
-        return PieceHero(app, tagline: CourseID.tcp.tagline(app.language),
-                         detail: app.t("\(stack) in the stack, \(http) in HTTP", "\(stack) da pilha, \(http) do HTTP"))
+        PieceHero(app, tagline: CourseID.tcp.tagline(app.language),
+                  detail: Part.required.map { part in
+                      let count = app.book(part).checkpoints.count
+                      return "\(count) " + part.belonging(count, app.language)
+                  }.joined(separator: ", "))
     }
 
     private var shortcuts: some View {
         let text = app.texts.overview.shortcuts
         return ShortcutGrid {
+            part(.driver, symbol: "memorychip", title: Part.driver.chaptersTitle(app.language), text: text.driver)
+            part(.wire, symbol: "number", title: Part.wire.chaptersTitle(app.language), text: text.wire)
+            ShortcutCard(course: .tcp, symbol: "cable.connector", title: app.t("Full Path", "Caminho completo"), text: text.path) { app.route = .path }
+            part(.bits, symbol: "01.square", title: app.t("Bits and Bytes", "Bits e bytes"), text: text.bits)
             fundamentals
             ShortcutCard(
                 course: .tcp,
@@ -66,62 +72,37 @@ struct OverviewView: View {
                 ),
                 text: text.challenges
             ) { app.route = .challenges }
-            httpPart
+            part(.http, symbol: "globe", title: Part.http.chaptersTitle(app.language), text: text.http)
             ShortcutCard(
                 course: .tcp,
                 symbol: "paperplane",
                 title: app.t("HTTP Client", "Cliente HTTP"),
                 text: text.httpClient
             ) { app.route = .httpClient }
-            beyondPart.wholeCardRow()
+            part(.beyond, symbol: "plus.circle", title: app.t("Beyond CS 144", "Além do CS 144"), text: text.beyond).wholeCardRow()
         }
     }
 
-    private var beyondPart: some View {
-        let pieces = app.beyondBook.checkpoints
+    private func part(_ part: Part, symbol: String, title: String, text: String) -> some View {
+        let pieces = app.book(part).checkpoints
         let solved = pieces.filter { app.progress.progress($0.id).solved }.count
-        return ShortcutCard(
-            course: .tcp,
-            symbol: "plus.circle",
-            title: app.t(
-                "Beyond CS 144 · \(solved) of \(pieces.count) optional pieces",
-                "Além do CS 144 · \(solved) de \(pieces.count) peças opcionais"
-            ),
-            text: app.texts.overview.shortcuts.beyond
-        ) {
-            if let piece = pieces.first(where: { !app.progress.progress($0.id).solved }) ?? pieces.first {
-                app.route = .checkpoint(piece.id)
-            }
-        }
-    }
-
-    private var httpPart: some View {
-        let pieces = app.httpBook.checkpoints
-        let solved = pieces.filter { app.progress.progress($0.id).solved }.count
-        let next = app.httpReadings.first { !app.progress.isRead($0.id) }
-        return ShortcutCard(
-            course: .tcp,
-            symbol: "globe",
-            title: app.t(
-                "HTTP from Scratch · \(solved) of \(pieces.count) pieces",
-                "HTTP do zero · \(solved) de \(pieces.count) peças"
-            ),
-            text: app.texts.overview.shortcuts.http
-        ) {
-            if let next {
-                app.route = .reading(next.id)
-            } else if let piece = app.nextHTTPCheckpoint ?? pieces.first {
-                app.route = .checkpoint(piece.id)
-            }
+        let count = part.isOptional
+            ? app.t("\(solved) of \(pieces.count) optional pieces", "\(solved) de \(pieces.count) peças opcionais")
+            : app.t("\(solved) of \(pieces.count) pieces", "\(solved) de \(pieces.count) peças")
+        return ShortcutCard(course: .tcp, symbol: symbol, title: "\(title) · \(count)", text: text) {
+            if let next = app.resume(part) { app.route = next }
         }
     }
 
     private var continueCard: some View {
         ResumeCards(app) {
-            FinishedCard(app, title: app.t("The stack and the server are yours", "A pilha e o servidor são seus"), text: app.t(
-                "All \(app.requiredPieces.count) pieces passed every test. Turn on My pieces in the HTTP Client and watch a page cross your whole stack.",
-                "As \(app.requiredPieces.count) peças passaram em todos os testes. Ligue Minhas peças no Cliente HTTP e veja uma página atravessar a sua pilha inteira."
-            )) { app.route = .httpClient }
+            FinishedCard(app, title: app.t("From the driver to the server, it is all yours", "Do driver ao servidor, é tudo seu"), text: app.t(
+                "All \(app.requiredPieces.count) pieces passed every test. Turn on My pieces in the full path and watch a page go down to the cable on your own code.",
+                "As \(app.requiredPieces.count) peças passaram em todos os testes. Ligue Minhas peças no caminho completo e veja uma página descer até o cabo pelo seu código."
+            )) {
+                app.pathLab.scenario = .page
+                app.route = .path
+            }
         }
     }
 
@@ -187,6 +168,7 @@ private struct StackMap: View {
                 }
             }
             layer("interface")
+            BelowTheStack()
         }
     }
 
@@ -206,6 +188,39 @@ private struct StackMap: View {
             LayerButton(checkpoint: checkpoint, status: app.status(checkpoint), selected: app.mapPiece == id) {
                 withAnimation(reduceMotion ? nil : .smooth(duration: 0.2)) { app.mapPiece = id }
             }
+        }
+    }
+}
+
+/// What is under the network interface: the packets as bytes, and the driver that hands them to the card.
+private struct BelowTheStack: View {
+    @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
+
+    var body: some View {
+        ForEach([Part.wire, .driver], id: \.self) { part in
+            let pieces = app.book(part).checkpoints
+            let solved = pieces.filter { app.progress.progress($0.id).solved }.count
+            let shape = RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
+            Button { if let next = app.resume(part) { app.route = next } } label: {
+                HStack {
+                    Text(part.chaptersTitle(app.language))
+                        .font(Theme.scaled(13, scale: scale, maxFactor: 1.35, weight: .semibold))
+                        .foregroundStyle(Stage.text)
+                    Spacer(minLength: 6)
+                    Text(app.t("\(solved) of \(pieces.count)", "\(solved) de \(pieces.count)"))
+                        .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35).monospacedDigit())
+                        .foregroundStyle(solved == pieces.count ? Theme.pass : Stage.muted)
+                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Stage.muted)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(Stage.node.opacity(0.65), in: shape)
+                .overlay(shape.strokeBorder(Stage.nodeBorder.opacity(0.6)))
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
         }
     }
 }

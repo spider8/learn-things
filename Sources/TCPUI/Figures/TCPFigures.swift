@@ -4,6 +4,9 @@ import PieceUI
 /// As figuras do curso, um grupo por arquivo desta pasta.
 enum TCPFigures {
     static let all = CourseFigures(course: .tcp, groups: [
+        BitsFigures.self,
+        DriverFigures.self,
+        WireFigures.self,
         HTTPFigures.self,
         HTTPMessageFigures.self,
         HTTPResponseFigures.self,

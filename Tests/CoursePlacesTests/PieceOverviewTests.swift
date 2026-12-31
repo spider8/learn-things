@@ -31,7 +31,7 @@ import Testing
             defer { withExtendedLifetime(app) {} }
             let course = app.study.course
             app.progress.resetAll()
-            let part = try #require(app.parts.first)
+            let part = try #require(app.parts.first { !$0.isOptional })
             guard case .reading(let first, let piece) = app.resume else { Issue.record("\(course): não começa por uma leitura"); continue }
             #expect(first.id == part.readings.first?.id, "\(course)")
             #expect(piece.id == part.book.checkpoints.first?.id, "\(course)")

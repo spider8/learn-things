@@ -37,8 +37,8 @@ struct LabPiecesTests {
     }
 
     /// Resolver, quebrar no editor e resolver de outro jeito, numa peça do curso.
-    private static func breakAndFix(_ course: any PieceCourse, lab: () -> [MinePiece]) async throws {
-        let piece = try #require(course.allCheckpoints.first)
+    private static func breakAndFix(_ course: any PieceCourse, piece id: String? = nil, lab: () -> [MinePiece]) async throws {
+        let piece = try #require(course.allCheckpoints.first { id == nil || $0.id == id })
         let session = CheckpointSession(checkpoint: piece, app: course)
 
         try await run(piece.solution, in: session)
@@ -84,8 +84,8 @@ struct LabPiecesTests {
         let model = try Self.withSolutions {
             try TCPUI.CourseModel(language: .en, route: "network", launch: $0, study: .none(.tcp))
         }
-        try await Self.breakAndFix(model) { model.lab.mine }
-        let first = try #require(model.allCheckpoints.first)
+        let first = try #require(model.book.checkpoints.first)
+        try await Self.breakAndFix(model, piece: first.id) { model.lab.mine }
         #expect(model.lab.files.contains { $0.name == first.id })
         #expect(model.lab.isMine(try #require(first.pieces.first)))
     }

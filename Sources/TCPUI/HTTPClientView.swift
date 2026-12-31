@@ -500,7 +500,7 @@ private struct NetworkFacts: View {
 }
 
 /// A piece of the student's threw: where, and what.
-private struct CrashBox: View {
+struct CrashBox: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let crash: Crash

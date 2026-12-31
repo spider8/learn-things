@@ -1,6 +1,7 @@
 import AppKit
 import LearnCore
 import LearnUI
+import PieceCore
 import PieceUI
 import SwiftUI
 import TCPCore
@@ -19,7 +20,7 @@ struct NetworkView: View {
                     reserving: NetworkLab.Scenario.lessons.map(lab.summary),
                     stacksBelow: 700
                 ) { LabControls() }
-                if lab.myPieces { PiecesNote() }
+                if lab.myPieces { PiecesNote(mine: lab.passing) }
                 if let problem = lab.problem, !lab.loading {
                     ProblemBox(message: problem)
                 } else {
@@ -55,7 +56,7 @@ struct NetworkView: View {
         VStack(spacing: 0) {
             topology()
             Divider().overlay(Stage.border)
-            PlayerBar()
+            PlayerBar(player: lab.player, ready: lab.ready)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity)
@@ -127,19 +128,18 @@ struct LabControls: View {
 /// Lists which student pieces are active in the current run.
 struct PiecesNote: View {
     @Environment(CourseModel.self) private var app
-    @Environment(NetworkLab.self) private var lab
     @Environment(\.appLanguage) private var lang
+    let mine: [Checkpoint]
 
     /// As contas da Visão geral, uma por parte: sem elas o total daqui não batia com o de lá.
     private var split: String {
-        [(app.book, "in the stack", "da pilha"), (app.httpBook, "in HTTP", "do HTTP"), (app.beyondBook, "optional", nil)].compactMap { book, en, pt in
-            let count = app.ownership(of: book.checkpoints).elsewhere
-            return count == 0 ? nil : "\(count) " + lang.t(en, pt ?? (count == 1 ? "opcional" : "opcionais"))
+        Part.allCases.compactMap { part in
+            let count = app.ownership(of: app.book(part).checkpoints).elsewhere
+            return count == 0 ? nil : "\(count) " + part.belonging(count, lang)
         }.joined(separator: ", ")
     }
 
     var body: some View {
-        let mine = lab.passing
         let elsewhere = app.ownership(of: app.allCheckpoints).elsewhere
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: "person.crop.circle").foregroundStyle(Theme.link).accessibilityHidden(true)
@@ -212,49 +212,49 @@ struct Narration: View {
 
 /// Transport controls in Liquid Glass in the stage footer.
 struct PlayerBar: View {
-    @Environment(NetworkLab.self) private var lab
     @Environment(\.appLanguage) private var lang
+    @Bindable var player: StepPlayer
+    let ready: Bool
 
     var body: some View {
-        @Bindable var lab = lab
         HStack(spacing: 12) {
             ActionBar(spacing: 6) {
-                Button { lab.go(0) } label: { Label(lang.t("Jump to start", "Voltar ao início"), systemImage: "backward.end.fill") }
+                Button { player.go(0) } label: { Label(lang.t("Jump to start", "Voltar ao início"), systemImage: "backward.end.fill") }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.glass)
                     .help(lang.t("Jump to start (⌥⌘←)", "Voltar ao início (⌥⌘←)"))
                     .accessibilityLabel(lang.t("Jump to start", "Voltar ao início"))
-                    .disabled(lab.step == 0)
-                Button { lab.go(lab.step - 1) } label: { Label(lang.t("Previous step", "Passo anterior"), systemImage: "backward.frame.fill") }
+                    .disabled(player.step == 0)
+                Button { player.go(player.step - 1) } label: { Label(lang.t("Previous step", "Passo anterior"), systemImage: "backward.frame.fill") }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.glass)
                     .help(lang.t("Previous step (⌘←)", "Passo anterior (⌘←)"))
                     .accessibilityLabel(lang.t("Previous step", "Passo anterior"))
-                    .disabled(lab.step == 0)
-                Button { lab.togglePlay() } label: {
+                    .disabled(player.step == 0)
+                Button { player.toggle() } label: {
                     Label(
-                        lab.playing ? lang.t("Pause", "Pausar") : lang.t("Play", "Reproduzir"),
-                        systemImage: lab.playing ? "pause.fill" : "play.fill"
+                        player.playing ? lang.t("Pause", "Pausar") : lang.t("Play", "Reproduzir"),
+                        systemImage: player.playing ? "pause.fill" : "play.fill"
                     )
                 }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.glassProminent)
                 .tint(Theme.accent)
-                .help(lab.playing ? lang.t("Pause (⌘↩)", "Pausar (⌘↩)") : lang.t("Play (⌘↩)", "Reproduzir (⌘↩)"))
-                .accessibilityLabel(lab.playing ? lang.t("Pause", "Pausar") : lang.t("Play", "Reproduzir"))
-                Button { lab.go(lab.step + 1) } label: { Label(lang.t("Next step", "Próximo passo"), systemImage: "forward.frame.fill") }
+                .help(player.playing ? lang.t("Pause (⌘↩)", "Pausar (⌘↩)") : lang.t("Play (⌘↩)", "Reproduzir (⌘↩)"))
+                .accessibilityLabel(player.playing ? lang.t("Pause", "Pausar") : lang.t("Play", "Reproduzir"))
+                Button { player.go(player.step + 1) } label: { Label(lang.t("Next step", "Próximo passo"), systemImage: "forward.frame.fill") }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.glass)
                     .help(lang.t("Next step (⌘→)", "Próximo passo (⌘→)"))
                     .accessibilityLabel(lang.t("Next step", "Próximo passo"))
-                    .disabled(lab.atEnd)
+                    .disabled(player.atEnd)
                 Menu {
-                    Picker(lang.t("Speed", "Velocidade"), selection: $lab.speed) {
-                        ForEach(NetworkLab.Speed.allCases) { Text($0.label(language: lang)).tag($0) }
+                    Picker(lang.t("Speed", "Velocidade"), selection: $player.speed) {
+                        ForEach(StepPlayer.Speed.allCases) { Text($0.label(language: lang)).tag($0) }
                     }
                     .pickerStyle(.inline)
                 } label: {
-                    Text(lab.speed.label(language: lang))
+                    Text(player.speed.label(language: lang))
                         .font(.callout.weight(.medium).monospacedDigit())
                 }
                 .menuStyle(.button)
@@ -263,15 +263,15 @@ struct PlayerBar: View {
                 .help(lang.t("Playback speed", "Velocidade da reprodução"))
                 .accessibilityLabel(lang.t("Playback speed", "Velocidade da reprodução"))
             }
-            Text(lab.ready
-                 ? lang.t("step \(lab.step + 1) of \(lab.stepCount)", "passo \(lab.step + 1) de \(lab.stepCount)")
+            Text(ready
+                 ? lang.t("step \(player.step + 1) of \(player.count)", "passo \(player.step + 1) de \(player.count)")
                  : lang.t("loading…", "carregando…"))
                 .font(.callout.monospacedDigit())
                 .foregroundStyle(Stage.address)
                 .fixedSize()
         }
         .controlSize(.large)
-        .disabled(!lab.ready)
+        .disabled(!ready)
     }
 }
 
