@@ -12,15 +12,15 @@ import Testing
 @MainActor @Suite(.serialized) struct SchemaScreenTests {
     /// Um banco com o que a tela mostra: a loja em miniatura, e um schema de capítulo.
     private static let tables = """
-        CREATE TABLE clientes (id int PRIMARY KEY, nome text NOT NULL, email text NOT NULL UNIQUE, cidade text, uf char(2), indicado_por int REFERENCES clientes, criado_em timestamptz DEFAULT now());
-        CREATE TABLE pedidos (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, cliente_id int NOT NULL REFERENCES clientes, criado_em timestamptz NOT NULL DEFAULT now(), status text NOT NULL CHECK (status IN ('pendente', 'pago', 'enviado', 'entregue', 'cancelado')));
-        CREATE TABLE produtos (id int PRIMARY KEY, nome text NOT NULL, preco numeric(10,2) NOT NULL);
-        CREATE TABLE itens_pedido (pedido_id int REFERENCES pedidos, produto_id int REFERENCES produtos, quantidade int NOT NULL CHECK (quantidade > 0), PRIMARY KEY (pedido_id, produto_id));
-        CREATE TABLE minha (id int PRIMARY KEY);
-        INSERT INTO minha VALUES (7);
+        CREATE TABLE customers (id int PRIMARY KEY, name text NOT NULL, email text NOT NULL UNIQUE, city text, state char(2), referred_by int REFERENCES customers, created_at timestamptz DEFAULT now());
+        CREATE TABLE orders (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, customer_id int NOT NULL REFERENCES customers, created_at timestamptz NOT NULL DEFAULT now(), status text NOT NULL CHECK (status IN ('pendente', 'pago', 'enviado', 'entregue', 'cancelado')));
+        CREATE TABLE products (id int PRIMARY KEY, name text NOT NULL, price numeric(10,2) NOT NULL);
+        CREATE TABLE order_items (order_id int REFERENCES orders, product_id int REFERENCES products, quantity int NOT NULL CHECK (quantity > 0), PRIMARY KEY (order_id, product_id));
+        CREATE TABLE mine (id int PRIMARY KEY);
+        INSERT INTO mine VALUES (7);
         CREATE SCHEMA c05;
-        CREATE TABLE c05.contas_g (id int PRIMARY KEY, nome text);
-        CREATE TABLE c05.eventos_g (id int PRIMARY KEY, conta_id int NOT NULL REFERENCES c05.contas_g, cliente_id int REFERENCES public.clientes);
+        CREATE TABLE c05.accounts_g (id int PRIMARY KEY, name text);
+        CREATE TABLE c05.events_g (id int PRIMARY KEY, account_id int NOT NULL REFERENCES c05.accounts_g, customer_id int REFERENCES public.customers);
         """
 
     @Test func thePageFitsAndTheDiagramFollowsTheSchema() async throws {
@@ -40,10 +40,10 @@ import Testing
                 app.schemaBrowser.show(schema)
                 let reading = try SchemaBrowser.Reading(connection, schema: schema)
                 app.schemaBrowser.take(reading)
-                let names = schema == "public" ? ["customers", "minha", "order_items", "orders", "products"] : ["accounts_g", "events_g"]
+                let names = schema == "public" ? ["customers", "mine", "order_items", "orders", "products"] : ["accounts_g", "events_g"]
                 #expect(reading.tables.map(\.name).sorted() == names)
                 #expect(reading.diagram.tables.filter { $0.rows != nil }.map(\.name).sorted() == names)
-                app.schemaBrowser.selection = schema == "public" ? "minha" : "events_g"
+                app.schemaBrowser.selection = schema == "public" ? "mine" : "events_g"
                 for tab in SchemaBrowser.Tab.allCases {
                     app.schemaBrowser.tab = tab
                     for (width, scale) in [(460, 1), (460, 1.5), (460, 2), (900, 1)] as [(CGFloat, CGFloat)] {

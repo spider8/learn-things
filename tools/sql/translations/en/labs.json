@@ -193,7 +193,7 @@
  },
  "lab/c18-lab8/3:note": {
   "src": "4f70665bd008",
-  "en": "On waking, B re-evaluates balance &gt;= 80 against the new version (20): false. UPDATE 0. The recheck saved the rule."
+  "en": "On waking, B re-evaluates balance >= 80 against the new version (20): false. UPDATE 0. The recheck saved the rule."
  },
  "lab/c18-lab8/4:note": {
   "src": "21f20e708f81",
