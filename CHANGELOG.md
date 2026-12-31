@@ -105,7 +105,8 @@ features and the last one for fixes.
 - Shell: the guide promised that `rm` in the Playground could not reach your files. It can, with a full
   path or `..`, and the guide says so.
 - Short pieces of code in a sentence could break between a symbol and what it belongs to, as in `n=$(ls)`.
-- SQL: a chapter reopened in the middle could jump when an example above it finished running.
+- SQL: a chapter reopened in the middle showed another part of itself for a moment, and could jump when an example
+  above it finished running.
 - Numbered lists in the SQL and Parsers chapters were shown with bullets.
 - Figures where you type answer for all the text in the field, and the field says how much it takes. In
   Parsers, the GLR figure read seven tokens of `1+2+3+4+` and called it accepted, and the LL(1) and LR

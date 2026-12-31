@@ -18,6 +18,8 @@ struct ChapterView: View {
     @State private var cards = ChapterCards()
     @State private var jump = SectionJump()
     @State private var place = PagePlace()
+    /// A linha do meio do capítulo em que a página abre, até ela chegar ao alto.
+    @State private var opening: String?
     let chapter: Chapter
 
     init(chapter: Chapter, places: ReadingPlaces, anchor: String?) {
@@ -26,6 +28,7 @@ struct ChapterView: View {
         _resume = State(initialValue: row)
         // Já abre no alvo: num capítulo longo o topo aparecia primeiro, e a página saltava depois.
         _position = State(initialValue: (anchor ?? row).map { ScrollPosition(id: $0, anchor: .top) } ?? ScrollPosition(idType: String.self))
+        _opening = State(initialValue: anchor ?? row)
     }
 
     var body: some View {
@@ -68,6 +71,16 @@ struct ChapterView: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollPosition($position)
+            // A pilha abre pela altura estimada, e a linha só vai ao lugar uma ou duas passadas depois: nesse meio tempo
+            // aparecia outro trecho do capítulo, e a página saltava.
+            .opacity(opening == nil ? 1 : 0)
+            .task {
+                for _ in 0..<50 {
+                    try? await Task.sleep(for: .milliseconds(16))
+                    guard let opening, jump.target == opening, !jump.hasSettled, !place.isAtTop(opening) else { break }
+                }
+                opening = nil
+            }
             .onAppear {
                 place.changed = { see($0, in: rows) }
                 place.bring = { proxy.scrollTo($0, anchor: .top) }

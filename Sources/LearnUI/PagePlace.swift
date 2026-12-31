@@ -346,6 +346,12 @@ public final class PagePlace {
         pinned = frame(of: row).flatMap { $0.y < viewport / 2 ? $0 : nil }
     }
 
+    /// A linha está desenhada no alto da página. É a `NSView` que responde: a medida do SwiftUI já diz que chegou quando
+    /// as linhas de cima ainda vão crescer.
+    public func isAtTop(_ row: String) -> Bool {
+        frame(of: row).map { abs($0.y) < 3 } ?? false
+    }
+
     /// A linha presa está na tela, e a página não depende da rolagem do salto.
     public var isPinned: Bool { pinned.map { frame(of: $0.row) != nil } ?? false }
 

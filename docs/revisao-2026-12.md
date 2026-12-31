@@ -14,8 +14,8 @@ defeitos, no `gotchas.md` e em `docs/gotchas/`.
    para o que só era explicado. Os valores das figuras saem do motor do curso ou de uma ferramenta de
    verdade, e há testes que comparam os dois.
 3. **Uso.** O app foi percorrido tela por tela, como um aluno o usaria, respondendo os exercícios errado e
-   depois certo. Os achados foram corrigidos e conferidos de novo no app. Foram sete rodadas e uns 560
-   achados: 373 na primeira, 16 na última, e nela só respostas erradas que ainda passavam e detalhes da janela.
+   depois certo. Os achados foram corrigidos e conferidos de novo no app. Foram oito rodadas e uns 570
+   achados: 373 na primeira, 7 na última, e nela só detalhes de desenho e da janela.
    Além disso, três cópias do app foram usadas ao acaso por um programa, por mais de uma hora, trocando de curso
    e de idioma sem parar.
 4. **Defeitos de propósito.** Em Parsers, Projeção 3D, TCP, HTTP e Go, as soluções oficiais foram

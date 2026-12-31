@@ -366,7 +366,9 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **O capítulo é uma pilha preguiçosa, e o `@State` de um cartão se perde quando ele sai da vista.** O
   veredito e a saída sumiam ao rolar. O que o cartão mostra fica no `ChapterCards`, criado pela página.
 - **Posição inicial da página vai no `init` do `ScrollPosition`, não num salto depois de aparecer.** Num
-  capítulo longo o topo aparecia primeiro. O salto em `onChange` fica para quem já está na página.
+  capítulo longo o topo aparecia primeiro. O salto em `onChange` fica para quem já está na página. Mesmo assim o primeiro
+  quadro sai pela altura estimada, centenas de pontos fora do lugar: a página só aparece quando a `NSView` da linha está
+  no alto (`PagePlace.isAtTop`). A medida do SwiftUI não serve, diz que chegou antes de as linhas de cima crescerem.
 - **O pageinspect mostra as tuplas mortas das execuções anteriores.** O laboratório guarda o próximo xid
   ao começar e esconde o que morreu antes dele. A ordem vem de `age(t_xmin)`, porque o `lp` é reaproveitado.
 - **Os trechos que a correção procura no plano não são texto para o aluno.** "on lojas" é um pedaço de

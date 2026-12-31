@@ -126,6 +126,7 @@ extension DatabaseTests {
 
     /// O exemplo de cima roda sozinho enquanto a página abre, e o resultado dele não pode empurrar o que o aluno lia, nem
     /// por um quadro: a pilha e o `ScrollPosition` descontavam o mesmo crescimento, e a página saltava o dobro e voltava.
+    /// Antes de a linha chegar ao lugar, a página não aparece.
     @MainActor @Test(arguments: ["alter-table-cost", "percentile-position"]) func theExampleAboveTheSavedRowDoesNotPushIt(_ id: String) async throws {
         let screen = try LiveScreen(.overview, size: NSSize(width: 1440, height: 900), bar: true, motion: true)
         defer { screen.close() }
@@ -141,6 +142,7 @@ extension DatabaseTests {
                 MainActor.assumeIsolated {
                     guard let view = screen.window.contentView else { return }
                     let marker = Self.markers(view).last { $0.row == row.id && !$0.isHiddenOrHasHiddenAncestor }
+                    guard marker.map(Self.isDrawn) ?? true else { return }
                     let top = marker.map { (view.bounds.height - $0.convert($0.bounds, to: nil).maxY).rounded() } ?? .infinity
                     if tops.last != top { tops.append(top) }
                 }
@@ -149,9 +151,14 @@ extension DatabaseTests {
             screen.navigator.go(.chapter(chapter.id))
             try await Task.sleep(for: .seconds(3))
             CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, .commonModes)
-            let landed = tops.drop { !(0..<80 ~= $0) }
-            #expect(!landed.isEmpty && landed.allSatisfy { 0..<80 ~= $0 }, "volta \(turn): a figura passou por \(tops)")
+            // Enquanto ainda é a página do outro capítulo, a linha não existe.
+            let seen = tops.drop { $0 == .infinity }
+            #expect(!seen.isEmpty && seen.allSatisfy { 0..<80 ~= $0 }, "volta \(turn): a figura passou por \(tops)")
         }
+    }
+
+    @MainActor private static func isDrawn(_ view: NSView) -> Bool {
+        sequence(first: view, next: \.superview).allSatisfy { $0.alphaValue > 0 && ($0.layer?.opacity ?? 1) > 0 }
     }
 
     @MainActor private static func markers(_ view: NSView) -> [RowMarker.Marker] { ((view as? RowMarker.Marker).map { [$0] } ?? []) + view.subviews.flatMap(markers) }
